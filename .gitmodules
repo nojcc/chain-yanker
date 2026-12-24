@@ -2,3 +2,7 @@
 	path = god-hand-decomp
 	url = https://github.com/LucasPicoli/god-hand-decomp
 	branch = main
+[submodule "external/SDL"]
+	path = external/SDL
+	url = https://github.com/libsdl-org/SDL.git
+	branch = release-3.4.x

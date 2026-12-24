@@ -1,0 +1,97 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+import stand_ins as si  # noqa: E402
+
+HEADER = """#include "libps2/stand_in.h"
+PS2_BEGIN_DECLS
+{}
+PS2_END_DECLS
+"""
+
+
+def signature(text):
+    return [d.signature for d in si.declarations(text)][0]
+
+
+def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symbols=None):
+    needed = [{"group": "g", "address": f"0x{i:08X}", "name": n} for i, n in enumerate(names)]
+
+    def collect(texts):
+        found = {}
+        for d in (d for text in texts for d in si.declarations(text)):
+            found.setdefault(d.name, []).append(d.signature)
+        return found
+
+    return si.check(needed, symbols or {}, [HEADER.format(header)], [source],
+                    collect(decomp_headers), collect(decomp_sources))
+
+
+class SignatureTest(unittest.TestCase):
+    def test_parameter_names_do_not_matter(self):
+        self.assertEqual(signature("int f(short a, Thing *b, unsigned c);"),
+                         signature("extern int f(short, struct Thing *, unsigned int x);"))
+
+    def test_types_matter(self):
+        base = signature("int f(int a, void *b);")
+        for text in ("void f(int a, void *b);", "int f(short a, void *b);", "int f(int a, const void *b);",
+                     "int f(int a);", "int f(int a, void **b);"):
+            self.assertNotEqual(base, signature(text), text)
+
+    def test_long_is_eight_bytes(self):
+        self.assertEqual(signature("unsigned long f(long a);"), signature("unsigned long long f(long long a);"))
+
+    def test_calls_are_not_declarations(self):
+        self.assertEqual(list(si.declarations("void g(void) { return f(1); }"))[0].name, "g")
+        self.assertEqual(len(list(si.declarations("void g(void) { return f(1); }"))), 1)
+
+    def test_comments_and_attributes(self):
+        text = '/* int no(void); */ __attribute__((section(".text.f")))\nint f(int a /* x */) {'
+        self.assertEqual([d.name for d in si.declarations(text)], ["f"])
+
+
+class CheckTest(unittest.TestCase):
+    def test_confirmed(self):
+        problems, _, rows = run("int f(int a);", "int f(int a) {", ["int f(int x);"])
+        self.assertEqual(problems, [])
+        self.assertEqual(rows[0]["confirmed"], "yes")
+
+    def test_header_mismatch(self):
+        problems, _, _ = run("int f(short a);", "int f(short a) {", ["int f(int x);"])
+        self.assertEqual(len(problems), 1)
+
+    def test_missing_and_duplicate(self):
+        self.assertTrue(run("int f(void);", "", ["int f(void);"])[0])
+        self.assertTrue(run("int f(void);", "int f(void) { } int f(void) {", ["int f(void);"])[0])
+        self.assertTrue(run("", "", ["int f(void);"])[0])
+
+    def test_stand_in_that_is_not_needed(self):
+        problems, _, _ = run("int f(void);\nint g(void);", "int f(void) { } int g(void) {", ["int f(void);"])
+        self.assertEqual(len(problems), 1)
+
+    def test_unconfirmed_needs_the_marker(self):
+        self.assertTrue(run("int f(int a);", "int f(int a) {", [], ["int f(int a) {"])[0])
+        problems, _, rows = run("PS2_UNCONFIRMED int f(int a);", "int f(int a) {", [], ["int f(int a) {"])
+        self.assertEqual(problems, [])
+        self.assertEqual((rows[0]["confirmed"], rows[0]["declared_in"]), ("no", "source files"))
+
+    def test_unconfirmed_pointer(self):
+        ours = ("PS2_UNCONFIRMED int f(void *a);", "int f(void *a) {", [])
+        self.assertTrue(run(*ours, ["int f(int a) {"])[0])
+        self.assertEqual(run(*ours, ["int f(int a) {", "extern int f(Thing *a);"])[0], [])
+
+    def test_unconfirmed_mismatch(self):
+        self.assertTrue(run("PS2_UNCONFIRMED int f(int a);", "int f(int a) {", [], ["int f(float a) {"])[0])
+
+    def test_changes_in_the_decompilation_are_notes(self):
+        problems, notes, _ = run("PS2_UNCONFIRMED int f(int a);", "int f(int a) {", ["int newName(int a);"],
+                                 symbols={"0x00000000": "newName"})
+        self.assertEqual(problems, [])
+        self.assertEqual(len(notes), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

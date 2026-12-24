@@ -9,14 +9,14 @@ xcode-select --install
 brew install cmake ninja
 ```
 
-Clone the repository with its submodule:
+Clone the repository with its submodules:
 
 ```bash
 git clone --recurse-submodules https://github.com/nojcc/chain-yanker.git
 cd chain-yanker
 ```
 
-If you already cloned it without the submodule, run `git submodule update --init`.
+If you already cloned it without the submodules, run `git submodule update --init`.
 
 Configure, build and test:
 
@@ -26,7 +26,33 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It prints its version and platform.
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens an empty window and runs until you close it. `--headless` runs it without a window or sound hardware, and `--frames 10` quits after 10 frames.
+
+### Controls
+
+The keyboard and the first gamepad both control the first pad. A second gamepad controls the second pad.
+
+| DualShock 2 | Keyboard | Gamepad |
+|---|---|---|
+| D-pad | Arrow keys | D-pad |
+| Left stick | W, A, S, D | Left stick |
+| Right stick | T, F, G, H | Right stick |
+| Triangle, circle, cross, square | I, L, K, J | Top, right, bottom, left button |
+| L1, R1 | Q, E | Shoulder buttons |
+| L2, R2 | 1, 3 | Triggers |
+| L3, R3 | 2, 4 | Stick clicks |
+| Start, select | Return, Backspace | Start, back |
+
+### SDL3
+
+SDL3 is a git submodule in `external/SDL`, fixed to one commit, and is built with the program as a static library. To build it once and reuse it, install it separately and point the main build at it:
+
+```bash
+cmake -G Ninja -S external -B build/external -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build/external
+cmake --install build/external --prefix build/sdl3
+cmake --preset macos-arm64 -DCHAIN_YANKER_INSTALLED_SDL3=ON -DSDL3_ROOT="$PWD/build/sdl3"
+```
 
 ## Reports
 
@@ -41,10 +67,13 @@ To refresh the numbers in `docs/`, run the scripts directly. The second one read
 ```bash
 python3 scripts/compile_report.py --update-docs
 python3 scripts/platform_calls.py --elf path/to/SLUS_215.03 --modules path/to/rel --update-docs
+python3 scripts/stand_ins.py --update-docs
 ```
+
+The last one also runs as a test, without `--update-docs`.
 
 ## Adding a platform
 
-1. Add a folder in `chain-yanker/platform/` that implements `platform.h`.
-2. Map the CMake system name to that folder in `chain-yanker/CMakeLists.txt`.
+1. Add a folder in `chain-yanker/platform/os/` that implements `Platform::Name` from `platform/platform.h`.
+2. Map the CMake system name to that folder in `chain-yanker/platform/CMakeLists.txt`.
 3. Add a preset to `CMakePresets.json`.
