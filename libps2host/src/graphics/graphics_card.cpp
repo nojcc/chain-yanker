@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <deque>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -19,6 +20,7 @@
 #include <SDL3/SDL_log.h>
 
 #include "graphics/chip.h"
+#include "video/window.h"
 
 // The text of pixel.h and shaders.metal, then a null pointer. The build makes this.
 extern const char* const ps2HostShaders[];
@@ -142,7 +144,16 @@ class GraphicsCardRenderer : public Renderer {
     void Reset() override;
 
   private:
-    enum Pipeline { kDrawWithDepth, kDrawColour, kLoadColour, kLoadDepth, kSaveColour, kSaveDepth, kPipelines };
+    enum Pipeline {
+        kDrawWithDepth,
+        kDrawColour,
+        kLoadColour,
+        kLoadDepth,
+        kSaveColour,
+        kSaveDepth,
+        kShowPicture,
+        kPipelines
+    };
 
     SDL_GPUGraphicsPipeline* MakePipeline(const std::string& code, const char* fragment, bool coversAll,
                                           std::initializer_list<SDL_GPUTextureFormat> formats);
@@ -168,6 +179,9 @@ class GraphicsCardRenderer : public Renderer {
     void DrawBatches(SDL_GPUCommandBuffer* commands);
     SDL_GPUCommandBuffer* Upload();
     void Send();
+    void ReadPicture(SDL_GPUCommandBuffer* commands, Pipeline pipeline, int number, SDL_GPUTexture* to,
+                     const Settings& settings);
+    bool ShowTarget(int number, const Area& area);
 
     SDL_GPUDevice* device;
     Scale scale;
@@ -185,6 +199,10 @@ class GraphicsCardRenderer : public Renderer {
     std::vector<Shape> shapes;
     std::vector<uint> newTexels; // the last ones that are in use
     uint usedTexels = 0;
+
+    std::shared_ptr<SDL_GPUTexture> screen; // what the window shows
+    int screenWidth = 0, screenHeight = 0;
+    std::deque<SDL_GPUFence*> frames; // the ones that the card isn't known to be done with
 };
 
 SDL_GPUGraphicsPipeline* GraphicsCardRenderer::MakePipeline(const std::string& code, const char* fragment,
@@ -253,7 +271,8 @@ bool GraphicsCardRenderer::Start() {
                            {"LoadColour", false, {kColours}},
                            {"LoadDepth", false, {kNumbers}},
                            {"SaveColour", true, {kNumbers}},
-                           {"SaveDepth", true, {kNumbers}}};
+                           {"SaveDepth", true, {kNumbers}},
+                           {"ShowPicture", true, {SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM}}};
     for (int i = 0; i < kPipelines; i++) {
         pipelines[i] = MakePipeline(code, kinds[i].fragment, kinds[i].coversAll, kinds[i].formats);
         if (!pipelines[i]) {
@@ -285,6 +304,9 @@ bool GraphicsCardRenderer::Start() {
 
 GraphicsCardRenderer::~GraphicsCardRenderer() {
     SDL_WaitForGPUIdle(device);
+    for (SDL_GPUFence* fence : frames) {
+        SDL_ReleaseGPUFence(device, fence);
+    }
     for (const Target& target : targets) {
         SDL_ReleaseGPUTexture(device, target.texture);
     }
@@ -431,18 +453,9 @@ void GraphicsCardRenderer::SaveTarget(int number) {
     SDL_GPUCommandBuffer* commands = small && download ? Upload() : nullptr;
     if (commands) {
         DrawBatches(commands);
-        SDL_GPUColorTargetInfo into = {};
-        into.texture = small;
-        into.load_op = SDL_GPU_LOADOP_DONT_CARE;
-        into.store_op = SDL_GPU_STOREOP_STORE;
-        SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &into, 1, nullptr);
-        const bool isColour = target.buffer.format == kColour32;
-        SDL_BindGPUGraphicsPipeline(pass, pipelines[isColour ? kSaveColour : kSaveDepth]);
-        SDL_BindGPUFragmentStorageTextures(pass, 0, &target.texture, 1);
-        const Settings settings = {scale, static_cast<uint>(all.right), static_cast<uint>(rows), 0, 0};
-        SDL_PushGPUFragmentUniformData(commands, 0, &settings, sizeof(settings));
-        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-        SDL_EndGPURenderPass(pass);
+        const Pipeline pipeline = target.buffer.format == kColour32 ? kSaveColour : kSaveDepth;
+        ReadPicture(commands, pipeline, number, small,
+                    {scale, static_cast<uint>(all.right), static_cast<uint>(rows), 0, 0});
 
         SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
         SDL_GPUTextureRegion from = {};
@@ -756,7 +769,64 @@ void GraphicsCardRenderer::Send() {
     newTexels.clear();
 }
 
+// Draws a target into another texture, all of which it covers.
+void GraphicsCardRenderer::ReadPicture(SDL_GPUCommandBuffer* commands, Pipeline pipeline, int number,
+                                       SDL_GPUTexture* to, const Settings& settings) {
+    SDL_GPUColorTargetInfo into = {};
+    into.texture = to;
+    into.load_op = SDL_GPU_LOADOP_DONT_CARE;
+    into.store_op = SDL_GPU_STOREOP_STORE;
+    SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &into, 1, nullptr);
+    SDL_BindGPUGraphicsPipeline(pass, pipelines[pipeline]);
+    SDL_BindGPUFragmentStorageTextures(pass, 0, &targets[static_cast<std::size_t>(number)].texture, 1);
+    SDL_PushGPUFragmentUniformData(commands, 0, &settings, sizeof(settings));
+    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    SDL_EndGPURenderPass(pass);
+}
+
+// Shows a target without copying it to video memory. Returns false if that isn't possible.
+bool GraphicsCardRenderer::ShowTarget(int number, const Area& area) {
+    const Settings settings = {scale, static_cast<uint>(PixelsAcross(area.right) - PixelsAcross(area.left)),
+                               static_cast<uint>(PixelsDown(area.bottom) - PixelsDown(area.top)),
+                               PixelsAcross(area.left), PixelsDown(area.top)};
+    const int width = static_cast<int>(settings.width), height = static_cast<int>(settings.height);
+    if (!screen || screenWidth != width || screenHeight != height) {
+        screen = {MakeTexture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                              SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width, height),
+                  [device = device](SDL_GPUTexture* texture) { SDL_ReleaseGPUTexture(device, texture); }};
+        screenWidth = width;
+        screenHeight = height;
+    }
+    SDL_GPUCommandBuffer* commands = screen ? Upload() : nullptr;
+    if (!commands) {
+        return false;
+    }
+    DrawBatches(commands);
+    ReadPicture(commands, kShowPicture, number, screen.get(), settings);
+    if (SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands)) {
+        frames.push_back(fence);
+    }
+    // The processor stays at most this many pictures ahead.
+    while (frames.size() > 2) {
+        SDL_WaitForGPUFences(device, true, &frames.front(), 1);
+        SDL_ReleaseGPUFence(device, frames.front());
+        frames.pop_front();
+    }
+    return ShowTexture(device, screen, width, height);
+}
+
 void GraphicsCardRenderer::Show(const Buffer& buffer, const Area& area) {
+    const int number = FindTarget(buffer);
+    bool isThere = false;
+    if (number >= 0 && area.right <= buffer.width * 64 && area.bottom <= kMostRows) {
+        ForEachPage(buffer, area, [&](const Page& page, int, int) { isThere = isThere || page.target == number; });
+    }
+    if (isThere && GrowTarget(number, area.bottom)) {
+        LoadPages(number, area);
+        if (ShowTarget(number, area)) {
+            return;
+        }
+    }
     BeforeRead(buffer, area);
     ShowMemory(buffer, area);
 }

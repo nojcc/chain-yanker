@@ -151,6 +151,20 @@ class ProgramTest(unittest.TestCase):
         self.assertEqual(self.start("--game", self.game, "--save-image", image)[0], 0)
         self.assertEqual(image.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
+    def test_video_settings(self):
+        self.config.write_text(f"game = {self.game}\nresolution = 2\naspect = 16:9\nrenderer = gpu\n", encoding="utf-8")
+        image = self.folder / "window.png"
+        self.assertEqual(self.start("--save-image", image)[0], 0)
+        self.assertEqual(struct.unpack(">II", image.read_bytes()[16:24]), (1280, 720))
+        # The command line wins.
+        self.assertEqual(self.start("--save-image", image, "--aspect", "4:3")[0], 0)
+        self.assertEqual(struct.unpack(">II", image.read_bytes()[16:24]), (960, 720))
+        for wrong in (("--resolution", "5"), ("--resolution", "2x"), ("--aspect", "1:1"), ("--aspect", "wide"),
+                      ("--renderer", "other")):
+            code, _, error = self.start(*wrong)
+            self.assertEqual(code, 1)
+            self.assertIn(wrong[1], error)
+
     def test_disc_image(self):
         image = self.folder / "game.iso"
         image.write_bytes(b"image")

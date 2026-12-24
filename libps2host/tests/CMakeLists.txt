@@ -12,7 +12,7 @@ endfunction()
 
 add_cases(os_test order semaphores sleep stop)
 add_cases(time_test rate pal late skip)
-add_cases(video_test none scale shrink opacity save quit)
+add_cases(video_test none scale shrink opacity save quit shape)
 add_cases(graphics_test memory sprite depth texture palette alpha short-depth blend triangle addresses chain gif image broken
           display smooth textured-triangle)
 
@@ -32,7 +32,7 @@ foreach(resolution 1 2 3 4)
     endforeach()
 endforeach()
 add_cases(graphics_card_test)
-add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy other-formats memory many)
+add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy other-formats memory many window)
 
 add_cases(input_test keyboard merge describe gamepad taps log)
 add_cases(audio_test blocks replace)

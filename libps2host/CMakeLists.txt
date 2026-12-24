@@ -50,7 +50,8 @@ add_library(libps2host STATIC
     src/os/scheduler.cpp
     src/record/record.cpp
     src/time/time.cpp
-    src/video/window.cpp)
+    src/video/window.cpp
+    src/video/window.h)
 set_target_properties(libps2host PROPERTIES
     OUTPUT_NAME ps2host CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 target_include_directories(libps2host PUBLIC include PRIVATE src)

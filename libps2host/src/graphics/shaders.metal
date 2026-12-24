@@ -158,3 +158,9 @@ fragment uint SaveDepth(float4 position [[position]], constant Settings& setting
                         texture2d<uint, access::read> picture [[texture(0)]]) {
     return picture.read(FindSample(position, settings)).x;
 }
+
+fragment float4 ShowPicture(float4 position [[position]], constant Settings& settings [[buffer(0)]],
+                            texture2d<uint, access::read> picture [[texture(0)]]) {
+    const uint2 place = uint2(position.xy) + uint2(int2(settings.left, settings.top));
+    return float4(float3(picture.read(place).xyz) / 255, 1);
+}

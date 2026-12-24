@@ -1,26 +1,35 @@
 #include "ps2host/video.h"
 
+#include <memory>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL.h>
 
+#include "graphics/graphics_card.h"
+#include "graphics/renderer.h"
 #include "input/input.h"
+#include "video/window.h"
 
 namespace Ps2Host {
 namespace {
 
-// Three quarters as high as it's wide, like a television.
-constexpr int kWindowWidth = 960;
-constexpr int kWindowHeight = 720;
+constexpr int kWindowHeight = 720; // the width comes from the shape
+
+VideoSettings settings;
+bool isHeadless;
 
 SDL_Window* window;
 SDL_Renderer* renderer;
 SDL_Texture* texture;
+SDL_GPUDevice* device;                        // null unless a graphics card draws
+std::shared_ptr<SDL_GPUTexture> shownPicture; // the one that the texture is, if it's on the card
 
 // The image that ShowImage was last given, until the window takes it.
 std::mutex imageLock;
 std::vector<unsigned char> image;
+std::shared_ptr<SDL_GPUTexture> picture; // instead of the image, if it's on the card
 int imageWidth;
 int imageHeight;
 bool isImageScreen;
@@ -43,8 +52,25 @@ void TakeImage() {
     isImageNew = false;
     isTextureScreen = isImageScreen;
     isDrawingNeeded = true;
+    if (picture && picture == shownPicture) {
+        return;
+    }
     SDL_DestroyTexture(texture);
     texture = nullptr;
+    shownPicture = picture;
+    if (picture) {
+        const SDL_PropertiesID properties = SDL_CreateProperties();
+        SDL_SetPointerProperty(properties, SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER, picture.get());
+        SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, SDL_PIXELFORMAT_RGBA32);
+        SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, imageWidth);
+        SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, imageHeight);
+        texture = SDL_CreateTextureWithProperties(renderer, properties);
+        SDL_DestroyProperties(properties);
+        if (!texture) {
+            LogFailure("Can't show a picture");
+        }
+        return;
+    }
     if (image.empty()) {
         return;
     }
@@ -63,8 +89,8 @@ void Draw() {
     if (!texture || !SDL_GetCurrentRenderOutputSize(renderer, &width, &height)) {
         return;
     }
-    const float imageWide = static_cast<float>(isTextureScreen ? 4 : texture->w);
-    const float imageHigh = static_cast<float>(isTextureScreen ? 3 : texture->h);
+    const float imageWide = static_cast<float>(isTextureScreen ? settings.aspectWidth : texture->w);
+    const float imageHigh = static_cast<float>(isTextureScreen ? settings.aspectHeight : texture->h);
     const float fit = SDL_min(static_cast<float>(width) / imageWide, static_cast<float>(height) / imageHigh);
     const float scale = fit >= 1 && !isTextureScreen ? SDL_floorf(fit) : fit;
     SDL_FRect place = {};
@@ -75,9 +101,43 @@ void Draw() {
     SDL_RenderTexture(renderer, texture, nullptr, &place);
 }
 
+// Lets a graphics card draw, both for the chip and in the window. Returns false, after logging why, if that fails.
+bool UseGraphicsCard() {
+    device = SDL_CreateGPUDevice(kShaderFormat, false, nullptr);
+    if (!device) {
+        return LogFailure("No graphics card can draw this");
+    }
+    // The shape is how much wider than 4 by 3 it is.
+    const int unit = settings.resolution * SCALE_ONE;
+    const int across = (unit * settings.aspectWidth * 3 * 2 / (settings.aspectHeight * 4) + 1) / 2;
+    std::unique_ptr<Renderer> card =
+        MakeGraphicsCardRenderer(device, {static_cast<std::uint32_t>(across), static_cast<std::uint32_t>(unit)});
+    renderer = card ? SDL_CreateGPURenderer(device, window) : nullptr;
+    if (!renderer) {
+        LogFailure("Can't draw with the graphics card");
+        card.reset();
+        SDL_DestroyGPUDevice(device);
+        device = nullptr;
+        return false;
+    }
+    SetRenderer(std::move(card));
+    return true;
+}
+
 } // namespace
 
+bool SetVideo(const VideoSettings& newSettings) {
+    const int width = newSettings.aspectWidth, height = newSettings.aspectHeight;
+    if (newSettings.resolution < 1 || newSettings.resolution > 4 || width < 1 || width > 1000 || height < 1 ||
+        width * 3 < height * 4 || width > height * 4) {
+        return false;
+    }
+    settings = newSettings;
+    return true;
+}
+
 void RunHeadless() {
+    isHeadless = true;
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     SDL_SetHint(SDL_HINT_RENDER_DRIVER, SDL_SOFTWARE_RENDERER);
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
@@ -87,11 +147,14 @@ bool OpenWindow(const char* title) {
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         return LogFailure("Can't start video");
     }
-    window = SDL_CreateWindow(title, kWindowWidth, kWindowHeight, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    window = SDL_CreateWindow(title, kWindowHeight * settings.aspectWidth / settings.aspectHeight, kWindowHeight,
+                              SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!window) {
         return LogFailure("Can't open a window");
     }
-    renderer = SDL_CreateRenderer(window, nullptr);
+    if (!settings.usesGraphicsCard || isHeadless || !UseGraphicsCard()) {
+        renderer = SDL_CreateRenderer(window, nullptr);
+    }
     if (!renderer) {
         return LogFailure("Can't draw in the window");
     }
@@ -100,13 +163,19 @@ bool OpenWindow(const char* title) {
 }
 
 void CloseWindow() {
+    if (device) {
+        SetRenderer(nullptr);
+    }
+    ShowImage(nullptr, 0, 0);
     SDL_DestroyTexture(texture);
+    shownPicture = nullptr;
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    SDL_DestroyGPUDevice(device);
+    device = nullptr;
     texture = nullptr;
     renderer = nullptr;
     window = nullptr;
-    ShowImage(nullptr, 0, 0);
     SDL_Quit();
 }
 
@@ -151,6 +220,7 @@ bool SaveWindowImage(const char* path) {
 static void Show(const unsigned char* pixels, int width, int height, bool isScreen) {
     std::lock_guard lock(imageLock);
     image.clear();
+    picture = nullptr;
     if (pixels && width > 0 && height > 0) {
         image.assign(pixels, pixels + static_cast<size_t>(width) * static_cast<size_t>(height) * 4);
     }
@@ -166,6 +236,19 @@ void ShowImage(const unsigned char* pixels, int width, int height) {
 
 void ShowScreen(const unsigned char* pixels, int width, int height) {
     Show(pixels, width, height, true);
+}
+
+bool ShowTexture(SDL_GPUDevice* from, const std::shared_ptr<SDL_GPUTexture>& newPicture, int width, int height) {
+    if (from != device) {
+        return false;
+    }
+    std::lock_guard lock(imageLock);
+    image.clear();
+    picture = newPicture;
+    imageWidth = width;
+    imageHeight = height;
+    isImageScreen = isImageNew = true;
+    return true;
 }
 
 } // namespace Ps2Host

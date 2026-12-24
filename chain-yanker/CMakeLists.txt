@@ -272,6 +272,9 @@ if(BUILD_TESTING)
     target_link_libraries(title-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME title-test COMMAND title-test)
     set_tests_properties(title-test PROPERTIES TIMEOUT 120)
+    # Skipped without a graphics card that can do it.
+    add_test(NAME title-test.card COMMAND title-test same)
+    set_tests_properties(title-test.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
     target_link_libraries(vu0-math-test PRIVATE bindings)

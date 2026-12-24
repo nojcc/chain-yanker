@@ -21,14 +21,14 @@ struct Picture {
     }
 };
 
-static Picture Window() {
+static Picture Window(int width = 960) {
     CHECK(UpdateWindow());
     const std::string path =
         (std::filesystem::temp_directory_path() / ("libps2host-" + std::to_string(SDL_GetTicksNS()) + ".png")).string();
     CHECK(SaveWindowImage(path.c_str()));
     SDL_Surface* surface = SDL_LoadPNG(path.c_str());
     std::filesystem::remove(path);
-    CHECK(surface && surface->w == 960 && surface->h == 720);
+    CHECK(surface && surface->w == width && surface->h == 720);
     return {surface};
 }
 
@@ -80,6 +80,25 @@ static void TestOpacity() {
     CloseWindow();
 }
 
+// The window has the shape of the picture, and so has a television picture in a window of another shape.
+static void TestShape() {
+    for (const VideoSettings& wrong : {VideoSettings{true, 0, 4, 3},
+                                       {true, 5, 4, 3},
+                                       {true, 1, 1, 1},
+                                       {true, 1, 5, 1},
+                                       {true, 1, 0, 0},
+                                       {true, 1, -16, -9}}) {
+        CHECK(!SetVideo(wrong));
+    }
+    CHECK(SetVideo({true, 4, 16, 9}));
+    Open();
+    const unsigned char pixels[] = {255, 0, 0, 255, 0, 255, 0, 255};
+    ShowScreen(pixels, 2, 1);
+    const Picture picture = Window(1280);
+    CHECK(picture.Get(5, 5) == 0xFF0000 && picture.Get(5, 715) == 0xFF0000 && picture.Get(1275, 715) == 0xFF00);
+    CloseWindow();
+}
+
 static void TestSave() {
     CHECK(!SaveWindowImage("no-window.png"));
     Open();
@@ -99,6 +118,7 @@ static void TestQuit() {
 
 int main(int argc, char** argv) {
     const TestCase cases[] = {{"none", TestNone},       {"scale", TestScale}, {"shrink", TestShrink},
-                              {"opacity", TestOpacity}, {"save", TestSave},   {"quit", TestQuit}};
+                              {"opacity", TestOpacity}, {"save", TestSave},   {"quit", TestQuit},
+                              {"shape", TestShape}};
     return RunCase(cases, argc, argv);
 }

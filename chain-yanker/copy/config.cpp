@@ -1,5 +1,5 @@
 // The settings file. Each line is "name = value", and lines that start with '#'
-// are comments. The only setting is "game", the folder of the player's copy.
+// are comments. "game" is the folder of the player's copy, and the program has more.
 #include <filesystem>
 #include <sstream>
 #include <string>
@@ -93,20 +93,29 @@ bool Copy::SaveGameFolder(const std::string& folder, const std::string& configPa
     return true;
 }
 
+bool Copy::FindSetting(const std::string& wanted, const std::string& configPath, std::string* value,
+                       std::string* error) {
+    std::vector<std::string> lines;
+    if (!ReadLines(configPath, &lines, error)) {
+        return false;
+    }
+    value->clear();
+    for (const std::string& line : lines) {
+        std::string name, found;
+        if (value->empty() && ParseLine(line, &name, &found) && name == wanted) {
+            *value = found;
+        }
+    }
+    return true;
+}
+
 std::string Copy::FindGameFolder(const std::string& given, const std::string& configPath, std::string* error) {
     if (!given.empty()) {
         return given;
     }
-    std::vector<std::string> lines;
-    if (!ReadLines(configPath, &lines, error)) {
-        return "";
+    std::string value;
+    if (FindSetting(kGame, configPath, &value, error) && value.empty()) {
+        *error = "The folder with the game's files isn't set.";
     }
-    for (const std::string& line : lines) {
-        std::string name, value;
-        if (ParseLine(line, &name, &value) && name == kGame && !value.empty()) {
-            return value;
-        }
-    }
-    *error = "The folder with the game's files isn't set.";
-    return "";
+    return value;
 }

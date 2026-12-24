@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <utility>
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -18,12 +19,16 @@
 static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [--game FOLDER] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
+                 "       %*s [--renderer gpu|processor] [--resolution 1-4] [--aspect WIDTH:HEIGHT]\n"
                  "       %*s [--save-image FILE] [--debug-text] [--fades]\n"
                  "       %*s [--list-calls] [--strict]\n"
                  "       %s --set-game FOLDER [--config FILE]\n"
                  "  --set-game FOLDER  save where your copy of the game is, then quit\n"
                  "  --game FOLDER      use this copy of the game instead of the saved one\n"
                  "  --config FILE      use this settings file\n"
+                 "  --renderer NAME    draw with the graphics card (gpu) or the processor\n"
+                 "  --resolution 1-4   draw in this many times the PS2's resolution, with a graphics card\n"
+                 "  --aspect W:H       the shape of the picture, from 4:3 to 4:1\n"
                  "  --headless         run without a window or sound hardware\n"
                  "  --log-input        print what the keyboard and gamepads do\n"
                  "  --frames COUNT     quit after COUNT frames\n"
@@ -33,7 +38,7 @@ static int Usage(const char* program) {
                  "  --list-calls       print the calls to PS2 functions that do nothing yet before quitting\n"
                  "  --strict           stop at the first of those calls\n",
                  program, static_cast<int>(std::strlen(program)), "", static_cast<int>(std::strlen(program)), "",
-                 program);
+                 static_cast<int>(std::strlen(program)), "", program);
     return 2;
 }
 
@@ -47,9 +52,46 @@ static int Fail(const std::string& error, const char* program) {
     return 1;
 }
 
+// How to draw. Each is a line in the settings file too.
+struct VideoOptions {
+    std::string renderer, resolution, aspect;
+};
+
+// Returns false, after setting error, if a setting isn't one that there is.
+static bool SetVideo(VideoOptions options, const std::string& config, std::string* error) {
+    const std::pair<const char*, std::string*> settings[] = {
+        {"renderer", &options.renderer}, {"resolution", &options.resolution}, {"aspect", &options.aspect}};
+    for (const auto& [name, value] : settings) {
+        if (value->empty() && !Copy::FindSetting(name, config, value, error)) {
+            return false;
+        }
+    }
+    Ps2Host::VideoSettings video;
+    if (!options.renderer.empty() && options.renderer != "gpu" && options.renderer != "processor") {
+        *error = "The renderer has to be gpu or processor, not " + options.renderer + ".";
+        return false;
+    }
+    video.usesGraphicsCard = options.renderer != "processor";
+    char rest;
+    if ((!options.resolution.empty() &&
+         std::sscanf(options.resolution.c_str(), "%d%c", &video.resolution, &rest) != 1) ||
+        video.resolution < 1 || video.resolution > 4) {
+        *error = "The resolution has to be from 1 to 4, not " + options.resolution + ".";
+        return false;
+    }
+    if ((!options.aspect.empty() &&
+         std::sscanf(options.aspect.c_str(), "%d:%d%c", &video.aspectWidth, &video.aspectHeight, &rest) != 2) ||
+        !Ps2Host::SetVideo(video)) {
+        *error = "The aspect has to be from 4:3 to 4:1, such as 16:9, not " + options.aspect + ".";
+        return false;
+    }
+    return true;
+}
+
 int main(int argc, char** argv) {
     bool listCalls = false;
     std::string game, newGame, config, image;
+    VideoOptions video;
     long frames = 0;
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--headless") == 0) {
@@ -66,6 +108,12 @@ int main(int argc, char** argv) {
             Ps2Host::SetStrict(true);
         } else if (std::strcmp(argv[i], "--save-image") == 0 && i + 1 < argc) {
             image = argv[++i];
+        } else if (std::strcmp(argv[i], "--renderer") == 0 && i + 1 < argc) {
+            video.renderer = argv[++i];
+        } else if (std::strcmp(argv[i], "--resolution") == 0 && i + 1 < argc) {
+            video.resolution = argv[++i];
+        } else if (std::strcmp(argv[i], "--aspect") == 0 && i + 1 < argc) {
+            video.aspect = argv[++i];
         } else if (std::strcmp(argv[i], "--game") == 0 && i + 1 < argc) {
             game = argv[++i];
         } else if (std::strcmp(argv[i], "--set-game") == 0 && i + 1 < argc) {
@@ -96,6 +144,10 @@ int main(int argc, char** argv) {
         }
         std::printf("Saved the game's folder in %s\n", config.c_str());
         return 0;
+    }
+    if (!SetVideo(video, config, &error)) {
+        std::fprintf(stderr, "%s\n", error.c_str());
+        return 1;
     }
     game = Copy::FindGameFolder(game, config, &error);
     if (game.empty() || !Copy::OpenGame(game, &error)) {

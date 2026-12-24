@@ -12,6 +12,10 @@ std::string DefaultConfigPath();
 // game's files. Returns false, after setting error, if it doesn't.
 bool SaveGameFolder(const std::string& folder, const std::string& configPath, std::string* error);
 
+// Finds a setting, whose value is empty if it isn't set. Returns false, after
+// setting error, if the settings file can't be read.
+bool FindSetting(const std::string& name, const std::string& configPath, std::string* value, std::string* error);
+
 // Returns the game's folder: the one given, or if that's empty, the one in the
 // settings file. Returns an empty string, after setting error, if neither is set.
 std::string FindGameFolder(const std::string& given, const std::string& configPath, std::string* error);

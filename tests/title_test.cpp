@@ -1,5 +1,8 @@
 // Checks the title screen of a small made-up game: its logos, the title, the menu, the
 // choice of a level, and what comes after them. Every picture is one colour.
+//
+// With "same", it compares every frame that a graphics card and the processor draw instead,
+// in the full size and with pictures that have more in them.
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -12,11 +15,14 @@
 #include "game/draw.h"
 #include "game/game.h"
 #include "game/title.h"
+#include "graphics/graphics_card.h"
 #include "graphics/memory.h"
+#include "graphics/renderer.h"
 #include "made_up_game.h"
 #include "ps2host/input.h"
 #include "ps2host/time.h"
 #include "ps2host/video.h"
+#include "tests/test_device.h"
 #include "tests/virtual_gamepad.h"
 
 #include "game/decomp.h"
@@ -25,6 +31,7 @@ extern "C" {
 #include "godhand/cIDBase.h"
 #include "godhand/cIDBaseAnim.h"
 #include "godhand/gameWork.h"
+extern unsigned int D_003C11AC;                // where textures start
 extern int D_003C1180, D_003C118C, D_00586B80; // the size of the screen, and its top line
 void func_002ABDC0(cIDBaseObj* self, cIDBaseEnt* ent);
 int func_002AC6E0(cIDBaseObj* self, float t, float* x, float* y, cIDBaseEnt* ent);
@@ -87,11 +94,33 @@ static Bytes MakeUpload(uint32_t format, uint32_t bufferWidth, uint32_t width, u
     return data;
 }
 
-// A texture of 64 by 64 pixels with 256 colours, all of them the same pixel.
+static bool sHasPatterns;
+
+// The compiler's run-time checks make drawing on the processor many times slower.
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+constexpr bool kIsChecked = true;
+#else
+constexpr bool kIsChecked = false;
+#endif
+#else
+constexpr bool kIsChecked = false;
+#endif
+
+// A texture of 64 by 64 pixels with 256 colours, all of them the same pixel. With patterns, it
+// has them all, in all kinds of opacity.
 static Bytes MakeTexture(int number) {
-    const Bytes image = MakeUpload(0x13, 1, 64, 64, Bytes(64 * 64, 5));
-    Bytes colors(1024);
+    Bytes pixels(64 * 64, 5), colors(1024);
     Put32(&colors, 5 * 4, ColorOf(number) | 0x80000000);
+    if (sHasPatterns) {
+        for (size_t i = 0; i < pixels.size(); i++) {
+            pixels[i] = static_cast<unsigned char>(i * 7 + i / 64 * static_cast<size_t>(number + 3) + (i & i / 64));
+        }
+        for (uint32_t i = 0; i < 256; i++) {
+            Put32(&colors, i * 4, ColorOf(number) + i * 0x010203 + (i * 5 % 0x81) * 0x1000000);
+        }
+    }
+    const Bytes image = MakeUpload(0x13, 1, 64, 64, pixels);
     const Bytes palette = MakeUpload(0, 1, 16, 16, colors);
     const uint32_t cluts = static_cast<uint32_t>(0x40 + image.size());
     const uint64_t tex0 = 1ull << 14 | 0x13ull << 20 | 6ull << 26 | 6ull << 30 | 1ull << 34 | 1ull << 61;
@@ -563,8 +592,82 @@ static void TestBadFiles() {
     }
 }
 
-int main(int, char**) {
+// The contents of video memory after each frame of the logos, the title and the menu.
+static std::vector<std::vector<uint8_t>> RecordFrames() {
+    CHECK(WriteGame(MakeModule(), MakeLayout(), 0));
+    CHECK(Game_Start());
+    std::vector<std::vector<uint8_t>> frames;
+    const auto record = [&](int count) {
+        for (int i = 0; i < count; i++) {
+            RunFrames(1);
+            Ps2Host::FinishDrawing();
+            // Without the textures, which are the same for both.
+            const size_t end = static_cast<size_t>(D_003C11AC) * Ps2Host::kBlockSize;
+            frames.emplace_back(Ps2Host::videoMemory, Ps2Host::videoMemory + end);
+        }
+    };
+    const auto press = [&](SDL_GamepadButton button) {
+        SDL_SetJoystickVirtualButton(sGamepad, button, true);
+        record(2);
+        SDL_SetJoystickVirtualButton(sGamepad, button, false);
+        record(2);
+    };
+    if (kIsChecked) {
+        D_003C1180 = kWidth / 2;
+        D_003C118C = 0xE0;
+        D_00586B80 = 0x800 - D_003C118C / 2;
+    }
+    CHECK(FindButtons());
+    Game_Title.state = TITLE_LOGOS;
+    Game_Title.step = Game_Title.part = 0;
+    CHECK(RunUntil([] { return Game_Title.state == TITLE_LOGOS && Game_Title.step == 12; }, 60));
+    record(10);
+    for (int i = 0; i < 40 && Game_Title.state != TITLE_TITLE; i++) {
+        press(sButtons.confirm);
+    }
+    CHECK(Game_Title.state == TITLE_TITLE);
+    record(10);
+    for (int i = 0; i < 10 && Game_Title.step != STEP_MENU; i++) {
+        press(sButtons.confirm);
+    }
+    CHECK(Game_Title.step == STEP_MENU);
+    record(20);
+    Game_Stop();
+    Copy::CloseGame();
+    return frames;
+}
+
+static void TestSame() {
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SDL_GPUDevice* device = OpenTestDevice();
+    CHECK(Ps2Host::OpenInput());
+    sGamepad = AttachGamepad();
+    ReleaseTriggers(sGamepad);
+    sHasPatterns = true;
+    const auto expected = RecordFrames();
+    CHECK(expected.size() > 60 && expected.front() != expected.back());
+    Ps2Host::SetRenderer(Ps2Host::MakeGraphicsCardRenderer(device, {SCALE_ONE, SCALE_ONE}));
+    CHECK(Ps2Host::GetRenderer().GetScale().across == SCALE_ONE);
+    const auto drawn = RecordFrames();
+    CHECK(drawn.size() == expected.size());
+    int differences = 0;
+    for (size_t i = 0; i < std::min(drawn.size(), expected.size()); i++) {
+        differences += drawn[i] != expected[i];
+    }
+    std::printf("%zu frames, of which %d differ\n", drawn.size(), differences);
+    CHECK(differences == 0);
+    Ps2Host::SetRenderer(nullptr);
+    Ps2Host::CloseInput();
+    SDL_DestroyGPUDevice(device);
+}
+
+int main(int argc, char** argv) {
     Ps2Host::SkipWaits(true);
+    if (argc == 2 && std::string(argv[1]) == "same") {
+        MakeFolder();
+        TestSame();
+        return Finish();
+    }
     Ps2Host::RunHeadless();
     MakeFolder();
     CHECK(Ps2Host::OpenWindow("Test"));
