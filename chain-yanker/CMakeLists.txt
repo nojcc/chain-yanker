@@ -62,7 +62,7 @@ else()
 endif()
 
 # The PS2 library functions that the game calls, under the names it calls them by.
-# libchainyanker does the work of the ones that do any, and records the calls to the
+# libps2host does the work of the ones that do any, and records the calls to the
 # others. scripts/stand_ins.py checks them against docs/platform-calls.csv and the
 # decompilation.
 set(FUNCTION_TABLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/bindings")
@@ -87,7 +87,7 @@ add_library(bindings STATIC
     "${FUNCTION_TABLE_DIR}/function_table.inc"
     $<TARGET_OBJECTS:decomp>)
 target_include_directories(bindings PUBLIC bindings/include PRIVATE "${FUNCTION_TABLE_DIR}")
-target_link_libraries(bindings PUBLIC ps2 PRIVATE libchainyanker copy)
+target_link_libraries(bindings PUBLIC ps2 PRIVATE libps2host copy)
 set_target_properties(bindings PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 # The game's own code: functions from the decompilation, and the port's versions of
@@ -132,7 +132,7 @@ foreach(target game-decomp game)
         ps2/include
         "${GAME_DECOMP_DIR}/include")
     target_compile_definitions(${target} PRIVATE GODHAND_PORT)
-    target_link_libraries(${target} PRIVATE bindings copy libchainyanker SDL3::SDL3)
+    target_link_libraries(${target} PRIVATE bindings copy libps2host SDL3::SDL3)
 endforeach()
 target_include_directories(game INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 set_target_properties(game PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
@@ -161,7 +161,7 @@ if(NOT MSVC)
 endif()
 
 add_executable(chain-yanker src/main.cpp)
-target_link_libraries(chain-yanker PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
+target_link_libraries(chain-yanker PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
 target_compile_definitions(chain-yanker PRIVATE CHAIN_YANKER_VERSION="${PROJECT_VERSION}")
 
 # Lists and extracts the files in the player's copy of the game.
@@ -191,39 +191,39 @@ if(BUILD_TESTING)
     set_tests_properties(programs-test PROPERTIES TIMEOUT 60)
 
     add_executable(files-test ../tests/files_test.cpp)
-    target_link_libraries(files-test PRIVATE bindings copy libchainyanker SDL3::SDL3-static)
+    target_link_libraries(files-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME files-test COMMAND files-test)
     set_tests_properties(files-test PROPERTIES TIMEOUT 30)
 
     add_executable(game-files-test ../tests/game_files_test.cpp)
     target_include_directories(game-files-test PRIVATE
         ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-files-test PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
+    target_link_libraries(game-files-test PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
     add_test(NAME game-files-test COMMAND game-files-test)
     set_tests_properties(game-files-test PROPERTIES TIMEOUT 30)
 
     add_executable(game-loop-test ../tests/game_loop_test.cpp)
-    target_include_directories(game-loop-test PRIVATE ../libchainyanker/tests
+    target_include_directories(game-loop-test PRIVATE ../libps2host/tests
         ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-loop-test PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
+    target_link_libraries(game-loop-test PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
     add_test(NAME game-loop-test COMMAND game-loop-test)
     set_tests_properties(game-loop-test PROPERTIES TIMEOUT 60)
 
     add_executable(game-pad-test ../tests/game_pad_test.cpp)
-    target_include_directories(game-pad-test PRIVATE ../libchainyanker/tests
+    target_include_directories(game-pad-test PRIVATE ../libps2host/tests
         ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-pad-test PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
+    target_link_libraries(game-pad-test PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
     add_test(NAME game-pad-test COMMAND game-pad-test)
     set_tests_properties(game-pad-test PROPERTIES TIMEOUT 30)
 
     add_executable(pad-test ../tests/pad_test.cpp)
-    target_include_directories(pad-test PRIVATE ../libchainyanker/tests)
-    target_link_libraries(pad-test PRIVATE bindings copy libchainyanker SDL3::SDL3-static)
+    target_include_directories(pad-test PRIVATE ../libps2host/tests)
+    target_link_libraries(pad-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME pad-test COMMAND pad-test)
     set_tests_properties(pad-test PROPERTIES TIMEOUT 30)
 
     add_executable(image-test ../tests/image_test.cpp)
-    target_link_libraries(image-test PRIVATE game bindings copy libchainyanker SDL3::SDL3-static)
+    target_link_libraries(image-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME image-test COMMAND image-test)
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)

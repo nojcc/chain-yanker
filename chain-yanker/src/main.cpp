@@ -7,10 +7,10 @@
 #include <SDL3/SDL_main.h>
 
 #include "bindings/system.h"
-#include "chainyanker/audio.h"
-#include "chainyanker/input.h"
-#include "chainyanker/record.h"
-#include "chainyanker/video.h"
+#include "ps2host/audio.h"
+#include "ps2host/input.h"
+#include "ps2host/record.h"
+#include "ps2host/video.h"
 #include "copy/copy.h"
 #include "game/game.h"
 #include "platform/platform.h"
@@ -49,13 +49,13 @@ int main(int argc, char** argv) {
     long frames = 0;
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--headless") == 0) {
-            ChainYanker::RunHeadless();
+            Ps2Host::RunHeadless();
         } else if (std::strcmp(argv[i], "--log-input") == 0) {
-            ChainYanker::LogInput(true);
+            Ps2Host::LogInput(true);
         } else if (std::strcmp(argv[i], "--list-calls") == 0) {
             listCalls = true;
         } else if (std::strcmp(argv[i], "--strict") == 0) {
-            ChainYanker::SetStrict(true);
+            Ps2Host::SetStrict(true);
         } else if (std::strcmp(argv[i], "--save-image") == 0 && i + 1 < argc) {
             image = argv[++i];
         } else if (std::strcmp(argv[i], "--game") == 0 && i + 1 < argc) {
@@ -95,26 +95,26 @@ int main(int argc, char** argv) {
     }
 
     Ps2_InstallFunctions();
-    bool worked = ChainYanker::OpenWindow("Chain Yanker");
+    bool worked = Ps2Host::OpenWindow("Chain Yanker");
     if (worked) {
         // The program runs without these too.
-        ChainYanker::OpenInput();
-        ChainYanker::OpenSound();
+        Ps2Host::OpenInput();
+        Ps2Host::OpenSound();
         worked = Game_Start();
     }
     if (worked) {
-        for (long frame = 1; ChainYanker::UpdateWindow() && (frames == 0 || frame <= frames); frame++) {
+        for (long frame = 1; Ps2Host::UpdateWindow() && (frames == 0 || frame <= frames); frame++) {
             Game_RunFrame();
         }
-        worked = image.empty() || ChainYanker::SaveWindowImage(image.c_str());
+        worked = image.empty() || Ps2Host::SaveWindowImage(image.c_str());
     }
     Game_Stop();
     if (listCalls) {
-        ChainYanker::PrintCallRecords();
+        Ps2Host::PrintCallRecords();
     }
-    ChainYanker::CloseSound();
-    ChainYanker::CloseInput();
-    ChainYanker::CloseWindow();
+    Ps2Host::CloseSound();
+    Ps2Host::CloseInput();
+    Ps2Host::CloseWindow();
     Copy::CloseGame();
     return worked ? 0 : 1;
 }

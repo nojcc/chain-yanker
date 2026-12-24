@@ -9,9 +9,9 @@
 #include "bindings/kernel.h"
 #include "bindings/system.h"
 #include "made_up_game.h"
-#include "chainyanker/input.h"
-#include "chainyanker/time.h"
-#include "chainyanker/video.h"
+#include "ps2host/input.h"
+#include "ps2host/time.h"
+#include "ps2host/video.h"
 #include "copy/copy.h"
 #include "virtual_gamepad.h"
 
@@ -365,13 +365,13 @@ static void TestLoop() {
 // The window shows the debug font once the game has started. The image is 2 by 1, so
 // each half of the window has a colour.
 static void TestFirstImage() {
-    ChainYanker::RunHeadless();
-    CHECK(ChainYanker::OpenWindow("Test"));
+    Ps2Host::RunHeadless();
+    CHECK(Ps2Host::OpenWindow("Test"));
     CHECK(Game_Start());
     RunFrames(3);
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     const std::string path = (sFolder / "window.png").string();
-    CHECK(ChainYanker::SaveWindowImage(path.c_str()));
+    CHECK(Ps2Host::SaveWindowImage(path.c_str()));
     SDL_Surface* window = SDL_LoadPNG(path.c_str());
     CHECK(window != nullptr);
     if (window != nullptr) {
@@ -383,7 +383,7 @@ static void TestFirstImage() {
         SDL_DestroySurface(window);
     }
     Game_Stop();
-    ChainYanker::CloseWindow();
+    Ps2Host::CloseWindow();
 }
 
 // A frame reads the pads before it runs the tasks, so a task sees each press once.
@@ -398,8 +398,8 @@ static void CountStart() {
 
 static void TestInput() {
     IgnoreRealGamepads();
-    ChainYanker::RunHeadless();
-    CHECK(ChainYanker::OpenWindow("Test") && ChainYanker::OpenInput());
+    Ps2Host::RunHeadless();
+    CHECK(Ps2Host::OpenWindow("Test") && Ps2Host::OpenInput());
     SDL_Joystick* joystick = AttachGamepad();
     ReleaseTriggers(joystick);
     CHECK(Game_Start());
@@ -409,14 +409,14 @@ static void TestInput() {
     for (int frame = 0; frame < 40; frame++) {
         // Held in frames 15 to 19 and 30 to 34.
         SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_START, frame % 15 < 5 && frame >= 15);
-        CHECK(ChainYanker::UpdateWindow());
+        CHECK(Ps2Host::UpdateWindow());
         Game_RunFrame();
     }
     CHECK(sStartPresses == 2);
     Game_Stop();
     Detach(joystick);
-    ChainYanker::CloseInput();
-    ChainYanker::CloseWindow();
+    Ps2Host::CloseInput();
+    Ps2Host::CloseWindow();
 }
 
 static double SecondsFor(int frames) {
@@ -428,7 +428,7 @@ static double SecondsFor(int frames) {
 
 // Frames are 2 vertical blanks apart, or 1 if the game asks for it.
 static void TestFrameRate() {
-    ChainYanker::SkipWaits(false);
+    Ps2Host::SkipWaits(false);
     CHECK(Game_Start());
     for (const int vblanks : {2, 1}) {
         D_007474A0.unk569 = static_cast<unsigned char>(vblanks);
@@ -456,7 +456,7 @@ static void TestRandom() {
 }
 
 int main(int, char**) {
-    ChainYanker::SkipWaits(true);
+    Ps2Host::SkipWaits(true);
     TestKernel();
     TestTasks();
 

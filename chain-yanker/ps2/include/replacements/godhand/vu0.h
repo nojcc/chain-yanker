@@ -11,9 +11,11 @@
 #include "ps2/vu0.h"
 
 /* Game code uses this type for a quadword. */
-typedef struct { int w[4]; } vu0_q128_t;
+typedef struct {
+    int w[4];
+} vu0_q128_t;
 
-#define VU0_AT_(base, off) ((void *)((char *)(base) + (off)))
+#define VU0_AT_(base, off) ((void*)((char*)(base) + (off)))
 
 /* Load and store. $vf0 holds (0, 0, 0, 1), so storing it sets w to 1.0. */
 #define VU0_LQC2(reg, base, off) ps2_vu0_load(reg, VU0_AT_(base, off))
@@ -21,16 +23,16 @@ typedef struct { int w[4]; } vu0_q128_t;
 #define VU0_SQC2_MEM(reg, v, off) ps2_vu0_store(reg, VU0_AT_(v, off))
 #define VU0_SQC2_VF0(base, off) ps2_vu0_store(0, VU0_AT_(base, off))
 #define VU0_SQC2_VF0_MEM(v, off) ps2_vu0_store(0, VU0_AT_(v, off))
-#define VU0_SQC2_VF0_AT(var) ps2_vu0_store(0, (void *)&(var))
-#define VU0_LQC2_SQC2_MEM(reg, dst, src) (ps2_vu0_load(reg, (void *)(src)), ps2_vu0_store(reg, (void *)(dst)))
+#define VU0_SQC2_VF0_AT(var) ps2_vu0_store(0, (void*)&(var))
+#define VU0_LQC2_SQC2_MEM(reg, dst, src) (ps2_vu0_load(reg, (void*)(src)), ps2_vu0_store(reg, (void*)(dst)))
 
 /* Helpers that load, compute and store through $vf4 and $vf5. */
-#define VU0_VADD_XYZ_PTR(d, a, b) ps2_vu0_add_xyz((void *)(d), (void *)(a), (void *)(b))
-#define VU0_VADD_XYZ_IP(v, off, b) ps2_vu0_add_xyz_in_place(VU0_AT_(v, off), (void *)(b))
-#define VU0_VSUB_XYZ_IP(v, off, b) ps2_vu0_sub_xyz_in_place(VU0_AT_(v, off), (void *)(b))
-#define VU0_VSUB_XYZ_MEM(v, off, a, b) ps2_vu0_sub_xyz(VU0_AT_(v, off), (void *)(a), (void *)(b))
-#define VU0_ZERO_VSUB_XYZ_MEM(v, off, a, b) ps2_vu0_zero_sub_xyz(VU0_AT_(v, off), (void *)(a), (void *)(b))
-#define VU0_ZERO_VSUB_XYZ_TO(v, off, a, b) ps2_vu0_zero_sub_xyz(VU0_AT_(v, off), (void *)(a), (void *)(b))
+#define VU0_VADD_XYZ_PTR(d, a, b) ps2_vu0_add_xyz((void*)(d), (void*)(a), (void*)(b))
+#define VU0_VADD_XYZ_IP(v, off, b) ps2_vu0_add_xyz_in_place(VU0_AT_(v, off), (void*)(b))
+#define VU0_VSUB_XYZ_IP(v, off, b) ps2_vu0_sub_xyz_in_place(VU0_AT_(v, off), (void*)(b))
+#define VU0_VSUB_XYZ_MEM(v, off, a, b) ps2_vu0_sub_xyz(VU0_AT_(v, off), (void*)(a), (void*)(b))
+#define VU0_ZERO_VSUB_XYZ_MEM(v, off, a, b) ps2_vu0_zero_sub_xyz(VU0_AT_(v, off), (void*)(a), (void*)(b))
+#define VU0_ZERO_VSUB_XYZ_TO(v, off, a, b) ps2_vu0_zero_sub_xyz(VU0_AT_(v, off), (void*)(a), (void*)(b))
 #define VU0_VSCALE_XYZ_MEM(v, off, f) ps2_vu0_scale_xyz(VU0_AT_(v, off), f)
 #define VU0_VADDX_XYZ_MEM(v, off, f) ps2_vu0_add_scalar_xyz(VU0_AT_(v, off), f)
 

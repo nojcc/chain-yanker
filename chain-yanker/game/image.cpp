@@ -5,7 +5,7 @@
 
 #include <SDL3/SDL_log.h>
 
-#include "chainyanker/video.h"
+#include "ps2host/video.h"
 
 namespace {
 
@@ -83,6 +83,6 @@ int Game_ShowImage(const void* data, size_t size) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Can't show an image: %s", error);
         return 0;
     }
-    ChainYanker::ShowImage(image.pixels.data(), image.width, image.height);
+    Ps2Host::ShowImage(image.pixels.data(), image.width, image.height);
     return 1;
 }

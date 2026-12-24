@@ -4,9 +4,9 @@
 
 #include <cstring>
 
-#include "chainyanker/input.h"
+#include "ps2host/input.h"
 
-using namespace ChainYanker;
+using namespace Ps2Host;
 
 /* What scePadGetState returns. */
 enum { STATE_DISCONNECTED = 0, STATE_STABLE = 6, STATE_CLOSED = 0x63 };

@@ -38,7 +38,7 @@ Function addresses come from the decompilation. Each library is one unbroken ran
 
 Names come from three places, in this order:
 
-1. The game's own export table (`.sndata`), which its modules link against. These names are certain.
+1. For library functions, the game's own export table (`.sndata`), which its modules link against. These names are certain. The game's own functions keep the decompilation's names.
 2. The decompilation's symbol table, if the name isn't a placeholder or a description. These are only as reliable as the decompilation.
 3. A comment in the decompilation that gives the original name.
 

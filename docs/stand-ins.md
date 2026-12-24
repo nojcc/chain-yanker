@@ -1,6 +1,6 @@
 # PS2 stand-ins
 
-The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/bindings` has a stand-in for each, in one source file and one header per library. Game code calls them by their own names, and they adapt what it asks to [libchainyanker](../libchainyanker/README.md), which knows nothing of the game.
+The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/bindings` has a stand-in for each, in one source file and one header per library. Game code calls them by their own names, and they adapt what it asks to [libps2host](../libps2host/README.md), which knows nothing of the game.
 
 The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
 

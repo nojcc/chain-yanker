@@ -1,7 +1,7 @@
 #include "bindings/graphics.h"
 
 #include "bindings/system.h"
-#include "chainyanker/time.h"
+#include "ps2host/time.h"
 
 enum { CSR_FIELD = 1 << 13 };
 
@@ -32,7 +32,7 @@ int sceGsResetGraph(short mode, short inter, short omode, short ffmode) {
  * runs when one happens. Here it runs in this function, once for each vertical
  * blank since the last call. */
 int sceGsSyncV(int mode) {
-    for (int count = ChainYanker::WaitForVerticalBlank(); count > 0; count--) {
+    for (int count = Ps2Host::WaitForVerticalBlank(); count > 0; count--) {
         sCsr = sCsr ^ CSR_FIELD;
         if (sVblankHandler != nullptr) {
             sVblankHandler();

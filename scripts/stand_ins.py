@@ -28,7 +28,7 @@ Exits with status 1 if anything is wrong.
 usage: stand_ins.py [--update-docs] [--table FILE]
 
 --table only writes the list in docs/stand-ins.csv as C++ initializers for
-ChainYanker::Function.
+Ps2Host::Function.
 """
 
 import argparse

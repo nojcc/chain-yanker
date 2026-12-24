@@ -6,7 +6,7 @@ The game can't be played with it. The program opens a window, reads the keyboard
 
 ## Supported platforms
 
-The port is cross-platform by design. macOS on Apple Silicon is the first supported platform. Code that depends on the operating system lives only in [`chain-yanker/platform`](chain-yanker/platform). The window, input, sound and threads come from [libchainyanker](libchainyanker/README.md), a library that stands in for the PlayStation 2 and uses [SDL3](https://www.libsdl.org).
+The port is cross-platform by design. macOS on Apple Silicon is the first supported platform. Code that depends on the operating system lives only in [`chain-yanker/platform`](chain-yanker/platform). The window, input, sound and threads come from [libps2host](libps2host/README.md), a library that stands in for the PlayStation 2 and uses [SDL3](https://www.libsdl.org).
 
 ## You need your own copy of the game
 
@@ -20,7 +20,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 
 | Path | Contents |
 |---|---|
-| `libchainyanker/` | The library that stands in for the PlayStation 2: threads, time, the window, the pads, sound, and a record of calls to functions that do nothing yet. It knows nothing of the game |
+| `libps2host/` | The library that stands in for the PlayStation 2: threads, time, the window, the pads, sound, and a record of calls to functions that do nothing yet. It knows nothing of the game |
 | `chain-yanker/` | The port: the program in `src/`, the game's own code in `game/`, the PS2 functions the game calls in `bindings/`, the reader of your copy in `copy/`, portable versions of PS2 hardware in `ps2/`, code for each operating system in `platform/`, the program that lists and extracts files in `tools/` |
 | `external/` | Third-party libraries, as git submodules |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |

@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAX 0x7F7FFFFFu     /* the largest number */
+#define MAX 0x7F7FFFFFu /* the largest number */
 #define NEG_MAX 0xFF7FFFFFu
 #define NEG_ZERO 0x80000000u
 #define ONE 0x3F800000u
@@ -25,14 +25,14 @@ static void check(int line, unsigned int actual, unsigned int expected) {
     }
 }
 
-static void check_floats(int line, const float *v, float x, float y, float z, float w) {
+static void check_floats(int line, const float* v, float x, float y, float z, float w) {
     check(line, ps2_float_bits(v[0]), ps2_float_bits(x));
     check(line, ps2_float_bits(v[1]), ps2_float_bits(y));
     check(line, ps2_float_bits(v[2]), ps2_float_bits(z));
     check(line, ps2_float_bits(v[3]), ps2_float_bits(w));
 }
 
-static void check_words(int line, const void *v, unsigned int x, unsigned int y, unsigned int z, unsigned int w) {
+static void check_words(int line, const void* v, unsigned int x, unsigned int y, unsigned int z, unsigned int w) {
     unsigned int bits[4];
     memcpy(bits, v, sizeof bits);
     check(line, bits[0], x);
@@ -46,35 +46,35 @@ static void check_words(int line, const void *v, unsigned int x, unsigned int y,
 #define CHECK_WORDS(v, x, y, z, w) check_words(__LINE__, v, x, y, z, w)
 
 static void test_add(void) {
-    CHECK(ps2_float_add(ONE, TWO), 0x40400000u);                    /* 1 + 2 = 3 */
-    CHECK(ps2_float_sub(ONE, TWO), 0xBF800000u);                    /* 1 - 2 = -1 */
-    CHECK(ps2_float_add(ONE, 0x33C00000u), ONE);                    /* 1 + 1.5 * 2^-24: cut off, not rounded up */
-    CHECK(ps2_float_add(0x3F800001u, 0x3F800000u), 0x40000000u);    /* 2 + 2^-23: the last bit is lost */
-    CHECK(ps2_float_sub(ONE, 0x33800000u), 0x3F7FFFFFu);            /* 1 - 2^-24 is exact */
-    CHECK(ps2_float_sub(ONE, 0x33000000u), ONE);                    /* 1 - 2^-25: below the one extra bit */
+    CHECK(ps2_float_add(ONE, TWO), 0x40400000u);                 /* 1 + 2 = 3 */
+    CHECK(ps2_float_sub(ONE, TWO), 0xBF800000u);                 /* 1 - 2 = -1 */
+    CHECK(ps2_float_add(ONE, 0x33C00000u), ONE);                 /* 1 + 1.5 * 2^-24: cut off, not rounded up */
+    CHECK(ps2_float_add(0x3F800001u, 0x3F800000u), 0x40000000u); /* 2 + 2^-23: the last bit is lost */
+    CHECK(ps2_float_sub(ONE, 0x33800000u), 0x3F7FFFFFu);         /* 1 - 2^-24 is exact */
+    CHECK(ps2_float_sub(ONE, 0x33000000u), ONE);                 /* 1 - 2^-25: below the one extra bit */
     CHECK(ps2_float_sub(ONE, ONE), 0);
     CHECK(ps2_float_add(NEG_ZERO, NEG_ZERO), NEG_ZERO);
     CHECK(ps2_float_add(NEG_ZERO, 0), 0);
-    CHECK(ps2_float_add(DENORMAL, DENORMAL), 0);                    /* denormals are zero */
+    CHECK(ps2_float_add(DENORMAL, DENORMAL), 0); /* denormals are zero */
     CHECK(ps2_float_add(DENORMAL, ONE), ONE);
-    CHECK(ps2_float_sub(0x00800001u, 0x00800000u), 0);              /* the result would be a denormal */
+    CHECK(ps2_float_sub(0x00800001u, 0x00800000u), 0); /* the result would be a denormal */
     CHECK(ps2_float_add(MAX, MAX), MAX);
     CHECK(ps2_float_sub(NEG_MAX, MAX), NEG_MAX);
-    CHECK(ps2_float_sub(INFINITE, INFINITE), 0);                    /* a NaN in IEEE arithmetic */
+    CHECK(ps2_float_sub(INFINITE, INFINITE), 0); /* a NaN in IEEE arithmetic */
     CHECK(ps2_float_add(NOT_A_NUMBER, NEG_MAX), 0);
 }
 
 static void test_multiply_and_divide(void) {
-    CHECK(ps2_float_mul(0x40400000u, 0xBF000000u), 0xBFC00000u);    /* 3 * -0.5 = -1.5 */
-    CHECK(ps2_float_mul(0x3F800001u, 0x3FC00000u), 0x3FC00001u);    /* 1.5 + 1.5 * 2^-23: cut off */
-    CHECK(ps2_float_mul(0x7F000000u, TWO), MAX);                    /* 2^127 * 2 */
+    CHECK(ps2_float_mul(0x40400000u, 0xBF000000u), 0xBFC00000u); /* 3 * -0.5 = -1.5 */
+    CHECK(ps2_float_mul(0x3F800001u, 0x3FC00000u), 0x3FC00001u); /* 1.5 + 1.5 * 2^-23: cut off */
+    CHECK(ps2_float_mul(0x7F000000u, TWO), MAX);                 /* 2^127 * 2 */
     CHECK(ps2_float_mul(0x7F000000u, 0xC0000000u), NEG_MAX);
-    CHECK(ps2_float_mul(0x00800000u, 0x3F000000u), 0);              /* 2^-126 / 2 */
+    CHECK(ps2_float_mul(0x00800000u, 0x3F000000u), 0); /* 2^-126 / 2 */
     CHECK(ps2_float_mul(0x00800000u, 0xBF000000u), NEG_ZERO);
-    CHECK(ps2_float_mul(0, INFINITE), 0);                           /* a NaN in IEEE arithmetic */
+    CHECK(ps2_float_mul(0, INFINITE), 0); /* a NaN in IEEE arithmetic */
     CHECK(ps2_float_mul(DENORMAL, MAX), 0);
-    CHECK(ps2_float_div(0x40C00000u, TWO), 0x40400000u);            /* 6 / 2 = 3 */
-    CHECK(ps2_float_div(ONE, 0x40400000u), 0x3EAAAAAAu);            /* 1 / 3, cut off */
+    CHECK(ps2_float_div(0x40C00000u, TWO), 0x40400000u); /* 6 / 2 = 3 */
+    CHECK(ps2_float_div(ONE, 0x40400000u), 0x3EAAAAAAu); /* 1 / 3, cut off */
     CHECK(ps2_float_div(ONE, 0), MAX);
     CHECK(ps2_float_div(0xBF800000u, 0), NEG_MAX);
     CHECK(ps2_float_div(ONE, NEG_ZERO), NEG_MAX);
@@ -85,27 +85,27 @@ static void test_multiply_and_divide(void) {
 }
 
 static void test_square_root(void) {
-    CHECK(ps2_float_sqrt(0x40800000u), TWO);                        /* 4 */
-    CHECK(ps2_float_sqrt(0x41100000u), 0x40400000u);                /* 9 */
-    CHECK(ps2_float_sqrt(0x3E800000u), 0x3F000000u);                /* 0.25 */
-    CHECK(ps2_float_sqrt(0x40A00000u), 0x400F1BBCu);                /* 5: 2.2360679..., cut off */
-    CHECK(ps2_float_sqrt(0xC0800000u), TWO);                        /* -4 */
+    CHECK(ps2_float_sqrt(0x40800000u), TWO);         /* 4 */
+    CHECK(ps2_float_sqrt(0x41100000u), 0x40400000u); /* 9 */
+    CHECK(ps2_float_sqrt(0x3E800000u), 0x3F000000u); /* 0.25 */
+    CHECK(ps2_float_sqrt(0x40A00000u), 0x400F1BBCu); /* 5: 2.2360679..., cut off */
+    CHECK(ps2_float_sqrt(0xC0800000u), TWO);         /* -4 */
     CHECK(ps2_float_sqrt(NEG_ZERO), 0);
     CHECK(ps2_float_sqrt(DENORMAL), 0);
 }
 
 static void test_compare_and_convert(void) {
     CHECK(ps2_float_max(ONE, TWO), TWO);
-    CHECK(ps2_float_min(0xBF800000u, 0xC0000000u), 0xC0000000u);    /* min(-1, -2) = -2 */
+    CHECK(ps2_float_min(0xBF800000u, 0xC0000000u), 0xC0000000u); /* min(-1, -2) = -2 */
     CHECK(ps2_float_max(NEG_ZERO, 0), 0);
     CHECK(ps2_float_min(0, NEG_ZERO), NEG_ZERO);
-    CHECK(ps2_float_to_fixed(0x3FC00000u, 4), 24);                  /* 1.5 * 16 */
-    CHECK(ps2_float_to_fixed(0x3FFFFFFFu, 0), 1);                   /* 1.9999999 */
-    CHECK(ps2_float_to_fixed(0xBFFFFFFFu, 0), 0xFFFFFFFFu);         /* -1.9999999 becomes -1 */
+    CHECK(ps2_float_to_fixed(0x3FC00000u, 4), 24);          /* 1.5 * 16 */
+    CHECK(ps2_float_to_fixed(0x3FFFFFFFu, 0), 1);           /* 1.9999999 */
+    CHECK(ps2_float_to_fixed(0xBFFFFFFFu, 0), 0xFFFFFFFFu); /* -1.9999999 becomes -1 */
     CHECK(ps2_float_to_fixed(0x3F7FFFFFu, 0), 0);
-    CHECK(ps2_float_to_fixed(0x4EFFFFFFu, 0), 0x7FFFFF80u);         /* the largest float below 2^31 */
-    CHECK(ps2_float_to_fixed(0x4F000000u, 0), 0x7FFFFFFFu);         /* 2^31 doesn't fit */
-    CHECK(ps2_float_to_fixed(0xCF000000u, 0), 0x80000000u);         /* -2^31 does */
+    CHECK(ps2_float_to_fixed(0x4EFFFFFFu, 0), 0x7FFFFF80u); /* the largest float below 2^31 */
+    CHECK(ps2_float_to_fixed(0x4F000000u, 0), 0x7FFFFFFFu); /* 2^31 doesn't fit */
+    CHECK(ps2_float_to_fixed(0xCF000000u, 0), 0x80000000u); /* -2^31 does */
     CHECK(ps2_float_to_fixed(0xD0000000u, 0), 0x80000000u);
     CHECK(ps2_float_to_fixed(NOT_A_NUMBER, 0), 0x7FFFFFFFu);
     CHECK(ps2_float_to_fixed(DENORMAL, 4), 0);
@@ -232,7 +232,7 @@ static void test_memory_helpers(void) {
     float a[4] = {1, 2, 3, 4};
     float b[4] = {10, 20, 30, 40};
     float v[8] = {0, 0, 0, 0, 5, 6, 7, 8};
-    float *at = v;
+    float* at = v;
 
     VU0_VADD_XYZ_PTR(v, a, b);
     CHECK_FLOATS(v, 11, 22, 33, 4);
@@ -277,14 +277,14 @@ static void test_matrix_and_cross_product(void) {
     VU0_VMADDAY_XYZW(5, 8);
     VU0_VMADDZ_XYZW(9, 6, 8);
     VU0_SQC2(9, v, 0);
-    CHECK_FLOATS(v, 53, 62, 71, 80);        /* x: 1*2 + 5*3 + 9*4 */
+    CHECK_FLOATS(v, 53, 62, 71, 80); /* x: 1*2 + 5*3 + 9*4 */
     VU0_VMADDAZ_XYZW(6, 8);
     VU0_VMADDW_XYZW(9, 7, 8);
     VU0_SQC2(9, v, 0);
-    CHECK_FLOATS(v, 118, 132, 146, 160);    /* x: 53 + 13*5 */
+    CHECK_FLOATS(v, 118, 132, 146, 160); /* x: 53 + 13*5 */
     VU0_VMADDW_XYZW(9, 7, 0);
     VU0_SQC2(9, v, 0);
-    CHECK_FLOATS(v, 66, 76, 86, 96);        /* $vf0.w is 1: 53 + 13 */
+    CHECK_FLOATS(v, 66, 76, 86, 96); /* $vf0.w is 1: 53 + 13 */
 
     VU0_LQC2(1, x, 0);
     VU0_LQC2(2, y, 0);
@@ -292,7 +292,7 @@ static void test_matrix_and_cross_product(void) {
     VU0_VOPMULA_XYZ(1, 2);
     VU0_VOPMSUB_XYZ(3, 2, 1);
     VU0_SQC2(3, v, 0);
-    CHECK_FLOATS(v, 0, 0, 1, 0);            /* x cross y is z, and w stays */
+    CHECK_FLOATS(v, 0, 0, 1, 0); /* x cross y is z, and w stays */
     VU0_LQC2(1, a, 0);
     VU0_LQC2(2, b, 0);
     VU0_VOPMULA_XYZ(1, 2);
@@ -322,16 +322,16 @@ static void test_q(void) {
     float zero[4] = {0, 0, 0, 5};
 
     VU0_LQC2(1, a, 0);
-    VU0_VDIV_W_X(0, 1);     /* 1 / 4 */
+    VU0_VDIV_W_X(0, 1); /* 1 / 4 */
     VU0_VWAITQ();
     VU0_VMULQ_XYZW(2, 1);
     VU0_SQC2(2, v, 0);
     CHECK_FLOATS(v, 1, 0.75f, 3, 0.5f);
-    VU0_VDIV_W_W(0, 1);     /* 1 / 2 */
+    VU0_VDIV_W_W(0, 1); /* 1 / 2 */
     VU0_VMULQ_XYZ(2, 1);
     VU0_SQC2(2, v, 0);
     CHECK_FLOATS(v, 2, 1.5f, 6, 0.5f);
-    VU0_VSQRT_Q(1, 0);      /* sqrt(4) */
+    VU0_VSQRT_Q(1, 0); /* sqrt(4) */
     VU0_VADDQ_X(2, 1);
     VU0_SQC2(2, v, 0);
     CHECK_FLOATS(v, 6, 1.5f, 6, 0.5f);
@@ -343,7 +343,7 @@ static void test_q(void) {
     VU0_VMR32_XYZW(5, 1);
     VU0_VMR32_XYZW(5, 5);
     VU0_VMR32_XYZW(5, 5);
-    VU0_VMUL_XYZ(5, 5, 5);  /* x is 2 * 2 */
+    VU0_VMUL_XYZ(5, 5, 5); /* x is 2 * 2 */
     VU0_VSQRT_Q_VF5X();
     VU0_VNOP();
     VU0_VADDQ_X(2, 0);
@@ -397,7 +397,7 @@ static void test_compare_convert_and_clip(void) {
     VU0_VCLIPW_XYZ_VF12();
     VU0_VCLIPW_XYZ_VF12();
     VU0_CFC2_NI(flags, 18);
-    CHECK((unsigned int)flags, 0);          /* only four results are kept */
+    CHECK((unsigned int)flags, 0); /* only four results are kept */
     VU0_CFC2_NI(flags, 29);
     CHECK((unsigned int)flags, 0);
 }

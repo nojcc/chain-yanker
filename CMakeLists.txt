@@ -37,9 +37,9 @@ elseif(CHAIN_YANKER_SANITIZE)
     message(FATAL_ERROR "CHAIN_YANKER_SANITIZE can't be ${CHAIN_YANKER_SANITIZE} with this compiler")
 endif()
 
-set(LIBCHAINYANKER_TESTS ${BUILD_TESTING} CACHE BOOL "Build libchainyanker's tests")
-set(LIBCHAINYANKER_SAMPLE ${BUILD_TESTING} CACHE BOOL "Build libchainyanker's sample program")
-add_subdirectory(libchainyanker)
+set(LIBPS2HOST_TESTS ${BUILD_TESTING} CACHE BOOL "Build libps2host's tests")
+set(LIBPS2HOST_SAMPLE ${BUILD_TESTING} CACHE BOOL "Build libps2host's sample program")
+add_subdirectory(libps2host)
 add_subdirectory(chain-yanker)
 
 if(BUILD_TESTING AND NOT CHAIN_YANKER_SANITIZE)
@@ -47,6 +47,8 @@ if(BUILD_TESTING AND NOT CHAIN_YANKER_SANITIZE)
         COMMAND Python3::Interpreter -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests" -v)
     add_test(NAME stand-ins
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stand_ins.py")
+    add_test(NAME library-is-generic
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_library.py")
 endif()
 
 add_custom_target(compile-report

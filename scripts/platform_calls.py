@@ -195,7 +195,8 @@ class Game:
     def name(self, address):
         """Return (name, where the name comes from, whether it can be trusted)."""
         symbol, library = self.symbols[address], self.library(address)
-        if address in self.export_names:
+        # The names of the game's own functions come only from the decompilation.
+        if address in self.export_names and library not in ("game", "sound-test"):
             return self.export_names[address], "game's export table", True
         if MADE_UP.search(symbol):
             comment = self.comments.get(symbol)

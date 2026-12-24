@@ -1,16 +1,16 @@
 // The PS2's kernel. The library's threads and semaphores do the work.
-#include "chainyanker/os.h"
+#include "ps2host/os.h"
 
 // bindings/kernel.h gives StartThread another name.
 static bool StartNow(int thread, void* argument) {
-    return ChainYanker::StartThread(thread, argument);
+    return Ps2Host::StartThread(thread, argument);
 }
 
 #include "bindings/kernel.h"
 #include "bindings/system.h"
 #include "ps2/kernel.h"
 
-using namespace ChainYanker;
+using namespace Ps2Host;
 
 int AddIntcHandler(int a, void* b, int c) {
     STAND_IN(AddIntcHandler, ARG(a), ARG(b), ARG(c));
@@ -23,7 +23,7 @@ int CreateThread(void* a0) {
 }
 
 int DeleteThread(int tid) {
-    return ChainYanker::DeleteThread(tid) ? tid : -1;
+    return Ps2Host::DeleteThread(tid) ? tid : -1;
 }
 
 void ExitDeleteThread(void) {
@@ -40,7 +40,7 @@ int ChangeThreadPriority(int tid, int prio) {
 }
 
 int SleepThread(void) {
-    return ChainYanker::SleepThread() ? 0 : -1;
+    return Ps2Host::SleepThread() ? 0 : -1;
 }
 
 int WakeupThread(int tid) {

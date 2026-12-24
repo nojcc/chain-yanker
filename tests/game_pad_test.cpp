@@ -9,8 +9,8 @@
 #include <SDL3/SDL_main.h>
 
 #include "made_up_game.h"
-#include "chainyanker/input.h"
-#include "chainyanker/video.h"
+#include "ps2host/input.h"
+#include "ps2host/video.h"
 #include "copy/copy.h"
 #include "virtual_gamepad.h"
 
@@ -44,7 +44,7 @@ static const PadRec& Rec() {
 }
 
 static void Frame() {
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     func_002BE200(D_005E8140);
 }
 
@@ -366,8 +366,8 @@ int main(int, char**) {
     CHECK(Copy::OpenGame(sFolder.string(), &error) && Game_LoadData());
     Copy::CloseGame();
 
-    ChainYanker::RunHeadless();
-    CHECK(ChainYanker::OpenWindow("Test") && ChainYanker::OpenInput());
+    Ps2Host::RunHeadless();
+    CHECK(Ps2Host::OpenWindow("Test") && Ps2Host::OpenInput());
     sGamepad = AttachGamepad();
     CHECK(sGamepad != nullptr);
     if (sGamepad == nullptr) {
@@ -387,7 +387,7 @@ int main(int, char**) {
     TestRecording();
     TestVibration();
     TestSecondPad();
-    ChainYanker::CloseInput();
-    ChainYanker::CloseWindow();
+    Ps2Host::CloseInput();
+    Ps2Host::CloseWindow();
     return Finish();
 }

@@ -13,9 +13,9 @@
 #include "bindings/sde.h"
 #include "bindings/sif.h"
 #include "bindings/system.h"
-#include "chainyanker/input.h"
-#include "chainyanker/record.h"
-#include "chainyanker/video.h"
+#include "ps2host/input.h"
+#include "ps2host/record.h"
+#include "ps2host/video.h"
 #include "virtual_gamepad.h"
 
 static int sFailures;
@@ -44,7 +44,7 @@ static void TestPadFunctions() {
     CHECK(scePadPortOpen(0, 1, nullptr) == 0);
 
     // The keyboard is always there, so only the second port is empty.
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     CHECK(scePadGetState(0, 0) == 6);
     CHECK(scePadGetState(1, 0) == 0);
     CHECK(func_00397D20(1, 0, data) == 0);
@@ -56,7 +56,7 @@ static void TestPadFunctions() {
         return;
     }
     ReleaseTriggers(joystick);
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
 
     // The pad starts in digital mode.
     CHECK(scePadInfoMode(0, 0, 1, 0) == 4);
@@ -80,7 +80,7 @@ static void TestPadFunctions() {
     SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0);
     SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, SDL_JOYSTICK_AXIS_MIN);
     SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_RIGHTY, SDL_JOYSTICK_AXIS_MAX);
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     CHECK(func_00397D20(0, 0, data) == 32);
     CHECK(data[18] >= 0x7F && data[18] <= 0x80);
     data[18] = 0;
@@ -88,7 +88,7 @@ static void TestPadFunctions() {
 
     // A trigger that is barely touched isn't held.
     SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN + 0x0800);
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     CHECK(func_00397D20(0, 0, data) == 32);
     CHECK(data[3] == 0xBF && data[18] == 0);
 
@@ -96,16 +96,16 @@ static void TestPadFunctions() {
     // when it's unplugged.
     SDL_Joystick* second = AttachGamepad();
     ReleaseTriggers(second);
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     CHECK(scePadGetState(1, 0) == 6);
     CHECK(scePadSetMainMode(1, 0, 1, 3) == 1);
     CHECK(scePadInfoMode(1, 0, 1, 0) == 7);
     Detach(second);
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     CHECK(scePadGetState(1, 0) == 0);
     second = AttachGamepad();
     ReleaseTriggers(second);
-    CHECK(ChainYanker::UpdateWindow());
+    CHECK(Ps2Host::UpdateWindow());
     CHECK(scePadInfoMode(1, 0, 1, 0) == 4);
     Detach(second);
     Detach(joystick);
@@ -120,29 +120,29 @@ static void TestWaitsEnd() {
 }
 
 static void TestRecords() {
-    ChainYanker::CallRecord record;
-    const ChainYanker::Function* function = ChainYanker::FindFunction("sceCdSync");
+    Ps2Host::CallRecord record;
+    const Ps2Host::Function* function = Ps2Host::FindFunction("sceCdSync");
     CHECK(function != nullptr && function->provider == nullptr);
-    CHECK(!ChainYanker::GetCallRecord("sceCdSync", &record));
+    CHECK(!Ps2Host::GetCallRecord("sceCdSync", &record));
     CHECK(sceCdSync(0) == 0);
     CHECK(sceCdSync(16) == 0);
-    CHECK(ChainYanker::GetCallRecord("sceCdSync", &record));
+    CHECK(Ps2Host::GetCallRecord("sceCdSync", &record));
     CHECK(record.count == 2 && record.argumentCount == 1 && record.arguments[0] == 16);
     // The ones that work aren't recorded.
-    function = ChainYanker::FindFunction("scePadInit");
+    function = Ps2Host::FindFunction("scePadInit");
     CHECK(function != nullptr && function->provider != nullptr);
-    CHECK(!ChainYanker::GetCallRecord("scePadInit", &record));
+    CHECK(!Ps2Host::GetCallRecord("scePadInit", &record));
 }
 
 int main(int, char**) {
     IgnoreRealGamepads();
     Ps2_InstallFunctions();
-    ChainYanker::RunHeadless();
-    CHECK(ChainYanker::OpenWindow("Test") && ChainYanker::OpenInput());
+    Ps2Host::RunHeadless();
+    CHECK(Ps2Host::OpenWindow("Test") && Ps2Host::OpenInput());
     TestPadFunctions();
     TestWaitsEnd();
     TestRecords();
-    ChainYanker::CloseInput();
-    ChainYanker::CloseWindow();
+    Ps2Host::CloseInput();
+    Ps2Host::CloseWindow();
     return sFailures == 0 ? 0 : 1;
 }
