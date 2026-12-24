@@ -43,7 +43,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: build/compile-report/results.json
-          key: compile-report-${{ steps.key.outputs.decomp }}-${{ steps.key.outputs.clang }}-${{ hashFiles('scripts/compile_report.py') }}
+          key: compile-report-${{ steps.key.outputs.decomp }}-${{ steps.key.outputs.clang }}-${{ hashFiles('scripts/compile_report.py', 'chain-yanker/excluded.json', 'chain-yanker/ps2/include/**') }}
 
       - name: Measure how much matched code compiles
         run: python3 scripts/compile_report.py --reuse --summary "$GITHUB_STEP_SUMMARY"
