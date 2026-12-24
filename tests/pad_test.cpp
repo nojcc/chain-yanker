@@ -203,7 +203,6 @@ static void TestPadFunctions() {
 
 // The game waits in a loop on these functions until they return a certain value.
 static void TestWaitsEnd() {
-    CHECK(func_00323000(0) == 3);
     CHECK(func_003244C8(nullptr) == 3);
     CHECK(SdeIssEndCheck() != 1);
     CHECK(sceSifLoadModule("", 0, nullptr) >= 0);

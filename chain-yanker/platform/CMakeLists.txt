@@ -9,6 +9,15 @@ endif()
 add_library(platform STATIC
     audio/audio.cpp
     audio/audio.h
+    files/afs.cpp
+    files/afs.h
+    files/config.cpp
+    files/file.cpp
+    files/file.h
+    files/file_list.cpp
+    files/file_list.h
+    files/game.cpp
+    files/game.h
     input/input.cpp
     input/input.h
     input/mapping.cpp
@@ -17,6 +26,8 @@ add_library(platform STATIC
     platform.cpp
     window/window.cpp
     window/window.h
+    include/platform/files.h
+    include/platform/game.h
     include/platform/pad.h
     include/platform/platform.h)
 target_include_directories(platform PUBLIC include PRIVATE .)

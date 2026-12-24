@@ -39,7 +39,12 @@ add_executable(chain-yanker src/main.cpp)
 target_link_libraries(chain-yanker PRIVATE platform)
 target_compile_definitions(chain-yanker PRIVATE CHAIN_YANKER_VERSION="${PROJECT_VERSION}")
 
-foreach(target platform libps2 ps2 chain-yanker)
+# Lists and extracts the files in the player's copy of the game.
+add_executable(chain-yanker-files tools/files.cpp)
+target_include_directories(chain-yanker-files PRIVATE platform)
+target_link_libraries(chain-yanker-files PRIVATE platform)
+
+foreach(target platform libps2 ps2 chain-yanker chain-yanker-files)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
@@ -55,8 +60,17 @@ else()
 endif()
 
 if(BUILD_TESTING)
-    add_test(NAME starts-and-quits COMMAND chain-yanker --headless --frames 10)
-    set_tests_properties(starts-and-quits PROPERTIES TIMEOUT 30)
+    # Runs both programs on a made-up game.
+    add_test(NAME programs-test COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tests/programs_test.py"
+        "$<TARGET_FILE:chain-yanker>" "$<TARGET_FILE:chain-yanker-files>")
+    set_tests_properties(programs-test PROPERTIES TIMEOUT 60)
+
+    add_executable(files-test ../tests/files_test.cpp)
+    target_include_directories(files-test PRIVATE platform)
+    target_link_libraries(files-test PRIVATE libps2 platform)
+    add_test(NAME files-test COMMAND files-test)
+    set_tests_properties(files-test PROPERTIES TIMEOUT 30)
 
     add_executable(pad-test ../tests/pad_test.cpp)
     target_include_directories(pad-test PRIVATE platform)

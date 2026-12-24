@@ -2,7 +2,7 @@
 
 Chain Yanker is a port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
 
-The game can't be played with it. The program opens a window, reads the keyboard and gamepads, and plays silence, but runs no game code yet. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
+The game can't be played with it. The program opens a window, reads the keyboard and gamepads, and plays silence, but runs no game code yet. It can read the archive on the disc, and a second program lists and extracts the files in it. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
 
 ## Supported platforms
 
@@ -10,7 +10,7 @@ The port is cross-platform by design. macOS on Apple Silicon is the first suppor
 
 ## You need your own copy of the game
 
-This repository contains no game files: no code, models, textures, sounds or movies from the disc. The port needs files from your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't.
+This repository contains no game files: no code, models, textures, sounds or movies from the disc. The port needs files from your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. [BUILDING.md](docs/BUILDING.md#your-copy-of-the-game) explains how to set the folder.
 
 ## Building
 
@@ -20,11 +20,11 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 
 | Path | Contents |
 |---|---|
-| `chain-yanker/` | The port: shared code in `src/`, portable versions of PS2 hardware in `ps2/`, the window, input, audio and PS2 library stand-ins in `platform/` |
+| `chain-yanker/` | The port: shared code in `src/`, portable versions of PS2 hardware in `ps2/`, the window, input, audio, game files and PS2 library stand-ins in `platform/`, the program that lists and extracts files in `tools/` |
 | `external/` | Third-party libraries, as git submodules |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |
 | `scripts/` | The measurement and listing scripts |
-| `tests/` | Tests for the scripts, the PS2 instructions, the vector math and the pad |
+| `tests/` | Tests for the scripts, the PS2 instructions, the vector math, the pad, and reading files from made-up archives |
 | `docs/` | Build instructions and reports |
 
 ## Reports

@@ -28,6 +28,43 @@ ctest --preset macos-arm64
 
 The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens an empty window and runs until you close it. `--headless` runs it without a window or sound hardware, and `--frames 10` quits after 10 frames.
 
+### Your copy of the game
+
+The program needs the files from the disc of your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. It uses a folder that contains at least `_DATA.AFS` and `GODHAND.FST`, which are at the top of the disc:
+
+- Copy all the files from the disc to a folder, or
+- open your disc image and use the folder it appears as, such as `/Volumes/NAME`. It has to be open whenever you run the program. The program can't read an `.iso` file itself.
+
+Set the folder once:
+
+```bash
+build/macos-arm64/chain-yanker/chain-yanker --set-game path/to/folder
+```
+
+This checks the files, then saves the folder's full path in a settings file, `~/Library/Application Support/chain-yanker/chain-yanker.ini` on macOS. You can also edit that file. It has one setting:
+
+```ini
+game = /full/path/to/folder
+```
+
+To use another copy for one run, add `--game path/to/folder`, which takes priority over the saved one. `--config path/to/file.ini` uses a different settings file.
+
+If no folder is set, or the files are missing, incomplete or damaged, the program says what's wrong and exits with status 1. It never writes to the game's folder.
+
+### Listing and extracting the game's files
+
+`chain-yanker-files`, in the same folder as the program, reads `_DATA.AFS`. It uses the saved folder, and takes `--game` and `--config` too.
+
+```bash
+build/macos-arm64/chain-yanker/chain-yanker-files list
+build/macos-arm64/chain-yanker/chain-yanker-files list 'folder/*' 12
+build/macos-arm64/chain-yanker/chain-yanker-files extract path/to/output 'folder/*'
+```
+
+`list` prints each file's number, its size in bytes and its name. Without a pattern, both commands use every file, about 1.5 GB in all. Some files are archives themselves: extract one, then read it with `--archive path/to/file.afs`. Its files have only numbers.
+
+`extract` never overwrites a file, and refuses a folder inside a git repository, because the game's files must never be committed.
+
 ### Controls
 
 The keyboard and the first gamepad both control the first pad. A second gamepad controls the second pad.

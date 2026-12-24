@@ -1,6 +1,6 @@
 # PS2 stand-ins
 
-The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/platform/libps2` has a stand-in for each, in one C file and one header per library. The VU0 math functions do the real calculations, and the pad functions return real input. The others do nothing yet: they log their name the first time they're called and return a fixed value.
+The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/platform/libps2` has a stand-in for each, in one C file and one header per library. The VU0 math functions do the real calculations, the pad functions return real input, and the 12 CRI functions that read files read the player's copy of the game. The others do nothing yet: they log their name the first time they're called and return a fixed value.
 
 No game code is built into the program yet, so nothing calls them outside the tests. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
@@ -138,9 +138,38 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | Memory card | `sceMcInit` and `sceMcEnd` return 0 (success). The others return -1: the request is refused, and `sceMcSync` has nothing to wait for. |
 | IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
 | Kernel | -1: no thread, semaphore or handler is created. `EnableIntc` returns 0. |
-| CRI ADX and Sofdec | 0: no handle and nothing playing. `func_00323000` and `func_003244C8` return 3, which ends the game's loading loops although nothing was loaded. `func_00322AF8` returns -1, because the game takes 0 as success. |
+| CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). The rest return 0: no handle and nothing playing. |
 | Sound layer above `Sde*` | 0: nothing is playing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
 | `Sde*` sound driver | Functions that add, change or look up a sound entry return -1 (failed). The rest return 0. |
+
+## Reading files
+
+The game reads its files through CRI's ADXF functions. It loads `_DATA.AFS` as partition 0, reads `GodHand.fst` to find a file's number by its name, then opens the file by that number.
+
+| Function | ADXF name | Does |
+|---|---|---|
+| `func_00322AF8` | `ADXF_LoadPartitionNw` | Loads an archive in the game's folder as a partition |
+| `func_00322A68` | `ADXF_LoadPartitionFromAfsNw` | Loads an archive inside another partition |
+| `func_00323000` | `ADXF_GetPtStat` | Status of the partition loaded last |
+| `func_00322F58` | `ADXF_StopPtLd` | Nothing, because no load is ever still running |
+| `func_00323618` | `ADXF_Open` | Opens a file in the game's folder. Case doesn't matter |
+| `func_00323918` | `ADXF_OpenAfs` | Opens a file in a partition by its number |
+| `func_00323E80` | `ADXF_ReadNw` | Reads 2048-byte sectors and moves the position |
+| `func_00324258` | `ADXF_Seek` | Moves the position, and keeps it inside the file |
+| `func_003243C8` | `ADXF_GetFsizeSct` | Size in sectors |
+| `func_003244C8` | `ADXF_GetStat` | 1 stopped, 3 finished, 4 failed |
+| `func_00324008` | `ADXF_StopNw` | Marks the file as stopped |
+| `ADXF_Close` | | Frees the handle. There are 16, as on the PS2 |
+
+The ADXF names come from the messages in the library and from what the functions do. Differences from the PS2:
+
+- The PS2 reads in the background. The port finishes each read before the function returns, so the game never sees status 2 (reading), and a large read holds up the thread that asked for it.
+- The library fills a table in memory that the game gives it when it loads a partition. The port keeps its own table and leaves that memory alone, since only the library reads it.
+- `func_003244C8` returns 3 (finished) without a handle, where the original returns -3. The game waits for 3 without checking that the file opened, so it would never stop waiting.
+
+A file that doesn't exist or can't be read is logged. After a failed read the status is 4, as on the PS2, and the game keeps waiting.
+
+The `sceCd*` functions and `sceOpen` still do nothing. In the game's own code, the first load a PS2 module or check the disc drive, and the second opens the PS2's text console.
 
 ## Pad
 
