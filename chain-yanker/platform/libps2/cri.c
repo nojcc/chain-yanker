@@ -2,12 +2,12 @@
 
 #include <stddef.h>
 
-int func_00322A68(int a0, int a1, int a2, int a3) {
+int func_00322A68(int a0, int a1, int a2, void* a3) {
     STAND_IN(func_00322A68);
     return 0;
 }
 
-int func_00322AF8(int a0, int a1, int a2, int a3) {
+int func_00322AF8(int a0, const char* a1, void* a2, void* a3) {
     STAND_IN(func_00322AF8);
     return -1;
 }
@@ -21,7 +21,7 @@ int func_00323000(int a0) {
     return 3;
 }
 
-int func_00323618(int a0, int a1) {
+void* func_00323618(const char* a0, void* a1) {
     STAND_IN(func_00323618);
     return 0;
 }
@@ -35,7 +35,7 @@ void ADXF_Close(void* a0) {
     STAND_IN(ADXF_Close);
 }
 
-int func_00323E80(int a0, int a1, int a2) {
+int func_00323E80(void* a0, int a1, void* a2) {
     STAND_IN(func_00323E80);
     return 0;
 }
@@ -44,12 +44,12 @@ void func_00324008(void* heap) {
     STAND_IN(func_00324008);
 }
 
-int func_00324258(int a0, int a1, int a2) {
+int func_00324258(void* a0, int a1, int a2) {
     STAND_IN(func_00324258);
     return 0;
 }
 
-int func_003243C8(int a0) {
+int func_003243C8(void* a0) {
     STAND_IN(func_003243C8);
     return 0;
 }
@@ -75,7 +75,7 @@ void ADXM_ShutdownThrd(void) {
     STAND_IN(ADXM_ShutdownThrd);
 }
 
-int Forward325C98_325DC0(int a0) {
+int Forward325C98_325DC0(void* a0) {
     STAND_IN(Forward325C98_325DC0);
     return 0;
 }
@@ -89,7 +89,7 @@ void func_00326020(int v) {
     STAND_IN(func_00326020);
 }
 
-void Obj3260_Tramp_00336E88_D148(void) {
+void Obj3260_Tramp_00336E88_D148(int a0, int a1) {
     STAND_IN(Obj3260_Tramp_00336E88_D148);
 }
 
@@ -114,7 +114,7 @@ void Obj3290_SetGlobal_D003D1400(int a0) {
     STAND_IN(Obj3290_SetGlobal_D003D1400);
 }
 
-void Obj3290_Tramp_003313F0_9278(void) {
+void Obj3290_Tramp_003313F0_9278(int a0) {
     STAND_IN(Obj3290_Tramp_003313F0_9278);
 }
 
@@ -143,12 +143,12 @@ void AIXP_Finish(void) {
     STAND_IN(AIXP_Finish);
 }
 
-int Forward3428A0_342870(int a0, int a1, int a2) {
+void* Forward3428A0_342870(void* a0, void* a1, int a2) {
     STAND_IN(Forward3428A0_342870);
     return 0;
 }
 
-int Forward342910_342888(int a0, int a1, int a2, int a3) {
+int Forward342910_342888(void* a0, int a1, int a2, int a3) {
     STAND_IN(Forward342910_342888);
     return 0;
 }
@@ -158,12 +158,12 @@ int mwPlyCalcWorkCprmSfd(void* p) {
     return 0;
 }
 
-int func_00343E28(void* cp) {
+void* func_00343E28(void* cp) {
     STAND_IN(func_00343E28);
     return 0;
 }
 
-int Forward3443E0_3443C8(int a0, int a1, int a2, int a3) {
+int Forward3443E0_3443C8(void* a0, int a1, int a2, int a3) {
     STAND_IN(Forward3443E0_3443C8);
     return 0;
 }
@@ -177,7 +177,7 @@ int func_003447A8(void* m, void* size, void* inf) {
     return 0;
 }
 
-int mwPlyRelFrm(int a0, int a1) {
+int mwPlyRelFrm(void* a0, int a1) {
     STAND_IN(mwPlyRelFrm);
     return 0;
 }
@@ -195,7 +195,7 @@ int func_00345B88(void* a0) {
     return 0;
 }
 
-int Forward345EE0_345EC8(int a0, int a1, int a2, int a3) {
+int Forward345EE0_345EC8(void* a0, int a1, int a2, int a3) {
     STAND_IN(Forward345EE0_345EC8);
     return 0;
 }
@@ -204,11 +204,11 @@ void func_00345F48(void* mw, int sw) {
     STAND_IN(func_00345F48);
 }
 
-void mwPlyStartAfs(int a0, int a1, int a2) {
+void mwPlyStartAfs(void* a0, int a1, int a2) {
     STAND_IN(mwPlyStartAfs);
 }
 
-int Forward325F20_3466A8(int a0, int a1, int a2, int a3) {
+int Forward325F20_3466A8(void* a0, int a1, int a2, int a3) {
     STAND_IN(Forward325F20_3466A8);
     return 0;
 }
@@ -226,7 +226,7 @@ void mwPlySetTimerCh(int condition) {
     STAND_IN(mwPlySetTimerCh);
 }
 
-int Forward347218_3471F0(int a0, int a1, int a2) {
+int Forward347218_3471F0(void* a0, int a1, int a2) {
     STAND_IN(Forward347218_3471F0);
     return 0;
 }
@@ -245,11 +245,11 @@ int func_003481D8(void) {
     return 0;
 }
 
-void func_003498E8(void* h, int a1, int a2) {
+void func_003498E8(void* h, void* a1, void* a2) {
     STAND_IN(func_003498E8);
 }
 
-int Forward349988_349960(int a0, int a1, int a2, int a3) {
+int Forward349988_349960(void* a0, void* a1, void* a2, int a3) {
     STAND_IN(Forward349988_349960);
     return 0;
 }

@@ -31,12 +31,12 @@ int AddSoundEntry_374F30(int id, SndEntryParam* e) {
     return -1;
 }
 
-int func_00375050(void* arg0, short arg1) {
+int func_00375050(int arg0, short arg1) {
     STAND_IN(func_00375050);
     return 0;
 }
 
-int SdeIssStatusGetBySndId(void* a0) {
+int SdeIssStatusGetBySndId(int a0) {
     STAND_IN(SdeIssStatusGetBySndId);
     return 0;
 }

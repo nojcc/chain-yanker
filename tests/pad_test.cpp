@@ -94,6 +94,16 @@ static void TestMerge() {
     CHECK(pad.left_x == 0 && pad.right_y == 0xC0);
 }
 
+static void TestDescribe() {
+    PadState pad = Input::EmptyPad();
+    CHECK(Input::Describe(pad) == "nothing held");
+    pad.buttons = PAD_START | PAD_CROSS;
+    pad.pressure[PAD_PRESSURE_CROSS] = 200;
+    pad.left_x = 0;
+    pad.right_y = 255;
+    CHECK(Input::Describe(pad) == "start, cross 200, left stick 0 128, right stick 128 255");
+}
+
 static SDL_Joystick* AttachGamepad() {
     SDL_VirtualJoystickDesc desc;
     SDL_INIT_INTERFACE(&desc);
@@ -101,6 +111,11 @@ static SDL_Joystick* AttachGamepad() {
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     return SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
+}
+
+static void Detach(SDL_Joystick* joystick) {
+    SDL_DetachVirtualJoystick(SDL_GetJoystickID(joystick));
+    SDL_CloseJoystick(joystick);
 }
 
 static void ReleaseTriggers(SDL_Joystick* joystick) {
@@ -175,16 +190,15 @@ static void TestPadFunctions() {
     CHECK(scePadGetState(1, 0) == 6);
     CHECK(scePadSetMainMode(1, 0, 1, 3) == 1);
     CHECK(scePadInfoMode(1, 0, 1, 0) == 7);
-    SDL_DetachVirtualJoystick(SDL_GetJoystickID(second));
-    SDL_CloseJoystick(second);
+    Detach(second);
     CHECK(Platform::Update());
     CHECK(scePadGetState(1, 0) == 0);
     second = AttachGamepad();
     ReleaseTriggers(second);
     CHECK(Platform::Update());
     CHECK(scePadInfoMode(1, 0, 1, 0) == 4);
-    SDL_CloseJoystick(second);
-    SDL_CloseJoystick(joystick);
+    Detach(second);
+    Detach(joystick);
 }
 
 // The game waits in a loop on these functions until they return a certain value.
@@ -192,7 +206,7 @@ static void TestWaitsEnd() {
     CHECK(func_00323000(0) == 3);
     CHECK(func_003244C8(nullptr) == 3);
     CHECK(SdeIssEndCheck() != 1);
-    CHECK(sceSifLoadModule("", 0, 0) >= 0);
+    CHECK(sceSifLoadModule("", 0, nullptr) >= 0);
     CHECK(SifDmaStat(0) < 0);
 }
 
@@ -205,6 +219,35 @@ static void TestLogging() {
     CHECK(CountLogged("PS2 stand-in: func_00397D20") == 1);
 }
 
+static bool Logged(const char* start) {
+    for (const std::string& line : sLog) {
+        if (line.rfind(start, 0) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void TestInputLog() {
+    CHECK(Logged("Pad 1: connected "));
+    CHECK(Logged("Pad 1: left 255, L2 "));
+    CHECK(Logged("Pad 2: connected "));
+    CHECK(Logged("Pad 2: gamepad disconnected"));
+
+    // A stick that barely moves isn't logged.
+    SDL_Joystick* joystick = AttachGamepad();
+    ReleaseTriggers(joystick);
+    CHECK(Platform::Update());
+    const size_t before = sLog.size();
+    SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, 0x0300);
+    CHECK(Platform::Update());
+    CHECK(sLog.size() == before);
+    SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, 0x1000);
+    CHECK(Platform::Update());
+    CHECK(sLog.size() == before + 1);
+    Detach(joystick);
+}
+
 int main(int, char**) {
     SDL_SetLogOutputFunction(Record, nullptr);
     // Ignore real gamepads, which would take a port.
@@ -214,13 +257,16 @@ int main(int, char**) {
 
     TestKeyboard();
     TestMerge();
+    TestDescribe();
 
     Platform::Options options;
     options.headless = true;
+    options.logInput = true;
     CHECK(Platform::Start(options));
     TestPadFunctions();
     TestWaitsEnd();
     TestLogging();
+    TestInputLog();
 
     SDL_Event quit = {};
     quit.type = SDL_EVENT_QUIT;

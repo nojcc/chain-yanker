@@ -9,6 +9,8 @@ Hundreds of game functions use the PlayStation 2's vector unit 0 (VU0) directly.
 | `chain-yanker/ps2/float.c` | PS2 float arithmetic, in integer code |
 | `tests/vu0_test.c` | Tests with expected values worked out by hand |
 
+The program also builds the decompilation's own vector math functions with these headers. See [stand-ins.md](stand-ins.md#vu0-math).
+
 ## How the replacement works
 
 Game code includes `"godhand/vu0.h"`. With `ps2/include/replacements` ahead of the decompilation's `include` folder on the include path, it gets the port's header. The decompilation isn't changed.

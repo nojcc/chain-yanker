@@ -4,7 +4,8 @@
 
 namespace Input {
 
-bool Start();
+// With log set, logs gamepads as they come and go, and every change to a pad.
+bool Start(bool log);
 void HandleEvent(const SDL_Event& event);
 void Update();
 void Stop();

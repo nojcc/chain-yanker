@@ -14,8 +14,8 @@ PS2_UNCONFIRMED void func_00374B70(short bank, void* hdr, int sysMem, int size, 
 PS2_UNCONFIRMED int SdeIssTblGet(short a0, short a1, void* a2);
 int BuildSoundNode_374DF8(SndEntryParam* e, int id);
 int AddSoundEntry_374F30(int id, SndEntryParam* e);
-PS2_UNCONFIRMED int func_00375050(void* arg0, short arg1);
-PS2_UNCONFIRMED int SdeIssStatusGetBySndId(void* a0);
+PS2_UNCONFIRMED int func_00375050(int arg0, short arg1);
+PS2_UNCONFIRMED int SdeIssStatusGetBySndId(int a0);
 PS2_UNCONFIRMED int func_00375128(short a0);
 PS2_UNCONFIRMED int SdeIssEndCheck(void);
 int UpdateEntryVolume_3751B8(SndEntryParam* e, short dist);

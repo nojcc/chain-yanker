@@ -1,0 +1,19 @@
+# Files of the decompilation that the port builds, relative to
+# god-hand-decomp/src. One per line.
+cod/0030a2b0.c
+cod/0030a328.c
+cod/0030a348.c
+cod/0030a370.c
+cod/0030a468.c
+cod/0030a4a0.c
+cod/0030a4b8.c
+cod/0030a4d0.c
+cod/0030a4e8.c
+cod/0030a570.c
+cod/0030a5a0.c
+cod/0030a870.c
+cod/0030a8c8.c
+cod/0030a978.c
+cod/0030aa40.c
+cod/0030ab48.c
+cod/0030aba0.c

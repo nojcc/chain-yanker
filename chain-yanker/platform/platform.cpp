@@ -14,7 +14,7 @@ bool Platform::Start(const Options& options) {
     if (!Window::Open("Chain Yanker", 960, 720)) {
         return false;
     }
-    if (!Input::Start()) {
+    if (!Input::Start(options.logInput)) {
         SDL_LogWarn(SDL_LOG_CATEGORY_INPUT, "Gamepads are unavailable: %s", SDL_GetError());
     }
     if (!Audio::Start()) {

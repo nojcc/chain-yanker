@@ -11,11 +11,11 @@ PS2_UNCONFIRMED int SifDmaStat(unsigned int id);
 PS2_UNCONFIRMED int func_003B2148(void* a, int b);
 void sceSifInitRpc(int mode);
 PS2_UNCONFIRMED int sceSifInitIopHeap(void);
-PS2_UNCONFIRMED int sceSifAllocIopHeap(int size);
+PS2_UNCONFIRMED void* sceSifAllocIopHeap(int size);
 PS2_UNCONFIRMED int Tramp_sceSifFreeSysMemory_3B5A50(void* a0);
 PS2_UNCONFIRMED int sceSifLoadFileReset(void);
-PS2_UNCONFIRMED int func_003B5E50(void* a0, int a1, int a2);
-PS2_UNCONFIRMED int sceSifLoadModule(const char* a0, int a1, int a2);
+PS2_UNCONFIRMED int func_003B5E50(void* a0, int a1, const void* a2);
+PS2_UNCONFIRMED int sceSifLoadModule(const char* a0, int a1, const void* a2);
 PS2_UNCONFIRMED int sceSifSyncIop(void);
 PS2_UNCONFIRMED int sceSifRebootIop(const char* path);
 

@@ -26,7 +26,7 @@ PS2_UNCONFIRMED void StartThread(int a0, void* a1);
 #define scePrintf func_003B1F28
 PS2_UNCONFIRMED void scePrintf(const char* fmt, ...);
 PS2_UNCONFIRMED void _InitSys(void);
-PS2_UNCONFIRMED void func_003B6820(void* obj);
+PS2_UNCONFIRMED void func_003B6820(int obj);
 
 PS2_END_DECLS
 

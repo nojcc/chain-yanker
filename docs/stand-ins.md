@@ -1,6 +1,6 @@
 # PS2 stand-ins
 
-The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/platform/libps2` has a stand-in for each, in one C file and one header per library. The pad functions return real input. The others do nothing yet: they log their name the first time they're called and return a fixed value.
+The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/platform/libps2` has a stand-in for each, in one C file and one header per library. The VU0 math functions do the real calculations, and the pad functions return real input. The others do nothing yet: they log their name the first time they're called and return a fixed value.
 
 No game code is built into the program yet, so nothing calls them outside the tests. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
@@ -24,14 +24,91 @@ No game code is built into the program yet, so nothing calls them outside the te
 
 - **Confirmed**: a header in the decompilation declares the function, and the stand-in's signature is the same.
 - **Unconfirmed**: no header does. The stand-in is marked `PS2_UNCONFIRMED`, and its parameters or return type may be wrong.
-  - **From source files**: the decompilation's `.c` or `.cc` files define or declare the function. Where they disagree, the definition wins, but a parameter or result is a pointer if any of them says so. A pointer and an `int` are both 4 bytes on the PS2, so the original code can mix them. Parameters that every file calls `int` may still hold pointers.
+  - **From source files**: the decompilation's `.c` or `.cc` files define or declare the function. Where they disagree, the definition wins, except for the values under [Pointers](#pointers).
   - **Declared nowhere**: the signature comes from the public documentation of the open-source PS2SDK for the memory card, or from the registers the function reads.
 
 [stand-ins.csv](stand-ins.csv) has every signature.
 
-`scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, and that unconfirmed ones are marked and agree with its source files. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
+`scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, that unconfirmed ones are marked and agree with its source files, and that `pointers.csv` lists every pointer in an unconfirmed signature. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
 
 Some functions have a different name in the decompilation's code than in the list. Their headers define the listed name as a macro, so `sceOpen` compiles to `func_003B4220`, the name game code calls.
+
+## Pointers
+
+A pointer and an `int` are both 4 bytes on the PS2, so the decompilation can call a pointer `int` and still match. In a 64-bit build, that loses half the address. Every parameter and result of the unconfirmed functions was therefore traced through the retail code: whether it's used as an address, what callers pass, and what they do with the result. [pointers.csv](pointers.csv) lists every pointer found, with the evidence and one of these levels:
+
+- **Certain**: the retail code uses the value as an address, or a caller passes one.
+- **Likely**: other evidence points to an address, but nothing in the retail code proves it.
+- **Unsettled**: the evidence doesn't decide it. These are declared as pointers, which can hold an `int` too.
+
+The decompilation's source files disagree with these, or with each other:
+
+<!-- begin changed -->
+| Function | Value | Is | Confidence | Evidence |
+|---|---|---|---|---|
+| `func_00322A68` | parameter 4 | pointer | certain | Dereferenced |
+| `func_00322AF8` | parameter 2 | pointer | certain | Dereferenced |
+| `func_00322AF8` | parameter 4 | pointer | certain | Dereferenced |
+| `func_00323618` | result | pointer | certain | Callers dereference it |
+| `func_00323618` | parameter 1 | pointer | certain | Callers pass an address |
+| `func_00323E80` | parameter 1 | pointer | certain | Dereferenced |
+| `func_00323E80` | parameter 3 | pointer | certain | Callers pass a buffer they allocated |
+| `func_00324258` | parameter 1 | pointer | certain | Dereferenced |
+| `func_003243C8` | parameter 1 | pointer | certain | Dereferenced |
+| `Forward3428A0_342870` | result | pointer | likely | The new audio handle, which a callback creates; the game ignores it |
+| `Forward3428A0_342870` | parameter 1 | pointer | certain | Dereferenced |
+| `Forward3428A0_342870` | parameter 2 | pointer | certain | Callers pass a buffer they allocated |
+| `Forward342910_342888` | parameter 1 | pointer | certain | Dereferenced |
+| `func_00343E28` | result | pointer | certain | The player handle, which other functions dereference |
+| `Forward3443E0_3443C8` | parameter 1 | pointer | certain | Dereferenced |
+| `mwPlyRelFrm` | parameter 1 | pointer | certain | Dereferenced |
+| `Forward345EE0_345EC8` | parameter 1 | pointer | certain | Dereferenced |
+| `mwPlyStartAfs` | parameter 1 | pointer | certain | Dereferenced |
+| `Forward325F20_3466A8` | parameter 1 | pointer | certain | Callers pass an object, which the function ignores |
+| `Forward347218_3471F0` | parameter 1 | pointer | certain | Dereferenced |
+| `func_003498E8` | parameter 2 | pointer | certain | Dereferenced |
+| `func_003498E8` | parameter 3 | pointer | certain | The output image, which the caller also copies to |
+| `Forward349988_349960` | parameter 1 | pointer | certain | Dereferenced |
+| `Forward349988_349960` | parameter 2 | pointer | certain | Dereferenced |
+| `Forward349988_349960` | parameter 3 | pointer | certain | The output image, which the caller also copies to |
+| `func_00375050` | parameter 1 | integer | certain | A sound ID, made by counting up |
+| `SdeIssStatusGetBySndId` | parameter 1 | integer | certain | A sound ID, made by counting up |
+| `sceGsSyncVCallback` | result | pointer | certain | Returns the callback that was set before |
+| `sceSifAllocIopHeap` | result | IOP address | certain | An address in IOP memory |
+| `func_003B5E50` | parameter 3 | pointer | certain | Dereferenced |
+| `sceSifLoadModule` | parameter 3 | pointer | certain | Dereferenced |
+| `func_003B6820` | parameter 1 | integer | certain | The exit status, passed to the kernel |
+<!-- end changed -->
+
+These are unsettled:
+
+<!-- begin unsettled -->
+| Function | Value | Is | Confidence | Evidence |
+|---|---|---|---|---|
+| `func_00322AF8` | parameter 3 | pointer | unsettled | Handed on to the file device; the game passes 0 |
+| `func_00323618` | parameter 2 | pointer | unsettled | Handed on to the file device; the game passes 0 |
+| `Forward325C98_325DC0` | parameter 1 | pointer | unsettled | Handed to a callback that nothing sets directly; the game passes 0 |
+<!-- end unsettled -->
+
+An IOP address points into the memory of the PS2's I/O processor, not the port's own memory, so it must never be dereferenced.
+
+`func_00323918` returns a file handle, which is a pointer. Its signature is confirmed, though, and the header says `int`, so the stand-in does too. It has to change before the function can return a real handle.
+
+Game code still declares many of these functions with `int`. Those declarations have to change too when that code is built.
+
+Two functions also had missing parameters: `Obj3260_Tramp_00336E88_D148` takes two integers and `Obj3290_Tramp_003313F0_9278` takes one. Both only pass them on, so their definitions in the decompilation leave them out.
+
+## VU0 math
+
+17 of the 26 `sceVu0*` functions are the decompilation's own code, built through the port's [VU0 headers](vu0.md). `chain-yanker/decomp-sources.txt` lists the files. The decompilation has no matching C code for the other 9, so the port has its own in `libps2/vu0.c`:
+
+- `sceVu0MulMatrix`, `sceVu0TransposeMatrix`, `sceVu0InversMatrix`, `sceVu0CopyVector` and `func_0030A548` (copy a matrix) do the same operations as the original.
+- `func_0030A650`, `func_0030A700` and `sceVu0RotMatrixY` (rotate about z, x and y) use the original's method, a short polynomial, with coefficients worked out for the port. Results differ from the original's in the last digits: by up to 0.0000002 for the cosine, and up to 0.0006 for the sine of an angle close to 0 or a half turn, where the method itself is that inaccurate.
+- `func_0030ABD8` resets VU0 and its data path. The port has nothing to reset, so it does nothing.
+
+The port also has its own `sceVu0TransMatrix`, which the decompilation's `sceVu0CameraMatrix` calls.
+
+`tests/vu0_math_test.cpp` checks all of them against values worked out by hand.
 
 ## What they return
 
@@ -40,7 +117,7 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | Library | Returns |
 |---|---|
 | Graphics | 0: transfers are finished and nothing is drawn. |
-| VU0 math | Nothing is calculated. Output vectors and matrices keep their old contents, and `sceVu0InnerProduct` returns 0. |
+| VU0 math | The calculated result. See [above](#vu0-math). |
 | Pad | The real pad state. See below. |
 | CD/DVD and files | `sceCdSync` returns 0 (idle) and `sceCdDiskReady` returns 2 (ready). Searches and reads return 0 (failed). `sceOpen` and `sceWrite` return -1 (failed). |
 | Memory card | `sceMcInit` and `sceMcEnd` return 0 (success). The others return -1: the request is refused, and `sceMcSync` has nothing to wait for. |
