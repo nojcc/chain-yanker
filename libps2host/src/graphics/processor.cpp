@@ -148,25 +148,29 @@ class ProcessorRenderer : public Renderer {
     }
 
     void Show(const Buffer& buffer, const Area& area) override {
-        const int width = area.right - area.left, height = area.bottom - area.top;
-        std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
-        unsigned char* to = pixels.data();
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++, to += 4) {
-                const uint colour = ReadPixel(buffer, (area.left + x) % 2048, (area.top + y) % 2048);
-                to[0] = static_cast<unsigned char>(colour);
-                to[1] = static_cast<unsigned char>(colour >> 8);
-                to[2] = static_cast<unsigned char>(colour >> 16);
-                to[3] = 0xFF;
-            }
-        }
-        ShowScreen(pixels.data(), width, height);
+        ShowMemory(buffer, area);
     }
 };
 
 std::unique_ptr<Renderer> current;
 
 } // namespace
+
+void ShowMemory(const Buffer& buffer, const Area& area) {
+    const int width = area.right - area.left, height = area.bottom - area.top;
+    std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
+    unsigned char* to = pixels.data();
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++, to += 4) {
+            const uint colour = ReadPixel(buffer, (area.left + x) % 2048, (area.top + y) % 2048);
+            to[0] = static_cast<unsigned char>(colour);
+            to[1] = static_cast<unsigned char>(colour >> 8);
+            to[2] = static_cast<unsigned char>(colour >> 16);
+            to[3] = 0xFF;
+        }
+    }
+    ShowScreen(pixels.data(), width, height);
+}
 
 std::unique_ptr<Renderer> MakeProcessorRenderer() {
     return std::make_unique<ProcessorRenderer>();
@@ -180,6 +184,8 @@ Renderer& GetRenderer() {
 }
 
 void SetRenderer(std::unique_ptr<Renderer> renderer) {
+    // Video memory has everything that the last one drew.
+    FinishDrawing();
     current = std::move(renderer);
 }
 

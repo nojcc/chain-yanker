@@ -70,6 +70,9 @@ void SetRenderer(std::unique_ptr<Renderer> renderer);
 
 std::unique_ptr<Renderer> MakeProcessorRenderer();
 
+// Shows part of a buffer that is up to date in video memory.
+void ShowMemory(const Buffer& buffer, const Area& area);
+
 // Brings all of video memory up to date.
 void FinishDrawing();
 

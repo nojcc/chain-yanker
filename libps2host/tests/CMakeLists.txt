@@ -15,6 +15,25 @@ add_cases(time_test rate pal late skip)
 add_cases(video_test none scale shrink opacity save quit)
 add_cases(graphics_test memory sprite depth texture palette alpha short-depth blend triangle addresses chain gif image broken
           display smooth textured-triangle)
+
+# The same on a graphics card, in several resolutions. These are skipped where there is none that can do it.
+function(add_graphics_card_cases program)
+    foreach(case IN LISTS ARGN)
+        string(REPLACE " " "." name "${case}")
+        separate_arguments(arguments UNIX_COMMAND "${case}")
+        add_test(NAME ${program}.card.${name} COMMAND ${program} ${arguments})
+        set_tests_properties(${program}.card.${name} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+    endforeach()
+endfunction()
+
+foreach(resolution 1 2 3 4)
+    foreach(case sprite depth texture palette alpha short-depth blend triangle chain gif image smooth textured-triangle)
+        add_graphics_card_cases(graphics_test "${case} ${resolution}")
+    endforeach()
+endforeach()
+add_cases(graphics_card_test)
+add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy other-formats memory many)
+
 add_cases(input_test keyboard merge describe gamepad taps log)
 add_cases(audio_test blocks replace)
 add_cases(record_test table calls summary strict)

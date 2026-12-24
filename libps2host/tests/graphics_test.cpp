@@ -1,7 +1,9 @@
-// Checks drawing on made-up packets, against values worked out by hand.
+// Checks drawing on made-up packets, against values worked out by hand. With a number from 1 to 4 after the case, a
+// graphics card draws, in that many times the console's resolution.
 #include "ps2host/graphics.h"
 
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <utility>
@@ -10,9 +12,11 @@
 #include <SDL3/SDL.h>
 
 #include "graphics/chip.h"
+#include "graphics/graphics_card.h"
 #include "graphics/memory.h"
 #include "ps2host/video.h"
 #include "test.h"
+#include "test_device.h"
 
 using namespace Ps2Host;
 
@@ -22,6 +26,16 @@ using U64 = std::uint64_t;
 static const Buffer kPicture = {0, 1, kColour32};
 static const Buffer kDepth = {64, 1, kDepth32};
 static const U64 kNoTest = 1 << 16 | 1 << 17;
+
+static std::uint32_t Read(const Buffer& buffer, int x, int y) {
+    FinishDrawing();
+    return ReadPixel(buffer, x, y);
+}
+
+static void Write(const Buffer& buffer, int x, int y, std::uint32_t value) {
+    GetRenderer().BeforeWrite(buffer, {x, y, x + 1, y + 1});
+    WritePixel(buffer, x, y, value);
+}
 
 static void Start(U64 test = kNoTest) {
     ResetGraphics();
@@ -50,8 +64,8 @@ static void Rectangle(std::uint32_t colour, double left, double top, double righ
     WriteRegister(kXyz2, At(right, bottom, z));
 }
 
-static std::uint32_t Pixel(int x, int y) {
-    return ReadPixel(kPicture, x, y);
+static std::uint32_t PixelAt(int x, int y) {
+    return Read(kPicture, x, y);
 }
 
 static void TestMemory() {
@@ -110,19 +124,19 @@ static void TestMemory() {
 static void TestSprite() {
     Start();
     Rectangle(0x80332211, 2, 3, 5, 5);
-    CHECK(Pixel(2, 3) == 0x80332211 && Pixel(4, 4) == 0x80332211);
-    CHECK(Pixel(1, 3) == 0 && Pixel(5, 3) == 0 && Pixel(2, 2) == 0 && Pixel(2, 5) == 0);
+    CHECK(PixelAt(2, 3) == 0x80332211 && PixelAt(4, 4) == 0x80332211);
+    CHECK(PixelAt(1, 3) == 0 && PixelAt(5, 3) == 0 && PixelAt(2, 2) == 0 && PixelAt(2, 5) == 0);
 
     // A pixel is drawn if its top left corner is inside, whichever way round the corners are.
     Rectangle(0xFF, 12.5, 10, 9.5, 8);
-    CHECK(Pixel(9, 8) == 0 && Pixel(10, 8) == 0xFF && Pixel(12, 9) == 0xFF && Pixel(13, 9) == 0);
+    CHECK(PixelAt(9, 8) == 0 && PixelAt(10, 8) == 0xFF && PixelAt(12, 9) == 0xFF && PixelAt(13, 9) == 0);
 
     // Only what is inside the area to draw in, and only the bits that aren't masked.
     WriteRegister(kScissor, 20ull | 21ull << 16 | 30ull << 32 | 30ull << 48);
     WriteRegister(kFrame, 1ull << 16 | 0xFF00ull << 32);
     Rectangle(0x445566, 0, 0, 64, 64);
-    CHECK(Pixel(19, 30) == 0 && Pixel(20, 30) == 0x440066 && Pixel(21, 30) == 0x440066 && Pixel(22, 30) == 0);
-    CHECK(Pixel(20, 29) == 0 && Pixel(20, 31) == 0);
+    CHECK(PixelAt(19, 30) == 0 && PixelAt(20, 30) == 0x440066 && PixelAt(21, 30) == 0x440066 && PixelAt(22, 30) == 0);
+    CHECK(PixelAt(20, 29) == 0 && PixelAt(20, 31) == 0);
 
     // XYZ3 adds a corner without drawing.
     Start();
@@ -130,29 +144,29 @@ static void TestSprite() {
     WriteRegister(kRgbaq, 0x77);
     WriteRegister(kXyz3, At(0, 0));
     WriteRegister(kXyz3, At(4, 4));
-    CHECK(Pixel(0, 0) == 0);
+    CHECK(PixelAt(0, 0) == 0);
     WriteRegister(kXyz3, At(0, 0));
     WriteRegister(kXyz2, At(4, 4));
-    CHECK(Pixel(0, 0) == 0x77 && Pixel(3, 3) == 0x77);
+    CHECK(PixelAt(0, 0) == 0x77 && PixelAt(3, 3) == 0x77);
 }
 
 static void TestDepth() {
     Start(1 << 16 | 2 << 17); // as near or nearer
     Rectangle(1, 0, 0, 2, 1, 100);
     Rectangle(2, 1, 0, 3, 1, 99);
-    CHECK(Pixel(0, 0) == 1 && Pixel(1, 0) == 1 && Pixel(2, 0) == 2);
-    CHECK(ReadPixel(kDepth, 1, 0) == 100 && ReadPixel(kDepth, 2, 0) == 99);
+    CHECK(PixelAt(0, 0) == 1 && PixelAt(1, 0) == 1 && PixelAt(2, 0) == 2);
+    CHECK(Read(kDepth, 1, 0) == 100 && Read(kDepth, 2, 0) == 99);
     Rectangle(3, 0, 0, 1, 1, 100);
-    CHECK(Pixel(0, 0) == 3);
+    CHECK(PixelAt(0, 0) == 3);
     WriteRegister(kTest, 1 << 16 | 3 << 17); // nearer
     Rectangle(4, 0, 0, 1, 1, 100);
-    CHECK(Pixel(0, 0) == 3);
+    CHECK(PixelAt(0, 0) == 3);
     WriteRegister(kZbuf, 2 | 1ull << 32); // leaves the depth as it is
     Rectangle(5, 0, 0, 1, 1, 0xFFFFFFFF);
-    CHECK(Pixel(0, 0) == 5 && ReadPixel(kDepth, 0, 0) == 100);
+    CHECK(PixelAt(0, 0) == 5 && Read(kDepth, 0, 0) == 100);
     WriteRegister(kTest, 1 << 16); // never
     Rectangle(6, 0, 0, 1, 1, 0xFFFFFFFF);
-    CHECK(Pixel(0, 0) == 5);
+    CHECK(PixelAt(0, 0) == 5);
 }
 
 // A depth buffer of 16 bits holds nothing further away than 0xFFFF.
@@ -162,10 +176,10 @@ static void TestShortDepth() {
     const Buffer depth = {64, 1, kDepth16S};
     Rectangle(1, 0, 0, 2, 1, 0xFFFF);
     Rectangle(2, 1, 0, 3, 1, 0x12345);
-    CHECK(Pixel(0, 0) == 1 && Pixel(1, 0) == 2 && Pixel(2, 0) == 2);
-    CHECK(ReadPixel(depth, 0, 0) == 0xFFFF && ReadPixel(depth, 2, 0) == 0xFFFF);
+    CHECK(PixelAt(0, 0) == 1 && PixelAt(1, 0) == 2 && PixelAt(2, 0) == 2);
+    CHECK(Read(depth, 0, 0) == 0xFFFF && Read(depth, 2, 0) == 0xFFFF);
     Rectangle(3, 0, 0, 3, 1, 0xFFFE);
-    CHECK(Pixel(0, 0) == 1 && Pixel(2, 0) == 2);
+    CHECK(PixelAt(0, 0) == 1 && PixelAt(2, 0) == 2);
 }
 
 static std::uint32_t Rgba(std::uint32_t r, std::uint32_t g, std::uint32_t b, std::uint32_t a) {
@@ -180,7 +194,7 @@ static std::uint32_t Mix(U64 alpha, std::uint32_t opacity, std::uint32_t opacity
     WriteRegister(kRgbaq, Rgba(200, 10, 100, opacity));
     WriteRegister(kXyz2, At(0, 0));
     WriteRegister(kXyz2, At(1, 1));
-    return Pixel(0, 0);
+    return PixelAt(0, 0);
 }
 
 static void TestBlend() {
@@ -214,10 +228,10 @@ static void TestBlend() {
     WriteRegister(kRgbaq, Rgba(1, 2, 3, 4));
     WriteRegister(kXyz2, At(0, 0));
     WriteRegister(kXyz2, At(1, 1));
-    CHECK(Pixel(0, 0) == Rgba(101, 50, 203, 7));
+    CHECK(PixelAt(0, 0) == Rgba(101, 50, 203, 7));
 }
 
-static void Shape(int shape, std::uint32_t colour, const std::vector<U64>& corners) {
+static void DrawCorners(int shape, std::uint32_t colour, const std::vector<U64>& corners) {
     WriteRegister(kPrim, static_cast<U64>(shape));
     WriteRegister(kRgbaq, colour);
     for (const U64 corner : corners) {
@@ -230,7 +244,7 @@ static std::vector<int> Count() {
     std::vector<int> counts(4);
     for (int y = 0; y < 64; y++) {
         for (int x = 0; x < 64; x++) {
-            counts[Pixel(x, y) & 3]++;
+            counts[PixelAt(x, y) & 3]++;
         }
     }
     return counts;
@@ -240,19 +254,19 @@ static void TestTriangle() {
     // The rows have 4, 3, 2 and 1 pixels, whichever way round the corners are. The slope itself isn't inside.
     for (const auto& corners : {std::vector{At(0, 0), At(4, 0), At(0, 4)}, {At(0, 0), At(0, 4), At(4, 0)}}) {
         Start();
-        Shape(3, 1, corners);
-        CHECK(Count()[1] == 10 && Pixel(3, 0) == 1 && Pixel(4, 0) == 0 && Pixel(1, 2) == 1 && Pixel(2, 2) == 0);
+        DrawCorners(3, 1, corners);
+        CHECK(Count()[1] == 10 && PixelAt(3, 0) == 1 && PixelAt(4, 0) == 0 && PixelAt(1, 2) == 1 && PixelAt(2, 2) == 0);
     }
 
     // Two triangles that share an edge draw each pixel of a rectangle once: adding 1 gives 1 everywhere.
     const auto adds = [](int shape, const std::vector<U64>& corners) {
         Start();
         WriteRegister(kAlpha, 0x8000000029);
-        Shape(shape | 1 << 6, 1, corners);
+        DrawCorners(shape | 1 << 6, 1, corners);
         return Count()[1];
     };
     CHECK(adds(4, {At(1, 2), At(9, 2), At(1, 7), At(9, 7)}) == 40 && Count()[2] == 0);
-    CHECK(Pixel(1, 2) == 1 && Pixel(8, 6) == 1 && Pixel(9, 6) == 0 && Pixel(8, 7) == 0);
+    CHECK(PixelAt(1, 2) == 1 && PixelAt(8, 6) == 1 && PixelAt(9, 6) == 0 && PixelAt(8, 7) == 0);
     CHECK(adds(5, {At(1, 2), At(9, 2), At(9, 7), At(1, 7)}) == 40 && Count()[2] == 0);
     // Separate ones start again after three corners.
     CHECK(adds(3, {At(0, 0), At(4, 0), At(0, 4), At(20, 20), At(24, 20), At(20, 24), At(0, 0), At(9, 9)}) == 20);
@@ -266,14 +280,14 @@ static void TestTriangle() {
     WriteRegister(kXyz3, At(0, 4));
     CHECK(Count()[1] == 0);
     WriteRegister(kXyz2, At(4, 4));
-    CHECK(Count()[1] == 6 && Pixel(3, 3) == 1 && Pixel(0, 0) == 0);
+    CHECK(Count()[1] == 6 && PixelAt(3, 3) == 1 && PixelAt(0, 0) == 0);
 
     // The depth goes evenly from corner to corner, and only the area to draw in changes.
     Start();
     WriteRegister(kScissor, 2 | 5ull << 16 | 63ull << 48);
-    Shape(3, 1, {At(0, 0, 0), At(16, 0, 160), At(0, 16, 0)});
-    CHECK(ReadPixel(kDepth, 4, 0) == 40 && ReadPixel(kDepth, 5, 3) == 50);
-    CHECK(Pixel(1, 0) == 0 && Pixel(2, 0) == 1 && Pixel(5, 0) == 1 && Pixel(6, 0) == 0);
+    DrawCorners(3, 1, {At(0, 0, 0), At(16, 0, 160), At(0, 16, 0)});
+    CHECK(Read(kDepth, 4, 0) == 40 && Read(kDepth, 5, 3) == 50);
+    CHECK(PixelAt(1, 0) == 0 && PixelAt(2, 0) == 1 && PixelAt(5, 0) == 1 && PixelAt(6, 0) == 0);
 }
 
 // Copies an image of 4 or 8 bits a pixel to unit 0x100, and a palette to 0x200 in which colour i is (i, 2i, 3i, 0x80).
@@ -289,8 +303,8 @@ static void CopyTexture(int format, int width, int height, const std::vector<U64
     for (int i = 0; i < colours; i++) {
         // Colours 8 to 15 are in the second row, and 16 to 23 to the right of the first 8.
         const int x = i % 8 + (i & 16 ? 8 : 0), y = i / 32 * 2 + (i & 8 ? 1 : 0);
-        WritePixel({0x200, 1, kColour32}, x, y,
-                   static_cast<std::uint32_t>(i | (i * 2 & 0xFF) << 8 | (i * 3 & 0xFF) << 16 | 0x80 << 24));
+        Write({0x200, 1, kColour32}, x, y,
+              static_cast<std::uint32_t>(i | (i * 2 & 0xFF) << 8 | (i * 3 & 0xFF) << 16 | 0x80 << 24));
     }
 }
 
@@ -320,14 +334,14 @@ static void TestTexture() {
     WriteRegister(kTex0, Texture(kIndexed4));
     Textured(10, 20, 14, 21, Floats(1.0f / 16, 1.0f / 16), Floats(5.0f / 16, 2.0f / 16), 0x80808080);
     for (int i = 0; i < 4; i++) {
-        CHECK(Pixel(10 + i, 20) == Colour(static_cast<std::uint32_t>(14 - i)));
+        CHECK(PixelAt(10 + i, 20) == Colour(static_cast<std::uint32_t>(14 - i)));
     }
     // Twice as large, in half the brightness, then as it is whatever the colour.
     Textured(0, 0, 8, 2, Floats(2.0f / 16, 0), Floats(6.0f / 16, 1.0f / 16), 0x80404040);
-    CHECK(Pixel(0, 0) == 0x80030201 && Pixel(1, 1) == 0x80030201 && Pixel(2, 0) == 0x80040301);
+    CHECK(PixelAt(0, 0) == 0x80030201 && PixelAt(1, 1) == 0x80030201 && PixelAt(2, 0) == 0x80040301);
     WriteRegister(kTex0, Texture(kIndexed4, 1));
     Textured(0, 0, 8, 2, Floats(2.0f / 16, 0), Floats(6.0f / 16, 1.0f / 16), 0x80404040);
-    CHECK(Pixel(0, 0) == Colour(2) && Pixel(7, 1) == Colour(5));
+    CHECK(PixelAt(0, 0) == Colour(2) && PixelAt(7, 1) == Colour(5));
 
     // The other way to give a position in the texture is in sixteenths of its pixels.
     WriteRegister(kPrim, 6 | 1 << 4 | 1 << 8);
@@ -335,21 +349,21 @@ static void TestTexture() {
     WriteRegister(kXyz3, At(30, 0));
     WriteRegister(kUv, 9 * 16 | 16 << 16);
     WriteRegister(kXyz2, At(32, 1));
-    CHECK(Pixel(30, 0) == Colour(7) && Pixel(31, 0) == Colour(8));
+    CHECK(PixelAt(30, 0) == Colour(7) && PixelAt(31, 0) == Colour(8));
 
     // Past the edge a texture repeats, or its last pixel goes on.
     Textured(0, 5, 2, 6, Floats(15.0f / 16, 0), Floats(17.0f / 16, 1.0f / 16), 0x80808080);
-    CHECK(Pixel(0, 5) == Colour(15) && Pixel(1, 5) == Colour(0));
+    CHECK(PixelAt(0, 5) == Colour(15) && PixelAt(1, 5) == Colour(0));
     WriteRegister(kClamp, 1 | 1 << 2);
     Textured(0, 5, 2, 6, Floats(15.0f / 16, 0), Floats(17.0f / 16, 1.0f / 16), 0x80808080);
-    CHECK(Pixel(1, 5) == Colour(15));
+    CHECK(PixelAt(1, 5) == Colour(15));
 }
 
 // A 32-bit texture of 16 by 16 in which red goes up by 16 for each column, and green for each row.
 static void SlopeTexture() {
     for (int y = 0; y < 16; y++) {
         for (int x = 0; x < 16; x++) {
-            WritePixel({0x100, 2, kColour32}, x, y, static_cast<std::uint32_t>(x * 16 | y * 16 << 8) | 0x80000000);
+            Write({0x100, 2, kColour32}, x, y, static_cast<std::uint32_t>(x * 16 | y * 16 << 8) | 0x80000000);
         }
     }
     WriteRegister(kTex0, Texture(kColour32));
@@ -364,7 +378,7 @@ static void TestSmooth() {
         WriteRegister(kSt, Floats(s, t));
         WriteRegister(kXyz3, At(0, 0));
         WriteRegister(kXyz2, At(1, 1));
-        return Pixel(0, 0);
+        return PixelAt(0, 0);
     };
     Start();
     SlopeTexture();
@@ -415,24 +429,24 @@ static void TestTexturedTriangle() {
     bool isSame = true;
     for (int y = 0; y < 16; y++) {
         for (int x = 0; x < 16; x++) {
-            isSame = isSame && Pixel(8 + x, 4 + y) == (static_cast<std::uint32_t>(x * 16 | y * 16 << 8) | 0x80000000);
+            isSame = isSame && PixelAt(8 + x, 4 + y) == (static_cast<std::uint32_t>(x * 16 | y * 16 << 8) | 0x80000000);
         }
     }
-    CHECK(isSame && Pixel(7, 4) == 0 && Pixel(24, 4) == 0 && Pixel(8, 20) == 0);
+    CHECK(isSame && PixelAt(7, 4) == 0 && PixelAt(24, 4) == 0 && PixelAt(8, 20) == 0);
 
     // The colour multiplies it.
     strip(0x40408040, {{0, 0, 0, 0, 1}, {16, 0, 1, 0, 1}, {0, 16, 0, 1, 1}});
-    CHECK(Pixel(4, 2) == 0x40002020);
+    CHECK(PixelAt(4, 2) == 0x40002020);
 
     // The right side is twice as far away. Halfway there, S / Q is 0.25 / 0.75, or 5.33 pixels.
     strip(0x80808080, {{0, 0, 0, 0, 1}, {16, 0, 1, 0, 0.5f}, {0, 16, 0, 1, 1}, {16, 16, 1, 1, 0.5f}});
-    CHECK(Pixel(8, 0) == 0x80000050 && Pixel(0, 0) == 0x80000000);
+    CHECK(PixelAt(8, 0) == 0x80000050 && PixelAt(0, 0) == 0x80000000);
 
     // Smoothed, 5.33 is 13 sixteenths of the way from 4 to 5: 64 + 13.
     WriteRegister(kTex1, 1 << 5 | 1 << 6);
     WriteRegister(kClamp, 1 | 1 << 2);
     strip(0x80808080, {{0, 0, 0, 0, 1}, {16, 0, 1, 0, 0.5f}, {0, 16, 0, 1, 1}, {16, 16, 1, 1, 0.5f}});
-    CHECK(Pixel(8, 0) == 0x8000004D);
+    CHECK(PixelAt(8, 0) == 0x8000004D);
 
     // Places in sixteenths of a pixel don't depend on Q.
     Start();
@@ -445,13 +459,13 @@ static void TestTexturedTriangle() {
     WriteRegister(kXyz2, At(16, 0));
     WriteRegister(kUv, 16 | 8 * 16 << 16);
     WriteRegister(kXyz2, At(0, 16));
-    CHECK(Pixel(0, 0) == 0x80000010 && Pixel(6, 4) == 0x80002040);
+    CHECK(PixelAt(0, 0) == 0x80000010 && PixelAt(6, 4) == 0x80002040);
 
     // A corner that is infinitely far into the texture leaves the pixels out.
     Start();
     SlopeTexture();
     strip(0x80808080, {{0, 0, 0, 0, 0}, {16, 0, 1, 0, 0}, {0, 16, 0, 1, 0}});
-    CHECK(Pixel(3, 3) == 0);
+    CHECK(PixelAt(3, 3) == 0);
 }
 
 static void TestPalette() {
@@ -461,7 +475,7 @@ static void TestPalette() {
     Textured(0, 0, 8, 1, 0, Floats(0.5f, 1.0f / 16), 0);
     const std::uint32_t expected[] = {0x08, 0x0F, 0x10, 0x17, 0x18, 0x1F, 0x28, 0xFF};
     for (int i = 0; i < 8; i++) {
-        CHECK(Pixel(i, 0) == Colour(expected[i]));
+        CHECK(PixelAt(i, 0) == Colour(expected[i]));
     }
 }
 
@@ -470,11 +484,11 @@ static void TestAlphaTest() {
     Start(1 | 5 << 1 | 0x40 << 4 | kNoTest);
     Rectangle(0x3F000001, 0, 0, 1, 1);
     Rectangle(0x40000002, 1, 0, 2, 1);
-    CHECK(Pixel(0, 0) == 0 && Pixel(1, 0) == 0x40000002);
+    CHECK(PixelAt(0, 0) == 0 && PixelAt(1, 0) == 0x40000002);
     // On failure, draws the colour but neither the opacity nor the depth.
     WriteRegister(kTest, 1 | 5 << 1 | 0x40 << 4 | 3 << 12 | kNoTest);
     Rectangle(0x3F000001, 1, 0, 2, 1, 9);
-    CHECK(Pixel(1, 0) == 0x40000001 && ReadPixel(kDepth, 1, 0) == 0);
+    CHECK(PixelAt(1, 0) == 0x40000001 && Read(kDepth, 1, 0) == 0);
 }
 
 // Packets, in a chain.
@@ -536,8 +550,8 @@ static void TestChain() {
     last[5] = At(8, 8);
     last[6] = At(9, 9);
     CHECK(SendChain(kVif1, GetAddress(sMemory) | 0x20000000));
-    CHECK(Pixel(1, 2) == 0x80332211 && Pixel(2, 3) == 0x80332211 && Pixel(3, 3) == 0 && Pixel(0, 2) == 0);
-    CHECK(Pixel(8, 8) == 0xAB && Pixel(9, 8) == 0);
+    CHECK(PixelAt(1, 2) == 0x80332211 && PixelAt(2, 3) == 0x80332211 && PixelAt(3, 3) == 0 && PixelAt(0, 2) == 0);
+    CHECK(PixelAt(8, 8) == 0xAB && PixelAt(9, 8) == 0);
 }
 
 // The GIF gets no second half of the tags, and can be sent a packet by itself.
@@ -549,10 +563,10 @@ static void TestGif() {
     sMemory[1] = 0x14000000; // would start a program of the vector unit
     std::memcpy(&sMemory[2], packet, sizeof(packet));
     CHECK(SendChain(kGif, GetAddress(sMemory)));
-    CHECK(Pixel(3, 3) == 0x99);
+    CHECK(PixelAt(3, 3) == 0x99);
     Start();
     SendPacket(packet, 5);
-    CHECK(Pixel(3, 3) == 0x99 && Pixel(4, 4) == 0);
+    CHECK(PixelAt(3, 3) == 0x99 && PixelAt(4, 4) == 0);
 }
 
 static void TestImagePacket() {
@@ -566,7 +580,7 @@ static void TestImagePacket() {
     sMemory[100] = 0x0000000200000001;
     sMemory[101] = 0x0000000400000003;
     CHECK(SendChain(kVif1, GetAddress(sMemory)));
-    CHECK(Pixel(1, 0) == 0 && Pixel(2, 0) == 1 && Pixel(3, 0) == 2 && Pixel(5, 0) == 4 && Pixel(6, 0) == 0);
+    CHECK(PixelAt(1, 0) == 0 && PixelAt(2, 0) == 1 && PixelAt(3, 0) == 2 && PixelAt(5, 0) == 4 && PixelAt(6, 0) == 0);
 }
 
 static void TestBroken() {
@@ -668,5 +682,16 @@ int main(int argc, char** argv) {
                               {"display", TestDisplay},
                               {"smooth", TestSmooth},
                               {"textured-triangle", TestTexturedTriangle}};
-    return RunCase(cases, argc, argv);
+    SDL_GPUDevice* device = nullptr;
+    if (argc == 3) {
+        device = OpenTestDevice();
+        const auto scale = static_cast<std::uint32_t>(std::atoi(argv[2])) * SCALE_ONE;
+        SetRenderer(MakeGraphicsCardRenderer(device, {scale, scale}));
+        CHECK(GetRenderer().GetScale().across == scale);
+        argc--;
+    }
+    const int result = RunCase(cases, argc, argv);
+    SetRenderer(nullptr);
+    SDL_DestroyGPUDevice(device);
+    return result;
 }

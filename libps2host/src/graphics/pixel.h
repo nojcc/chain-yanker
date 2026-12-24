@@ -49,7 +49,14 @@ struct Shape {
     uint test, alpha, fixedAlpha; // the registers TEST and ALPHA, whose number is by itself
     uint mask;                    // bits of the picture that stay as they are
     uint widthLog, heightLog;     // the size of the texture
-    uint texture;                 // where a graphics card has it
+    // For a graphics card, which has textures as rows of 32-bit pixels: where the one at the top left is, and the part
+    // of the texture that is there.
+    uint texels;
+    int texelsLeft, texelsTop, texelsWidth, texelsHeight;
+    // For a texture that was drawn, and so has the renderer's own pixels: 1, and the part of a pixel that is added to
+    // places in it.
+    uint isPicture;
+    float pictureAcross, pictureDown;
 };
 
 struct Pixel {
