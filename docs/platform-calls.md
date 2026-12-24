@@ -3,31 +3,34 @@
 What God Hand (NTSC-U, SLUS-21503) asks the PlayStation 2 for: the library functions it calls, its system calls and hardware register accesses, its VU1 microprograms, and the modules it loads while running. `scripts/platform_calls.py` produces the lists from the boot ELF and the 81 `.rel` modules. They hold only addresses, names, sizes and counts.
 
 <!-- begin summary -->
-| Library | Functions called | Not identified | Without the sound test | Calls: boot ELF | Calls: modules | Calls: sound test |
-|---|---:|---:|---:|---:|---:|---:|
-| Graphics (libgraph, DMA, GS system calls) | 18 | 6 | 18 | 63 | 0 | 0 |
-| VU0 math | 26 | 5 | 26 | 840 | 6 | 0 |
-| Pad | 11 | 1 | 11 | 33 | 0 | 0 |
-| CD/DVD and files | 17 | 3 | 11 | 11 | 1 | 9 |
-| Memory card | 17 | 0 | 17 | 0 | 19 | 0 |
-| IOP RPC (SIF) and IOP modules | 13 | 4 | 13 | 23 | 0 | 0 |
-| Kernel (threads, semaphores, interrupts, timers, cache) | 19 | 2 | 19 | 36 | 0 | 0 |
-| IPU/MPEG | 0 | 0 | 0 | 0 | 0 | 0 |
-| CRI ADX and Sofdec | 99 | 74 | 56 | 76 | 0 | 180 |
-| `Sde*` sound driver | 24 | 13 | 22 | 61 | 0 | 2 |
-| Sound layer between ADX and the driver, original name unknown | 24 | 24 | 24 | 71 | 0 | 0 |
-| **Platform total** | **268** | **132** | **217** | **1214** | **26** | **191** |
-| SN Systems module loader and runtime | 3 | 1 | 3 | 5 | 0 | 0 |
-| C and C++ runtime | 45 | 12 | 38 | 1129 | 111 | 170 |
+| Library | Functions the port needs | Not identified | Calls: boot ELF | Calls: modules | Excluded functions |
+|---|---:|---:|---:|---:|---:|
+| Graphics (libgraph, DMA, GS system calls) | 18 | 6 | 63 | 0 | 0 |
+| VU0 math | 26 | 5 | 840 | 6 | 0 |
+| Pad | 11 | 1 | 33 | 0 | 0 |
+| CD/DVD and files | 11 | 3 | 11 | 1 | 6 |
+| Memory card | 17 | 0 | 0 | 19 | 0 |
+| IOP RPC (SIF) and IOP modules | 13 | 4 | 23 | 0 | 0 |
+| Kernel (threads, semaphores, interrupts, timers, cache) | 19 | 2 | 36 | 0 | 0 |
+| IPU/MPEG | 0 | 0 | 0 | 0 | 0 |
+| CRI ADX and Sofdec | 56 | 39 | 76 | 0 | 43 |
+| `Sde*` sound driver | 22 | 13 | 61 | 0 | 13 |
+| Sound layer between ADX and the driver, original name unknown | 24 | 24 | 71 | 0 | 0 |
+| **Platform total** | **217** | **97** | **1214** | **26** | **62** |
+| SN Systems module loader and runtime | 3 | 1 | 5 | 0 | 0 |
+| C and C++ runtime | 38 | 8 | 1129 | 111 | 7 |
 <!-- end summary -->
 
 The counts are call sites, not how often a call runs.
 
 - **Boot ELF**: calls from the game's own code in `SLUS_215.03`.
 - **Modules**: calls from the game's code in the `.rel` modules.
-- **Sound test**: calls from a self-contained sound test menu at `0x0037DA28` to `0x00386D6F`. It accounts for most of the CRI functions, so it's counted separately. The start address is the first function there that calls the game's own code, and may be off by a function or two.
+- **Sound test**: calls from the sound test menu, which the port leaves out.
+- **Status**: "excluded" if only the sound test menu calls the function, "needed" otherwise.
 
-[platform-calls.csv](platform-calls.csv) has every function in these libraries that something calls, including calls between libraries.
+The summary counts calls the port needs. [Excluded code](#excluded-code) lists the menu's own functions.
+
+[platform-calls.csv](platform-calls.csv) has every function in these libraries that something calls, including calls between libraries, and the excluded functions.
 
 ## How functions were identified
 
@@ -44,172 +47,361 @@ Everything else is marked "not identified". Its library is known from its addres
 ## What this can't see
 
 <!-- begin blind-spots -->
-- Calls through a register (function pointers and vtables): 1,342 call sites, 762 of them in game code. Their targets aren't known.
+- Calls through a register (function pointers and vtables): 1,342 call sites, 762 of them in game code the port keeps. Their targets aren't known.
 - 0 platform functions have their address taken in game code. A function whose address is taken could be called through a pointer.
-- 244 platform functions have an address that appears as a word in `.data` or `.rodata`. Some of these words may be unrelated numbers.
+- 238 platform functions have an address that appears as a word in `.data` or `.rodata`. Some of these words may be unrelated numbers.
 - 1,054 game functions use VU0 instructions directly, without calling a library.
 <!-- end blind-spots -->
 - Data the game builds for the hardware, such as GIF packets and DMA chains, isn't a call or a register access, so it isn't listed.
 - The memory card library is linked into `mcport.rel`, not into the boot ELF. Calls to it were counted from the module's own symbol table.
+
+## Excluded code
+
+The port leaves out the sound test menu, a developer menu that is still in the game's code. Nothing in the boot ELF or the modules calls its two entry points, `0x00378610` and `0x00378760`. Nothing outside it calls any other part of it, and the function pointer tables that name its functions are only used by the menu. `chain-yanker/excluded.json` holds the address ranges.
+
+A few helpers at `0x0031C890` to `0x0031CC47` are only used by the menu too, but sit among helpers that the sound code uses, so they aren't excluded.
+
+<!-- begin excluded -->
+### 0x00378610 to 0x0037BE97: 51 functions
+
+| Name | Address | Status |
+|---|---:|---|
+| `func_00378610` | 0x00378610 | **excluded** |
+| `func_00378760` | 0x00378760 | **excluded** |
+| `func_00378868` | 0x00378868 | **excluded** |
+| `func_00378AA8` | 0x00378AA8 | **excluded** |
+| `func_00378AE0` | 0x00378AE0 | **excluded** |
+| `func_00378B58` | 0x00378B58 | **excluded** |
+| `SdeStrTestMove` | 0x00378BF8 | **excluded** |
+| `func_00378C48` | 0x00378C48 | **excluded** |
+| `func_00378CE0` | 0x00378CE0 | **excluded** |
+| `SndSeParam_drawDebugPage` | 0x00378D18 | **excluded** |
+| `DebugPage_printRecordRows` | 0x00379190 | **excluded** |
+| `func_003794D0` | 0x003794D0 | **excluded** |
+| `func_00379838` | 0x00379838 | **excluded** |
+| `func_00379910` | 0x00379910 | **excluded** |
+| `func_00379BC0` | 0x00379BC0 | **excluded** |
+| `IsActorActiveOrReady_379EC0` | 0x00379EC0 | **excluded** |
+| `func_00379F00` | 0x00379F00 | **excluded** |
+| `func_0037A020` | 0x0037A020 | **excluded** |
+| `SdeTblTestBlkNoCheck` | 0x0037A0F0 | **excluded** |
+| `func_0037A1F0` | 0x0037A1F0 | **excluded** |
+| `func_0037A298` | 0x0037A298 | **excluded** |
+| `func_0037A4C8` | 0x0037A4C8 | **excluded** |
+| `func_0037A5F0` | 0x0037A5F0 | **excluded** |
+| `func_0037A668` | 0x0037A668 | **excluded** |
+| `SdeTblTestParaMove` | 0x0037A6A8 | **excluded** |
+| `SdeTblTestParaChange` | 0x0037A740 | **excluded** |
+| `func_0037A810` | 0x0037A810 | **excluded** |
+| `StepNode_updateValue` | 0x0037A818 | **excluded** |
+| `func_0037A8F8` | 0x0037A8F8 | **excluded** |
+| `func_0037A9C8` | 0x0037A9C8 | **excluded** |
+| `func_0037AAB0` | 0x0037AAB0 | **excluded** |
+| `func_0037AB00` | 0x0037AB00 | **excluded** |
+| `func_0037ABA0` | 0x0037ABA0 | **excluded** |
+| `func_0037AC68` | 0x0037AC68 | **excluded** |
+| `func_0037ACA0` | 0x0037ACA0 | **excluded** |
+| `func_0037AD08` | 0x0037AD08 | **excluded** |
+| `func_0037AD88` | 0x0037AD88 | **excluded** |
+| `func_0037AEC0` | 0x0037AEC0 | **excluded** |
+| `func_0037B0E0` | 0x0037B0E0 | **excluded** |
+| `func_0037B338` | 0x0037B338 | **excluded** |
+| `func_0037B3F0` | 0x0037B3F0 | **excluded** |
+| `func_0037B518` | 0x0037B518 | **excluded** |
+| `ResetChannelPairFields_37B5E0` | 0x0037B5E0 | **excluded** |
+| `func_0037B620` | 0x0037B620 | **excluded** |
+| `func_0037B660` | 0x0037B660 | **excluded** |
+| `func_0037B720` | 0x0037B720 | **excluded** |
+| `func_0037B768` | 0x0037B768 | **excluded** |
+| `func_0037B798` | 0x0037B798 | **excluded** |
+| `func_0037B808` | 0x0037B808 | **excluded** |
+| `func_0037B918` | 0x0037B918 | **excluded** |
+| `func_0037BC90` | 0x0037BC90 | **excluded** |
+
+### 0x0037DA28 to 0x00386D47: 120 functions
+
+| Name | Address | Status |
+|---|---:|---|
+| `func_0037DA28` | 0x0037DA28 | **excluded** |
+| `func_0037DC88` | 0x0037DC88 | **excluded** |
+| `func_0037E128` | 0x0037E128 | **excluded** |
+| `func_0037E200` | 0x0037E200 | **excluded** |
+| `func_0037E368` | 0x0037E368 | **excluded** |
+| `func_0037E488` | 0x0037E488 | **excluded** |
+| `MenuBrowse_update` | 0x0037E4C0 | **excluded** |
+| `func_0037E670` | 0x0037E670 | **excluded** |
+| `func_0037E8D8` | 0x0037E8D8 | **excluded** |
+| `func_0037E908` | 0x0037E908 | **excluded** |
+| `func_0037EDA8` | 0x0037EDA8 | **excluded** |
+| `func_0037F0E0` | 0x0037F0E0 | **excluded** |
+| `func_0037F4F8` | 0x0037F4F8 | **excluded** |
+| `MenuCtl_readSlotStreamInfo` | 0x0037FAC8 | **excluded** |
+| `func_0037FB70` | 0x0037FB70 | **excluded** |
+| `func_0037FC28` | 0x0037FC28 | **excluded** |
+| `func_0037FCC8` | 0x0037FCC8 | **excluded** |
+| `func_0037FD28` | 0x0037FD28 | **excluded** |
+| `func_0037FE40` | 0x0037FE40 | **excluded** |
+| `func_0037FE78` | 0x0037FE78 | **excluded** |
+| `func_0037FF98` | 0x0037FF98 | **excluded** |
+| `func_00380048` | 0x00380048 | **excluded** |
+| `func_00380138` | 0x00380138 | **excluded** |
+| `func_00380280` | 0x00380280 | **excluded** |
+| `func_00380638` | 0x00380638 | **excluded** |
+| `func_00380678` | 0x00380678 | **excluded** |
+| `InitObjectFull_3806D8` | 0x003806D8 | **excluded** |
+| `func_00380720` | 0x00380720 | **excluded** |
+| `func_003807E0` | 0x003807E0 | **excluded** |
+| `func_00380870` | 0x00380870 | **excluded** |
+| `func_003808A0` | 0x003808A0 | **excluded** |
+| `func_00380AE8` | 0x00380AE8 | **excluded** |
+| `func_00380B70` | 0x00380B70 | **excluded** |
+| `func_00380D68` | 0x00380D68 | **excluded** |
+| `func_00380DC0` | 0x00380DC0 | **excluded** |
+| `func_00380E10` | 0x00380E10 | **excluded** |
+| `func_00380E88` | 0x00380E88 | **excluded** |
+| `func_00380EB0` | 0x00380EB0 | **excluded** |
+| `func_00380F10` | 0x00380F10 | **excluded** |
+| `MenuCtl_pollStreamAndRefresh` | 0x00380F80 | **excluded** |
+| `func_00381010` | 0x00381010 | **excluded** |
+| `func_00381070` | 0x00381070 | **excluded** |
+| `func_003810F8` | 0x003810F8 | **excluded** |
+| `AdjustRowScrollPosition` | 0x00381150 | **excluded** |
+| `func_003812B0` | 0x003812B0 | **excluded** |
+| `func_003813C8` | 0x003813C8 | **excluded** |
+| `func_00381478` | 0x00381478 | **excluded** |
+| `func_00381940` | 0x00381940 | **excluded** |
+| `func_00381B38` | 0x00381B38 | **excluded** |
+| `func_00381BC8` | 0x00381BC8 | **excluded** |
+| `func_00381CE0` | 0x00381CE0 | **excluded** |
+| `func_00381D38` | 0x00381D38 | **excluded** |
+| `func_00381D60` | 0x00381D60 | **excluded** |
+| `func_00381DC0` | 0x00381DC0 | **excluded** |
+| `func_00381E30` | 0x00381E30 | **excluded** |
+| `func_00381EA0` | 0x00381EA0 | **excluded** |
+| `MixChan_stepPad` | 0x00381F18 | **excluded** |
+| `func_003820C0` | 0x003820C0 | **excluded** |
+| `func_003821D8` | 0x003821D8 | **excluded** |
+| `func_003822D0` | 0x003822D0 | **excluded** |
+| `func_003823E0` | 0x003823E0 | **excluded** |
+| `func_00382520` | 0x00382520 | **excluded** |
+| `func_003825A8` | 0x003825A8 | **excluded** |
+| `MenuCtl_toggleSndMute` | 0x00382660 | **excluded** |
+| `func_003827F0` | 0x003827F0 | **excluded** |
+| `func_00382850` | 0x00382850 | **excluded** |
+| `func_00382898` | 0x00382898 | **excluded** |
+| `func_00382D30` | 0x00382D30 | **excluded** |
+| `func_00382F00` | 0x00382F00 | **excluded** |
+| `func_00382F40` | 0x00382F40 | **excluded** |
+| `func_00383170` | 0x00383170 | **excluded** |
+| `func_00383280` | 0x00383280 | **excluded** |
+| `func_003832C8` | 0x003832C8 | **excluded** |
+| `func_003833B0` | 0x003833B0 | **excluded** |
+| `func_003833F8` | 0x003833F8 | **excluded** |
+| `func_00383438` | 0x00383438 | **excluded** |
+| `func_00383478` | 0x00383478 | **excluded** |
+| `func_00383518` | 0x00383518 | **excluded** |
+| `func_003835A0` | 0x003835A0 | **excluded** |
+| `PhaseObj_updatePhase` | 0x00383690 | **excluded** |
+| `func_00383708` | 0x00383708 | **excluded** |
+| `func_003837E8` | 0x003837E8 | **excluded** |
+| `func_00383848` | 0x00383848 | **excluded** |
+| `ListCtl_stepSlot` | 0x00383878 | **excluded** |
+| `func_00383A20` | 0x00383A20 | **excluded** |
+| `func_00383B60` | 0x00383B60 | **excluded** |
+| `func_00383C70` | 0x00383C70 | **excluded** |
+| `MixChannel_isUniform` | 0x00383DD0 | **excluded** |
+| `func_00383E40` | 0x00383E40 | **excluded** |
+| `func_00383EB0` | 0x00383EB0 | **excluded** |
+| `MenuCtl2_toggleSndMute` | 0x00383F50 | **excluded** |
+| `MixChannel_isUniformC` | 0x00384138 | **excluded** |
+| `func_00384198` | 0x00384198 | **excluded** |
+| `func_00384350` | 0x00384350 | **excluded** |
+| `func_00384590` | 0x00384590 | **excluded** |
+| `func_00384828` | 0x00384828 | **excluded** |
+| `func_00384980` | 0x00384980 | **excluded** |
+| `func_003849F8` | 0x003849F8 | **excluded** |
+| `func_00384B10` | 0x00384B10 | **excluded** |
+| `func_00384B98` | 0x00384B98 | **excluded** |
+| `MenuSndTest_printMuteRow` | 0x00384BC8 | **excluded** |
+| `UpdateChildAndFreeSoundHandle` | 0x00384C60 | **excluded** |
+| `func_00384CA0` | 0x00384CA0 | **excluded** |
+| `func_00384EC8` | 0x00384EC8 | **excluded** |
+| `func_00384FA8` | 0x00384FA8 | **excluded** |
+| `StateObj_runStep` | 0x00385030 | **excluded** |
+| `func_00385078` | 0x00385078 | **excluded** |
+| `func_00385138` | 0x00385138 | **excluded** |
+| `func_003851C0` | 0x003851C0 | **excluded** |
+| `func_00385308` | 0x00385308 | **excluded** |
+| `func_00385410` | 0x00385410 | **excluded** |
+| `func_003854B0` | 0x003854B0 | **excluded** |
+| `func_00385A20` | 0x00385A20 | **excluded** |
+| `func_00385A68` | 0x00385A68 | **excluded** |
+| `func_00385E98` | 0x00385E98 | **excluded** |
+| `func_003863B8` | 0x003863B8 | **excluded** |
+| `func_00386520` | 0x00386520 | **excluded** |
+| `StdString_pathDepth` | 0x00386640 | **excluded** |
+| `func_003866B8` | 0x003866B8 | **excluded** |
+| `func_00386700` | 0x00386700 | **excluded** |
+<!-- end excluded -->
 
 ## Sony SDK
 
 <!-- begin sony -->
 ### Graphics (libgraph, DMA, GS system calls)
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `sceGsSyncV` | 0x00395398 | 15 | 0 | 0 |
-| `sceGsSyncPath` | 0x003950F8 | 6 | 0 | 0 |
-| `sceDmaSend` | 0x003973E8 | 6 | 0 | 0 |
-| `sceDmaSync` | 0x00397550 | 6 | 0 | 0 |
-| `func_00396008` (not identified, from graphdev.c) | 0x00396008 | 4 | 0 | 0 |
-| `sceGsSetHalfOffset` | 0x00396048 | 4 | 0 | 0 |
-| `func_003960D0` (not identified, from graphdev.c) | 0x003960D0 | 4 | 0 | 0 |
-| `sceGsResetGraph` | 0x003951F8 | 3 | 0 | 0 |
-| `sceGsSetDefLoadImage` | 0x00395430 | 3 | 0 | 0 |
-| `sceGsExecLoadImage` | 0x00395758 | 3 | 0 | 0 |
-| `Tramp_GsGetIMR_3964A0` (not identified) | 0x003964A0 | 2 | 0 | 0 |
-| `func_00395058` (not identified, from vu.c) | 0x00395058 | 1 | 0 | 0 |
-| `sceGsSetDefStoreImage` | 0x00395618 | 1 | 0 | 0 |
-| `sceGsExecStoreImage` | 0x003958D8 | 1 | 0 | 0 |
-| `sceGsSyncVCallback` | 0x00395F68 | 1 | 0 | 0 |
-| `func_00396158` (not identified, from graphdev.c) | 0x00396158 | 1 | 0 | 0 |
-| `sceGsSwapDBuff` | 0x00396440 | 1 | 0 | 0 |
-| `func_00397128` (not identified, from libdma.c) | 0x00397128 | 1 | 0 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `sceGsSyncV` | 0x00395398 | 15 | 0 | 0 | needed |
+| `sceGsSyncPath` | 0x003950F8 | 6 | 0 | 0 | needed |
+| `sceDmaSend` | 0x003973E8 | 6 | 0 | 0 | needed |
+| `sceDmaSync` | 0x00397550 | 6 | 0 | 0 | needed |
+| `func_00396008` (not identified, from graphdev.c) | 0x00396008 | 4 | 0 | 0 | needed |
+| `sceGsSetHalfOffset` | 0x00396048 | 4 | 0 | 0 | needed |
+| `func_003960D0` (not identified, from graphdev.c) | 0x003960D0 | 4 | 0 | 0 | needed |
+| `sceGsResetGraph` | 0x003951F8 | 3 | 0 | 0 | needed |
+| `sceGsSetDefLoadImage` | 0x00395430 | 3 | 0 | 0 | needed |
+| `sceGsExecLoadImage` | 0x00395758 | 3 | 0 | 0 | needed |
+| `Tramp_GsGetIMR_3964A0` (not identified) | 0x003964A0 | 2 | 0 | 0 | needed |
+| `func_00395058` (not identified, from vu.c) | 0x00395058 | 1 | 0 | 0 | needed |
+| `sceGsSetDefStoreImage` | 0x00395618 | 1 | 0 | 0 | needed |
+| `sceGsExecStoreImage` | 0x003958D8 | 1 | 0 | 0 | needed |
+| `sceGsSyncVCallback` | 0x00395F68 | 1 | 0 | 0 | needed |
+| `func_00396158` (not identified, from graphdev.c) | 0x00396158 | 1 | 0 | 0 | needed |
+| `sceGsSwapDBuff` | 0x00396440 | 1 | 0 | 0 | needed |
+| `func_00397128` (not identified, from libdma.c) | 0x00397128 | 1 | 0 | 0 | needed |
 
 ### VU0 math
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `sceVu0ApplyMatrix` | 0x0030A2B0 | 413 | 4 | 0 |
-| `sceVu0InnerProduct` | 0x0030A348 | 57 | 2 | 0 |
-| `sceVu0FTOI4Vector` | 0x0030A570 | 43 | 0 | 0 |
-| `sceVu0Normalize` | 0x0030A370 | 38 | 0 | 0 |
-| `sceVu0OuterProduct` | 0x0030A328 | 32 | 0 | 0 |
-| `sceVu0DivVector` | 0x0030A468 | 30 | 0 | 0 |
-| `func_0030A548` (not identified) | 0x0030A548 | 29 | 0 | 0 |
-| `sceVu0CopyVector` | 0x0030A538 | 28 | 0 | 0 |
-| `sceVu0UnitMatrix` | 0x0030A5A0 | 22 | 0 | 0 |
-| `sceVu0ScaleVector` | 0x0030A4E8 | 21 | 0 | 0 |
-| `sceVu0MulMatrix` | 0x0030A2E0 | 18 | 0 | 0 |
-| `sceVu0ScaleVectorXYZ` | 0x0030ABA0 | 16 | 0 | 0 |
-| `sceVu0InversMatrix` | 0x0030A3F8 | 14 | 0 | 0 |
-| `func_0030A700` (not identified) | 0x0030A700 | 12 | 0 | 0 |
-| `sceVu0RotMatrixY` | 0x0030A7B8 | 12 | 0 | 0 |
-| `sceVu0SubVector` | 0x0030A4B8 | 11 | 0 | 0 |
-| `sceVu0AddVector` | 0x0030A4A0 | 9 | 0 | 0 |
-| `func_0030A650` (not identified) | 0x0030A650 | 7 | 0 | 0 |
-| `sceVu0RotTransPers` | 0x0030AB48 | 7 | 0 | 0 |
-| `sceVu0RotMatrix` | 0x0030A870 | 6 | 0 | 0 |
-| `sceVu0CameraMatrix` | 0x0030A8C8 | 5 | 0 | 0 |
-| `func_0030AA40` (not identified) | 0x0030AA40 | 4 | 0 | 0 |
-| `sceVu0MulVector` | 0x0030A4D0 | 3 | 0 | 0 |
-| `sceVu0TransposeMatrix` | 0x0030A3B0 | 1 | 0 | 0 |
-| `sceVu0NormalLightMatrix` | 0x0030A978 | 1 | 0 | 0 |
-| `func_0030ABD8` (not identified) | 0x0030ABD8 | 1 | 0 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `sceVu0ApplyMatrix` | 0x0030A2B0 | 413 | 4 | 0 | needed |
+| `sceVu0InnerProduct` | 0x0030A348 | 57 | 2 | 0 | needed |
+| `sceVu0FTOI4Vector` | 0x0030A570 | 43 | 0 | 0 | needed |
+| `sceVu0Normalize` | 0x0030A370 | 38 | 0 | 0 | needed |
+| `sceVu0OuterProduct` | 0x0030A328 | 32 | 0 | 0 | needed |
+| `sceVu0DivVector` | 0x0030A468 | 30 | 0 | 0 | needed |
+| `func_0030A548` (not identified) | 0x0030A548 | 29 | 0 | 0 | needed |
+| `sceVu0CopyVector` | 0x0030A538 | 28 | 0 | 0 | needed |
+| `sceVu0UnitMatrix` | 0x0030A5A0 | 22 | 0 | 0 | needed |
+| `sceVu0ScaleVector` | 0x0030A4E8 | 21 | 0 | 0 | needed |
+| `sceVu0MulMatrix` | 0x0030A2E0 | 18 | 0 | 0 | needed |
+| `sceVu0ScaleVectorXYZ` | 0x0030ABA0 | 16 | 0 | 0 | needed |
+| `sceVu0InversMatrix` | 0x0030A3F8 | 14 | 0 | 0 | needed |
+| `func_0030A700` (not identified) | 0x0030A700 | 12 | 0 | 0 | needed |
+| `sceVu0RotMatrixY` | 0x0030A7B8 | 12 | 0 | 0 | needed |
+| `sceVu0SubVector` | 0x0030A4B8 | 11 | 0 | 0 | needed |
+| `sceVu0AddVector` | 0x0030A4A0 | 9 | 0 | 0 | needed |
+| `func_0030A650` (not identified) | 0x0030A650 | 7 | 0 | 0 | needed |
+| `sceVu0RotTransPers` | 0x0030AB48 | 7 | 0 | 0 | needed |
+| `sceVu0RotMatrix` | 0x0030A870 | 6 | 0 | 0 | needed |
+| `sceVu0CameraMatrix` | 0x0030A8C8 | 5 | 0 | 0 | needed |
+| `func_0030AA40` (not identified) | 0x0030AA40 | 4 | 0 | 0 | needed |
+| `sceVu0MulVector` | 0x0030A4D0 | 3 | 0 | 0 | needed |
+| `sceVu0TransposeMatrix` | 0x0030A3B0 | 1 | 0 | 0 | needed |
+| `sceVu0NormalLightMatrix` | 0x0030A978 | 1 | 0 | 0 | needed |
+| `func_0030ABD8` (not identified) | 0x0030ABD8 | 1 | 0 | 0 | needed |
 
 ### Pad
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `scePadInfoMode` | 0x00397F38 | 10 | 0 | 0 |
-| `scePadGetReqState` | 0x00397ED0 | 6 | 0 | 0 |
-| `func_00397D20` (not identified, from libpad.c) | 0x00397D20 | 3 | 0 | 0 |
-| `scePadPortOpen` | 0x003979E0 | 2 | 0 | 0 |
-| `scePadGetState` | 0x00397D98 | 2 | 0 | 0 |
-| `scePadSetMainMode` | 0x00398070 | 2 | 0 | 0 |
-| `scePadSetActAlign` | 0x003981F0 | 2 | 0 | 0 |
-| `scePadInfoPressMode` | 0x00398378 | 2 | 0 | 0 |
-| `scePadEnterPressMode` | 0x003983F8 | 2 | 0 | 0 |
-| `scePadInit` | 0x00397630 | 1 | 0 | 0 |
-| `scePadSetActDirect` | 0x00398128 | 1 | 0 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `scePadInfoMode` | 0x00397F38 | 10 | 0 | 0 | needed |
+| `scePadGetReqState` | 0x00397ED0 | 6 | 0 | 0 | needed |
+| `func_00397D20` (not identified, from libpad.c) | 0x00397D20 | 3 | 0 | 0 | needed |
+| `scePadPortOpen` | 0x003979E0 | 2 | 0 | 0 | needed |
+| `scePadGetState` | 0x00397D98 | 2 | 0 | 0 | needed |
+| `scePadSetMainMode` | 0x00398070 | 2 | 0 | 0 | needed |
+| `scePadSetActAlign` | 0x003981F0 | 2 | 0 | 0 | needed |
+| `scePadInfoPressMode` | 0x00398378 | 2 | 0 | 0 | needed |
+| `scePadEnterPressMode` | 0x003983F8 | 2 | 0 | 0 | needed |
+| `scePadInit` | 0x00397630 | 1 | 0 | 0 | needed |
+| `scePadSetActDirect` | 0x00398128 | 1 | 0 | 0 | needed |
 
 ### CD/DVD and files
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `func_00399008` (not identified) | 0x00399008 | 2 | 0 | 0 |
-| `sceOpen` | 0x003B4220 | 1 | 0 | 1 |
-| `sceClose` | 0x003B44B0 | 0 | 0 | 2 |
-| `sceLseek` | 0x003B4628 | 0 | 0 | 2 |
-| `sceCdSearchFile` | 0x00398B90 | 1 | 0 | 0 |
-| `sceCdSync` | 0x00398DA0 | 1 | 0 | 0 |
-| `sceCdDiskReady` | 0x00399508 | 1 | 0 | 0 |
-| `sceCdRead` | 0x00399728 | 1 | 0 | 0 |
-| `func_003999A8` (not identified, from eecdvd.c) | 0x003999A8 | 1 | 0 | 0 |
-| `func_00399BD8` (not identified) | 0x00399BD8 | 1 | 0 | 0 |
-| `sceCdReadClock` | 0x00399CB0 | 0 | 1 | 0 |
-| `sceFsReset` | 0x003B41E8 | 1 | 0 | 0 |
-| `sceRead` | 0x003B4868 | 0 | 0 | 1 |
-| `sceWrite` | 0x003B4AD8 | 1 | 0 | 0 |
-| `sceDopen` | 0x003B52F0 | 0 | 0 | 1 |
-| `sceDclose` | 0x003B53B8 | 0 | 0 | 1 |
-| `sceDread` | 0x003B5520 | 0 | 0 | 1 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `func_00399008` (not identified) | 0x00399008 | 2 | 0 | 0 | needed |
+| `sceOpen` | 0x003B4220 | 1 | 0 | 1 | needed |
+| `sceCdSearchFile` | 0x00398B90 | 1 | 0 | 0 | needed |
+| `sceCdSync` | 0x00398DA0 | 1 | 0 | 0 | needed |
+| `sceCdDiskReady` | 0x00399508 | 1 | 0 | 0 | needed |
+| `sceCdRead` | 0x00399728 | 1 | 0 | 0 | needed |
+| `func_003999A8` (not identified, from eecdvd.c) | 0x003999A8 | 1 | 0 | 0 | needed |
+| `func_00399BD8` (not identified) | 0x00399BD8 | 1 | 0 | 0 | needed |
+| `sceCdReadClock` | 0x00399CB0 | 0 | 1 | 0 | needed |
+| `sceFsReset` | 0x003B41E8 | 1 | 0 | 0 | needed |
+| `sceWrite` | 0x003B4AD8 | 1 | 0 | 0 | needed |
+| `sceClose` | 0x003B44B0 | 0 | 0 | 2 | **excluded** |
+| `sceLseek` | 0x003B4628 | 0 | 0 | 2 | **excluded** |
+| `sceRead` | 0x003B4868 | 0 | 0 | 1 | **excluded** |
+| `sceDopen` | 0x003B52F0 | 0 | 0 | 1 | **excluded** |
+| `sceDclose` | 0x003B53B8 | 0 | 0 | 1 | **excluded** |
+| `sceDread` | 0x003B5520 | 0 | 0 | 1 | **excluded** |
 
 ### Memory card
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `sceMcSync` | mcport.rel+0xDD78 | 0 | 2 | 0 |
-| `sceMcGetInfo` | mcport.rel+0xDE98 | 0 | 2 | 0 |
-| `sceMcInit` | mcport.rel+0xD260 | 0 | 1 | 0 |
-| `sceMcEnd` | mcport.rel+0xD4F8 | 0 | 1 | 0 |
-| `sceMcOpen` | mcport.rel+0xD738 | 0 | 1 | 0 |
-| `sceMcMkdir` | mcport.rel+0xD860 | 0 | 1 | 0 |
-| `sceMcClose` | mcport.rel+0xD898 | 0 | 1 | 0 |
-| `sceMcSeek` | mcport.rel+0xD958 | 0 | 1 | 0 |
-| `sceMcRead` | mcport.rel+0xDAE8 | 0 | 1 | 0 |
-| `sceMcGetDir` | mcport.rel+0xE088 | 0 | 1 | 0 |
-| `sceMcChdir` | mcport.rel+0xE268 | 0 | 1 | 0 |
-| `sceMcFormat` | mcport.rel+0xE3A8 | 0 | 1 | 0 |
-| `sceMcDelete` | mcport.rel+0xE478 | 0 | 1 | 0 |
-| `sceMcRename` | mcport.rel+0xE828 | 0 | 1 | 0 |
-| `sceMcUnformat` | mcport.rel+0xE980 | 0 | 1 | 0 |
-| `sceMcGetEntSpace` | mcport.rel+0xEA50 | 0 | 1 | 0 |
-| `sceMcWriteFast` | mcport.rel+0xF168 | 0 | 1 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `sceMcSync` | mcport.rel+0xDD78 | 0 | 2 | 0 | needed |
+| `sceMcGetInfo` | mcport.rel+0xDE98 | 0 | 2 | 0 | needed |
+| `sceMcInit` | mcport.rel+0xD260 | 0 | 1 | 0 | needed |
+| `sceMcEnd` | mcport.rel+0xD4F8 | 0 | 1 | 0 | needed |
+| `sceMcOpen` | mcport.rel+0xD738 | 0 | 1 | 0 | needed |
+| `sceMcMkdir` | mcport.rel+0xD860 | 0 | 1 | 0 | needed |
+| `sceMcClose` | mcport.rel+0xD898 | 0 | 1 | 0 | needed |
+| `sceMcSeek` | mcport.rel+0xD958 | 0 | 1 | 0 | needed |
+| `sceMcRead` | mcport.rel+0xDAE8 | 0 | 1 | 0 | needed |
+| `sceMcGetDir` | mcport.rel+0xE088 | 0 | 1 | 0 | needed |
+| `sceMcChdir` | mcport.rel+0xE268 | 0 | 1 | 0 | needed |
+| `sceMcFormat` | mcport.rel+0xE3A8 | 0 | 1 | 0 | needed |
+| `sceMcDelete` | mcport.rel+0xE478 | 0 | 1 | 0 | needed |
+| `sceMcRename` | mcport.rel+0xE828 | 0 | 1 | 0 | needed |
+| `sceMcUnformat` | mcport.rel+0xE980 | 0 | 1 | 0 | needed |
+| `sceMcGetEntSpace` | mcport.rel+0xEA50 | 0 | 1 | 0 | needed |
+| `sceMcWriteFast` | mcport.rel+0xF168 | 0 | 1 | 0 | needed |
 
 ### IOP RPC (SIF) and IOP modules
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `Tramp_sceSifFreeSysMemory_3B5A50` (not identified) | 0x003B5A50 | 4 | 0 | 0 |
-| `SifDmaStat` | 0x003B0040 | 3 | 0 | 0 |
-| `sceSifAllocIopHeap` | 0x003B5968 | 3 | 0 | 0 |
-| `sceSdRemote` | 0x003A12B8 | 2 | 0 | 0 |
-| `func_003B2148` (not identified, from sifcmd.c) | 0x003B2148 | 2 | 0 | 0 |
-| `sceSifInitRpc` | 0x003B2900 | 2 | 0 | 0 |
-| `func_003A11F8` (not identified) | 0x003A11F8 | 1 | 0 | 0 |
-| `sceSifInitIopHeap` | 0x003B58E0 | 1 | 0 | 0 |
-| `sceSifLoadFileReset` | 0x003B5C10 | 1 | 0 | 0 |
-| `func_003B5E50` (not identified, from eeloadfile.c) | 0x003B5E50 | 1 | 0 | 0 |
-| `sceSifLoadModule` | 0x003B60A0 | 1 | 0 | 0 |
-| `sceSifSyncIop` | 0x003B6240 | 1 | 0 | 0 |
-| `sceSifRebootIop` | 0x003B6290 | 1 | 0 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `Tramp_sceSifFreeSysMemory_3B5A50` (not identified) | 0x003B5A50 | 4 | 0 | 0 | needed |
+| `SifDmaStat` | 0x003B0040 | 3 | 0 | 0 | needed |
+| `sceSifAllocIopHeap` | 0x003B5968 | 3 | 0 | 0 | needed |
+| `sceSdRemote` | 0x003A12B8 | 2 | 0 | 0 | needed |
+| `func_003B2148` (not identified, from sifcmd.c) | 0x003B2148 | 2 | 0 | 0 | needed |
+| `sceSifInitRpc` | 0x003B2900 | 2 | 0 | 0 | needed |
+| `func_003A11F8` (not identified) | 0x003A11F8 | 1 | 0 | 0 | needed |
+| `sceSifInitIopHeap` | 0x003B58E0 | 1 | 0 | 0 | needed |
+| `sceSifLoadFileReset` | 0x003B5C10 | 1 | 0 | 0 | needed |
+| `func_003B5E50` (not identified, from eeloadfile.c) | 0x003B5E50 | 1 | 0 | 0 | needed |
+| `sceSifLoadModule` | 0x003B60A0 | 1 | 0 | 0 | needed |
+| `sceSifSyncIop` | 0x003B6240 | 1 | 0 | 0 | needed |
+| `sceSifRebootIop` | 0x003B6290 | 1 | 0 | 0 | needed |
 
 ### Kernel (threads, semaphores, interrupts, timers, cache)
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `FlushCache` | 0x003AFF20 | 10 | 0 | 0 |
-| `SignalSema` | 0x003AFCC0 | 3 | 0 | 0 |
-| `iFlushCache` | 0x003AFF50 | 3 | 0 | 0 |
-| `scePrintf` | 0x003B1F28 | 3 | 0 | 0 |
-| `ExitDeleteThread` | 0x003AFAE0 | 2 | 0 | 0 |
-| `ChangeThreadPriority` | 0x003AFB30 | 2 | 0 | 0 |
-| `AddIntcHandler` | 0x003AF980 | 1 | 0 | 0 |
-| `CreateThread` | 0x003AFAA0 | 1 | 0 | 0 |
-| `DeleteThread` | 0x003AFAB0 | 1 | 0 | 0 |
-| `TerminateThread` | 0x003AFAF0 | 1 | 0 | 0 |
-| `SleepThread` | 0x003AFBC0 | 1 | 0 | 0 |
-| `WakeupThread` | 0x003AFBD0 | 1 | 0 | 0 |
-| `CreateSema` | 0x003AFCA0 | 1 | 0 | 0 |
-| `WaitSema` | 0x003AFCE0 | 1 | 0 | 0 |
-| `func_003B0640` (not identified, from cache.c) | 0x003B0640 | 1 | 0 | 0 |
-| `EnableIntc` | 0x003B0740 | 1 | 0 | 0 |
-| `StartThread` | 0x003B0BA8 | 1 | 0 | 0 |
-| `_InitSys` | 0x003B6610 | 1 | 0 | 0 |
-| `func_003B6820` (not identified) | 0x003B6820 | 1 | 0 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `FlushCache` | 0x003AFF20 | 10 | 0 | 0 | needed |
+| `SignalSema` | 0x003AFCC0 | 3 | 0 | 0 | needed |
+| `iFlushCache` | 0x003AFF50 | 3 | 0 | 0 | needed |
+| `scePrintf` | 0x003B1F28 | 3 | 0 | 0 | needed |
+| `ExitDeleteThread` | 0x003AFAE0 | 2 | 0 | 0 | needed |
+| `ChangeThreadPriority` | 0x003AFB30 | 2 | 0 | 0 | needed |
+| `AddIntcHandler` | 0x003AF980 | 1 | 0 | 0 | needed |
+| `CreateThread` | 0x003AFAA0 | 1 | 0 | 0 | needed |
+| `DeleteThread` | 0x003AFAB0 | 1 | 0 | 0 | needed |
+| `TerminateThread` | 0x003AFAF0 | 1 | 0 | 0 | needed |
+| `SleepThread` | 0x003AFBC0 | 1 | 0 | 0 | needed |
+| `WakeupThread` | 0x003AFBD0 | 1 | 0 | 0 | needed |
+| `CreateSema` | 0x003AFCA0 | 1 | 0 | 0 | needed |
+| `WaitSema` | 0x003AFCE0 | 1 | 0 | 0 | needed |
+| `func_003B0640` (not identified, from cache.c) | 0x003B0640 | 1 | 0 | 0 | needed |
+| `EnableIntc` | 0x003B0740 | 1 | 0 | 0 | needed |
+| `StartThread` | 0x003B0BA8 | 1 | 0 | 0 | needed |
+| `_InitSys` | 0x003B6610 | 1 | 0 | 0 | needed |
+| `func_003B6820` (not identified) | 0x003B6820 | 1 | 0 | 0 | needed |
 
 ### IPU/MPEG
 
@@ -225,107 +417,107 @@ ADX functions play and stream sound and read files from AFS archives. The `mwPly
 <!-- begin cri -->
 ### CRI ADX and Sofdec
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `func_0032A6D0` (not identified) | 0x0032A6D0 | 0 | 0 | 23 |
-| `AIXP_SetTrackVol` | 0x0032EC78 | 0 | 0 | 18 |
-| `GuardedCall_00329FD0_329F98` (not identified) | 0x00329F98 | 0 | 0 | 11 |
-| `func_0032DCD0` (not identified) | 0x0032DCD0 | 0 | 0 | 10 |
-| `ADXT_SetOutVol` | 0x0032A9F0 | 0 | 0 | 8 |
-| `func_00323000` (not identified) | 0x00323000 | 6 | 0 | 1 |
-| `func_0032A530` (not identified) | 0x0032A530 | 0 | 0 | 6 |
-| `ADXT_SetOutBalance` | 0x0032A8C0 | 0 | 0 | 6 |
-| `func_0032B300` (not identified) | 0x0032B300 | 0 | 0 | 6 |
-| `ADXF_Close` | 0x00323A70 | 3 | 0 | 2 |
-| `func_00323E80` (not identified) | 0x00323E80 | 3 | 0 | 2 |
-| `func_003244C8` (not identified) | 0x003244C8 | 3 | 0 | 2 |
-| `func_0032A160` (not identified) | 0x0032A160 | 0 | 0 | 5 |
-| `func_00323918` (not identified) | 0x00323918 | 2 | 0 | 2 |
-| `func_0032A4A8` (not identified) | 0x0032A4A8 | 0 | 0 | 4 |
-| `func_0032A5B8` (not identified) | 0x0032A5B8 | 0 | 0 | 4 |
-| `func_0032A648` (not identified) | 0x0032A648 | 0 | 0 | 4 |
-| `func_0032B0B0` (not identified) | 0x0032B0B0 | 0 | 0 | 4 |
-| `func_0032DC58` (not identified) | 0x0032DC58 | 0 | 0 | 4 |
-| `func_0032E040` (not identified) | 0x0032E040 | 0 | 0 | 4 |
-| `ADXT_Destroy` | 0x003298C0 | 0 | 0 | 3 |
-| `func_0032AE10` (not identified) | 0x0032AE10 | 0 | 0 | 3 |
-| `func_0032B188` (not identified) | 0x0032B188 | 0 | 0 | 3 |
-| `func_0032B6E0` (not identified) | 0x0032B6E0 | 0 | 0 | 3 |
-| `func_0032BDC0` (not identified) | 0x0032BDC0 | 0 | 0 | 3 |
-| `func_0032D0C0` (not identified) | 0x0032D0C0 | 0 | 0 | 3 |
-| `func_00322A68` (not identified) | 0x00322A68 | 2 | 0 | 0 |
-| `func_00322F58` (not identified) | 0x00322F58 | 2 | 0 | 0 |
-| `func_00323618` (not identified) | 0x00323618 | 2 | 0 | 0 |
-| `func_00324008` (not identified) | 0x00324008 | 2 | 0 | 0 |
-| `ADXT_Stop` | 0x00329EA8 | 0 | 0 | 2 |
-| `func_0032A988` (not identified) | 0x0032A988 | 0 | 0 | 2 |
-| `func_0032BB48` (not identified) | 0x0032BB48 | 0 | 0 | 2 |
-| `ADXT_StartFname` | 0x0032BD50 | 0 | 0 | 2 |
-| `func_0032D6F0` (not identified) | 0x0032D6F0 | 0 | 0 | 2 |
-| `func_0032D9B8` (not identified) | 0x0032D9B8 | 0 | 0 | 2 |
-| `func_0032DA28` (not identified) | 0x0032DA28 | 0 | 0 | 2 |
-| `func_0032DE88` (not identified) | 0x0032DE88 | 0 | 0 | 2 |
-| `func_0032DEF8` (not identified) | 0x0032DEF8 | 0 | 0 | 2 |
-| `func_0032DF70` (not identified) | 0x0032DF70 | 0 | 0 | 2 |
-| `func_0032E118` (not identified) | 0x0032E118 | 0 | 0 | 2 |
-| `func_0032E1F0` (not identified) | 0x0032E1F0 | 0 | 0 | 2 |
-| `func_0032E280` (not identified) | 0x0032E280 | 0 | 0 | 2 |
-| `func_0032E310` (not identified) | 0x0032E310 | 0 | 0 | 2 |
-| `Forward345EE0_345EC8` (not identified) | 0x00345EC8 | 2 | 0 | 0 |
-| `func_00345F48` (not identified) | 0x00345F48 | 2 | 0 | 0 |
-| `mwPlyGetStat` | 0x00346848 | 2 | 0 | 0 |
-| `func_003498E8` (not identified) | 0x003498E8 | 2 | 0 | 0 |
-| `func_003229D0` (not identified) | 0x003229D0 | 0 | 0 | 1 |
-| `func_00322AF8` (not identified) | 0x00322AF8 | 1 | 0 | 0 |
-| `func_00324258` (not identified) | 0x00324258 | 1 | 0 | 0 |
-| `func_003243C8` (not identified) | 0x003243C8 | 1 | 0 | 0 |
-| `StmMgr_start` (not identified) | 0x00324950 | 1 | 0 | 0 |
-| `ADXT_Finish` | 0x00324AC8 | 1 | 0 | 0 |
-| `func_00325638` (not identified) | 0x00325638 | 1 | 0 | 0 |
-| `ADXM_ShutdownThrd` | 0x00325818 | 1 | 0 | 0 |
-| `Forward325C98_325DC0` (not identified) | 0x00325DC0 | 1 | 0 | 0 |
-| `Forward33F690_325DD8` (not identified) | 0x00325DD8 | 1 | 0 | 0 |
-| `func_00326020` (not identified) | 0x00326020 | 1 | 0 | 0 |
-| `Obj3260_Tramp_00336E88_D148` (not identified) | 0x00326148 | 1 | 0 | 0 |
-| `ADXPS2_GetNumDataSjtmp` | 0x00326160 | 0 | 0 | 1 |
-| `ADXPS2_GetNumDataSjiop` | 0x003261A8 | 0 | 0 | 1 |
-| `Obj3260_Tramp_00337C00_D1F0` (not identified) | 0x003261F0 | 1 | 0 | 0 |
-| `Obj3260_Tramp_00337C88_D208` (not identified) | 0x00326208 | 1 | 0 | 0 |
-| `func_003290B8` (not identified) | 0x003290B8 | 1 | 0 | 0 |
-| `ADXPS2_LoadFcacheDvd` | 0x003291B8 | 1 | 0 | 0 |
-| `Obj3290_SetGlobal_D003D1400` (not identified) | 0x00329260 | 1 | 0 | 0 |
-| `Obj3290_Tramp_003313F0_9278` (not identified) | 0x00329278 | 1 | 0 | 0 |
-| `Obj3290_Tramp_003313E0_9298` (not identified) | 0x00329298 | 1 | 0 | 0 |
-| `ADX_InitHandlers` | 0x003292D8 | 1 | 0 | 0 |
-| `func_00329438` (not identified) | 0x00329438 | 0 | 0 | 1 |
-| `func_0032AD10` (not identified) | 0x0032AD10 | 0 | 0 | 1 |
-| `ADXT_ClearErrCode_32B118` (not identified) | 0x0032B118 | 0 | 0 | 1 |
-| `ADXT_SetOutputMono` | 0x0032BA30 | 1 | 0 | 0 |
-| `func_0032BAF0` (not identified) | 0x0032BAF0 | 1 | 0 | 0 |
-| `ModuleStart_refCounted` (not identified) | 0x0032D1A0 | 1 | 0 | 0 |
-| `AIXP_Finish` | 0x0032D250 | 1 | 0 | 0 |
-| `func_0032D340` (not identified, from sj_mem.c) | 0x0032D340 | 0 | 0 | 1 |
-| `func_0032DB70` (not identified) | 0x0032DB70 | 0 | 0 | 1 |
-| `Forward3428A0_342870` (not identified) | 0x00342870 | 1 | 0 | 0 |
-| `Forward342910_342888` (not identified) | 0x00342888 | 1 | 0 | 0 |
-| `mwPlyCalcWorkCprmSfd` | 0x00342F98 | 1 | 0 | 0 |
-| `func_00343E28` (not identified) | 0x00343E28 | 1 | 0 | 0 |
-| `Forward3443E0_3443C8` (not identified) | 0x003443C8 | 1 | 0 | 0 |
-| `mwPlySetMallocFn` | 0x00344520 | 1 | 0 | 0 |
-| `func_003447A8` (not identified) | 0x003447A8 | 1 | 0 | 0 |
-| `mwPlyRelFrm` | 0x00344E88 | 1 | 0 | 0 |
-| `func_003452D8` (not identified) | 0x003452D8 | 1 | 0 | 0 |
-| `mwPlyFinishSfdFx` | 0x00345610 | 1 | 0 | 0 |
-| `func_00345B88` (not identified) | 0x00345B88 | 1 | 0 | 0 |
-| `mwPlyStartAfs` | 0x00346078 | 1 | 0 | 0 |
-| `Forward325F20_3466A8` (not identified) | 0x003466A8 | 1 | 0 | 0 |
-| `mwPlySetOutVol` | 0x00346A48 | 1 | 0 | 0 |
-| `mwPlySetTimerCh` | 0x00346B78 | 1 | 0 | 0 |
-| `Forward347218_3471F0` (not identified) | 0x003471F0 | 1 | 0 | 0 |
-| `mwPlyFxSetLumiPrm` | 0x00347700 | 1 | 0 | 0 |
-| `mwPlyStartAfsLp` | 0x00347BC0 | 1 | 0 | 0 |
-| `func_003481D8` (not identified, from mwsfdsst.c) | 0x003481D8 | 1 | 0 | 0 |
-| `Forward349988_349960` (not identified) | 0x00349960 | 1 | 0 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `func_00323000` (not identified) | 0x00323000 | 6 | 0 | 1 | needed |
+| `ADXF_Close` | 0x00323A70 | 3 | 0 | 2 | needed |
+| `func_00323E80` (not identified) | 0x00323E80 | 3 | 0 | 2 | needed |
+| `func_003244C8` (not identified) | 0x003244C8 | 3 | 0 | 2 | needed |
+| `func_00323918` (not identified) | 0x00323918 | 2 | 0 | 2 | needed |
+| `func_00322A68` (not identified) | 0x00322A68 | 2 | 0 | 0 | needed |
+| `func_00322F58` (not identified) | 0x00322F58 | 2 | 0 | 0 | needed |
+| `func_00323618` (not identified) | 0x00323618 | 2 | 0 | 0 | needed |
+| `func_00324008` (not identified) | 0x00324008 | 2 | 0 | 0 | needed |
+| `Forward345EE0_345EC8` (not identified) | 0x00345EC8 | 2 | 0 | 0 | needed |
+| `func_00345F48` (not identified) | 0x00345F48 | 2 | 0 | 0 | needed |
+| `mwPlyGetStat` | 0x00346848 | 2 | 0 | 0 | needed |
+| `func_003498E8` (not identified) | 0x003498E8 | 2 | 0 | 0 | needed |
+| `func_00322AF8` (not identified) | 0x00322AF8 | 1 | 0 | 0 | needed |
+| `func_00324258` (not identified) | 0x00324258 | 1 | 0 | 0 | needed |
+| `func_003243C8` (not identified) | 0x003243C8 | 1 | 0 | 0 | needed |
+| `StmMgr_start` (not identified) | 0x00324950 | 1 | 0 | 0 | needed |
+| `ADXT_Finish` | 0x00324AC8 | 1 | 0 | 0 | needed |
+| `func_00325638` (not identified) | 0x00325638 | 1 | 0 | 0 | needed |
+| `ADXM_ShutdownThrd` | 0x00325818 | 1 | 0 | 0 | needed |
+| `Forward325C98_325DC0` (not identified) | 0x00325DC0 | 1 | 0 | 0 | needed |
+| `Forward33F690_325DD8` (not identified) | 0x00325DD8 | 1 | 0 | 0 | needed |
+| `func_00326020` (not identified) | 0x00326020 | 1 | 0 | 0 | needed |
+| `Obj3260_Tramp_00336E88_D148` (not identified) | 0x00326148 | 1 | 0 | 0 | needed |
+| `Obj3260_Tramp_00337C00_D1F0` (not identified) | 0x003261F0 | 1 | 0 | 0 | needed |
+| `Obj3260_Tramp_00337C88_D208` (not identified) | 0x00326208 | 1 | 0 | 0 | needed |
+| `func_003290B8` (not identified) | 0x003290B8 | 1 | 0 | 0 | needed |
+| `ADXPS2_LoadFcacheDvd` | 0x003291B8 | 1 | 0 | 0 | needed |
+| `Obj3290_SetGlobal_D003D1400` (not identified) | 0x00329260 | 1 | 0 | 0 | needed |
+| `Obj3290_Tramp_003313F0_9278` (not identified) | 0x00329278 | 1 | 0 | 0 | needed |
+| `Obj3290_Tramp_003313E0_9298` (not identified) | 0x00329298 | 1 | 0 | 0 | needed |
+| `ADX_InitHandlers` | 0x003292D8 | 1 | 0 | 0 | needed |
+| `ADXT_SetOutputMono` | 0x0032BA30 | 1 | 0 | 0 | needed |
+| `func_0032BAF0` (not identified) | 0x0032BAF0 | 1 | 0 | 0 | needed |
+| `ModuleStart_refCounted` (not identified) | 0x0032D1A0 | 1 | 0 | 0 | needed |
+| `AIXP_Finish` | 0x0032D250 | 1 | 0 | 0 | needed |
+| `Forward3428A0_342870` (not identified) | 0x00342870 | 1 | 0 | 0 | needed |
+| `Forward342910_342888` (not identified) | 0x00342888 | 1 | 0 | 0 | needed |
+| `mwPlyCalcWorkCprmSfd` | 0x00342F98 | 1 | 0 | 0 | needed |
+| `func_00343E28` (not identified) | 0x00343E28 | 1 | 0 | 0 | needed |
+| `Forward3443E0_3443C8` (not identified) | 0x003443C8 | 1 | 0 | 0 | needed |
+| `mwPlySetMallocFn` | 0x00344520 | 1 | 0 | 0 | needed |
+| `func_003447A8` (not identified) | 0x003447A8 | 1 | 0 | 0 | needed |
+| `mwPlyRelFrm` | 0x00344E88 | 1 | 0 | 0 | needed |
+| `func_003452D8` (not identified) | 0x003452D8 | 1 | 0 | 0 | needed |
+| `mwPlyFinishSfdFx` | 0x00345610 | 1 | 0 | 0 | needed |
+| `func_00345B88` (not identified) | 0x00345B88 | 1 | 0 | 0 | needed |
+| `mwPlyStartAfs` | 0x00346078 | 1 | 0 | 0 | needed |
+| `Forward325F20_3466A8` (not identified) | 0x003466A8 | 1 | 0 | 0 | needed |
+| `mwPlySetOutVol` | 0x00346A48 | 1 | 0 | 0 | needed |
+| `mwPlySetTimerCh` | 0x00346B78 | 1 | 0 | 0 | needed |
+| `Forward347218_3471F0` (not identified) | 0x003471F0 | 1 | 0 | 0 | needed |
+| `mwPlyFxSetLumiPrm` | 0x00347700 | 1 | 0 | 0 | needed |
+| `mwPlyStartAfsLp` | 0x00347BC0 | 1 | 0 | 0 | needed |
+| `func_003481D8` (not identified, from mwsfdsst.c) | 0x003481D8 | 1 | 0 | 0 | needed |
+| `Forward349988_349960` (not identified) | 0x00349960 | 1 | 0 | 0 | needed |
+| `func_0032A6D0` (not identified) | 0x0032A6D0 | 0 | 0 | 23 | **excluded** |
+| `AIXP_SetTrackVol` | 0x0032EC78 | 0 | 0 | 18 | **excluded** |
+| `GuardedCall_00329FD0_329F98` (not identified) | 0x00329F98 | 0 | 0 | 11 | **excluded** |
+| `func_0032DCD0` (not identified) | 0x0032DCD0 | 0 | 0 | 10 | **excluded** |
+| `ADXT_SetOutVol` | 0x0032A9F0 | 0 | 0 | 8 | **excluded** |
+| `func_0032A530` (not identified) | 0x0032A530 | 0 | 0 | 6 | **excluded** |
+| `ADXT_SetOutBalance` | 0x0032A8C0 | 0 | 0 | 6 | **excluded** |
+| `func_0032B300` (not identified) | 0x0032B300 | 0 | 0 | 6 | **excluded** |
+| `func_0032A160` (not identified) | 0x0032A160 | 0 | 0 | 5 | **excluded** |
+| `func_0032A4A8` (not identified) | 0x0032A4A8 | 0 | 0 | 4 | **excluded** |
+| `func_0032A5B8` (not identified) | 0x0032A5B8 | 0 | 0 | 4 | **excluded** |
+| `func_0032A648` (not identified) | 0x0032A648 | 0 | 0 | 4 | **excluded** |
+| `func_0032B0B0` (not identified) | 0x0032B0B0 | 0 | 0 | 4 | **excluded** |
+| `func_0032DC58` (not identified) | 0x0032DC58 | 0 | 0 | 4 | **excluded** |
+| `func_0032E040` (not identified) | 0x0032E040 | 0 | 0 | 4 | **excluded** |
+| `ADXT_Destroy` | 0x003298C0 | 0 | 0 | 3 | **excluded** |
+| `func_0032AE10` (not identified) | 0x0032AE10 | 0 | 0 | 3 | **excluded** |
+| `func_0032B188` (not identified) | 0x0032B188 | 0 | 0 | 3 | **excluded** |
+| `func_0032B6E0` (not identified) | 0x0032B6E0 | 0 | 0 | 3 | **excluded** |
+| `func_0032BDC0` (not identified) | 0x0032BDC0 | 0 | 0 | 3 | **excluded** |
+| `func_0032D0C0` (not identified) | 0x0032D0C0 | 0 | 0 | 3 | **excluded** |
+| `ADXT_Stop` | 0x00329EA8 | 0 | 0 | 2 | **excluded** |
+| `func_0032A988` (not identified) | 0x0032A988 | 0 | 0 | 2 | **excluded** |
+| `func_0032BB48` (not identified) | 0x0032BB48 | 0 | 0 | 2 | **excluded** |
+| `ADXT_StartFname` | 0x0032BD50 | 0 | 0 | 2 | **excluded** |
+| `func_0032D6F0` (not identified) | 0x0032D6F0 | 0 | 0 | 2 | **excluded** |
+| `func_0032D9B8` (not identified) | 0x0032D9B8 | 0 | 0 | 2 | **excluded** |
+| `func_0032DA28` (not identified) | 0x0032DA28 | 0 | 0 | 2 | **excluded** |
+| `func_0032DE88` (not identified) | 0x0032DE88 | 0 | 0 | 2 | **excluded** |
+| `func_0032DEF8` (not identified) | 0x0032DEF8 | 0 | 0 | 2 | **excluded** |
+| `func_0032DF70` (not identified) | 0x0032DF70 | 0 | 0 | 2 | **excluded** |
+| `func_0032E118` (not identified) | 0x0032E118 | 0 | 0 | 2 | **excluded** |
+| `func_0032E1F0` (not identified) | 0x0032E1F0 | 0 | 0 | 2 | **excluded** |
+| `func_0032E280` (not identified) | 0x0032E280 | 0 | 0 | 2 | **excluded** |
+| `func_0032E310` (not identified) | 0x0032E310 | 0 | 0 | 2 | **excluded** |
+| `func_003229D0` (not identified) | 0x003229D0 | 0 | 0 | 1 | **excluded** |
+| `ADXPS2_GetNumDataSjtmp` | 0x00326160 | 0 | 0 | 1 | **excluded** |
+| `ADXPS2_GetNumDataSjiop` | 0x003261A8 | 0 | 0 | 1 | **excluded** |
+| `func_00329438` (not identified) | 0x00329438 | 0 | 0 | 1 | **excluded** |
+| `func_0032AD10` (not identified) | 0x0032AD10 | 0 | 0 | 1 | **excluded** |
+| `ADXT_ClearErrCode_32B118` (not identified) | 0x0032B118 | 0 | 0 | 1 | **excluded** |
+| `func_0032D340` (not identified, from sj_mem.c) | 0x0032D340 | 0 | 0 | 1 | **excluded** |
+| `func_0032DB70` (not identified) | 0x0032DB70 | 0 | 0 | 1 | **excluded** |
 <!-- end cri -->
 
 ## Capcom's sound code
@@ -335,61 +527,72 @@ The driver sends commands to its other half on the IOP. The functions between AD
 <!-- begin capcom -->
 ### `Sde*` sound driver
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `SdeSystemOutModeSet` | 0x00375700 | 16 | 0 | 0 |
-| `SdeSystemOutModeGet` | 0x003756F0 | 12 | 0 | 0 |
-| `func_00375050` (not identified, from sde_iss0.cpp) | 0x00375050 | 5 | 0 | 0 |
-| `UpdateEntryVolume_3751B8` (not identified) | 0x003751B8 | 4 | 0 | 0 |
-| `UpdateEntryParams_3752A0` (not identified) | 0x003752A0 | 3 | 0 | 0 |
-| `func_00374AE0` (not identified, from sde_efx.cpp) | 0x00374AE0 | 2 | 0 | 0 |
-| `func_00375128` (not identified) | 0x00375128 | 2 | 0 | 0 |
-| `func_00375380` (not identified) | 0x00375380 | 2 | 0 | 0 |
-| `func_00375500` (not identified) | 0x00375500 | 2 | 0 | 0 |
-| `StoreSoundEntry_3749D8` (not identified) | 0x003749D8 | 1 | 0 | 0 |
-| `func_00374B70` (not identified) | 0x00374B70 | 1 | 0 | 0 |
-| `SdeIssTblGet` | 0x00374CB8 | 1 | 0 | 0 |
-| `BuildSoundNode_374DF8` (not identified) | 0x00374DF8 | 1 | 0 | 0 |
-| `AddSoundEntry_374F30` (not identified) | 0x00374F30 | 1 | 0 | 0 |
-| `SdeIssStatusGetBySndId` | 0x003750E0 | 1 | 0 | 0 |
-| `SdeIssEndCheck` | 0x00375180 | 1 | 0 | 0 |
-| `sndDrv_start` (not identified) | 0x00375318 | 1 | 0 | 0 |
-| `SdeSystemVolSet` | 0x00375630 | 1 | 0 | 0 |
-| `SdePlayVolReset` | 0x00375748 | 1 | 0 | 0 |
-| `SdeSsqHedOpen` | 0x00375988 | 1 | 0 | 0 |
-| `func_00375A78` (not identified, from sde_iss0.cpp) | 0x00375A78 | 1 | 0 | 0 |
-| `SdeSndIdNew` | 0x00377FF8 | 1 | 0 | 0 |
-| `SdeVoiceExecute` | 0x0037BE98 | 0 | 0 | 1 |
-| `sdeIssLumpProcess` | 0x00386D70 | 0 | 0 | 1 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `SdeSystemOutModeSet` | 0x00375700 | 16 | 0 | 0 | needed |
+| `SdeSystemOutModeGet` | 0x003756F0 | 12 | 0 | 0 | needed |
+| `func_00375050` (not identified, from sde_iss0.cpp) | 0x00375050 | 5 | 0 | 1 | needed |
+| `UpdateEntryVolume_3751B8` (not identified) | 0x003751B8 | 4 | 0 | 0 | needed |
+| `UpdateEntryParams_3752A0` (not identified) | 0x003752A0 | 3 | 0 | 0 | needed |
+| `func_00374AE0` (not identified, from sde_efx.cpp) | 0x00374AE0 | 2 | 0 | 1 | needed |
+| `func_00375128` (not identified) | 0x00375128 | 2 | 0 | 0 | needed |
+| `func_00375380` (not identified) | 0x00375380 | 2 | 0 | 0 | needed |
+| `func_00375500` (not identified) | 0x00375500 | 2 | 0 | 0 | needed |
+| `StoreSoundEntry_3749D8` (not identified) | 0x003749D8 | 1 | 0 | 2 | needed |
+| `SdeIssTblGet` | 0x00374CB8 | 1 | 0 | 1 | needed |
+| `BuildSoundNode_374DF8` (not identified) | 0x00374DF8 | 1 | 0 | 1 | needed |
+| `SdeIssStatusGetBySndId` | 0x003750E0 | 1 | 0 | 1 | needed |
+| `SdeSystemVolSet` | 0x00375630 | 1 | 0 | 1 | needed |
+| `SdePlayVolReset` | 0x00375748 | 1 | 0 | 1 | needed |
+| `func_00374B70` (not identified) | 0x00374B70 | 1 | 0 | 0 | needed |
+| `AddSoundEntry_374F30` (not identified) | 0x00374F30 | 1 | 0 | 0 | needed |
+| `SdeIssEndCheck` | 0x00375180 | 1 | 0 | 0 | needed |
+| `sndDrv_start` (not identified) | 0x00375318 | 1 | 0 | 0 | needed |
+| `SdeSsqHedOpen` | 0x00375988 | 1 | 0 | 0 | needed |
+| `func_00375A78` (not identified, from sde_iss0.cpp) | 0x00375A78 | 1 | 0 | 0 | needed |
+| `SdeSndIdNew` | 0x00377FF8 | 1 | 0 | 0 | needed |
+| `SdeStrStatusGetByWorkId` | 0x00387430 | 0 | 0 | 3 | **excluded** |
+| `SdeSystemEfxGet` | 0x00374980 | 0 | 0 | 2 | **excluded** |
+| `GetSoundEntryStatus_375EF8` (not identified) | 0x00375EF8 | 0 | 0 | 2 | **excluded** |
+| `SdeSystemVolGet` | 0x00375600 | 0 | 0 | 1 | **excluded** |
+| `SdeSsqTblGet` | 0x00375AB0 | 0 | 0 | 1 | **excluded** |
+| `BuildSoundEvent_375BF0` (not identified) | 0x00375BF0 | 0 | 0 | 1 | **excluded** |
+| `BuildSoundEventCd0_375CD0` (not identified) | 0x00375CD0 | 0 | 0 | 1 | **excluded** |
+| `SdeSsqFadeSet` | 0x00375D98 | 0 | 0 | 1 | **excluded** |
+| `func_00386DE0` (not identified, from sde_str0.cpp) | 0x00386DE0 | 0 | 0 | 1 | **excluded** |
+| `SdeStrOpen` | 0x00386FA0 | 0 | 0 | 1 | **excluded** |
+| `SdeStrPlay` | 0x003870E0 | 0 | 0 | 1 | **excluded** |
+| `BuildObjEntry_387160` (not identified, from sde_str0.cpp) | 0x00387160 | 0 | 0 | 1 | **excluded** |
+| `SdeStrFadeSet2` | 0x00387270 | 0 | 0 | 1 | **excluded** |
 
 ### Sound layer between ADX and the driver, original name unknown
 
-| Name | Address | Boot ELF | Modules | Sound test |
-|---|---:|---:|---:|---:|
-| `GetSequenceBlendWeight_373938` (not identified) | 0x00373938 | 7 | 0 | 0 |
-| `func_00373A58` (not identified) | 0x00373A58 | 6 | 0 | 0 |
-| `func_00373B30` (not identified) | 0x00373B30 | 6 | 0 | 0 |
-| `UpdateSequenceNodeWeighted_373560` (not identified) | 0x00373560 | 5 | 0 | 0 |
-| `func_003735E0` (not identified) | 0x003735E0 | 5 | 0 | 0 |
-| `ClearFlagBits_373858` (not identified) | 0x00373858 | 5 | 0 | 0 |
-| `func_00373A78` (not identified) | 0x00373A78 | 5 | 0 | 0 |
-| `func_003738A0` (not identified) | 0x003738A0 | 4 | 0 | 0 |
-| `GetSequenceResult_373770` (not identified) | 0x00373770 | 3 | 0 | 0 |
-| `SetSequenceFlags_373810` (not identified) | 0x00373810 | 3 | 0 | 0 |
-| `func_00373A50` (not identified) | 0x00373A50 | 3 | 0 | 0 |
-| `ResetNodeData_3733C8` (not identified) | 0x003733C8 | 2 | 0 | 0 |
-| `UpdateSequenceNode_373430` (not identified) | 0x00373430 | 2 | 0 | 0 |
-| `UpdateSequenceNodeSetFlag_373488` (not identified) | 0x00373488 | 2 | 0 | 0 |
-| `UpdateStateAndClearFlag_3734F0` (not identified) | 0x003734F0 | 2 | 0 | 0 |
-| `SetSequenceBlendWeight_3739A0` (not identified) | 0x003739A0 | 2 | 0 | 0 |
-| `SetSequenceParam_373A18` (not identified) | 0x00373A18 | 2 | 0 | 0 |
-| `Obj0000_Set_Field_80_372C68` (not identified) | 0x00372C68 | 1 | 0 | 0 |
-| `func_00372C80` (not identified) | 0x00372C80 | 1 | 0 | 0 |
-| `func_00372CB0` (not identified) | 0x00372CB0 | 1 | 0 | 0 |
-| `func_00373118` (not identified) | 0x00373118 | 1 | 0 | 0 |
-| `SetSequenceEntry_373158` (not identified) | 0x00373158 | 1 | 0 | 0 |
-| `UpdateSequenceEntry_373298` (not identified) | 0x00373298 | 1 | 0 | 0 |
-| `IsSequenceFlagSet_3737C8` (not identified) | 0x003737C8 | 1 | 0 | 0 |
+| Name | Address | Boot ELF | Modules | Sound test | Status |
+|---|---:|---:|---:|---:|---|
+| `GetSequenceBlendWeight_373938` (not identified) | 0x00373938 | 7 | 0 | 0 | needed |
+| `func_00373A58` (not identified) | 0x00373A58 | 6 | 0 | 0 | needed |
+| `func_00373B30` (not identified) | 0x00373B30 | 6 | 0 | 0 | needed |
+| `UpdateSequenceNodeWeighted_373560` (not identified) | 0x00373560 | 5 | 0 | 0 | needed |
+| `func_003735E0` (not identified) | 0x003735E0 | 5 | 0 | 0 | needed |
+| `ClearFlagBits_373858` (not identified) | 0x00373858 | 5 | 0 | 0 | needed |
+| `func_00373A78` (not identified) | 0x00373A78 | 5 | 0 | 0 | needed |
+| `func_003738A0` (not identified) | 0x003738A0 | 4 | 0 | 0 | needed |
+| `GetSequenceResult_373770` (not identified) | 0x00373770 | 3 | 0 | 0 | needed |
+| `SetSequenceFlags_373810` (not identified) | 0x00373810 | 3 | 0 | 0 | needed |
+| `func_00373A50` (not identified) | 0x00373A50 | 3 | 0 | 0 | needed |
+| `ResetNodeData_3733C8` (not identified) | 0x003733C8 | 2 | 0 | 0 | needed |
+| `UpdateSequenceNode_373430` (not identified) | 0x00373430 | 2 | 0 | 0 | needed |
+| `UpdateSequenceNodeSetFlag_373488` (not identified) | 0x00373488 | 2 | 0 | 0 | needed |
+| `UpdateStateAndClearFlag_3734F0` (not identified) | 0x003734F0 | 2 | 0 | 0 | needed |
+| `SetSequenceBlendWeight_3739A0` (not identified) | 0x003739A0 | 2 | 0 | 0 | needed |
+| `SetSequenceParam_373A18` (not identified) | 0x00373A18 | 2 | 0 | 0 | needed |
+| `Obj0000_Set_Field_80_372C68` (not identified) | 0x00372C68 | 1 | 0 | 0 | needed |
+| `func_00372C80` (not identified) | 0x00372C80 | 1 | 0 | 0 | needed |
+| `func_00372CB0` (not identified) | 0x00372CB0 | 1 | 0 | 0 | needed |
+| `func_00373118` (not identified) | 0x00373118 | 1 | 0 | 0 | needed |
+| `SetSequenceEntry_373158` (not identified) | 0x00373158 | 1 | 0 | 0 | needed |
+| `UpdateSequenceEntry_373298` (not identified) | 0x00373298 | 1 | 0 | 0 | needed |
+| `IsSequenceFlagSet_3737C8` (not identified) | 0x003737C8 | 1 | 0 | 0 | needed |
 <!-- end capcom -->
 
 ## Calls between libraries
@@ -421,12 +624,12 @@ Calls to a platform function from a different library, including the C runtime a
 | `sceCdRead` | 0x00399728 | 2 | yes |
 | `func_003999D0` (not identified) | 0x003999D0 | 2 | no |
 | `sceOpen` | 0x003B4220 | 2 | yes |
-| `sceClose` | 0x003B44B0 | 2 | yes |
-| `sceRead` | 0x003B4868 | 2 | yes |
+| `sceClose` | 0x003B44B0 | 2 | no |
+| `sceRead` | 0x003B4868 | 2 | no |
 | `sceCdLayerSearchFile` | 0x00398890 | 1 | no |
 | `func_00399A68` (not identified) | 0x00399A68 | 1 | no |
 | `func_00399B20` (not identified) | 0x00399B20 | 1 | no |
-| `sceLseek` | 0x003B4628 | 1 | yes |
+| `sceLseek` | 0x003B4628 | 1 | no |
 | `sceIoctl` | 0x003B4D98 | 1 | no |
 | `func_003B56A0` (not identified) | 0x003B56A0 | 1 | no |
 
@@ -533,36 +736,36 @@ Calls to a platform function from a different library, including the C runtime a
 
 | Name | Address | Calls from other libraries | Game calls it too |
 |---|---:|---:|---:|
-| `ADXT_Stop` | 0x00329EA8 | 2 | yes |
-| `func_0032A6D0` (not identified) | 0x0032A6D0 | 2 | yes |
+| `ADXT_Stop` | 0x00329EA8 | 2 | no |
+| `func_0032A6D0` (not identified) | 0x0032A6D0 | 2 | no |
 | `ADXT_SetReloadTime` | 0x0032ABE8 | 2 | no |
-| `func_0032B300` (not identified) | 0x0032B300 | 2 | yes |
+| `func_0032B300` (not identified) | 0x0032B300 | 2 | no |
 | `ADXT_SetOutputMono` | 0x0032BA30 | 2 | yes |
-| `func_0032E040` (not identified) | 0x0032E040 | 2 | yes |
-| `AIXP_SetTrackVol` | 0x0032EC78 | 2 | yes |
+| `func_0032E040` (not identified) | 0x0032E040 | 2 | no |
+| `AIXP_SetTrackVol` | 0x0032EC78 | 2 | no |
 | `fde_split` | 0x00322748 | 1 | no |
 | `Forward33B658_325C60` (not identified) | 0x00325C60 | 1 | no |
 | `Forward33B670_325C78` (not identified) | 0x00325C78 | 1 | no |
 | `Obj3260_TrampVia0C_00337B30_D220` (not identified) | 0x00326220 | 1 | no |
 | `Obj3260_TrampVia0C_00337B80_D238` (not identified, from adx_rnap.c) | 0x00326238 | 1 | no |
-| `func_00329438` (not identified) | 0x00329438 | 1 | yes |
+| `func_00329438` (not identified) | 0x00329438 | 1 | no |
 | `func_003297A8` (not identified) | 0x003297A8 | 1 | no |
-| `ADXT_Destroy` | 0x003298C0 | 1 | yes |
-| `GuardedCall_00329FD0_329F98` (not identified) | 0x00329F98 | 1 | yes |
-| `ADXT_SetOutVol` | 0x0032A9F0 | 1 | yes |
-| `func_0032B188` (not identified) | 0x0032B188 | 1 | yes |
-| `func_0032BB48` (not identified) | 0x0032BB48 | 1 | yes |
-| `func_0032BDC0` (not identified) | 0x0032BDC0 | 1 | yes |
-| `func_0032D340` (not identified, from sj_mem.c) | 0x0032D340 | 1 | yes |
-| `func_0032D6F0` (not identified) | 0x0032D6F0 | 1 | yes |
-| `func_0032DA28` (not identified) | 0x0032DA28 | 1 | yes |
-| `func_0032DB70` (not identified) | 0x0032DB70 | 1 | yes |
-| `func_0032DC58` (not identified) | 0x0032DC58 | 1 | yes |
-| `func_0032DCD0` (not identified) | 0x0032DCD0 | 1 | yes |
+| `ADXT_Destroy` | 0x003298C0 | 1 | no |
+| `GuardedCall_00329FD0_329F98` (not identified) | 0x00329F98 | 1 | no |
+| `ADXT_SetOutVol` | 0x0032A9F0 | 1 | no |
+| `func_0032B188` (not identified) | 0x0032B188 | 1 | no |
+| `func_0032BB48` (not identified) | 0x0032BB48 | 1 | no |
+| `func_0032BDC0` (not identified) | 0x0032BDC0 | 1 | no |
+| `func_0032D340` (not identified, from sj_mem.c) | 0x0032D340 | 1 | no |
+| `func_0032D6F0` (not identified) | 0x0032D6F0 | 1 | no |
+| `func_0032DA28` (not identified) | 0x0032DA28 | 1 | no |
+| `func_0032DB70` (not identified) | 0x0032DB70 | 1 | no |
+| `func_0032DC58` (not identified) | 0x0032DC58 | 1 | no |
+| `func_0032DCD0` (not identified) | 0x0032DCD0 | 1 | no |
 | `AIXP_SetReloadTime` | 0x0032DDF8 | 1 | no |
-| `func_0032DE88` (not identified) | 0x0032DE88 | 1 | yes |
-| `func_0032DEF8` (not identified) | 0x0032DEF8 | 1 | yes |
-| `func_0032DF70` (not identified) | 0x0032DF70 | 1 | yes |
+| `func_0032DE88` (not identified) | 0x0032DE88 | 1 | no |
+| `func_0032DEF8` (not identified) | 0x0032DEF8 | 1 | no |
+| `func_0032DF70` (not identified) | 0x0032DF70 | 1 | no |
 | `ADXT_SetOutPos` | 0x00336D08 | 1 | no |
 | `func_0033F1A8` (not identified) | 0x0033F1A8 | 1 | no |
 | `Obj0000_Set_D_003FC7AC_D_003FC7B0_3B9D98` (not identified) | 0x003B9D98 | 1 | no |

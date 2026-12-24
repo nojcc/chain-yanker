@@ -1,0 +1,10 @@
+{
+  "description": "Code in the boot ELF that the port leaves out. Each range starts at the first address and stops before the second.",
+  "excluded": [
+    {
+      "name": "sound test menu",
+      "reason": "A developer menu that is still in the game's code. Nothing in the game calls its two entry points, 0x00378610 and 0x00378760, and nothing outside it refers to any other part of it.",
+      "ranges": [["0x00378610", "0x0037BE98"], ["0x0037DA28", "0x00386D48"]]
+    }
+  ]
+}

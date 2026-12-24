@@ -18,6 +18,11 @@ the build directory. The decompilation itself is never modified.
   ilp32    Checks left in, 4-byte pointers and 8-byte `long`, like the PS2's
            compiler. It gives the original struct layouts to compare with, and
            shows errors that the 64-bit errors hide.
+
+The headers in chain-yanker/ps2/include/replacements take the place of the
+decompilation's headers with the same names. Files that include one of them are
+also compiled with the decompilation's own, to show what the replacements add.
+Functions that chain-yanker/excluded.json lists aren't counted at all.
 """
 
 import argparse
@@ -39,6 +44,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = "arm64-apple-macos13.0"
 ILP32_TARGET = "arm64_32-apple-watchos9.0"
+PORT_INCLUDE = ROOT / "chain-yanker" / "ps2" / "include"
+EXCLUDED_FILE = ROOT / "chain-yanker" / "excluded.json"
+PORT_FLAGS = ("-Iport/replacements", "-Iport")
 SOURCE_SUFFIXES = (".c", ".cc", ".cpp")
 HEADER_SUFFIXES = (".h", ".hpp", ".inc")
 
@@ -50,6 +58,11 @@ LAYOUT_RE = re.compile(r"^Type: (.*)\n\nLayout: (<ASTRecordLayout\n(?:.+\n)*)", 
 
 # Replacing `long` with `long long` can turn two overloads or typedefs into one.
 LONG_SIDE_EFFECT_RE = re.compile(r"class member cannot be redeclared|previous 'long long' declaration")
+
+# A macro without a replacement looks like a call to an undeclared function.
+MISSING_MACRO_RE = re.compile(r"implicit declaration of function '(VU0|FPU|ps2)_")
+INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
+DEFINE_RE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(", re.M)
 
 # Errors that are only errors by default, and that 4-byte pointers make harmless.
 PERMISSIVE = ["-Wno-int-conversion", "-Wno-incompatible-function-pointer-types", "-Wno-return-mismatch"]
@@ -115,6 +128,9 @@ def classify_asm(block):
 def classify(text, block):
     if "file not found" in text:
         return "missing-header"
+    missing = MISSING_MACRO_RE.search(text)
+    if missing:
+        return "mips-fpu" if missing[1] == "FPU" else "mips-vu0"
     if "<inline asm>" in block or " in asm" in text:
         return classify_asm(block)
     if "__int128" in text or "vector" in text:
@@ -153,9 +169,11 @@ def parse_diagnostics(stderr):
 
 
 def find_errors(diagnostics):
-    """Return the errors, counting an unknown compiler built-in as one. In C89
-    clang only warns and calls a function that doesn't exist."""
-    return [d for d in diagnostics if d[0] == "error" or "use of unknown builtin" in d[3]]
+    """Return the errors, counting an unknown compiler built-in and a macro
+    without a replacement as errors. In C89 clang only warns and calls a function
+    that doesn't exist."""
+    return [d for d in diagnostics if d[0] == "error" or "use of unknown builtin" in d[3]
+            or MISSING_MACRO_RE.search(d[3])]
 
 
 def parse_layouts(stdout):
@@ -184,6 +202,7 @@ def transform(text, variant):
 def write_trees(decomp, work):
     for variant in ("native", "checked", "ilp32"):
         shutil.rmtree(work / variant, ignore_errors=True)
+        shutil.copytree(PORT_INCLUDE, work / variant / "port")
     made = set()
     for top in ("src", "include"):
         for path in sorted((decomp / top).rglob("*")):
@@ -197,6 +216,48 @@ def write_trees(decomp, work):
                     made.add(out.parent)
                 with open(out, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
                     handle.write(transform(text, variant))
+
+
+def port_headers():
+    """The replacement headers, by the name game code includes them with."""
+    folder = PORT_INCLUDE / "replacements"
+    return {path.relative_to(folder).as_posix(): path for path in sorted(folder.rglob("*.h"))}
+
+
+def files_that_include(decomp, wanted):
+    """Return the source files that include one of the headers, also through
+    other headers."""
+    @functools.lru_cache(maxsize=None)
+    def included(path):
+        return frozenset(INCLUDE_RE.findall(path.read_text(encoding="utf-8", errors="replace")))
+
+    reaches = set(wanted)
+    headers = {p.relative_to(decomp / "include").as_posix(): p for p in (decomp / "include").rglob("*.h")}
+    while True:
+        more = {name for name, path in headers.items() if name not in reaches and included(path) & reaches}
+        if not more:
+            break
+        reaches |= more
+    return {p.relative_to(decomp).as_posix() for p in (decomp / "src").rglob("*")
+            if p.suffix in SOURCE_SUFFIXES and included(p) & reaches}
+
+
+def missing_macros(decomp):
+    """Macros in a replaced header that the replacement doesn't have."""
+    missing = []
+    for name, path in port_headers().items():
+        original = decomp / "include" / name
+        if original.is_file():
+            ours = set(DEFINE_RE.findall(path.read_text(encoding="utf-8")))
+            missing += [m for m in DEFINE_RE.findall(original.read_text(encoding="utf-8", errors="replace"))
+                        if m not in ours]
+    return sorted(missing)
+
+
+def excluded_ranges():
+    """Return (start, end, name) for each range of code the port leaves out."""
+    listed = json.loads(EXCLUDED_FILE.read_text(encoding="utf-8"))["excluded"]
+    return [(int(a, 16), int(b, 16), part["name"]) for part in listed for a, b in part["ranges"]]
 
 
 def find_clang(name):
@@ -219,8 +280,8 @@ def frontend_command(clang, cxx, target, extra):
     command = [
         clang, "-###", "-target", target, "-x", "c++" if cxx else "c",
         "-std=gnu++98" if cxx else "-std=gnu89", "-O0", "-DGODHAND_PORT",
-        "-Iinclude", "-Iinclude/sce", "-ferror-limit=0", "-fno-color-diagnostics",
-        "-Wno-error=implicit-function-declaration", *extra, placeholder,
+        *extra, "-Iinclude", "-Iinclude/sce", "-ferror-limit=0", "-fno-color-diagnostics",
+        "-Wno-error=implicit-function-declaration", placeholder,
     ]
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / placeholder).touch()
@@ -241,18 +302,21 @@ def compile_file(clang, tree, source, target, extra):
     return subprocess.run([*command, source], cwd=tree, capture_output=True, text=True, errors="replace")
 
 
-def measure_file(clang, work, unit):
+def measure_file(clang, work, replaced, unit):
     source = unit["file"]
     dump = ["-c", "-o", os.devnull, "-Xclang", "-fdump-record-layouts-simple"]
-    native = compile_file(clang, work / "native", source, TARGET, dump)
+    native = compile_file(clang, work / "native", source, TARGET, [*PORT_FLAGS, *dump])
     native_diagnostics = parse_diagnostics(native.stderr)
     native_errors = find_errors(native_diagnostics)
     if native.returncode != 0 and not native_errors:
         raise RuntimeError(f"{source}: the compiler failed without an error:\n{native.stderr[-2000:]}")
-    ilp32 = compile_file(clang, work / "ilp32", source, ILP32_TARGET, ["-w", *PERMISSIVE, *dump])
+    ilp32 = compile_file(clang, work / "ilp32", source, ILP32_TARGET, ["-w", *PERMISSIVE, *PORT_FLAGS, *dump])
     compiled = not native_errors
     causes = collections.defaultdict(list)
-    result = {**unit, "compiled": compiled}
+    result = {**unit, "compiled": compiled, "compiled_without_replacements": compiled}
+    if source in replaced:
+        original = compile_file(clang, work / "native", source, TARGET, ["-c", "-o", os.devnull])
+        result["compiled_without_replacements"] = not find_errors(parse_diagnostics(original.stderr))
 
     ilp32_errors = [d for d in find_errors(parse_diagnostics(ilp32.stderr))
                     if not LONG_SIDE_EFFECT_RE.search(d[3])]
@@ -268,7 +332,7 @@ def measure_file(clang, work, unit):
         result["causes"] = {cause: found[0] for cause, found in sorted(causes.items())}
         return result
 
-    checked = compile_file(clang, work / "checked", source, TARGET, ["-w", "-fsyntax-only"])
+    checked = compile_file(clang, work / "checked", source, TARGET, ["-w", *PORT_FLAGS, "-fsyntax-only"])
     failed_checks = {(f, n) for k, f, n, t, _ in parse_diagnostics(checked.stderr) if k == "error"}
     native_layouts = parse_layouts(native.stdout)
     ilp32_layouts = parse_layouts(ilp32.stdout)
@@ -283,11 +347,23 @@ def measure_file(clang, work, unit):
 
 
 def load_units(decomp):
-    """Return the matched C and C++ units, and the matched code in other units."""
+    """Return the matched C and C++ units, the matched code in other units, and
+    the matched code that the port leaves out."""
     report = json.loads((decomp / "progress" / "report.json").read_text(encoding="utf-8"))
-    units, excluded = [], [0, 0]
+    views = json.loads((decomp / "progress" / "code_views.json").read_text(encoding="utf-8"))
+    addresses = dict(zip(views["name"], views["addr"]))
+    ranges = excluded_ranges()
+    units, excluded, left_out = [], [0, 0], [0, 0]
+
+    def is_left_out(function):
+        address = addresses.get(function["name"], -1)
+        return any(start <= address < end for start, end, _ in ranges)
+
     for unit in report["units"]:
-        matched = [int(f["size"]) for f in unit.get("functions", []) if f.get("fuzzy_match_percent") == 100.0]
+        functions = [f for f in unit.get("functions", []) if f.get("fuzzy_match_percent") == 100.0]
+        matched = [int(f["size"]) for f in functions if not is_left_out(f)]
+        left_out[0] += len(functions) - len(matched)
+        left_out[1] += sum(int(f["size"]) for f in functions) - sum(matched)
         if not matched:
             continue
         source = next((unit["name"] + s for s in SOURCE_SUFFIXES if (decomp / (unit["name"] + s)).is_file()), None)
@@ -299,10 +375,12 @@ def load_units(decomp):
     if not units:
         raise SystemExit("error: no matched C or C++ units found in progress/report.json")
     measures = report["measures"]
-    found = (sum(u["functions"] for u in units) + excluded[0], sum(u["bytes"] for u in units) + excluded[1])
+    found = (sum(u["functions"] for u in units) + excluded[0] + left_out[0],
+             sum(u["bytes"] for u in units) + excluded[1] + left_out[1])
     if found != (int(measures["matched_functions"]), int(measures["matched_code"])):
         raise SystemExit(f"error: unit totals {found} disagree with the totals in progress/report.json")
-    return units, {"functions": excluded[0], "bytes": excluded[1]}
+    return (units, {"functions": excluded[0], "bytes": excluded[1]},
+            {"functions": left_out[0], "bytes": left_out[1]})
 
 
 def decomp_commit(decomp):
@@ -315,22 +393,24 @@ def measure(args):
     version = subprocess.run([clang, "--version"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
     commit = decomp_commit(args.decomp)
     results = args.build_dir / "results.json"
+    inputs = [Path(__file__), EXCLUDED_FILE, *sorted(PORT_INCLUDE.rglob("*.h"))]
     key = hashlib.sha256("\0".join([
-        Path(__file__).read_text(encoding="utf-8"), commit, version]).encode()).hexdigest()
+        *(path.read_text(encoding="utf-8") for path in inputs), commit, version]).encode()).hexdigest()
     if args.reuse and commit != "unknown" and results.is_file():
         data = json.loads(results.read_text(encoding="utf-8"))
         if data.get("key") == key:
             print("Reusing the saved results for this decompilation commit and compiler.")
             return data
 
-    units, excluded = load_units(args.decomp)
+    units, excluded, left_out = load_units(args.decomp)
+    replaced = files_that_include(args.decomp, port_headers())
     args.build_dir.mkdir(parents=True, exist_ok=True)
     write_trees(args.decomp, args.build_dir)
     with concurrent.futures.ProcessPoolExecutor(args.jobs) as pool:
-        measure_one = functools.partial(measure_file, clang, args.build_dir)
+        measure_one = functools.partial(measure_file, clang, args.build_dir, replaced)
         files = list(pool.map(measure_one, units, chunksize=16))
     data = {"key": key, "commit": commit, "compiler": version, "target": TARGET,
-            "excluded": excluded, "files": files}
+            "excluded": excluded, "left_out": left_out, "missing_macros": missing_macros(args.decomp), "files": files}
     results.write_text(json.dumps(data), encoding="utf-8")
     return data
 
@@ -352,6 +432,7 @@ def summarize(data):
     return {
         "matched": total(files),
         "compiled": total(good),
+        "original": total(f for f in files if f["compiled_without_replacements"]),
         "checks": total(checks),
         "layout": total(layout),
         "truncates": total(truncates),
@@ -370,9 +451,17 @@ def row(label, part, whole):
 def headline_markdown(data):
     s = summarize(data)
     head = "| | Bytes | Functions | Files |\n|---|---:|---:|---:|\n"
+    names = " and ".join(f"`{name}`" for name in port_headers())
+    left_out, missing = data["left_out"], data["missing_macros"]
+    notes = [f"Left out of the port, and of these numbers: {left_out['functions']:,} matched functions "
+             f"({left_out['bytes']:,} bytes) of the {', '.join(sorted({r[2] for r in excluded_ranges()}))}.", ""]
+    if missing:
+        notes += ["Macros without a replacement: " + ", ".join(f"`{m}`" for m in missing) + ".", ""]
     return "\n".join([
         "Matched C and C++ that compiles for 64-bit ARM macOS:", "",
-        head + row("**Compiles**", s["compiled"], s["matched"]), "",
+        head + row("**Compiles**", s["compiled"], s["matched"]) + "\n"
+        + row(f"With the decompilation's own {names}", s["original"], s["matched"]), "",
+        *notes,
         "Of the code that compiles:", "",
         head + "\n".join([
             row("Uses a struct with the wrong layout on 64-bit", s["layout"], s["compiled"]),

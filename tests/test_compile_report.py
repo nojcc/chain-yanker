@@ -14,6 +14,10 @@ HEADER = """\
 typedef struct Node { struct Node *next; int value; } Node;
 typedef char Node_check[((int)&((Node *)0)->value == 4) ? 1 : -1];
 """
+VU0_HEADER = """\
+#define VU0_LQC2(reg, base, off) __asm__ __volatile__("lqc2 $vf" #reg ", %1(%0)" : : "r"(base), "i"(off))
+#define VU0_NEW_MACRO(reg) __asm__ __volatile__("vnew $vf" #reg)
+"""
 SECTION = '__attribute__((section(".text.f")))\n'
 SOURCES = {
     "good.c": SECTION + "int f(int a) { return a + 1; }\n",
@@ -22,6 +26,9 @@ SOURCES = {
     "truncates.c": "int f(void *p) { return (int)p; }\n",
     "undeclared.c": "int f(void) { return g(); }\n",
     "vu0.c": 'void f(void *p) { __asm__ __volatile__("lqc2 $vf4, 0(%0)" : : "r"(p)); }\n',
+    "replaced.c": '#include "godhand/outer.h"\nvoid f(void *p) { VU0_LQC2(4, p, 0); }\n',
+    "unreplaced.c": '#include "godhand/vu0.h"\nvoid f(void) { VU0_NEW_MACRO(4); }\n',
+    "menu.c": "void menu(void) { syntax error }\n",
     "builtin.c": "void f(void *p) { __builtin_delete(p); }\n",
     "padding.c": '#include "node.h"\nstruct S { Node n; char pad[0xC - sizeof(Node)]; };\nint f(struct S *s) { return s->pad[0]; }\n',
     "implicit.c": "char *f(int a) { return a; }\n",
@@ -50,13 +57,18 @@ class MeasureTest(unittest.TestCase):
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()
         base = Path(cls.folder.name)
-        for name in ("decomp/src", "decomp/include", "decomp/progress"):
+        for name in ("decomp/src", "decomp/include/godhand", "decomp/progress"):
             (base / name).mkdir(parents=True)
         (base / "decomp/include/node.h").write_text(HEADER)
-        units = [{"name": "asm/raw", "functions": [{"size": "8", "fuzzy_match_percent": 50.0}]}]
+        (base / "decomp/include/godhand/outer.h").write_text('#include "godhand/vu0.h"\n')
+        (base / "decomp/include/godhand/vu0.h").write_text(VU0_HEADER)
+        units = [{"name": "asm/raw", "functions": [{"name": "raw", "size": "8", "fuzzy_match_percent": 50.0}]}]
         for name, text in SOURCES.items():
             (base / "decomp/src" / name).write_text(text)
-            units.append({"name": f"src/{name[:-2]}", "functions": [{"size": "8", "fuzzy_match_percent": 100.0}]})
+            units.append({"name": f"src/{name[:-2]}", "functions": [
+                {"name": name[:-2], "size": "8", "fuzzy_match_percent": 100.0}]})
+        views = {"name": ["menu", "good"], "addr": [cr.excluded_ranges()[0][0], cr.excluded_ranges()[0][1]]}
+        (base / "decomp/progress/code_views.json").write_text(json.dumps(views))
         measures = {"matched_functions": len(SOURCES), "matched_code": str(8 * len(SOURCES))}
         (base / "decomp/progress/report.json").write_text(json.dumps({"units": units, "measures": measures}))
         subprocess.run([sys.executable, str(ROOT / "scripts/compile_report.py"), "--decomp", str(base / "decomp"),
@@ -103,8 +115,21 @@ class MeasureTest(unittest.TestCase):
     def test_assembly_error_hidden_behind_a_pointer_error(self):
         self.assertCauses("both.c", "mips-vu0", "pointer-cast")
 
+    def test_replacement_header(self):
+        self.assertTrue(self.files["replaced.c"]["compiled"])
+        self.assertFalse(self.files["replaced.c"]["compiled_without_replacements"])
+        self.assertTrue(self.files["good.c"]["compiled_without_replacements"])
+
+    def test_macro_without_a_replacement_is_a_failure(self):
+        self.assertCauses("unreplaced.c", "mips-vu0")
+        self.assertIn("Macros without a replacement: `VU0_NEW_MACRO`.", self.summary)
+
+    def test_excluded_functions_are_not_counted(self):
+        self.assertNotIn("menu.c", self.files)
+        self.assertIn("1 matched functions (8 bytes) of the sound test menu", self.summary)
+
     def test_summary(self):
-        self.assertIn("| **Compiles** | 40 / 80 (50.00%) | 5 / 10 (50.00%) |", self.summary)
+        self.assertIn("| **Compiles** | 48 / 96 (50.00%) | 6 / 12 (50.00%) |", self.summary)
 
 
 if __name__ == "__main__":

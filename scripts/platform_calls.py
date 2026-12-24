@@ -21,20 +21,20 @@ import re
 import struct
 from pathlib import Path
 
-from compile_report import ROOT, replace_generated
+from compile_report import ROOT, excluded_ranges, replace_generated
 
 # Start address and library of each run of code in the boot ELF. The linker kept
 # every library in one piece. The boundaries come from the source file names in
 # the decompilation's progress/unit_sources.json and from the function names.
 REGIONS = [
     (0x100000, "game"), (0x30A2B0, "vu0"), (0x30AC38, "game"), (0x31DB70, "runtime"),
-    (0x322748, "cri"), (0x372C68, "sound-layer"), (0x374980, "sde"), (0x37DA28, "sound-test"),
-    (0x386D70, "sde"), (0x3874C0, "runtime"), (0x394088, "sn"), (0x395058, "graphics"),
+    (0x322748, "cri"), (0x372C68, "sound-layer"), (0x374980, "sde"), (0x3874C0, "runtime"), (0x394088, "sn"), (0x395058, "graphics"),
     (0x397630, "pad"), (0x3984D8, "files"), (0x399D70, "mpeg"), (0x3A11F8, "sif"),
     (0x3A1648, "runtime"), (0x3AF880, "kernel"), (0x3B2028, "sif"), (0x3B38D0, "files"),
     (0x3B58E0, "sif"), (0x3B63A0, "kernel"), (0x3B7FE0, "runtime"), (0x3B9B20, "cri"),
     (0x3BA978, "mpeg"), (0x3BAFB8, "runtime"),
 ]
+EXCLUDED = excluded_ranges()
 GAME = ("game", "sound-test")
 SONY = {
     "graphics": "Graphics (libgraph, DMA, GS system calls)",
@@ -188,6 +188,8 @@ class Game:
         return self.starts[lookup(self.starts, address)]
 
     def library(self, address):
+        if any(start <= address < end for start, end, _ in EXCLUDED):
+            return "sound-test"
         return REGIONS[lookup(self.region_starts, address)][1]
 
     def name(self, address):
@@ -496,8 +498,15 @@ def game_calls(row):
 
 
 def table(head, rows):
-    return "\n".join(["| " + " | ".join(head) + " |", "|" + "|".join("---" if i == 0 or h in ("Name", "Block", "Library", "Used by") else "---:"
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + "|".join("---" if i == 0 or h in ("Name", "Block", "Library", "Used by", "Status") else "---:"
                       for i, h in enumerate(head)) + "|"] + ["| " + " | ".join(map(str, r)) + " |" for r in rows])
+
+
+def status(row):
+    """Whether the port needs a function: `excluded` if only excluded code calls it."""
+    if row["game_calls"] or row["module_calls"]:
+        return "needed"
+    return "excluded" if row["sound_test_calls"] else "library only"
 
 
 def label(row):
@@ -511,13 +520,13 @@ def summary_section(data):
     lines = []
     for group, title in {**PLATFORM, **OTHER}.items():
         used = [r for r in data["rows"] if r["group"] == group and game_calls(r)]
-        core = [r for r in used if r["game_calls"] or r["module_calls"]]
-        lines.append((title, len(used), sum(r["identified"] == "no" for r in used), len(core),
-                      sum(r["game_calls"] for r in used), sum(r["module_calls"] for r in used),
-                      sum(r["sound_test_calls"] for r in used)))
-    head = ("Library", "Functions called", "Not identified", "Without the sound test", "Calls: boot ELF",
-            "Calls: modules", "Calls: sound test")
-    total = ["**Platform total**"] + [f"**{sum(l[i] for l in lines[:len(PLATFORM)])}**" for i in range(1, 7)]
+        needed = [r for r in used if status(r) == "needed"]
+        lines.append((title, len(needed), sum(r["identified"] == "no" for r in needed),
+                      sum(r["game_calls"] for r in needed), sum(r["module_calls"] for r in needed),
+                      len(used) - len(needed)))
+    head = ("Library", "Functions the port needs", "Not identified", "Calls: boot ELF", "Calls: modules",
+            "Excluded functions")
+    total = ["**Platform total**"] + [f"**{sum(l[i] for l in lines[:len(PLATFORM)])}**" for i in range(1, 6)]
     return table(head, lines[:len(PLATFORM)] + [total] + lines[len(PLATFORM):])
 
 
@@ -525,14 +534,25 @@ def main_section(data, groups):
     parts = []
     for group, title in groups.items():
         used = sorted((r for r in data["rows"] if r["group"] == group and game_calls(r)),
-                      key=lambda r: (-game_calls(r), r["address"]))
+                      key=lambda r: (status(r) == "excluded", -r["game_calls"] - r["module_calls"],
+                                     -r["sound_test_calls"], r["address"]))
         parts.append(f"### {title}\n")
         if not used:
             parts.append("The game never calls these functions directly.\n")
             continue
-        parts.append(table(("Name", "Address", "Boot ELF", "Modules", "Sound test"),
-                           [(label(r), r["address"], r["game_calls"], r["module_calls"], r["sound_test_calls"])
-                            for r in used]) + "\n")
+        parts.append(table(("Name", "Address", "Boot ELF", "Modules", "Sound test", "Status"),
+                           [(label(r), r["address"], r["game_calls"], r["module_calls"], r["sound_test_calls"],
+                             "**excluded**" if status(r) == "excluded" else "needed") for r in used]) + "\n")
+    return "\n".join(parts)
+
+
+def excluded_section(game):
+    parts = []
+    for start, end, _ in EXCLUDED:
+        functions = [a for a in game.starts if start <= a < end]
+        rows = [(f"`{game.symbols[a]}`", f"0x{a:08X}", "**excluded**") for a in functions]
+        parts.append(f"### 0x{start:08X} to 0x{end - 1:08X}: {len(functions)} functions\n\n"
+                     + table(("Name", "Address", "Status"), rows) + "\n")
     return "\n".join(parts)
 
 
@@ -544,7 +564,7 @@ def internal_section(data):
         if used:
             parts.append(f"### {title}\n\n" + table(
                 ("Name", "Address", "Calls from other libraries", "Game calls it too"),
-                [(label(r), r["address"], r["other_library_calls"], "yes" if game_calls(r) else "no") for r in used])
+                [(label(r), r["address"], r["other_library_calls"], "yes" if status(r) == "needed" else "no") for r in used])
                 + "\n")
     return "\n".join(parts)
 
@@ -615,7 +635,7 @@ def blind_spots(data):
     names = ", ".join(f"`{r['name']}`" for r in taken)
     return "\n".join([
         f"- Calls through a register (function pointers and vtables): {sum(pointers.values()):,} call sites, "
-        f"{sum(pointers[g] for g in GAME):,} of them in game code. Their targets aren't known.",
+        f"{pointers['game']:,} of them in game code the port keeps. Their targets aren't known.",
         f"- {len(taken)} platform functions have their address taken in game code. A function whose address is taken could be called through a pointer"
         + (f": {names}." if names else "."),
         f"- {len(in_data)} platform functions have an address that appears as a word in `.data` or `.rodata`. "
@@ -641,15 +661,20 @@ def main():
         replace_generated(docs / "platform-calls.md", {
             "summary": summary_section(data), "sony": main_section(data, SONY),
             "cri": main_section(data, {"cri": PLATFORM["cri"]}), "capcom": main_section(data, CAPCOM),
-            "blind-spots": blind_spots(data), "internal": internal_section(data),
+            "excluded": excluded_section(game), "blind-spots": blind_spots(data), "internal": internal_section(data),
             "syscalls": syscall_section(game, data), "registers": register_section(game, data),
             "microprograms": microprogram_section(game), "loader": loader_section(game, data),
             "modules": module_section(data)})
         with open(docs / "platform-calls.csv", "w", encoding="utf-8", newline="") as handle:
-            writer = csv.DictWriter(handle, list(data["rows"][0]), lineterminator="\n")
+            writer = csv.DictWriter(handle, [*data["rows"][0], "status"], restval=0, lineterminator="\n")
             writer.writeheader()
-            writer.writerows(r for r in data["rows"] if r["group"] in PLATFORM and
+            writer.writerows({**r, "status": status(r)} for r in data["rows"] if r["group"] in PLATFORM and
                              (game_calls(r) or r["library_calls"] or r["address_taken_by_game"]))
+            for address in game.starts:
+                if game.library(address) == "sound-test":
+                    writer.writerow({"group": "sound-test", "address": f"0x{address:08X}",
+                                     "name": game.symbols[address], "identified": "", "name_from": "",
+                                     "original_file": game.sources.get(address, ""), "status": "excluded"})
 
 
 if __name__ == "__main__":
