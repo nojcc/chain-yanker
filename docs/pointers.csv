@@ -1,0 +1,158 @@
+name,value,kind,confidence,changed,evidence
+sceVu0MulMatrix,1,pointer,certain,no,dereferenced
+sceVu0MulMatrix,2,pointer,certain,no,dereferenced
+sceVu0MulMatrix,3,pointer,certain,no,dereferenced
+sceVu0InnerProduct,1,pointer,certain,no,dereferenced
+sceVu0InnerProduct,2,pointer,certain,no,dereferenced
+sceVu0TransposeMatrix,1,pointer,certain,no,dereferenced
+sceVu0TransposeMatrix,2,pointer,certain,no,dereferenced
+sceVu0MulVector,1,pointer,certain,no,dereferenced
+sceVu0MulVector,2,pointer,certain,no,dereferenced
+sceVu0MulVector,3,pointer,certain,no,dereferenced
+sceVu0FTOI4Vector,1,pointer,certain,no,dereferenced
+sceVu0FTOI4Vector,2,pointer,certain,no,dereferenced
+func_0030A650,1,pointer,certain,no,dereferenced
+func_0030A650,2,pointer,certain,no,dereferenced
+sceVu0RotMatrix,1,pointer,certain,no,dereferenced
+sceVu0RotMatrix,2,pointer,certain,no,dereferenced
+sceVu0RotMatrix,3,pointer,certain,no,dereferenced
+sceVu0NormalLightMatrix,1,pointer,certain,no,dereferenced
+sceVu0NormalLightMatrix,2,pointer,certain,no,dereferenced
+sceVu0NormalLightMatrix,3,pointer,certain,no,dereferenced
+sceVu0NormalLightMatrix,4,pointer,certain,no,dereferenced
+func_0030AA40,1,pointer,certain,no,dereferenced
+sceVu0RotTransPers,1,pointer,certain,no,dereferenced
+sceVu0RotTransPers,2,pointer,certain,no,dereferenced
+sceVu0RotTransPers,3,pointer,certain,no,dereferenced
+func_00322A68,4,pointer,certain,yes,dereferenced
+func_00322AF8,2,pointer,certain,yes,dereferenced
+func_00322AF8,3,pointer,unsettled,yes,handed on to the file device; the game passes 0
+func_00322AF8,4,pointer,certain,yes,dereferenced
+func_00323618,result,pointer,certain,yes,callers dereference it
+func_00323618,1,pointer,certain,yes,callers pass an address
+func_00323618,2,pointer,unsettled,yes,handed on to the file device; the game passes 0
+ADXF_Close,1,pointer,certain,no,dereferenced
+func_00323E80,1,pointer,certain,yes,dereferenced
+func_00323E80,3,pointer,certain,yes,callers pass a buffer they allocated
+func_00324258,1,pointer,certain,yes,dereferenced
+func_003243C8,1,pointer,certain,yes,dereferenced
+func_003244C8,1,pointer,certain,no,dereferenced
+Forward325C98_325DC0,1,pointer,unsettled,yes,handed to a callback that nothing sets directly; the game passes 0
+func_003290B8,1,pointer,certain,no,dereferenced
+ADXPS2_LoadFcacheDvd,1,pointer,certain,no,dereferenced
+ADX_InitHandlers,1,pointer,certain,no,dereferenced
+func_0032BAF0,1,pointer,certain,no,dereferenced
+Forward3428A0_342870,result,pointer,likely,yes,"the new audio handle, which a callback creates; the game ignores it"
+Forward3428A0_342870,1,pointer,certain,yes,dereferenced
+Forward3428A0_342870,2,pointer,certain,yes,callers pass a buffer they allocated
+Forward342910_342888,1,pointer,certain,yes,dereferenced
+mwPlyCalcWorkCprmSfd,1,pointer,certain,no,dereferenced
+func_00343E28,result,pointer,certain,yes,"the player handle, which other functions dereference"
+func_00343E28,1,pointer,certain,no,dereferenced
+Forward3443E0_3443C8,1,pointer,certain,yes,dereferenced
+mwPlySetMallocFn,1,pointer,certain,no,callers pass an address
+mwPlySetMallocFn,2,pointer,certain,no,callers pass an address
+mwPlySetMallocFn,3,pointer,likely,no,"stored next to the two callbacks, but the game passes 0"
+func_003447A8,1,pointer,certain,no,dereferenced
+func_003447A8,2,pointer,certain,no,dereferenced
+func_003447A8,3,pointer,certain,no,dereferenced
+mwPlyRelFrm,1,pointer,certain,yes,dereferenced
+func_003452D8,1,pointer,certain,no,dereferenced
+func_00345B88,1,pointer,certain,no,dereferenced
+Forward345EE0_345EC8,1,pointer,certain,yes,dereferenced
+func_00345F48,1,pointer,certain,no,dereferenced
+mwPlyStartAfs,1,pointer,certain,yes,dereferenced
+Forward325F20_3466A8,1,pointer,certain,yes,"callers pass an object, which the function ignores"
+mwPlySetOutVol,1,pointer,certain,no,dereferenced
+Forward347218_3471F0,1,pointer,certain,yes,dereferenced
+mwPlyFxSetLumiPrm,1,pointer,certain,no,dereferenced
+func_003498E8,1,pointer,certain,no,dereferenced
+func_003498E8,2,pointer,certain,yes,dereferenced
+func_003498E8,3,pointer,certain,yes,"the output image, which the caller also copies to"
+Forward349988_349960,1,pointer,certain,yes,dereferenced
+Forward349988_349960,2,pointer,certain,yes,dereferenced
+Forward349988_349960,3,pointer,certain,yes,"the output image, which the caller also copies to"
+Obj0000_Set_Field_80_372C68,result,pointer,certain,no,returns its first parameter
+Obj0000_Set_Field_80_372C68,1,pointer,certain,no,dereferenced
+func_00372C80,1,pointer,certain,no,dereferenced
+func_00372CB0,1,pointer,certain,no,dereferenced
+func_00373118,1,pointer,certain,no,dereferenced
+func_00373118,3,pointer,certain,no,dereferenced
+SetSequenceEntry_373158,1,pointer,certain,no,dereferenced
+UpdateSequenceEntry_373298,1,pointer,certain,no,dereferenced
+ResetNodeData_3733C8,1,pointer,certain,no,dereferenced
+UpdateSequenceNode_373430,1,pointer,certain,no,dereferenced
+UpdateSequenceNodeSetFlag_373488,1,pointer,certain,no,dereferenced
+UpdateStateAndClearFlag_3734F0,1,pointer,certain,no,dereferenced
+UpdateSequenceNodeWeighted_373560,1,pointer,certain,no,dereferenced
+func_003735E0,1,pointer,certain,no,dereferenced
+GetSequenceResult_373770,1,pointer,certain,no,dereferenced
+IsSequenceFlagSet_3737C8,1,pointer,certain,no,dereferenced
+SetSequenceFlags_373810,1,pointer,certain,no,dereferenced
+ClearFlagBits_373858,1,pointer,certain,no,dereferenced
+func_003738A0,1,pointer,certain,no,dereferenced
+GetSequenceBlendWeight_373938,1,pointer,certain,no,dereferenced
+SetSequenceBlendWeight_3739A0,1,pointer,certain,no,dereferenced
+SetSequenceParam_373A18,1,pointer,certain,no,dereferenced
+func_00373A58,1,pointer,certain,no,dereferenced
+func_00373A78,1,pointer,certain,no,dereferenced
+func_00373B30,1,pointer,certain,no,dereferenced
+StoreSoundEntry_3749D8,2,pointer,certain,no,dereferenced
+func_00374B70,2,pointer,certain,no,dereferenced
+func_00374B70,5,pointer,certain,no,dereferenced
+SdeIssTblGet,3,pointer,certain,no,dereferenced
+func_00375050,1,integer,certain,yes,"a sound ID, made by counting up"
+SdeIssStatusGetBySndId,1,integer,certain,yes,"a sound ID, made by counting up"
+SdeSsqHedOpen,2,pointer,certain,no,dereferenced
+sceGsSetDefLoadImage,1,pointer,certain,no,dereferenced
+sceGsSetDefStoreImage,1,pointer,certain,no,dereferenced
+sceGsExecLoadImage,1,pointer,certain,no,dereferenced
+sceGsExecLoadImage,2,pointer,certain,no,callers pass an address
+sceGsExecStoreImage,1,pointer,certain,no,dereferenced
+sceGsExecStoreImage,2,pointer,certain,no,dereferenced
+sceGsSyncVCallback,result,pointer,certain,yes,returns the callback that was set before
+sceGsSyncVCallback,1,pointer,certain,no,callers pass an address
+sceGsSetHalfOffset,1,pointer,certain,no,dereferenced
+func_003960D0,1,pointer,certain,no,dereferenced
+func_00396158,1,pointer,certain,no,dereferenced
+sceGsSwapDBuff,1,pointer,certain,no,dereferenced
+sceCdSearchFile,1,pointer,certain,no,dereferenced
+sceCdSearchFile,2,pointer,certain,no,dereferenced
+sceCdRead,3,pointer,certain,no,callers pass an address
+sceCdRead,4,pointer,certain,no,dereferenced
+sceCdReadClock,1,pointer,certain,no,dereferenced
+AddIntcHandler,2,pointer,certain,no,callers pass an address
+CreateThread,1,pointer,certain,no,callers pass an address
+CreateSema,1,pointer,certain,no,callers pass an address
+func_003B0640,1,pointer,certain,no,callers pass a buffer they allocated
+func_003B0640,2,pointer,certain,no,callers pass the end of a buffer they allocated
+StartThread,2,pointer,certain,no,callers pass an address
+scePrintf,1,pointer,certain,no,dereferenced
+func_003B2148,1,pointer,certain,no,dereferenced
+sceOpen,1,pointer,certain,no,dereferenced
+sceWrite,2,pointer,certain,no,dereferenced
+sceSifAllocIopHeap,result,IOP address,certain,yes,an address in IOP memory
+Tramp_sceSifFreeSysMemory_3B5A50,1,IOP address,certain,no,an address in IOP memory
+func_003B5E50,1,IOP address,certain,no,an address in IOP memory
+func_003B5E50,3,pointer,certain,yes,dereferenced
+sceSifLoadModule,1,pointer,certain,no,dereferenced
+sceSifLoadModule,3,pointer,certain,yes,dereferenced
+sceSifRebootIop,1,pointer,certain,no,dereferenced
+func_003B6820,1,integer,certain,yes,"the exit status, passed to the kernel"
+sceMcOpen,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcMkdir,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcRead,2,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcSync,2,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcSync,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcGetInfo,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcGetInfo,4,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcGetInfo,5,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcGetDir,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcGetDir,6,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcChdir,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcChdir,4,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcDelete,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcRename,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcRename,4,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcGetEntSpace,3,pointer,certain,no,"copied from or to, or callers pass an address"
+sceMcWriteFast,2,pointer,certain,no,"copied from or to, or callers pass an address"

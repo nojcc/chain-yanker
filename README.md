@@ -2,7 +2,7 @@
 
 Chain Yanker is a port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
 
-The game can't be played with it. The program opens a window, reads the keyboard and gamepads, and plays silence, but runs no game code yet. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
+The game can't be played with it. The program opens a window, reads the keyboard and gamepads, and plays silence, but runs no game code yet. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
 
 ## Supported platforms
 
@@ -24,7 +24,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 | `external/` | Third-party libraries, as git submodules |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |
 | `scripts/` | The measurement and listing scripts |
-| `tests/` | Tests for the scripts, the PS2 instructions and the pad |
+| `tests/` | Tests for the scripts, the PS2 instructions, the vector math and the pad |
 | `docs/` | Build instructions and reports |
 
 ## Reports
@@ -32,7 +32,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - [Matched code that compiles](docs/compile-report.md): how much of the decompilation compiles for 64-bit ARM macOS, and why the rest doesn't.
 - [VU0 and FPU instructions](docs/vu0.md): how the port replaces the decompilation's PS2 vector code, and where results can differ.
 - [Platform calls](docs/platform-calls.md): the Sony, CRI and Capcom library functions the game calls, its hardware register accesses, VU1 microprograms and relocatable modules.
-- [PS2 stand-ins](docs/stand-ins.md): what the port has in place of those functions, and which signatures are confirmed.
+- [PS2 stand-ins](docs/stand-ins.md): what the port has in place of those functions, which signatures are confirmed, and which values are pointers.
 
 ## Licence
 

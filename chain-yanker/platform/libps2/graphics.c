@@ -41,7 +41,7 @@ int sceGsExecStoreImage(void* sp, void* dstaddr) {
     return 0;
 }
 
-int sceGsSyncVCallback(void* handler) {
+void* sceGsSyncVCallback(void* handler) {
     STAND_IN(sceGsSyncVCallback);
     return 0;
 }

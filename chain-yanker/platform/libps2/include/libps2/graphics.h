@@ -17,7 +17,7 @@ PS2_UNCONFIRMED int sceGsSetDefStoreImage(void* sg, short sbp, short sbw, short 
                                           short rrh);
 PS2_UNCONFIRMED int sceGsExecLoadImage(void* lp, void* srcaddr);
 PS2_UNCONFIRMED int sceGsExecStoreImage(void* sp, void* dstaddr);
-PS2_UNCONFIRMED int sceGsSyncVCallback(void* handler);
+PS2_UNCONFIRMED void* sceGsSyncVCallback(void* handler);
 PS2_UNCONFIRMED unsigned long long func_00396008(unsigned long long newMask);
 PS2_UNCONFIRMED void sceGsSetHalfOffset(void* draw, short centerx, short centery, short halfoff);
 PS2_UNCONFIRMED void func_003960D0(void* a0, short a1, short a2, short a3);

@@ -8,6 +8,8 @@ const char* Name();
 struct Options {
     // Runs without a window or sound hardware, using SDL's dummy drivers.
     bool headless = false;
+    // Logs gamepads as they come and go, and every change to a pad.
+    bool logInput = false;
 };
 
 // Opens the window, input and audio. Returns false, after logging why, if there

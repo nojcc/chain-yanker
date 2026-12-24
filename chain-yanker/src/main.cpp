@@ -9,8 +9,9 @@
 
 static int Usage(const char* program) {
     std::fprintf(stderr,
-                 "Usage: %s [--headless] [--frames COUNT]\n"
+                 "Usage: %s [--headless] [--log-input] [--frames COUNT]\n"
                  "  --headless      run without a window or sound hardware\n"
+                 "  --log-input     print what the keyboard and gamepads do\n"
                  "  --frames COUNT  quit after COUNT frames\n",
                  program);
     return 2;
@@ -22,6 +23,8 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--headless") == 0) {
             options.headless = true;
+        } else if (std::strcmp(argv[i], "--log-input") == 0) {
+            options.logInput = true;
         } else if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             char* end;
             frames = std::strtol(argv[++i], &end, 10);

@@ -31,7 +31,7 @@ int sceSifInitIopHeap(void) {
     return 0;
 }
 
-int sceSifAllocIopHeap(int size) {
+void* sceSifAllocIopHeap(int size) {
     STAND_IN(sceSifAllocIopHeap);
     return 0;
 }
@@ -46,12 +46,12 @@ int sceSifLoadFileReset(void) {
     return 0;
 }
 
-int func_003B5E50(void* a0, int a1, int a2) {
+int func_003B5E50(void* a0, int a1, const void* a2) {
     STAND_IN(func_003B5E50);
     return 1;
 }
 
-int sceSifLoadModule(const char* a0, int a1, int a2) {
+int sceSifLoadModule(const char* a0, int a1, const void* a2) {
     STAND_IN(sceSifLoadModule);
     return 1;
 }

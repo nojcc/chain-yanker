@@ -43,6 +43,14 @@ The keyboard and the first gamepad both control the first pad. A second gamepad 
 | L3, R3 | 2, 4 | Stick clicks |
 | Start, select | Return, Backspace | Start, back |
 
+To see what the keyboard and gamepads do, run:
+
+```bash
+build/macos-arm64/chain-yanker/chain-yanker --log-input
+```
+
+It prints a line when a gamepad connects or disconnects and whenever a pad changes, such as `Pad 1: cross 255, left stick 0 128`. The number after a button is its pressure, from 0 to 255. Stick positions are X then Y, where 0 is left or up, 128 is the centre and 255 is right or down. Stick, trigger and pressure changes smaller than 8 are left out. The window must have the focus for the keyboard to work.
+
 ### SDL3
 
 SDL3 is a git submodule in `external/SDL`, fixed to one commit, and is built with the program as a static library. To build it once and reuse it, install it separately and point the main build at it:

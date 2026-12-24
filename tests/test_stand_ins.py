@@ -17,7 +17,8 @@ def signature(text):
     return [d.signature for d in si.declarations(text)][0]
 
 
-def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symbols=None):
+def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symbols=None, pointers=(),
+        built=()):
     needed = [{"group": "g", "address": f"0x{i:08X}", "name": n} for i, n in enumerate(names)]
 
     def collect(texts):
@@ -27,7 +28,11 @@ def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symb
         return found
 
     return si.check(needed, symbols or {}, [HEADER.format(header)], [source],
-                    collect(decomp_headers), collect(decomp_sources))
+                    collect(decomp_headers), collect(decomp_sources), pointers, built)
+
+
+def traced(value, kind="pointer", confidence="certain", name="f"):
+    return {"name": name, "value": value, "kind": kind, "confidence": confidence}
 
 
 class SignatureTest(unittest.TestCase):
@@ -80,8 +85,32 @@ class CheckTest(unittest.TestCase):
 
     def test_unconfirmed_pointer(self):
         ours = ("PS2_UNCONFIRMED int f(void *a);", "int f(void *a) {", [])
+        self.assertTrue(run(*ours, ["int f(void *a) {"])[0])
         self.assertTrue(run(*ours, ["int f(int a) {"])[0])
-        self.assertEqual(run(*ours, ["int f(int a) {", "extern int f(Thing *a);"])[0], [])
+        self.assertEqual(run(*ours, ["int f(int a) {"], pointers=[traced("1")])[0], [])
+        self.assertTrue(run(*ours, ["int f(float a) {"], pointers=[traced("1")])[0])
+
+    def test_unconfirmed_result(self):
+        ours = ("PS2_UNCONFIRMED void* f(void);", "void* f(void) {", [], ["int f(void) {"])
+        self.assertTrue(run(*ours)[0])
+        self.assertEqual(run(*ours, pointers=[traced("result")])[0], [])
+
+    def test_pointer_that_is_an_integer(self):
+        ours = ("PS2_UNCONFIRMED int f(int a);", "int f(int a) {", [], ["int f(void *a) {"])
+        self.assertTrue(run(*ours)[0])
+        self.assertTrue(run(*ours, pointers=[traced("1")])[0])
+        self.assertEqual(run(*ours, pointers=[traced("1", "integer")])[0], [])
+
+    def test_wrong_pointer_rows(self):
+        ours = ("PS2_UNCONFIRMED int f(void *a);", "int f(void *a) {", [], ["int f(void *a) {"])
+        for extra in (traced("2"), traced("1", confidence="maybe"), traced("1", name="g")):
+            self.assertEqual(len(run(*ours, pointers=[traced("1"), extra])[0]), 1, extra)
+
+    def test_built_from_the_decompilation(self):
+        header, code = "int f(int a);", "int f(int a) { }"
+        problems, _, rows = run(header, "", [header], built=[code])
+        self.assertEqual((problems, rows[0]["code"]), ([], "decompilation"))
+        self.assertTrue(run(header, code, [header], built=[code])[0])
 
     def test_unconfirmed_mismatch(self):
         self.assertTrue(run("PS2_UNCONFIRMED int f(int a);", "int f(int a) {", [], ["int f(float a) {"])[0])

@@ -85,6 +85,6 @@ void _InitSys(void) {
     STAND_IN(_InitSys);
 }
 
-void func_003B6820(void* obj) {
+void func_003B6820(int obj) {
     STAND_IN(func_003B6820);
 }

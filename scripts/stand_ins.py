@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Check the stand-ins for the PS2 library functions the game calls.
 
-Every function that docs/platform-calls.csv marks as needed must have exactly
-one stand-in in chain-yanker/platform/libps2, declared in one of its headers.
+Every function that docs/platform-calls.csv marks as needed must be defined
+exactly once, in chain-yanker/platform/libps2 or in one of the decompilation's
+files listed in chain-yanker/decomp-sources.txt, and declared in one of libps2's
+headers.
 
 - If a header in the decompilation declares the function, the stand-in must have
   the same signature.
 - Otherwise the stand-in must be marked PS2_UNCONFIRMED. If the decompilation's
   source files define or declare the function, its signature must agree with one
-  of them, except that a pointer can replace an integer where any of them has a
-  pointer: on the PS2, both are 4 bytes.
+  of them, except for the values that docs/pointers.csv lists. Those can be a
+  pointer where the source has an int, or the reverse: on the PS2, both are 4
+  bytes.
+- docs/pointers.csv must list every pointer in an unconfirmed signature, with how
+  certain it is.
 
 Exits with status 1 if anything is wrong.
 
@@ -31,6 +36,13 @@ LIBPS2 = ROOT / "chain-yanker" / "platform" / "libps2"
 CALLS = ROOT / "docs" / "platform-calls.csv"
 DOC = ROOT / "docs" / "stand-ins.md"
 DOC_CSV = ROOT / "docs" / "stand-ins.csv"
+POINTERS = ROOT / "docs" / "pointers.csv"
+DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
+
+# Functions in libps2 that the game doesn't call itself.
+HELPERS = {"Ps2_LogFirstCall", "sceVu0TransMatrix"}
+KINDS = {"pointer", "IOP address", "integer"}
+CONFIDENCE = {"certain", "likely", "unsettled"}
 
 BASE_TYPES = {"void", "char", "short", "int", "long", "float", "double", "signed", "unsigned"}
 # long is 8 bytes on the PS2, but only 4 on 64-bit Windows, so stand-ins use long long.
@@ -94,28 +106,42 @@ def is_pointer(type_text):
     return "*" in type_text
 
 
-def agrees(signature, known):
-    """Whether an unconfirmed signature agrees with what the source files say."""
+def agrees(signature, known, traced=()):
+    """Whether an unconfirmed signature agrees with what the source files say.
+    traced holds the values, "result" or a parameter's number, that may differ."""
 
-    def matches(ours, theirs, others):
+    def matches(value, ours, theirs):
         if ours == theirs or is_pointer(ours) and is_pointer(theirs):
             return True
-        return is_pointer(ours) and any(is_pointer(other) for other in others)
+        return value in traced and all(is_pointer(t) or t in ("int", "unsigned int") for t in (ours, theirs))
 
-    for base in known:
-        if len(base.params) != len(signature.params):
-            continue
-        alike = [k for k in known if len(k.params) == len(base.params)]
-        # Source files that ignore a result often declare the function as void.
-        if not any(matches(signature.result, k.result, []) for k in known):
-            continue
-        if all(matches(ours, theirs, [k.params[i] for k in alike])
-               for i, (ours, theirs) in enumerate(zip(signature.params, base.params))):
-            return True
-    return False
+    # Source files that ignore a result often declare the function as void.
+    return any(matches("result", signature.result, k.result) for k in known) and any(
+        len(k.params) == len(signature.params)
+        and all(matches(str(i), ours, theirs) for i, (ours, theirs) in enumerate(zip(signature.params, k.params), 1))
+        for k in known)
 
 
-def check_function(name, standin, in_headers, in_sources):
+def check_pointers(name, signature, traced):
+    """Problems with what docs/pointers.csv says about one unconfirmed signature."""
+    problems = []
+    values = {"result": signature.result, **{str(i): p for i, p in enumerate(signature.params, 1)}}
+    for value, type_text in values.items():
+        row = traced.get(value)
+        if row is None:
+            if is_pointer(type_text):
+                problems.append(f"{name}: {POINTERS.name} doesn't list its pointer ({value})")
+        elif is_pointer(type_text) == (row["kind"] == "integer"):
+            problems.append(f"{name}: {POINTERS.name} says {value} is of kind {row['kind']}, but it's {type_text}")
+    for value, row in traced.items():
+        if value not in values:
+            problems.append(f"{name}: {POINTERS.name} lists {value}, which it doesn't have")
+        if row["kind"] not in KINDS or row["confidence"] not in CONFIDENCE:
+            problems.append(f"{name}: {POINTERS.name} has an unknown kind or confidence for {value}")
+    return problems
+
+
+def check_function(name, standin, in_headers, in_sources, traced):
     """Problems with one stand-in, and where its signature comes from."""
     if in_headers:
         if standin.signature not in in_headers:
@@ -125,13 +151,16 @@ def check_function(name, standin, in_headers, in_sources):
     problems = []
     if not standin.unconfirmed:
         problems.append(f"{name}: no header in the decompilation declares it, so it needs PS2_UNCONFIRMED")
-    if in_sources and not agrees(standin.signature, in_sources):
+    if in_sources and not agrees(standin.signature, in_sources, traced):
         problems.append(f"{name}: its signature differs from the decompilation's source files")
+    problems += check_pointers(name, standin.signature, traced)
     return problems, origin
 
 
-def check(needed, symbols, headers, sources, decomp_headers, decomp_sources):
-    """Compare the stand-ins with the list. Returns the problems, notes and rows."""
+def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, pointers=(), built=()):
+    """Compare the stand-ins with the list. built holds the text of the
+    decompilation's files that the port builds. Returns the problems, notes and
+    rows."""
     problems, notes, rows = [], [], []
     declared = collections.defaultdict(list)
     defined = collections.Counter()
@@ -143,9 +172,15 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources):
     for text in sources:
         defined.update(d.name for d in declarations(text) if d.is_definition and "static" not in d.text.split())
 
+    built_names = {d.name for text in built for d in declarations(text) if d.is_definition}
+    traced = collections.defaultdict(dict)
+    for row in pointers:
+        traced[row["name"]][row["value"]] = row
+
     for row in needed:
         name, symbol = row["name"], symbols.get(row["address"], row["name"])
-        for count, what in ((len(declared[name]), "declarations"), (defined[name], "stand-ins")):
+        from_decomp = bool(built_names & {name, symbol})
+        for count, what in ((len(declared[name]), "declarations"), (defined[name] + from_decomp, "definitions")):
             if count != 1:
                 problems.append(f"{name}: expected 1, found {count} {what}")
         if len(declared[name]) != 1:
@@ -154,7 +189,7 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources):
         in_headers = [s for n in sorted(names) for s in decomp_headers.get(n, [])]
         in_sources = [s for n in sorted(names) for s in decomp_sources.get(n, [])]
         standin = declared[name][0]
-        found, origin = check_function(name, standin, in_headers, in_sources)
+        found, origin = check_function(name, standin, in_headers, in_sources, traced.pop(name, {}))
         problems += found
         if in_headers and standin.unconfirmed:
             notes.append(f"{name}: a header in the decompilation now declares it, so PS2_UNCONFIRMED can go")
@@ -162,9 +197,13 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources):
             notes.append(f"{name}: the decompilation now calls it {symbol}")
         rows.append({"group": row["group"], "address": row["address"], "name": name,
                      "signature": standin.text, "confirmed": "yes" if origin == "header" else "no",
-                     "declared_in": {"header": "header", "source": "source files", "none": "nowhere"}[origin]})
+                     "declared_in": {"header": "header", "source": "source files", "none": "nowhere"}[origin],
+                     "code": "decompilation" if from_decomp else "port"})
 
-    for name in sorted((set(declared) | set(defined)) - {r["name"] for r in needed} - {"Ps2_LogFirstCall"}):
+    for name in sorted(traced):
+        problems.append(f"{name}: {POINTERS.name} lists it, but it isn't an unconfirmed function")
+
+    for name in sorted((set(declared) | set(defined)) - {r["name"] for r in needed} - HELPERS):
         problems.append(f"{name}: has a stand-in, but isn't a function the port needs")
     return problems, notes, rows
 
@@ -195,6 +234,21 @@ def summary(rows):
     return "\n".join(lines)
 
 
+def pointer_summary(pointers):
+    """The values whose type differs from the decompilation's, then the unsettled ones."""
+
+    def table(rows):
+        lines = ["| Function | Value | Is | Confidence | Evidence |", "|---|---|---|---|---|"]
+        for r in rows:
+            value = r["value"] if r["value"] == "result" else f"parameter {r['value']}"
+            evidence = r["evidence"][0].upper() + r["evidence"][1:]
+            lines.append(f"| `{r['name']}` | {value} | {r['kind']} | {r['confidence']} | {evidence} |")
+        return "\n".join(lines)
+
+    settled = [r for r in pointers if r["changed"] == "yes" and r["confidence"] != "unsettled"]
+    return table(settled), table([r for r in pointers if r["confidence"] == "unsettled"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--update-docs", action="store_true", help="refresh the tables in docs/")
@@ -205,12 +259,16 @@ def main():
     views = json.loads((DECOMP / "progress" / "code_views.json").read_text())
     symbols = {f"0x{address:08X}": name for address, name in zip(views["addr"], views["name"])}
     wanted = {row["name"] for row in needed} | {symbols[r["address"]] for r in needed if r["address"] in symbols}
+    with POINTERS.open(newline="") as file:
+        pointers = list(csv.DictReader(file))
+    built = [line for line in DECOMP_SOURCES.read_text().splitlines() if line and not line.startswith("#")]
     source_paths = [p for p in sorted((DECOMP / "src").rglob("*")) if p.suffix in (".c", ".cc")]
     problems, notes, rows = check(
         needed, symbols,
         [p.read_text() for p in sorted((LIBPS2 / "include").rglob("*.h"))],
         [p.read_text() for p in sorted(LIBPS2.glob("*.c"))],
-        signatures(sorted((DECOMP / "include").rglob("*.h")), wanted), signatures(source_paths, wanted))
+        signatures(sorted((DECOMP / "include").rglob("*.h")), wanted), signatures(source_paths, wanted),
+        pointers, [(DECOMP / "src" / path).read_text(errors="replace") for path in built])
 
     print(summary(rows))
     for note in notes:
@@ -220,7 +278,8 @@ def main():
     if problems:
         return 1
     if args.update_docs:
-        replace_generated(DOC, {"summary": summary(rows)})
+        changed, unsettled = pointer_summary(pointers)
+        replace_generated(DOC, {"summary": summary(rows), "changed": changed, "unsettled": unsettled})
         with DOC_CSV.open("w", newline="") as file:
             writer = csv.DictWriter(file, rows[0].keys(), lineterminator="\n")
             writer.writeheader()

@@ -3,6 +3,7 @@
 namespace {
 
 struct ButtonMapping {
+    const char* name;
     uint16_t button;
     int pressure; // -1 if the DualShock 2 doesn't measure this button's pressure
     SDL_Scancode key;
@@ -11,22 +12,22 @@ struct ButtonMapping {
 
 // L2 and R2 are axes on SDL gamepads, so FromGamepad handles them separately.
 constexpr ButtonMapping kButtons[] = {
-    {PAD_SELECT, -1, SDL_SCANCODE_BACKSPACE, SDL_GAMEPAD_BUTTON_BACK},
-    {PAD_START, -1, SDL_SCANCODE_RETURN, SDL_GAMEPAD_BUTTON_START},
-    {PAD_L3, -1, SDL_SCANCODE_2, SDL_GAMEPAD_BUTTON_LEFT_STICK},
-    {PAD_R3, -1, SDL_SCANCODE_4, SDL_GAMEPAD_BUTTON_RIGHT_STICK},
-    {PAD_UP, PAD_PRESSURE_UP, SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP},
-    {PAD_RIGHT, PAD_PRESSURE_RIGHT, SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
-    {PAD_DOWN, PAD_PRESSURE_DOWN, SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN},
-    {PAD_LEFT, PAD_PRESSURE_LEFT, SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
-    {PAD_L1, PAD_PRESSURE_L1, SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER},
-    {PAD_R1, PAD_PRESSURE_R1, SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER},
-    {PAD_L2, PAD_PRESSURE_L2, SDL_SCANCODE_1, SDL_GAMEPAD_BUTTON_INVALID},
-    {PAD_R2, PAD_PRESSURE_R2, SDL_SCANCODE_3, SDL_GAMEPAD_BUTTON_INVALID},
-    {PAD_TRIANGLE, PAD_PRESSURE_TRIANGLE, SDL_SCANCODE_I, SDL_GAMEPAD_BUTTON_NORTH},
-    {PAD_CIRCLE, PAD_PRESSURE_CIRCLE, SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_EAST},
-    {PAD_CROSS, PAD_PRESSURE_CROSS, SDL_SCANCODE_K, SDL_GAMEPAD_BUTTON_SOUTH},
-    {PAD_SQUARE, PAD_PRESSURE_SQUARE, SDL_SCANCODE_J, SDL_GAMEPAD_BUTTON_WEST},
+    {"select", PAD_SELECT, -1, SDL_SCANCODE_BACKSPACE, SDL_GAMEPAD_BUTTON_BACK},
+    {"start", PAD_START, -1, SDL_SCANCODE_RETURN, SDL_GAMEPAD_BUTTON_START},
+    {"L3", PAD_L3, -1, SDL_SCANCODE_2, SDL_GAMEPAD_BUTTON_LEFT_STICK},
+    {"R3", PAD_R3, -1, SDL_SCANCODE_4, SDL_GAMEPAD_BUTTON_RIGHT_STICK},
+    {"up", PAD_UP, PAD_PRESSURE_UP, SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP},
+    {"right", PAD_RIGHT, PAD_PRESSURE_RIGHT, SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
+    {"down", PAD_DOWN, PAD_PRESSURE_DOWN, SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+    {"left", PAD_LEFT, PAD_PRESSURE_LEFT, SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+    {"L1", PAD_L1, PAD_PRESSURE_L1, SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER},
+    {"R1", PAD_R1, PAD_PRESSURE_R1, SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER},
+    {"L2", PAD_L2, PAD_PRESSURE_L2, SDL_SCANCODE_1, SDL_GAMEPAD_BUTTON_INVALID},
+    {"R2", PAD_R2, PAD_PRESSURE_R2, SDL_SCANCODE_3, SDL_GAMEPAD_BUTTON_INVALID},
+    {"triangle", PAD_TRIANGLE, PAD_PRESSURE_TRIANGLE, SDL_SCANCODE_I, SDL_GAMEPAD_BUTTON_NORTH},
+    {"circle", PAD_CIRCLE, PAD_PRESSURE_CIRCLE, SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_EAST},
+    {"cross", PAD_CROSS, PAD_PRESSURE_CROSS, SDL_SCANCODE_K, SDL_GAMEPAD_BUTTON_SOUTH},
+    {"square", PAD_SQUARE, PAD_PRESSURE_SQUARE, SDL_SCANCODE_J, SDL_GAMEPAD_BUTTON_WEST},
 };
 
 // A trigger counts as held from this pressure on, so one that doesn't return
@@ -111,4 +112,23 @@ PadState Input::Merge(const PadState& first, const PadState& second) {
     pad.right_x = MergeStick(first.right_x, second.right_x);
     pad.right_y = MergeStick(first.right_y, second.right_y);
     return pad;
+}
+
+std::string Input::Describe(const PadState& pad) {
+    std::string text;
+    const auto add = [&text](const std::string& part) { text += (text.empty() ? "" : ", ") + part; };
+    for (const ButtonMapping& mapping : kButtons) {
+        if (pad.buttons & mapping.button) {
+            const bool measured = mapping.pressure >= 0;
+            add(mapping.name + (measured ? " " + std::to_string(pad.pressure[mapping.pressure]) : ""));
+        }
+    }
+    const auto addStick = [&add](const char* name, uint8_t x, uint8_t y) {
+        if (x != PAD_STICK_CENTER || y != PAD_STICK_CENTER) {
+            add(name + (" " + std::to_string(x)) + " " + std::to_string(y));
+        }
+    };
+    addStick("left stick", pad.left_x, pad.left_y);
+    addStick("right stick", pad.right_x, pad.right_y);
+    return text.empty() ? "nothing held" : text;
 }
