@@ -26,6 +26,9 @@ add_library(libps2host STATIC
     src/graphics/memory.cpp
     src/graphics/memory.h
     src/graphics/packets.cpp
+    src/graphics/pixel.h
+    src/graphics/processor.cpp
+    src/graphics/renderer.h
     src/input/input.cpp
     src/input/input.h
     src/input/mapping.cpp
@@ -41,7 +44,8 @@ target_link_libraries(libps2host PRIVATE SDL3::SDL3)
 if(MSVC)
     target_compile_options(libps2host PRIVATE /W4)
 else()
-    target_compile_options(libps2host PRIVATE -Wall -Wextra)
+    # Without the last one, the processor would round differently from a graphics card.
+    target_compile_options(libps2host PRIVATE -Wall -Wextra -ffp-contract=off)
 endif()
 
 if(LIBPS2HOST_TESTS)

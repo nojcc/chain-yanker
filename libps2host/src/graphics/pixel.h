@@ -1,0 +1,223 @@
+// What becomes of one pixel that a shape covers. Every renderer compiles this file, so that they all get the same
+// result: the processor's as C++, and a graphics card's as part of its shaders, which don't have everything that C++
+// has. Whoever includes it defines:
+//
+//   PIXEL_CODE   what goes in front of a function
+//   PIXEL_SHAPE  the type of a reference to a shape
+//
+// and the type uint. The arithmetic has to follow IEEE 754, without shortcuts.
+#ifndef PS2HOST_GRAPHICS_PIXEL_H
+#define PS2HOST_GRAPHICS_PIXEL_H
+
+// The console's pixels are drawn as this many twelfths of a pixel each.
+struct Scale {
+    uint across, down;
+};
+#define SCALE_ONE 12
+
+#define SHAPE_SPRITE 0x1u
+#define SHAPE_TEXTURED 0x2u
+#define SHAPE_PERSPECTIVE 0x4u // S and T have to be divided by Q
+#define SHAPE_SMOOTH_NEAR 0x8u // whether to smooth a texture that looks larger than it is, or smaller
+#define SHAPE_SMOOTH_FAR 0x10u
+#define SHAPE_CLAMP_U 0x20u // the last pixel of the texture goes on, instead of the texture repeating
+#define SHAPE_CLAMP_V 0x40u
+#define SHAPE_DECAL 0x80u // the texture as it is, instead of multiplied by the colour
+#define SHAPE_TEXTURE_ALPHA 0x100u
+#define SHAPE_BLENDS 0x200u
+#define SHAPE_BLENDS_MARKED 0x400u // only colours whose opacity has the highest bit
+#define SHAPE_CLAMPS_COLOURS 0x800u
+#define SHAPE_KEEPS_DEPTH 0x1000u
+#define SHAPE_SHORT_DEPTH 0x2000u // 16 bits
+
+// A shape, with what it's drawn with. Every member has 4 bytes, so that it's the same in every language.
+struct Shape {
+    // The corners, in sixteenths of the console's pixels from the top left of the picture. A sprite has two.
+    int x[3], y[3];
+    // What the area to draw in leaves of it, in pixels of the renderer.
+    int left, top, right, bottom;
+    // The depth, and the place in the texture in its pixels: at the first corner, and how much more there is for each
+    // sixteenth of a pixel to the right and down.
+    uint z;
+    float zAcross, zDown;
+    float s, sAcross, sDown;
+    float t, tAcross, tDown;
+    float q, qAcross, qDown;
+    float nearFrom; // the lowest Q at which a texture counts as larger than it is
+    uint flags;
+    uint colour;
+    uint test, alpha, fixedAlpha; // the registers TEST and ALPHA, whose number is by itself
+    uint mask;                    // bits of the picture that stay as they are
+    uint widthLog, heightLog;     // the size of the texture
+    uint texture;                 // where a graphics card has it
+};
+
+struct Pixel {
+    uint colour, depth;
+};
+
+PIXEL_CODE uint Part(uint colour, uint index) {
+    return colour >> (index * 8) & 0xFFu;
+}
+
+// The place in the texture is in sixteenths of a pixel. A smooth texture mixes the four pixels whose middles are
+// nearest.
+template <typename Texels> PIXEL_CODE uint ReadTexture(Texels texels, PIXEL_SHAPE shape, int u, int v, bool isSmooth) {
+    if (!isSmooth) {
+        return texels.Read(shape, u >> 4, v >> 4);
+    }
+    u -= 8;
+    v -= 8;
+    const uint right = uint(u & 15), below = uint(v & 15);
+    u >>= 4;
+    v >>= 4;
+    const uint topLeft = texels.Read(shape, u, v), topRight = texels.Read(shape, u + 1, v);
+    const uint bottomLeft = texels.Read(shape, u, v + 1), bottomRight = texels.Read(shape, u + 1, v + 1);
+    uint result = 0;
+    for (uint i = 0; i < 4; i++) {
+        const uint upper = Part(topLeft, i) * (16 - right) + Part(topRight, i) * right;
+        const uint lower = Part(bottomLeft, i) * (16 - right) + Part(bottomRight, i) * right;
+        result |= (upper * (16 - below) + lower * below) >> 8 << (i * 8);
+    }
+    return result;
+}
+
+// 0x80 times a colour leaves it as it is.
+PIXEL_CODE uint Modulate(uint texel, uint colour) {
+    uint result = 0;
+    for (uint i = 0; i < 4; i++) {
+        const uint value = Part(texel, i) * Part(colour, i) >> 7;
+        result |= (value > 0xFFu ? 0xFFu : value) << (i * 8);
+    }
+    return result;
+}
+
+PIXEL_CODE bool PassesAlphaTest(uint test, uint alpha) {
+    const uint reference = test >> 4 & 0xFFu;
+    switch (test >> 1 & 7u) {
+    case 0:
+        return false;
+    case 1:
+        return true;
+    case 2:
+        return alpha < reference;
+    case 3:
+        return alpha <= reference;
+    case 4:
+        return alpha == reference;
+    case 5:
+        return alpha >= reference;
+    case 6:
+        return alpha > reference;
+    default:
+        return alpha != reference;
+    }
+}
+
+// Mixes a colour with the one in the picture: (A - B) * C / 0x80 + D. ALPHA says what each of them is. A and B can be
+// the new colour, the old one or 0, and so can D. C is the opacity of either colour, or a number in the register. The
+// opacity itself isn't mixed.
+PIXEL_CODE uint Blend(PIXEL_SHAPE shape, uint colour, uint before) {
+    const uint a = shape.alpha & 3u, b = shape.alpha >> 2 & 3u, c = shape.alpha >> 4 & 3u, d = shape.alpha >> 6 & 3u;
+    const uint colourA = a == 0 ? colour : a == 1 ? before : 0;
+    const uint colourB = b == 0 ? colour : b == 1 ? before : 0;
+    const uint colourD = d == 0 ? colour : d == 1 ? before : 0;
+    const int opacity = int(c == 0 ? colour >> 24 : c == 1 ? before >> 24 : shape.fixedAlpha);
+    const bool clamps = (shape.flags & SHAPE_CLAMPS_COLOURS) != 0;
+    uint result = colour & 0xFF000000u;
+    for (uint i = 0; i < 3; i++) {
+        const int value = ((int(Part(colourA, i)) - int(Part(colourB, i))) * opacity >> 7) + int(Part(colourD, i));
+        result |= (clamps ? uint(value < 0 ? 0 : value > 0xFF ? 0xFF : value) : uint(value) & 0xFFu) << (i * 8);
+    }
+    return result;
+}
+
+// Draws one pixel, over what is there. The place is in the renderer's pixels. The type Texels has a function that
+// reads one pixel of the shape's texture, whose place can be outside:
+//
+//   uint Read(PIXEL_SHAPE shape, int u, int v)
+//
+// and two that turn a place in the texture into one in what Read reads, which can have more pixels:
+//
+//   float PlaceAcross(PIXEL_SHAPE shape, float u, bool isSmooth)
+//   float PlaceDown(PIXEL_SHAPE shape, float v, bool isSmooth)
+template <typename Texels>
+PIXEL_CODE Pixel DrawPixel(PIXEL_SHAPE shape, Scale scale, Texels texels, int x, int y, Pixel before) {
+    // From the first corner, in sixteenths of the console's pixels.
+    const float across = float(x * (16 * SCALE_ONE) - shape.x[0] * int(scale.across)) / float(scale.across);
+    const float down = float(y * (16 * SCALE_ONE) - shape.y[0] * int(scale.down)) / float(scale.down);
+
+    uint colour = shape.colour;
+    if ((shape.flags & SHAPE_TEXTURED) != 0) {
+        float u = shape.s + across * shape.sAcross + down * shape.sDown;
+        float v = shape.t + across * shape.tAcross + down * shape.tDown;
+        bool isSmooth = (shape.flags & SHAPE_SMOOTH_NEAR) != 0;
+        if ((shape.flags & SHAPE_PERSPECTIVE) != 0) {
+            const float q = shape.q + across * shape.qAcross + down * shape.qDown;
+            u = u / q;
+            v = v / q;
+            if ((q < 0 ? -q : q) < shape.nearFrom) {
+                isSmooth = (shape.flags & SHAPE_SMOOTH_FAR) != 0;
+            }
+        }
+        // Not a place that a program could mean, or no number at all.
+        const float limit = 1048576.0f;
+        if (!(u > -limit && u < limit && v > -limit && v < limit)) {
+            return before;
+        }
+        u = texels.PlaceAcross(shape, u, isSmooth);
+        v = texels.PlaceDown(shape, v, isSmooth);
+        const uint texel = ReadTexture(texels, shape, int(floor(u * 16.0f)), int(floor(v * 16.0f)), isSmooth);
+        const uint opacity = colour & 0xFF000000u;
+        colour = (shape.flags & SHAPE_DECAL) != 0 ? texel : Modulate(texel, colour);
+        if ((shape.flags & SHAPE_TEXTURE_ALPHA) == 0) {
+            colour = (colour & 0xFFFFFFu) | opacity;
+        }
+    }
+
+    uint mask = shape.mask;
+    bool writesColour = true;
+    bool writesDepth = (shape.flags & SHAPE_KEEPS_DEPTH) == 0;
+    if ((shape.test & 1u) != 0 && !PassesAlphaTest(shape.test, colour >> 24)) {
+        const uint failure = shape.test >> 12 & 3u;
+        writesColour = failure == 1 || failure == 3;
+        writesDepth = writesDepth && failure == 2;
+        mask |= failure == 3 ? 0xFF000000u : 0u;
+    }
+
+    uint z = shape.z;
+    if (shape.zAcross != 0 || shape.zDown != 0) {
+        const float limit = 4294967040.0f; // the last number before 2^32
+        float more = floor(across * shape.zAcross + down * shape.zDown);
+        more = more < -limit ? -limit : more > limit ? limit : more;
+        if (more < 0) {
+            const uint less = uint(-more);
+            z = less > z ? 0u : z - less;
+        } else {
+            const uint sum = z + uint(more);
+            z = sum < z ? 0xFFFFFFFFu : sum;
+        }
+    }
+    if ((shape.flags & SHAPE_SHORT_DEPTH) != 0 && z > 0xFFFFu) {
+        z = 0xFFFFu;
+    }
+    const uint depthTest = shape.test >> 17 & 3u;
+    if (depthTest == 0 || (depthTest == 2 && z < before.depth) || (depthTest == 3 && z <= before.depth)) {
+        return before;
+    }
+
+    Pixel after = before;
+    if (writesColour) {
+        if ((shape.flags & SHAPE_BLENDS) != 0 &&
+            ((shape.flags & SHAPE_BLENDS_MARKED) == 0 || (colour & 0x80000000u) != 0)) {
+            colour = Blend(shape, colour, before.colour);
+        }
+        after.colour = (colour & ~mask) | (before.colour & mask);
+    }
+    if (writesDepth) {
+        after.depth = z;
+    }
+    return after;
+}
+
+#endif

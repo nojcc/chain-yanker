@@ -1,10 +1,10 @@
 // The part of the graphics chip that sends a picture from video memory to the television.
 #include <cstdint>
 #include <cstring>
-#include <vector>
 
 #include "graphics/chip.h"
 #include "graphics/memory.h"
+#include "graphics/renderer.h"
 #include "ps2host/graphics.h"
 #include "ps2host/video.h"
 
@@ -69,18 +69,7 @@ void ShowDisplay() {
         return;
     }
 
-    std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
-    unsigned char* to = pixels.data();
-    for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++, to += 4) {
-            const std::uint32_t colour = ReadPixel(buffer, (left + x) % 2048, (top + y) % 2048);
-            to[0] = static_cast<unsigned char>(colour);
-            to[1] = static_cast<unsigned char>(colour >> 8);
-            to[2] = static_cast<unsigned char>(colour >> 16);
-            to[3] = 0xFF;
-        }
-    }
-    ShowScreen(pixels.data(), width, height);
+    GetRenderer().Show(buffer, {left, top, left + width, top + height});
 }
 
 } // namespace Ps2Host
