@@ -1,0 +1,67 @@
+# Build output
+/build/
+/out/
+/cmake-build-*/
+/CMakeUserPresets.json
+__pycache__/
+*.pyc
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Editor and tool files
+.vscode/
+.idea/
+.vs/
+*.swp
+*~
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+.agents/
+.codex/
+GEMINI.md
+.gemini/
+.cursor/
+.cursorrules
+.cursorignore
+.aider*
+.windsurf/
+.windsurfrules
+.clinerules
+.cline/
+.roo/
+.continue/
+.junie/
+.github/copilot-instructions.md
+
+# Local notes
+/PLAN.md
+
+# Game files: disc images, executables, archives and anything unpacked from them
+*.[iI][sS][oO]
+*.[bB][iI][nN]
+*.[cC][uU][eE]
+*.[cC][hH][dD]
+*.[cC][sS][oO]
+*.[mM][dD][fF]
+*.[iI][mM][gG]
+*.[eE][lL][fF]
+*.[rR][oO][mM]
+*.[rR][eE][lL]
+*.[aA][fF][sS]
+*.[iI][mM][sS]
+*.[iI][rR][xX]
+*.[aA][dD][xX]
+*.[aA][iI][xX]
+*.[sS][fF][dD]
+*.[pP][sS][sS]
+*.[tT][mM]2
+*.[fF][sS][tT]
+[sS][lL][uUeEpP][sSmM]_[0-9]*
+SYSTEM.CNF
+disc_extract/
+/asm/
+/bin/

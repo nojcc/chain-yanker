@@ -1,0 +1,4 @@
+[submodule "god-hand-decomp"]
+	path = god-hand-decomp
+	url = https://github.com/LucasPicoli/god-hand-decomp
+	branch = main
