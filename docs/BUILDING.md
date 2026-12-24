@@ -26,7 +26,7 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens an empty window and runs until you close it. `--headless` runs it without a window or sound hardware, and `--frames 10` quits after 10 frames.
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens an empty window and runs the game's main loop, at 30 frames a second, until you close it. `--headless` runs it without a window or sound hardware, and `--frames 10` quits after 10 frames.
 
 ### Your copy of the game
 

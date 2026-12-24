@@ -7,6 +7,7 @@ add_library(ps2 STATIC
     ps2/float.c
     ps2/vu0.c
     ps2/include/ps2/float.h
+    ps2/include/ps2/kernel.h
     ps2/include/ps2/vu0.h
     ps2/include/replacements/godhand/fpu.h
     ps2/include/replacements/godhand/vu0.h)
@@ -58,8 +59,12 @@ add_library(game STATIC
     game/dvd.c
     game/file_table.c
     game/files.c
+    game/game_work.c
     game/heap.c
     game/libc.c
+    game/loop.c
+    game/outside.c
+    game/tables.c
     $<TARGET_OBJECTS:game-decomp>)
 foreach(target game-decomp game)
     target_include_directories(${target} PRIVATE
@@ -84,6 +89,11 @@ else()
         -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast
         "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h\""
         "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h\"")
+endif()
+
+# The functions in here ignore their parameters.
+if(NOT MSVC)
+    set_source_files_properties(game/outside.c PROPERTIES COMPILE_OPTIONS -Wno-unused-parameter)
 endif()
 
 add_executable(chain-yanker src/main.cpp)
@@ -129,6 +139,13 @@ if(BUILD_TESTING)
     target_link_libraries(game-files-test PRIVATE game libps2 platform)
     add_test(NAME game-files-test COMMAND game-files-test)
     set_tests_properties(game-files-test PROPERTIES TIMEOUT 30)
+
+    add_executable(game-loop-test ../tests/game_loop_test.cpp)
+    target_include_directories(game-loop-test PRIVATE
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(game-loop-test PRIVATE game libps2 platform)
+    add_test(NAME game-loop-test COMMAND game-loop-test)
+    set_tests_properties(game-loop-test PROPERTIES TIMEOUT 60)
 
     add_executable(pad-test ../tests/pad_test.cpp)
     target_include_directories(pad-test PRIVATE platform)

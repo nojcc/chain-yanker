@@ -6,7 +6,9 @@
 
 #include <stdint.h>
 
+#include "game/game_work.h"
 #include "libps2/cri.h"
+#include "libps2/system.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,9 +16,13 @@ extern "C" {
 
 struct cDvd;
 struct cDvdJob;
+struct cTaskWork;
+struct PathNode;
+struct PathTable;
 
-/* memset */
-void* func_003A52F0(void* data, int value, unsigned int size);
+/* A cTaskManager's fields that its header leaves unnamed. */
+#define TASKMGR_COUNT(self) (*(unsigned short*)&(self)->unk0C[0])
+#define TASKMGR_FIRST_ID(self) (*(unsigned short*)&(self)->unk0C[2])
 
 /* The status of the running job's file, as func_003244C8 returns it. */
 int func_002018D0(struct cDvd* self);

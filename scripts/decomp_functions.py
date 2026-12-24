@@ -35,6 +35,15 @@ FIXES = ROOT / "chain-yanker" / "decomp-fixes.json"
 MARK_RE = re.compile(r'__attribute__\s*\(\(\s*section\s*\(\s*"\.text\.(\w+)"\s*\)\s*\)\)')
 SKIP_RE = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'', re.S)
 
+# Padding from a struct to the next field, such as [0x50 - sizeof(cIDBaseObj)].
+PADDING_RE = re.compile(r"\[([^][;]*-\s*sizeof\s*\([^()]*\))\s*\]")
+
+
+def native(text):
+    """The text for 8-byte pointers. A struct that outgrew the padding after it
+    leaves none, which C can't express, so 1 byte stays."""
+    return PADDING_RE.sub(r"[(long long)(\1) > 0 ? (\1) : 1]", transform(text, "native"))
+
 
 def end_of_function(text, start):
     """The position after the closing brace of the function that starts here."""
@@ -113,7 +122,7 @@ def main():
     for path in sorted((DECOMP / "include").rglob("*")):
         if path.suffix in HEADER_SUFFIXES:
             text = path.read_text(encoding="utf-8", errors="surrogateescape")
-            write(output / path.relative_to(DECOMP), transform(text, "native"))
+            write(output / path.relative_to(DECOMP), native(text))
     for name, functions in wanted.items():
         text = (DECOMP / "src" / name).read_text(encoding="utf-8", errors="surrogateescape")
         try:
@@ -121,7 +130,7 @@ def main():
         except ValueError as error:
             raise SystemExit(f"error: {name}: {error}")
         path = output / "src" / name
-        write(path, transform(text, "native"))
+        write(path, native(text))
         print(path.as_posix())
 
 

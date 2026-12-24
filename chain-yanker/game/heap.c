@@ -19,9 +19,6 @@ cHeap D_00754C20;
 cHeap* D_003C3CF0;        /* the default heap */
 unsigned char D_003C3CFC; /* 1 once the heaps are set up */
 
-/* Flags of the game's state. Bit 0x80000 makes every allocation fail. */
-unsigned int D_00747A34;
-
 /* The heap keeps its memory when it's set up again. */
 static void SetUp(cHeap* heap, void** memory, unsigned int size) {
     size *= MEMORY_SCALE;

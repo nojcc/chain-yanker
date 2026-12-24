@@ -82,6 +82,9 @@ The decompilation's code disagrees with these, or with itself:
 | `func_003B6820` | parameter 1 | integer | certain | The exit status, passed to the kernel |
 | `cDvdJob` | align | pointer | certain | Both functions that set it store the heap; the job's end passes it to the heap's shrink function |
 | `cDvd_ReadToBuffer` | parameter 3 | pointer | certain | Stored in the job as its buffer |
+| `cTaskWork` | unk10 | pointer | certain | Holds what _MemoryAlloc returned to func_002D5790; func_002D5918 passes it to CreateThread as the stack |
+| `cTaskWork` | arg | pointer | certain | Holds the void * that cScenario_taskExec passes to func_002D5580 |
+| `cTaskWork` | unk20 | struct | certain | Passed to CreateThread; func_002D5918 stores the addresses of the thread's function, stack and data in it |
 <!-- end changed -->
 
 These are unsettled:
@@ -116,6 +119,11 @@ A header can also take the original's place completely, which it has to do to co
 | `godhand/menuCtl.h` | `func_00323918` | Returns a file handle, a pointer, instead of an `int` |
 | `godhand/cDvd.h` | `cDvd_ReadToBuffer` | Takes its buffer as a pointer instead of an `unsigned int` |
 | `godhand/cDvd.h` | `cDvdJob.align` | Holds a pointer, the heap that the buffer came from, instead of an `int` |
+| `godhand/cTaskWork.h` | `cTaskWork.arg` | Holds a pointer, the task's argument, instead of an `int` |
+| `godhand/cTaskWork.h` | `cTaskWork.unk10` | Holds a pointer, the thread's stack, instead of 4 unknown bytes |
+| `godhand/cTaskWork.h` | `cTaskWork.unk20` | Holds the thread's parameters, of which three are pointers, instead of 0x30 unknown bytes |
+
+`godhand/cTaskManager.h` and `godhand/gameWork.h` only correct a macro each: the size of a task, and one that puts an address in an `int`.
 
 This reaches only code that includes the header. The two files outside the sound test menu that call `func_00323918`, `cod/001ff540.c` and `cod/001aa478.c`, don't declare it at all. [Game code](game-code.md) that the port builds gets the declaration from a header that's included ahead of every file.
 
@@ -137,16 +145,26 @@ The values describe a console with nothing attached or loaded: requests fail or 
 
 | Library | Returns |
 |---|---|
-| Graphics | 0: transfers are finished and nothing is drawn. |
+| Graphics | 0: transfers are finished and nothing is drawn. `sceGsSyncV` waits for the next vertical blank, calls the handler that `sceGsSyncVCallback` was given, and returns the field. |
 | VU0 math | The calculated result. See [above](#vu0-math). |
 | Pad | The real pad state. See below. |
 | CD/DVD and files | `sceCdSync` returns 0 (idle) and `sceCdDiskReady` returns 2 (ready). Searches and reads return 0 (failed). `sceOpen` and `sceWrite` return -1 (failed). |
 | Memory card | `sceMcInit` and `sceMcEnd` return 0 (success). The others return -1: the request is refused, and `sceMcSync` has nothing to wait for. |
 | IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
-| Kernel | -1: no thread, semaphore or handler is created. `EnableIntc` returns 0. |
+| Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. |
 | CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). The rest return 0: no handle and nothing playing. |
 | Sound layer above `Sde*` | 0: nothing is playing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
 | `Sde*` sound driver | Functions that add, change or look up a sound entry return -1 (failed). The rest return 0. |
+
+## Threads
+
+The PS2 runs one thread at a time: the ready one with the highest priority, until it waits or makes a more important one ready. The game counts on that, and doesn't protect what its threads share.
+
+Each PS2 thread is a thread of the system in the port, but only the one whose turn it is runs. The rest wait in the kernel stand-ins, which choose the next one by the PS2's rules. So game code needs no locks here either.
+
+- A thread that's ended while it waits leaves its code with `longjmp`, because a system's thread can't be stopped safely from outside.
+- When every thread waits, nothing could wake one: the port has no interrupts. The stand-ins log an error, and the main thread's call returns -1.
+- Only threads that `CreateThread` made, and the main one, may call these functions.
 
 ## Reading files
 

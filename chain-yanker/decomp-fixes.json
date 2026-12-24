@@ -102,6 +102,426 @@
       "why": "These hold addresses. The mask has to be as wide as they are.",
       "from": "(unsigned int)fresh - end",
       "to": "(uintptr_t)fresh - end"
+    },
+    {
+      "file": "cod/002d50c0.c",
+      "why": "Uses the manager's fields at their PS2 offsets.",
+      "from": "void * func_002D50C0(void *a0){\n  *(int*)((char*)a0+0x0)=0;\n  *(int**)((char*)a0+0x30)=&D_0044D1C8;\n  *(int*)((char*)a0+0x4)=0;\n  *(short*)((char*)a0+0xC)=0;\n  *(short*)((char*)a0+0xE)=0;\n  *(int*)((char*)a0+0x2C)=0;\n  return a0;\n}",
+      "to": "void *func_002D50C0(void *a0)\n{\n    cTaskManager *self = a0;\n    self->works = 0;\n    self->vt = &D_0044D1C8;\n    self->cur = 0;\n    TASKMGR_COUNT(self) = 0;\n    TASKMGR_FIRST_ID(self) = 0;\n    self->flags = 0;\n    return self;\n}"
+    },
+    {
+      "file": "cod/002d50c0.c",
+      "why": "The table of the class's virtual functions.",
+      "from": "extern int D_0044D1C8;",
+      "to": "#include \"godhand/cTaskManager.h\"\nextern cTaskManagerVt D_0044D1C8;"
+    },
+    {
+      "file": "cod/001946e0.c",
+      "why": "A task is larger here.",
+      "from": "#define ENTRY_SIZE  0x58",
+      "to": "#include \"godhand/cTaskManager.h\"\n#define ENTRY_SIZE  TASKMGR_WORK_SIZE"
+    },
+    {
+      "file": "cod/001946e0.c",
+      "why": "The manager's cur and curNo, of which one is a pointer.",
+      "from": "    char unk04[8];\n    unsigned short num; ",
+      "to": "    void *cur; int curNo;\n    unsigned short num; "
+    },
+    {
+      "file": "cod/002d5768.c",
+      "why": "Uses the task's fields at their PS2 offsets.",
+      "from": "void func_002D5768(void *a0, int a1, int a2, int a3) { *(int *)((char *)a0 + 0x4) = -1; *(short *)((char *)a0 + 0x1c) = a2; *(int *)((char *)a0 + 0x0) = a3; *(int *)((char *)a0 + 0x10) = 0; *(short *)((char *)a0 + 0xc) = 0; *(int *)((char *)a0 + 0x8) = a1; }",
+      "to": "void func_002D5768(cTaskWork *a0, int a1, int a2, void *a3) { a0->tid = -1; *(short *)a0->unk1C = a2; a0->owner = a3; a0->unk10 = 0; a0->running = 0; a0->unk08 = a1; }"
+    },
+    {
+      "file": "cod/002d5788.c",
+      "why": "Uses the task's fields at their PS2 offsets.",
+      "from": "void func_002D5788(void *a0, int a1) { *(int *)((char *)a0 + 0x8) = a1; }",
+      "to": "void func_002D5788(cTaskWork *a0, int a1) { a0->unk08 = a1; }"
+    },
+    {
+      "file": "cod/0013c298.c",
+      "why": "A task is larger here.",
+      "from": "#define POOL_WORK_SIZE 0x58",
+      "to": "#include \"godhand/cTaskManager.h\"\n#define POOL_WORK_SIZE TASKMGR_WORK_SIZE"
+    },
+    {
+      "file": "cod/0013c298.c",
+      "why": "The manager's cur and curNo, of which one is a pointer.",
+      "from": "    char *works;                        /* 0x00 */\n    char unk04[8];",
+      "to": "    char *works;                        /* 0x00 */\n    void *cur; int curNo;"
+    },
+    {
+      "file": "cod/00201a00.c",
+      "why": "A task is larger here.",
+      "from": "#define POOL_WORK_SIZE 0x58",
+      "to": "#include \"godhand/cTaskManager.h\"\n#define POOL_WORK_SIZE TASKMGR_WORK_SIZE"
+    },
+    {
+      "file": "cod/00201a00.c",
+      "why": "The manager's cur and curNo, of which one is a pointer.",
+      "from": "    char *works;                        /* 0x00 */\n    char unk04[8];",
+      "to": "    char *works;                        /* 0x00 */\n    void *cur; int curNo;"
+    },
+    {
+      "file": "cod/002d5790.c",
+      "why": "Uses the task's fields at their PS2 offsets.",
+      "from": "*(void **)(self + 0x10) = _MemoryAlloc(*(unsigned int *)(self + 8),",
+      "to": "((cTaskWork *)self)->unk10 = _MemoryAlloc(((cTaskWork *)self)->unk08,"
+    },
+    {
+      "file": "cod/001f6af8.c",
+      "why": "Uses the manager's fields at their PS2 offsets.",
+      "from": "int func_002D5610(char **a0, int a1) {\n    int cnt;\n    char *p;\n    if (a1 < 0) {\n        cnt = *(unsigned short *)((char *)a0 + 0xC);\n        if (cnt != 0) {\n            a1 = 0;\n            p = *a0 + 0xC;\n            do {\n                if (*(unsigned short *)p == 0) {\n                    return a1;\n                }\n                a1++;\n                p += 0x58;\n            } while (a1 < cnt);\n        }\n        return -1;\n    }\n    if (a1 < *(unsigned short *)((char *)a0 + 0xC)) {\n        return *(unsigned short *)(a1 * 0x58 + (int)*a0 + 0xC) == 0 ? a1 : -1;\n    }\n    return -1;\n}",
+      "to": "int func_002D5610(char **a0, int a1) {\n    cTaskManager *self = (cTaskManager *)a0;\n    cTaskWork *works = (cTaskWork *)self->works;\n    int cnt = TASKMGR_COUNT(self);\n    if (a1 < 0) {\n        for (a1 = 0; a1 < cnt; a1++) {\n            if (works[a1].running == 0) {\n                return a1;\n            }\n        }\n        return -1;\n    }\n    if (a1 < cnt) {\n        return works[a1].running == 0 ? a1 : -1;\n    }\n    return -1;\n}"
+    },
+    {
+      "file": "cod/001731b8.c",
+      "why": "Uses the manager's fields at their PS2 offsets.",
+      "from": "#define TASKMGR_NUM(self)   (*(unsigned short *)((char *)(self) + TASKMGR_NUM_OFFSET))",
+      "to": "#define TASKMGR_NUM(self) TASKMGR_COUNT(self)"
+    },
+    {
+      "file": "cod/0015a040.c",
+      "why": "Uses the manager's fields at their PS2 offsets.",
+      "from": "#define TASKMGR_NUM(self)    (*(unsigned short *)((char *)(self) + TASKMGR_NUM_OFFSET))",
+      "to": "#define TASKMGR_NUM(self) TASKMGR_COUNT(self)"
+    },
+    {
+      "file": "cod/0015a040.c",
+      "why": "The short after the manager, which is larger here.",
+      "from": "#define TASKMGR_WAIT_OFFSET  0x34       /* an unsigned short just past the header's last field */",
+      "to": "#define TASKMGR_WAIT_OFFSET sizeof(cTaskManager)"
+    },
+    {
+      "file": "cod/0014e5d0.c",
+      "why": "Uses the task's fields at their PS2 offsets.",
+      "from": "#define TASKWORK_COUNT(self)   (*(unsigned short *)((char *)(self) + 0xE))",
+      "to": "#define TASKWORK_COUNT(self)   ((self)->sleep)"
+    },
+    {
+      "file": "cod/0014e5d0.c",
+      "why": "Uses the task's fields at their PS2 offsets.",
+      "from": "#define TASKWORK_THREAD_ARGS(self) ((char *)(self) + 0x20)",
+      "to": "#define TASKWORK_THREAD_ARGS(self) (&(self)->unk20)"
+    },
+    {
+      "file": "cod/0016ee10.c",
+      "why": "Uses the task's fields at their PS2 offsets. arg1 and arg2 are pointers.",
+      "from": "void func_002D58B8(char *self, int arg1, int arg2)\n{\n    *(short *)(self + 0x1E) = 1;\n    *(int *)(self + 0x14) = arg1;\n    *(int *)(self + 0x18) = arg2;\n    func_002D5918(self);\n}",
+      "to": "void func_002D58B8(cTaskWork *self, void (*arg1)(), void *arg2)\n{\n    self->kind = 1;\n    self->fn = arg1;\n    self->arg = arg2;\n    func_002D5918(self);\n}"
+    },
+    {
+      "file": "cod/0016ee10.c",
+      "why": "Uses the task's fields at their PS2 offsets. arg1 and arg2 are pointers.",
+      "from": "void func_002D58E8(char *self, int arg1, int arg2)\n{\n    *(short *)(self + 0x1E) = 1;\n    *(int *)(self + 0x14) = arg1;\n    *(int *)(self + 0x18) = arg2;\n    func_002D5918(self);\n}",
+      "to": "void func_002D58E8(cTaskWork *self, void (*arg1)(), void *arg2)\n{\n    self->kind = 1;\n    self->fn = arg1;\n    self->arg = arg2;\n    func_002D5918(self);\n}"
+    },
+    {
+      "file": "cod/0016ee10.c",
+      "why": "Uses the task's fields at their PS2 offsets. value is a pointer.",
+      "from": "void func_002D5958(char *self, int value)\n{\n    *(int *)(self + 0x14) = value;\n    *(short *)(self + 0x1E) = 0;\n    func_002D5990(self);\n}",
+      "to": "void func_002D5958(cTaskWork *self, void (*value)())\n{\n    self->fn = value;\n    self->kind = 0;\n    func_002D5990(self);\n}"
+    },
+    {
+      "file": "cod/00150738.c",
+      "why": "Uses the task's fields at their PS2 offsets.",
+      "from": "void func_002D5918(char *p) {\n    /* SWEEP-BEGIN */\n    *(short *)(p + 0xC) = 2;\n    *(void **)(p + 0x24) = (void *)TaskFnWork_runAndExit;\n    *(int *)(p + 0x28) = *(int *)(p + 0x10);\n    *(int *)(p + 0x2C) = *(int *)(p + 0x8);\n    *(int *)(p + 0x34) = *(unsigned short *)(p + 0x1C);\n    *(char **)(p + 0x30) = D_00468CF0;\n/* SWEEP-END */\n}",
+      "to": "void func_002D5918(cTaskWork *p) {\n    p->running = 2;\n    p->unk20.entry = (void *)TaskFnWork_runAndExit;\n    p->unk20.stack = p->unk10;\n    p->unk20.stackSize = p->unk08;\n    p->unk20.initPriority = *(unsigned short *)p->unk1C;\n    p->unk20.gp = 0;\n}"
+    },
+    {
+      "file": "cod/00160e78.c",
+      "why": "Uses the task's fields at their PS2 offsets.",
+      "from": "void func_002D5990(struct s_002D5A48 *a0)\n{\n    a0->field_C = 2;\n    if (a0->field_4 != -1) {\n        ChangeThreadPriority(a0->field_4, 1);\n        SignalSema(a0->field_0[10]);\n        a0->field_4 = -1;\n        ExitDeleteThread();\n    }\n}",
+      "to": "void func_002D5990(cTaskWork *a0)\n{\n    a0->running = 2;\n    if (a0->tid != -1) {\n        ChangeThreadPriority(a0->tid, 1);\n        SignalSema(a0->owner[TASKWORK_SEMA_WORD]);\n        a0->tid = -1;\n        ExitDeleteThread();\n    }\n}"
+    },
+    {
+      "file": "cod/001398d0.c",
+      "why": "Uses the scenario's manager at its PS2 offset.",
+      "from": "char *p = a0 + 0x1C;",
+      "to": "void *p = &((cScenario *)a0)->task;"
+    },
+    {
+      "file": "cod/002c2138.c",
+      "why": "Uses the scenario's manager at its PS2 offset.",
+      "from": "cTaskPool_killAll((char*)a0 + 0x1C);",
+      "to": "cTaskPool_killAll(&((cScenario *)a0)->task);"
+    },
+    {
+      "file": "cod/0030b298.c",
+      "why": "The fields after the first pointer are further on here.",
+      "from": "typedef struct BootWork {",
+      "to": "typedef GameWork BootWork;\ntypedef struct BootWorkOnPs2 {"
+    },
+    {
+      "file": "cod/0030b298.c",
+      "why": "The fields after the first pointer are further on here.",
+      "from": "} BootWork;",
+      "to": "} BootWorkOnPs2;"
+    },
+    {
+      "file": "cod/0030b298.c",
+      "why": "D_00747A2C is further from the start of the game work here.",
+      "from": "((BootWork *)((char *)e3 - 0x58C))->language",
+      "to": "D_007474A0.language"
+    },
+    {
+      "file": "cod/0030b298.c",
+      "why": "D_00747A2C is further from the start of the game work here.",
+      "from": "sys = (BootWork *)((char *)e3 - 0x58C);",
+      "to": "sys = &D_007474A0;"
+    },
+    {
+      "file": "cod/0030b728.c",
+      "why": "Clears up to 0x614, which is further on here.",
+      "from": "func_003A52F0(&D_007474A0.pack, 0, 0x68);",
+      "to": "func_003A52F0(&D_007474A0.pack, 0, &D_007474A0.pad610[4] - (char *)&D_007474A0.pack);"
+    },
+    {
+      "file": "cod/001efff8.c",
+      "why": "The mode is further on here.",
+      "from": "if ((*(int *)(sys + 0x578) ^ 1) == 0)\n        sceGsResetGraph(0, 1, 3, 0);\n    else",
+      "to": "if (Game_IsPal())\n        sceGsResetGraph(0, 1, 3, 0);\n    else"
+    },
+    {
+      "file": "cod/001ff540.c",
+      "why": "The parameters and the handle are pointers.",
+      "from": "int LoadEntryByValue_1FFD00(int a0, int a1, int a2) {",
+      "to": "int LoadEntryByValue_1FFD00(char *a0, char *a1, void *a2) {"
+    },
+    {
+      "file": "cod/001ff540.c",
+      "why": "The parameters and the handle are pointers.",
+      "from": "    int v0;\n    int s0;\n    v0 = FindEntryValue_1FF9C0(&D_00580D40, a1",
+      "to": "    int v0;\n    void *s0;\n    v0 = FindEntryValue_1FF9C0(&D_00580D40, a1"
+    },
+    {
+      "file": "cod/001c25f0.c",
+      "why": "a0 is a pointer. Its caller also passes the path, which the original leaves in its register for the function it calls.",
+      "from": "int GetBuiltPackedAddr_1FFA28(int a0) {\n    int v = func_001FFA68(a0);",
+      "to": "int GetBuiltPackedAddr_1FFA28(void *a0, const char *a1) {\n    void *v = func_001FFA68(a0, a1);"
+    },
+    {
+      "file": "cod/00313030.c",
+      "why": "table is a pointer.",
+      "from": "(unsigned int *)(table[i] + (unsigned int)table)",
+      "to": "(unsigned int *)((char *)table + table[i])"
+    },
+    {
+      "file": "cod/0030d5c8.c",
+      "why": "effData is further on here.",
+      "from": "(void **)((char *)&D_00747A24 - 0x34)",
+      "to": "(void **)&D_007474A0.effData"
+    },
+    {
+      "file": "cod/0030d5c8.c",
+      "why": "The word at 0x5A4 is too small for a pointer.",
+      "from": "(void **)((char *)&D_00747A24 + 0x20)",
+      "to": "&Game_RoomJumpTable"
+    },
+    {
+      "file": "cod/0030d5c8.c",
+      "why": "An array of pointers.",
+      "from": "extern char D_00752C38[];",
+      "to": "extern void *D_00752C38[];"
+    },
+    {
+      "file": "cod/0030d5c8.c",
+      "why": "An array of pointers.",
+      "from": "(void **)(D_00752C38 + (p[1] << 2))",
+      "to": "&D_00752C38[p[1]]"
+    },
+    {
+      "file": "cod/0030d5c8.c",
+      "why": "An array of pointers.",
+      "from": "*(void **)(D_00752C38 + 4)",
+      "to": "D_00752C38[1]"
+    },
+    {
+      "file": "cod/0030d8e0.c",
+      "why": "An array of pointers.",
+      "from": "extern int D_00752C38[];",
+      "to": "extern void *D_00752C38[];"
+    },
+    {
+      "file": "cod/001004c8.c",
+      "why": "data is a pointer.",
+      "from": "*(unsigned short *)((char *)((i << 4) + (unsigned int)self->data) + CORESAVE_OFFSET(item[0].stage)) = val;",
+      "to": "self->data->item[i].stage = val;"
+    },
+    {
+      "file": "cod/0030b148.c",
+      "why": "A register of the GS.",
+      "from": "#define GS_CSR      ((volatile unsigned long *)0x12001000)",
+      "to": "#define GS_CSR      Ps2_GsCsr()"
+    },
+    {
+      "file": "cod/0030b148.c",
+      "why": "A register of timer 0.",
+      "from": "#define EE_T0_COUNT ((volatile int *)0x10000000)",
+      "to": "#define EE_T0_COUNT (&Ps2_Timer0Count)"
+    },
+    {
+      "file": "cod/0030b148.c",
+      "why": "Interrupts are not used here.",
+      "from": "    GH_SYNC();\n    GH_EI();\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002d5768.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.func_002D5768\")))",
+      "to": "#include \"godhand/cTaskManager.h\"\n__attribute__((section(\".text.func_002D5768\")))"
+    },
+    {
+      "file": "cod/002d5788.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.func_002D5788\")))",
+      "to": "#include \"godhand/cTaskManager.h\"\n__attribute__((section(\".text.func_002D5788\")))"
+    },
+    {
+      "file": "cod/002d5790.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.func_002D5790\")))",
+      "to": "#include \"godhand/cTaskManager.h\"\n__attribute__((section(\".text.func_002D5790\")))"
+    },
+    {
+      "file": "cod/001f6af8.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.func_002D5610\")))",
+      "to": "#include \"godhand/cTaskManager.h\"\n__attribute__((section(\".text.func_002D5610\")))"
+    },
+    {
+      "file": "cod/00160e78.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.func_002D5990\")))",
+      "to": "#include \"godhand/cTaskManager.h\"\n__attribute__((section(\".text.func_002D5990\")))"
+    },
+    {
+      "file": "cod/002d51c0.c",
+      "why": "A task is larger here.",
+      "from": "typedef struct {\n    char raw[0x58];",
+      "to": "#include \"godhand/cTaskManager.h\"\ntypedef struct {\n    char raw[TASKMGR_WORK_SIZE];"
+    },
+    {
+      "file": "cod/002c2138.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.ClearActorList_2C32C0\")))",
+      "to": "#include \"godhand/cScenario.h\"\n__attribute__((section(\".text.ClearActorList_2C32C0\")))"
+    },
+    {
+      "file": "cod/001398d0.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.InitSubBufferPool_2C3280\")))",
+      "to": "#include \"godhand/cScenario.h\"\nextern void EntTable_init();\nextern void TaskPool_runAll();\n__attribute__((section(\".text.InitSubBufferPool_2C3280\")))"
+    },
+    {
+      "file": "cod/0030d5c8.c",
+      "why": "Needs the types of the fields.",
+      "from": "__attribute__((section(\".text.func_0030D5C8\")))",
+      "to": "#include \"godhand/gameWork.h\"\n__attribute__((section(\".text.func_0030D5C8\")))"
+    },
+    {
+      "file": "cod/001c25f0.c",
+      "why": "Both are called without a declaration.",
+      "from": "__attribute__((section(\".text.GetBuiltPackedAddr_1FFA28\")))",
+      "to": "extern void *func_001FFA68(void *table, const char *path);\nextern int BuildPackedAddr_1FFD98(int unused, void *node);\n__attribute__((section(\".text.GetBuiltPackedAddr_1FFA28\")))"
+    },
+    {
+      "file": "cod/001ff540.c",
+      "why": "Called without a declaration.",
+      "from": "__attribute__((section(\".text.LoadEntryByValue_1FFD00\")))",
+      "to": "extern int FindEntryValue_1FF9C0();\nextern int sceGsSyncV(int mode);\nextern int sceGsSyncV(int mode);\n__attribute__((section(\".text.LoadEntryByValue_1FFD00\")))"
+    },
+    {
+      "file": "cod/001ff540.c",
+      "why": "The port's version returns nothing, and no caller uses the result.",
+      "from": "    return ADXF_Close(s0);",
+      "to": "    ADXF_Close(s0);\n    return 0;"
+    },
+    {
+      "file": "cod/001efff8.c",
+      "why": "Called without a declaration.",
+      "from": "__attribute__((section(\".text.System_bringUp\")))",
+      "to": "extern int func_002BE240(void *arg, char *path, int size, int data);\n__attribute__((section(\".text.System_bringUp\")))"
+    },
+    {
+      "file": "cod/0030d358.c",
+      "why": "The port doesn't have the font yet, and the original declares its address as an int.",
+      "from": "(struct FontWork *)D_003C2380",
+      "to": "(struct FontWork *)0"
+    },
+    {
+      "file": "cod/0030d358.c",
+      "why": "The port doesn't have the menus yet, and the original declares their address as an int.",
+      "from": "(struct MenuObj *)D_003C23A4",
+      "to": "(struct MenuObj *)0"
+    },
+    {
+      "file": "cod/0012ead8.c",
+      "why": "Called without a declaration.",
+      "from": "__attribute__((section(\".text.cCoreSave_systemInit\")))",
+      "to": "extern void *func_003A52F0(void *data, int value, unsigned int size);\n__attribute__((section(\".text.cCoreSave_systemInit\")))"
+    },
+    {
+      "file": "cod/0014ea28.c",
+      "why": "Called without a declaration.",
+      "from": "__attribute__((section(\".text.func_00201228\")))",
+      "to": "extern void *func_003A52F0(void *data, int value, unsigned int size);\n__attribute__((section(\".text.func_00201228\")))"
+    },
+    {
+      "file": "cod/001946e0.c",
+      "why": "Called without a declaration.",
+      "from": "__attribute__((section(\".text.EntTable_init\")))",
+      "to": "extern void *func_003A52F0(void *data, int value, unsigned int size);\n__attribute__((section(\".text.EntTable_init\")))"
+    },
+    {
+      "file": "cod/001aa478.c",
+      "why": "Called without a declaration.",
+      "from": "__attribute__((section(\".text.cDvd_takeFreeJob\")))",
+      "to": "extern void *func_003A52F0(void *data, int value, unsigned int size);\n__attribute__((section(\".text.cDvd_takeFreeJob\")))"
+    },
+    {
+      "file": "cod/001efff8.c",
+      "why": "game/decomp.h declares it.",
+      "from": "extern void cDvd_init(void *dvd);\n",
+      "to": "\n"
+    },
+    {
+      "file": "cod/001b5160.c",
+      "why": "libps2/cri.h declares it, with a pointer.",
+      "from": "extern int Forward325C98_325DC0(int a0);\n",
+      "to": "\n"
+    },
+    {
+      "file": "cod/001c25f0.c",
+      "why": "The first parameter is an unused int.",
+      "from": "BuildPackedAddr_1FFD98(a0, v)",
+      "to": "BuildPackedAddr_1FFD98(0, v)"
+    },
+    {
+      "file": "cod/002d54f0.c",
+      "why": "arg is a pointer.",
+      "from": "int cTaskManager_execute_2D54F0(cTaskManager *self, void *entry, int arg, int allocArg)",
+      "to": "int cTaskManager_execute_2D54F0(cTaskManager *self, void *entry, void *arg, int allocArg)"
+    },
+    {
+      "file": "cod/002d54f0.c",
+      "why": "arg is a pointer.",
+      "from": "extern void func_002D58B8(void *work, void *entry, int arg);",
+      "to": "extern void func_002D58B8(void *work, void *entry, void *arg);"
+    },
+    {
+      "file": "cod/001030c8.c",
+      "why": "arg is a pointer.",
+      "from": "int func_002D5580(cTaskManager *self, void *entry, int arg, int allocArg)",
+      "to": "int func_002D5580(cTaskManager *self, void *entry, void *arg, int allocArg)"
+    },
+    {
+      "file": "cod/001030c8.c",
+      "why": "arg is a pointer.",
+      "from": "extern void func_002D58E8(void *work, void *entry, int arg);",
+      "to": "extern void func_002D58E8(void *work, void *entry, void *arg);"
     }
   ]
 }

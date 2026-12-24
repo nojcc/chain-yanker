@@ -9,6 +9,7 @@ endif()
 add_library(platform STATIC
     audio/audio.cpp
     audio/audio.h
+    clock.cpp
     files/afs.cpp
     files/afs.h
     files/config.cpp
@@ -26,6 +27,7 @@ add_library(platform STATIC
     platform.cpp
     window/window.cpp
     window/window.h
+    include/platform/clock.h
     include/platform/files.h
     include/platform/game.h
     include/platform/pad.h
@@ -36,11 +38,12 @@ target_link_libraries(platform PUBLIC SDL3::SDL3-static)
 # Stand-ins for the PS2 library functions the game calls. scripts/stand_ins.py
 # checks them against docs/platform-calls.csv and the decompilation.
 set(LIBPS2_GROUPS cri files graphics kernel memcard pad sde sif sound_layer vu0)
-add_library(libps2 STATIC libps2/stand_in.c libps2/include/libps2/stand_in.h)
+add_library(libps2 STATIC libps2/stand_in.c libps2/include/libps2/stand_in.h
+    libps2/include/libps2/system.h)
 foreach(group ${LIBPS2_GROUPS})
     target_sources(libps2 PRIVATE libps2/${group}.c libps2/include/libps2/${group}.h)
 endforeach()
 target_include_directories(libps2 PUBLIC libps2/include)
 target_sources(libps2 PRIVATE $<TARGET_OBJECTS:decomp>)
-target_link_libraries(libps2 PRIVATE platform ps2)
+target_link_libraries(libps2 PUBLIC ps2 PRIVATE platform)
 set_target_properties(libps2 PROPERTIES OUTPUT_NAME ps2-stand-ins C_STANDARD 11 C_STANDARD_REQUIRED ON)

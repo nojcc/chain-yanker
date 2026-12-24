@@ -16,7 +16,7 @@ cod/00201098.c cDvd_Check
 cod/00171a08.c cDvd_step
 cod/001810a0.c cDvd_pollJob
 cod/001aa478.c cDvd_takeFreeJob cDvd_startJobHeap
-cod/0014ea28.c func_00201228
+cod/0014ea28.c func_00201228 cTaskManager_execute
 cod/001bd178.c func_00201788
 cod/002011b0.c func_002011B0
 
@@ -26,3 +26,64 @@ cod/002919c0.c func_002A94F0 func_002A9620
 cod/00153808.c cHeap_allocFirstFit
 cod/001b7300.c cHeap_free
 cod/00306200.c _MemoryAlloc
+
+# cTaskManager and cTaskWork, which run the game's tasks, each in its own thread.
+cod/002d50c0.c func_002D50C0
+cod/001946e0.c EntTable_init
+cod/002d5768.c func_002D5768
+cod/002d5788.c func_002D5788
+cod/002d51c0.c func_002D51C0
+cod/0013c298.c TaskPool_runAll
+cod/002d5790.c func_002D5790
+cod/002d54f0.c cTaskManager_execute_2D54F0 cTaskWork_kill
+cod/001030c8.c func_002D5580
+cod/002cbf48.c func_002D5440
+cod/001f6af8.c func_002D5610
+cod/001731b8.c cTaskManager_runAllMatching
+cod/0015a040.c cTaskManager_runTasksWithWait
+cod/00201a00.c cTaskPool_killAll
+cod/0014e5d0.c cTaskWork_step
+cod/00124e68.c cTaskWork_sleep
+cod/system/cTaskWork.c cTaskWork_exit
+cod/0013da98.c TaskFnWork_runAndExit
+cod/0016ee10.c func_002D5890 func_002D58B8 func_002D58E8 func_002D5958
+cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty
+cod/00160e78.c func_002D5990
+cod/00138fc8.c cScenario_sleepFrames
+cod/001398d0.c InitSubBufferPool_2C3280
+cod/00126770.c cDvd_CheckWaitFrame
+cod/002c2138.c ClearActorList_2C32C0
+
+# Starting the game.
+cod/0031db50.c func_0031DB50
+cod/0030e0.c func_0030E568
+cod/0030b298.c func_0030B298
+cod/0030b698.c func_0030B698
+cod/0030b728.c func_0030B728
+cod/00306d10.c func_00306D10
+cod/0031c348.c func_0031C348
+cod/00150048.c func_002BDFF8
+cod/001efff8.c System_bringUp
+cod/0031ceb8.c func_0031CEB8
+cod/00140c88.c FileBuf_init
+cod/001ff540.c LoadEntryByValue_1FFD00
+cod/0030d358.c func_0030D358
+cod/00139c88.c cMc_taskBody
+cod/0030da08.c func_0030DA08
+cod/0030d5c8.c func_0030D5C8
+cod/0030d8e0.c func_0030D8E0
+cod/001f6fa8.c FileNameFromObjId
+cod/00313030.c SearchData
+cod/001c25f0.c GetBuiltPackedAddr_1FFA28
+cod/0012ead8.c cCoreSave_systemInit
+cod/001004c8.c cCoreSave_initItem irand
+cod/001fc138.c cCoreSave_clearPaper
+cod/system/cCoreSave.c cCoreSave_getCostumeNo
+cod/001ecaf0.c cRoomSave_systemInit
+
+# The main loop.
+cod/0030b148.c func_0030B148
+cod/001b5160.c func_002CA690
+cod/00133330.c func_0030F2B0
+cod/0030f348.c func_0030F348
+cod/00292f50.c fRand1_1

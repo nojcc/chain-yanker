@@ -48,8 +48,8 @@ POINTERS = ROOT / "docs" / "pointers.csv"
 DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
 
 # Functions in libps2 that the game doesn't call itself.
-HELPERS = {"Ps2_LogFirstCall", "sceVu0TransMatrix"}
-KINDS = {"pointer", "IOP address", "integer"}
+HELPERS = {"Ps2_GsCsr", "Ps2_LogFirstCall", "Ps2_StopThreads", "Ps2_ThreadCount", "sceVu0TransMatrix"}
+KINDS = {"pointer", "IOP address", "integer", "struct"}
 CONFIDENCE = {"certain", "likely", "unsettled"}
 
 BASE_TYPES = {"void", "char", "short", "int", "long", "float", "double", "signed", "unsigned"}
@@ -259,7 +259,8 @@ def structs(text):
 
 def check_structs(ours, theirs, pointers):
     """Problems with the structs in a replacement header, and the values in
-    docs/pointers.csv that they use."""
+    docs/pointers.csv that they use. Only a field that the decompilation has as an
+    int, or as bytes it doesn't know the use of, can be corrected."""
     traced = {(r["name"], r["value"]): r for r in pointers}
     problems, used = [], set()
     for name, fields in theirs.items():
@@ -273,7 +274,7 @@ def check_structs(ours, theirs, pointers):
             row = traced.get((name, field))
             if (row is None or row["confidence"] != "certain" or not row["evidence"]
                     or is_pointer(corrected) != (row["kind"] == "pointer")
-                    or original not in ("int", "unsigned int")):
+                    or not (original in ("int", "unsigned int") or original.startswith("char["))):
                 problems.append(f"{name}.{field}: the correction isn't one that {POINTERS.name} lists as certain")
             used.add((name, field))
     return problems, used

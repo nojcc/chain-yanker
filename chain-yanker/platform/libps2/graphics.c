@@ -2,6 +2,20 @@
 
 #include <stddef.h>
 
+#include "libps2/system.h"
+#include "platform/clock.h"
+
+enum { CSR_FIELD = 1 << 13 };
+
+volatile int Ps2_Timer0Count;
+
+static volatile unsigned long long sCsr;
+static int (*sVblankHandler)(void);
+
+const volatile unsigned long long* Ps2_GsCsr(void) {
+    return &sCsr;
+}
+
 void func_00395058(void) {
     STAND_IN(func_00395058);
 }
@@ -16,9 +30,19 @@ int sceGsResetGraph(short mode, short inter, short omode, short ffmode) {
     return 0;
 }
 
+/* Waits for the next vertical blank. On the PS2 the handler interrupts whatever
+ * runs when one happens. Here it runs in this function, once for each vertical
+ * blank since the last call. */
 int sceGsSyncV(int mode) {
+    int count;
     STAND_IN(sceGsSyncV);
-    return 0;
+    for (count = Platform_WaitForVblank(); count > 0; count--) {
+        sCsr ^= CSR_FIELD;
+        if (sVblankHandler != NULL) {
+            sVblankHandler();
+        }
+    }
+    return (sCsr & CSR_FIELD) != 0;
 }
 
 int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax, short dsay, short rrw, short rrh) {
@@ -42,8 +66,10 @@ int sceGsExecStoreImage(void* sp, void* dstaddr) {
 }
 
 void* sceGsSyncVCallback(void* handler) {
+    void* previous = (void*)sVblankHandler;
     STAND_IN(sceGsSyncVCallback);
-    return 0;
+    sVblankHandler = (int (*)(void))handler;
+    return previous;
 }
 
 unsigned long long func_00396008(unsigned long long newMask) {

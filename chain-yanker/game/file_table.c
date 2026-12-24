@@ -108,6 +108,7 @@ PathNode* ConvertFileTable(unsigned char* data, unsigned int size) {
 int func_001FF858(PathTable* self) {
     unsigned char* data;
     unsigned int size;
+    self->root = NULL;
     memset(self->alias, 0, sizeof(self->alias));
     strcpy(self->alias, "first");
     if (!LoadAndWaitReady("_DATA.AFS")) {

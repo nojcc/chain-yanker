@@ -168,6 +168,11 @@ class StructTest(unittest.TestCase):
         self.assertEqual(len(self.check(corrected)[0]), 1)
         self.assertEqual(len(self.check(corrected, [traced("owner", confidence="likely", name="Job")])[0]), 1)
 
+    def test_unknown_bytes(self):
+        corrected = self.ORIGINAL.replace("char pad[4]", "Param pad")
+        self.assertEqual(len(self.check(corrected)[0]), 1)
+        self.assertEqual(self.check(corrected, [traced("pad", kind="struct", name="Job")]), ([], {("Job", "pad")}))
+
     def test_other_changes(self):
         for changed in (self.ORIGINAL.replace("pad[4]", "pad[8]"), self.ORIGINAL.replace("int owner;", ""),
                         self.ORIGINAL.replace("Job;", "Work;").replace("struct Job {", "struct Work {")):
