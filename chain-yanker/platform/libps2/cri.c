@@ -26,7 +26,7 @@ void* func_00323618(const char* a0, void* a1) {
     return 0;
 }
 
-int func_00323918(int a0, int idx) {
+void* func_00323918(int a0, int idx) {
     STAND_IN(func_00323918);
     return 0;
 }

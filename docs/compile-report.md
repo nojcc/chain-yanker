@@ -1,6 +1,6 @@
 # Matched code that compiles
 
-How much of the decompilation's matched C and C++ compiles with Apple clang for 64-bit ARM, using the port's replacements for two of its headers. `scripts/compile_report.py` produces the numbers. CI runs it on every pull request and every push to `main` that changes more than documentation, and shows the current numbers in the job summary.
+How much of the decompilation's matched C and C++ compiles with Apple clang for 64-bit ARM, using the port's replacements for three of its headers. `scripts/compile_report.py` produces the numbers. CI runs it on every pull request and every push to `main` that changes more than documentation, and shows the current numbers in the job summary.
 
 <!-- begin result -->
 Matched C and C++ that compiles for 64-bit ARM macOS:
@@ -8,7 +8,7 @@ Matched C and C++ that compiles for 64-bit ARM macOS:
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
 | **Compiles** | 1,648,032 / 1,967,136 (83.78%) | 7,679 / 9,498 (80.85%) | 3,758 / 4,098 (91.70%) |
-| With the decompilation's own `godhand/fpu.h` and `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
+| With the decompilation's own `godhand/fpu.h`, `godhand/menuCtl.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 

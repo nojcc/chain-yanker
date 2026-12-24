@@ -13,7 +13,7 @@ PS2_UNCONFIRMED int func_00322AF8(int a0, const char* a1, void* a2, void* a3);
 PS2_UNCONFIRMED void func_00322F58(void);
 PS2_UNCONFIRMED int func_00323000(int a0);
 PS2_UNCONFIRMED void* func_00323618(const char* a0, void* a1);
-int func_00323918(int a0, int idx);
+void* func_00323918(int a0, int idx);
 PS2_UNCONFIRMED void ADXF_Close(void* a0);
 PS2_UNCONFIRMED int func_00323E80(void* a0, int a1, void* a2);
 void func_00324008(void* heap);

@@ -7,14 +7,18 @@ files listed in chain-yanker/decomp-sources.txt, and declared in one of libps2's
 headers.
 
 - If a header in the decompilation declares the function, the stand-in must have
-  the same signature.
+  the same signature, unless the port corrects that declaration.
+- The port corrects one by declaring the function again in a header of the same
+  name in chain-yanker/ps2/include/replacements. The correction may only change
+  values that docs/pointers.csv lists as certain, it must be what game code gets
+  when it includes the header, and any stand-in must have the same signature.
 - Otherwise the stand-in must be marked PS2_UNCONFIRMED. If the decompilation's
   source files define or declare the function, its signature must agree with one
   of them, except for the values that docs/pointers.csv lists. Those can be a
   pointer where the source has an int, or the reverse: on the PS2, both are 4
   bytes.
-- docs/pointers.csv must list every pointer in an unconfirmed signature, with how
-  certain it is.
+- docs/pointers.csv must list every pointer in an unconfirmed or corrected
+  signature, with its evidence and how certain it is.
 
 Exits with status 1 if anything is wrong.
 
@@ -26,10 +30,11 @@ import collections
 import csv
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-from compile_report import ROOT, replace_generated
+from compile_report import PORT_INCLUDE, ROOT, find_clang, port_headers, replace_generated
 
 DECOMP = ROOT / "god-hand-decomp"
 LIBPS2 = ROOT / "chain-yanker" / "platform" / "libps2"
@@ -138,11 +143,30 @@ def check_pointers(name, signature, traced):
             problems.append(f"{name}: {POINTERS.name} lists {value}, which it doesn't have")
         if row["kind"] not in KINDS or row["confidence"] not in CONFIDENCE:
             problems.append(f"{name}: {POINTERS.name} has an unknown kind or confidence for {value}")
+        if not row["evidence"]:
+            problems.append(f"{name}: {POINTERS.name} has no evidence for {value}")
     return problems
 
 
-def check_function(name, standin, in_headers, in_sources, traced):
+def check_correction(name, signature, in_headers, traced):
+    """Problems and notes about a declaration that the port corrects."""
+    if not in_headers:
+        return [f"{name}: the port corrects its declaration, but no header in the decompilation declares it"], []
+    if signature in in_headers:
+        return [], [f"{name}: the decompilation's header now agrees, so the port's correction can go"]
+    problems = check_pointers(name, signature, traced)
+    proven = {value for value, row in traced.items() if row["confidence"] == "certain"}
+    if not agrees(signature, in_headers, proven):
+        problems.append(f"{name}: the correction changes something that {POINTERS.name} doesn't list as certain")
+    return problems, []
+
+
+def check_function(name, standin, in_headers, in_sources, traced, corrected=None):
     """Problems with one stand-in, and where its signature comes from."""
+    if corrected:
+        if standin.signature != corrected:
+            return [f"{name}: its signature differs from the port's corrected declaration"], "corrected"
+        return [], "corrected"
     if in_headers:
         if standin.signature not in in_headers:
             return [f"{name}: its signature differs from the decompilation's header"], "header"
@@ -157,10 +181,12 @@ def check_function(name, standin, in_headers, in_sources, traced):
     return problems, origin
 
 
-def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, pointers=(), built=()):
+def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, pointers=(), built=(),
+          corrections=None):
     """Compare the stand-ins with the list. built holds the text of the
-    decompilation's files that the port builds. Returns the problems, notes and
-    rows."""
+    decompilation's files that the port builds, and corrections the signatures that
+    the port declares instead of the decompilation's. Returns the problems, notes
+    and rows."""
     problems, notes, rows = [], [], []
     declared = collections.defaultdict(list)
     defined = collections.Counter()
@@ -176,6 +202,11 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
     traced = collections.defaultdict(dict)
     for row in pointers:
         traced[row["name"]][row["value"]] = row
+    corrections = corrections or {}
+    for name, signature in sorted(corrections.items()):
+        found, noted = check_correction(name, signature, decomp_headers.get(name, []), traced.get(name, {}))
+        problems += found
+        notes += noted
 
     for row in needed:
         name, symbol = row["name"], symbols.get(row["address"], row["name"])
@@ -189,7 +220,8 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
         in_headers = [s for n in sorted(names) for s in decomp_headers.get(n, [])]
         in_sources = [s for n in sorted(names) for s in decomp_sources.get(n, [])]
         standin = declared[name][0]
-        found, origin = check_function(name, standin, in_headers, in_sources, traced.pop(name, {}))
+        found, origin = check_function(name, standin, in_headers, in_sources, traced.pop(name, {}),
+                                       corrections.get(symbol))
         problems += found
         if in_headers and standin.unconfirmed:
             notes.append(f"{name}: a header in the decompilation now declares it, so PS2_UNCONFIRMED can go")
@@ -197,11 +229,12 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
             notes.append(f"{name}: the decompilation now calls it {symbol}")
         rows.append({"group": row["group"], "address": row["address"], "name": name,
                      "signature": standin.text, "confirmed": "yes" if origin == "header" else "no",
-                     "declared_in": {"header": "header", "source": "source files", "none": "nowhere"}[origin],
+                     "declared_in": {"header": "header", "corrected": "corrected header",
+                                     "source": "source files", "none": "nowhere"}[origin],
                      "code": "decompilation" if from_decomp else "port"})
 
-    for name in sorted(traced):
-        problems.append(f"{name}: {POINTERS.name} lists it, but it isn't an unconfirmed function")
+    for name in sorted(set(traced) - set(corrections)):
+        problems.append(f"{name}: {POINTERS.name} lists it, but its signature is neither unconfirmed nor corrected")
 
     for name in sorted((set(declared) | set(defined)) - {r["name"] for r in needed} - HELPERS):
         problems.append(f"{name}: has a stand-in, but isn't a function the port needs")
@@ -220,17 +253,41 @@ def signatures(paths, wanted):
     return found
 
 
+def find_corrections():
+    """The signatures that the port's replacement headers declare, and problems
+    with what game code gets when it includes those headers."""
+    corrections, problems = {}, []
+    for include, path in port_headers().items():
+        ours = {d.name: d.signature for d in declarations(path.read_text())}
+        if not ours:
+            continue
+        corrections.update(ours)
+        flags = [f"-I{folder}" for folder in (PORT_INCLUDE / "replacements", PORT_INCLUDE, DECOMP / "include",
+                                              DECOMP / "include" / "sce")]
+        done = subprocess.run([find_clang("clang"), "-E", "-P", "-x", "c", "-DGODHAND_PORT", *flags, "-"],
+                              input=f'#include "{include}"\n', capture_output=True, text=True)
+        if done.returncode:
+            problems.append(f"{include}: can't be preprocessed:\n{done.stderr}")
+            continue
+        seen = collections.defaultdict(set)
+        for d in declarations(done.stdout):
+            seen[d.name].add(d.signature)
+        problems += [f"{name}: including {include} doesn't give only the port's corrected declaration"
+                     for name, signature in ours.items() if seen[name] != {signature}]
+    return corrections, problems
+
+
 def summary(rows):
-    lines = ["| Library | Stand-ins | Confirmed | Unconfirmed: from source files | Unconfirmed: declared nowhere |",
-             "|---|---:|---:|---:|---:|"]
+    lines = ["| Library | Stand-ins | Confirmed | Corrected | Unconfirmed: from source files "
+             "| Unconfirmed: declared nowhere |", "|---|---:|---:|---:|---:|---:|"]
     total = collections.Counter()
     for group in dict.fromkeys(r["group"] for r in rows):
         count = collections.Counter(r["declared_in"] for r in rows if r["group"] == group)
         total += count
-        lines.append(f"| {group} | {sum(count.values())} | {count['header']} | {count['source files']} "
-                     f"| {count['nowhere']} |")
-    lines.append(f"| **Total** | **{sum(total.values())}** | **{total['header']}** | **{total['source files']}** "
-                 f"| **{total['nowhere']}** |")
+        lines.append(f"| {group} | {sum(count.values())} | {count['header']} | {count['corrected header']} "
+                     f"| {count['source files']} | {count['nowhere']} |")
+    lines.append(f"| **Total** | **{sum(total.values())}** | **{total['header']}** "
+                 f"| **{total['corrected header']}** | **{total['source files']}** | **{total['nowhere']}** |")
     return "\n".join(lines)
 
 
@@ -262,13 +319,16 @@ def main():
     with POINTERS.open(newline="") as file:
         pointers = list(csv.DictReader(file))
     built = [line for line in DECOMP_SOURCES.read_text().splitlines() if line and not line.startswith("#")]
+    corrections, wrong = find_corrections()
+    wanted |= set(corrections)
     source_paths = [p for p in sorted((DECOMP / "src").rglob("*")) if p.suffix in (".c", ".cc")]
     problems, notes, rows = check(
         needed, symbols,
         [p.read_text() for p in sorted((LIBPS2 / "include").rglob("*.h"))],
         [p.read_text() for p in sorted(LIBPS2.glob("*.c"))],
         signatures(sorted((DECOMP / "include").rglob("*.h")), wanted), signatures(source_paths, wanted),
-        pointers, [(DECOMP / "src" / path).read_text(errors="replace") for path in built])
+        pointers, [(DECOMP / "src" / path).read_text(errors="replace") for path in built], corrections)
+    problems += wrong
 
     print(summary(rows))
     for note in notes:

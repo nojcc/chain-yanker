@@ -247,7 +247,8 @@ def missing_macros(decomp):
     missing = []
     for name, path in port_headers().items():
         original = decomp / "include" / name
-        if original.is_file():
+        # A replacement that includes the original keeps its macros.
+        if original.is_file() and "#include_next" not in path.read_text(encoding="utf-8"):
             ours = set(DEFINE_RE.findall(path.read_text(encoding="utf-8")))
             missing += [m for m in DEFINE_RE.findall(original.read_text(encoding="utf-8", errors="replace"))
                         if m not in ours]
@@ -451,7 +452,7 @@ def row(label, part, whole):
 def headline_markdown(data):
     s = summarize(data)
     head = "| | Bytes | Functions | Files |\n|---|---:|---:|---:|\n"
-    names = " and ".join(f"`{name}`" for name in port_headers())
+    names = ", ".join(f"`{name}`" for name in port_headers())
     left_out, missing = data["left_out"], data["missing_macros"]
     notes = [f"Left out of the port, and of these numbers: {left_out['functions']:,} matched functions "
              f"({left_out['bytes']:,} bytes) of the {', '.join(sorted({r[2] for r in excluded_ranges()}))}.", ""]

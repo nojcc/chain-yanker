@@ -7,41 +7,42 @@ No game code is built into the program yet, so nothing calls them outside the te
 ## Signatures
 
 <!-- begin summary -->
-| Library | Stand-ins | Confirmed | Unconfirmed: from source files | Unconfirmed: declared nowhere |
-|---|---:|---:|---:|---:|
-| vu0 | 26 | 15 | 11 | 0 |
-| cri | 56 | 5 | 51 | 0 |
-| sound-layer | 24 | 1 | 23 | 0 |
-| sde | 22 | 11 | 11 | 0 |
-| graphics | 18 | 3 | 13 | 2 |
-| pad | 11 | 11 | 0 | 0 |
-| files | 11 | 0 | 9 | 2 |
-| sif | 13 | 1 | 11 | 1 |
-| kernel | 19 | 4 | 15 | 0 |
-| memcard | 17 | 0 | 0 | 17 |
-| **Total** | **217** | **51** | **144** | **22** |
+| Library | Stand-ins | Confirmed | Corrected | Unconfirmed: from source files | Unconfirmed: declared nowhere |
+|---|---:|---:|---:|---:|---:|
+| vu0 | 26 | 15 | 0 | 11 | 0 |
+| cri | 56 | 4 | 1 | 51 | 0 |
+| sound-layer | 24 | 1 | 0 | 23 | 0 |
+| sde | 22 | 11 | 0 | 11 | 0 |
+| graphics | 18 | 3 | 0 | 13 | 2 |
+| pad | 11 | 11 | 0 | 0 | 0 |
+| files | 11 | 0 | 0 | 9 | 2 |
+| sif | 13 | 1 | 0 | 11 | 1 |
+| kernel | 19 | 4 | 0 | 15 | 0 |
+| memcard | 17 | 0 | 0 | 0 | 17 |
+| **Total** | **217** | **50** | **1** | **144** | **22** |
 <!-- end summary -->
 
 - **Confirmed**: a header in the decompilation declares the function, and the stand-in's signature is the same.
+- **Corrected**: a header declares the function with a type that is wrong in a 64-bit build. The port declares it correctly instead. See [Corrected declarations](#corrected-declarations).
 - **Unconfirmed**: no header does. The stand-in is marked `PS2_UNCONFIRMED`, and its parameters or return type may be wrong.
   - **From source files**: the decompilation's `.c` or `.cc` files define or declare the function. Where they disagree, the definition wins, except for the values under [Pointers](#pointers).
   - **Declared nowhere**: the signature comes from the public documentation of the open-source PS2SDK for the memory card, or from the registers the function reads.
 
 [stand-ins.csv](stand-ins.csv) has every signature.
 
-`scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, that unconfirmed ones are marked and agree with its source files, and that `pointers.csv` lists every pointer in an unconfirmed signature. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
+`scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, that unconfirmed ones are marked and agree with its source files, and that `pointers.csv` lists every pointer in an unconfirmed or corrected signature. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
 
 Some functions have a different name in the decompilation's code than in the list. Their headers define the listed name as a macro, so `sceOpen` compiles to `func_003B4220`, the name game code calls.
 
 ## Pointers
 
-A pointer and an `int` are both 4 bytes on the PS2, so the decompilation can call a pointer `int` and still match. In a 64-bit build, that loses half the address. Every parameter and result of the unconfirmed functions was therefore traced through the retail code: whether it's used as an address, what callers pass, and what they do with the result. [pointers.csv](pointers.csv) lists every pointer found, with the evidence and one of these levels:
+A pointer and an `int` are both 4 bytes on the PS2, so the decompilation can call a pointer `int` and still match. In a 64-bit build, that loses half the address. Every parameter and result of the functions in this document was therefore traced through the retail code: whether it's used as an address, what callers pass, and what they do with the result. [pointers.csv](pointers.csv) lists every pointer found, with the evidence and one of these levels:
 
 - **Certain**: the retail code uses the value as an address, or a caller passes one.
 - **Likely**: other evidence points to an address, but nothing in the retail code proves it.
 - **Unsettled**: the evidence doesn't decide it. These are declared as pointers, which can hold an `int` too.
 
-The decompilation's source files disagree with these, or with each other:
+The decompilation's code disagrees with these, or with itself:
 
 <!-- begin changed -->
 | Function | Value | Is | Confidence | Evidence |
@@ -51,6 +52,7 @@ The decompilation's source files disagree with these, or with each other:
 | `func_00322AF8` | parameter 4 | pointer | certain | Dereferenced |
 | `func_00323618` | result | pointer | certain | Callers dereference it |
 | `func_00323618` | parameter 1 | pointer | certain | Callers pass an address |
+| `func_00323918` | result | pointer | certain | Callers dereference it |
 | `func_00323E80` | parameter 1 | pointer | certain | Dereferenced |
 | `func_00323E80` | parameter 3 | pointer | certain | Callers pass a buffer they allocated |
 | `func_00324258` | parameter 1 | pointer | certain | Dereferenced |
@@ -92,11 +94,24 @@ These are unsettled:
 
 An IOP address points into the memory of the PS2's I/O processor, not the port's own memory, so it must never be dereferenced.
 
-`func_00323918` returns a file handle, which is a pointer. Its signature is confirmed, though, and the header says `int`, so the stand-in does too. It has to change before the function can return a real handle.
-
-Game code still declares many of these functions with `int`. Those declarations have to change too when that code is built.
+Game code still declares many of these functions with `int`, or doesn't declare them at all, which C treats as returning `int`. That has to change too when the code is built.
 
 Two functions also had missing parameters: `Obj3260_Tramp_00336E88_D148` takes two integers and `Obj3290_Tramp_003313F0_9278` takes one. Both only pass them on, so their definitions in the decompilation leave them out.
+
+## Corrected declarations
+
+When the evidence proves that a header in the decompilation declares a function with the wrong type for a 64-bit build, the port overrides that declaration. The decompilation isn't changed.
+
+1. `docs/pointers.csv` lists the wrong value, with the evidence. Its confidence must be certain.
+2. A header of the same name in `chain-yanker/ps2/include/replacements` hides the original declaration, includes the rest of the original header, and declares the function again. Game code gets it through the include path, as it does the port's [`vu0.h` and `fpu.h`](vu0.md).
+
+`scripts/stand_ins.py` checks that a correction changes only values proven in `pointers.csv`, that including the header gives the corrected declaration and not the original, and that the stand-in has the same signature. If the decompilation fixes its header, the script prints a note that the correction can go.
+
+| Header | Function | Correction |
+|---|---|---|
+| `godhand/menuCtl.h` | `func_00323918` | Returns a file handle, a pointer, instead of an `int` |
+
+This reaches only code that includes the header. The two files outside the sound test menu that call `func_00323918`, `cod/001ff540.c` and `cod/001aa478.c`, don't declare it at all, so they also need the declaration when they're built.
 
 ## VU0 math
 

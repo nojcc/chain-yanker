@@ -18,7 +18,7 @@ def signature(text):
 
 
 def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symbols=None, pointers=(),
-        built=()):
+        built=(), corrections=None):
     needed = [{"group": "g", "address": f"0x{i:08X}", "name": n} for i, n in enumerate(names)]
 
     def collect(texts):
@@ -28,11 +28,12 @@ def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symb
         return found
 
     return si.check(needed, symbols or {}, [HEADER.format(header)], [source],
-                    collect(decomp_headers), collect(decomp_sources), pointers, built)
+                    collect(decomp_headers), collect(decomp_sources), pointers, built,
+                    {n: signature(text) for n, text in (corrections or {}).items()})
 
 
 def traced(value, kind="pointer", confidence="certain", name="f"):
-    return {"name": name, "value": value, "kind": kind, "confidence": confidence}
+    return {"name": name, "value": value, "kind": kind, "confidence": confidence, "evidence": "dereferenced"}
 
 
 class SignatureTest(unittest.TestCase):
@@ -105,6 +106,36 @@ class CheckTest(unittest.TestCase):
         ours = ("PS2_UNCONFIRMED int f(void *a);", "int f(void *a) {", [], ["int f(void *a) {"])
         for extra in (traced("2"), traced("1", confidence="maybe"), traced("1", name="g")):
             self.assertEqual(len(run(*ours, pointers=[traced("1"), extra])[0]), 1, extra)
+
+    def test_correction(self):
+        ours = ("void* f(int a);", "void* f(int a) {", ["int f(int x);"])
+        fix = {"f": "void* f(int a);"}
+        self.assertTrue(run(*ours)[0])
+        self.assertTrue(run(*ours, corrections=fix)[0])
+        self.assertTrue(run(*ours, corrections=fix, pointers=[traced("result", confidence="likely")])[0])
+        self.assertTrue(run(*ours, corrections=fix, pointers=[dict(traced("result"), evidence="")])[0])
+        problems, notes, rows = run(*ours, corrections=fix, pointers=[traced("result")])
+        self.assertEqual((problems, notes, rows[0]["confirmed"]), ([], [], "no"))
+        self.assertEqual(rows[0]["declared_in"], "corrected header")
+
+    def test_correction_and_stand_in_differ(self):
+        self.assertTrue(run("int f(int a);", "int f(int a) {", ["int f(int x);"],
+                            corrections={"f": "void* f(int a);"}, pointers=[traced("result")])[0])
+
+    def test_correction_changes_only_what_is_proven(self):
+        self.assertTrue(run("void* f(short a);", "void* f(short a) {", ["int f(int x);"],
+                            corrections={"f": "void* f(short a);"}, pointers=[traced("result")])[0])
+
+    def test_correction_of_a_function_without_a_stand_in(self):
+        ours = ("int f(void);", "int f(void) {", ["int f(void);", "int g(int a);"])
+        fix = {"g": "int g(void* a);"}
+        self.assertEqual(run(*ours, corrections=fix, pointers=[traced("1", name="g")])[0], [])
+        self.assertTrue(run(*ours, corrections=fix)[0])
+
+    def test_correction_that_is_no_longer_needed(self):
+        problems, notes, _ = run("void* f(void);", "void* f(void) {", ["void* f(void);"],
+                                 corrections={"f": "void* f(void);"}, pointers=[traced("result")])
+        self.assertEqual((problems, len(notes)), ([], 1))
 
     def test_built_from_the_decompilation(self):
         header, code = "int f(int a);", "int f(int a) { }"

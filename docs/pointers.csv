@@ -32,6 +32,7 @@ func_00323618,result,pointer,certain,yes,callers dereference it
 func_00323618,1,pointer,certain,yes,callers pass an address
 func_00323618,2,pointer,unsettled,yes,handed on to the file device; the game passes 0
 ADXF_Close,1,pointer,certain,no,dereferenced
+func_00323918,result,pointer,certain,yes,callers dereference it
 func_00323E80,1,pointer,certain,yes,dereferenced
 func_00323E80,3,pointer,certain,yes,callers pass a buffer they allocated
 func_00324258,1,pointer,certain,yes,dereferenced
