@@ -39,9 +39,17 @@ static void TestPal() {
 }
 
 static void TestLate() {
-    WaitForVerticalBlank();
-    SDL_Delay(70);
-    CHECK(WaitForVerticalBlank() >= 4);
+    // On a busy computer the pause can take so long that there are too many to make up for, so this tries again.
+    int count = 0;
+    Uint64 pause = 0;
+    for (int i = 0; i < 20 && (i == 0 || pause > 100); i++) {
+        WaitForVerticalBlank();
+        const Uint64 start = SDL_GetTicks();
+        SDL_Delay(70);
+        count = WaitForVerticalBlank();
+        pause = SDL_GetTicks() - start;
+    }
+    CHECK(count >= 4);
     SDL_Delay(400);
     CHECK(WaitForVerticalBlank() == 1); // too many to make up for
 }
