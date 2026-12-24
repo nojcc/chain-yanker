@@ -26,11 +26,22 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens an empty window and runs the game's main loop, at 30 frames a second, until you close it. `--headless` runs it without a window or sound hardware, and `--frames 10` quits after 10 frames.
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window, shows the game's debug font in it and runs the game's main loop, at 30 frames a second, until you close it. These options help with testing:
+
+| Option | Effect |
+|---|---|
+| `--headless` | Runs without a window or sound hardware |
+| `--frames COUNT` | Quits after that many frames |
+| `--save-image FILE` | Saves what the window shows as a PNG file before quitting |
+| `--list-calls` | Before quitting, prints the calls to PS2 functions that [do nothing yet](stand-ins.md), with how often each was called and its last arguments |
+| `--strict` | Stops the program at the first of those calls, for a debugger |
+| `--log-input` | Prints [what the pads do](#controls) |
+
+Images and lists that come from the game don't belong in the repository.
 
 ### Your copy of the game
 
-The program needs the files from the disc of your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. It uses a folder that contains at least `_DATA.AFS` and `GODHAND.FST`, which are at the top of the disc:
+The program needs the files from the disc of your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. It uses a folder that contains at least `_DATA.AFS`, `GODHAND.FST` and `SLUS_215.03`, which are at the top of the disc. The first two hold the game's files, and the third is its executable, from which the port reads the tables and names that its code needs:
 
 - Copy all the files from the disc to a folder, or
 - open your disc image and use the folder it appears as, such as `/Volumes/NAME`. It has to be open whenever you run the program. The program can't read an `.iso` file itself.
@@ -129,6 +140,6 @@ The last one also runs as a test, without `--update-docs`.
 
 ## Adding a platform
 
-1. Add a folder in `chain-yanker/platform/os/` that implements `Platform::Name` from `platform/platform.h`.
-2. Map the CMake system name to that folder in `chain-yanker/platform/CMakeLists.txt`.
+1. Add a folder in `chain-yanker/platform/` that implements `Platform::Name` from `platform/platform.h`.
+2. Map the CMake system name to that folder in `chain-yanker/CMakeLists.txt`.
 3. Add a preset to `CMakePresets.json`.

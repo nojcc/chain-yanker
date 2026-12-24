@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import stand_ins as si  # noqa: E402
 
-HEADER = """#include "libps2/stand_in.h"
+HEADER = """#include "bindings/stand_in.h"
 PS2_BEGIN_DECLS
 {}
 PS2_END_DECLS

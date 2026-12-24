@@ -1,20 +1,19 @@
 #include "game/file_table.h"
 
+#include <ctype.h>
 #include <string.h>
 
 #include <SDL3/SDL_log.h>
 
+#include "game/data.h"
 #include "game/decomp.h"
 #include "godhand/heapArena.h"
-#include "libps2/graphics.h"
+#include "bindings/graphics.h"
 
 /* A node as it is in the file. Its name and value are offsets there, and the PS2
  * adds an address to them in place. An address doesn't fit here, so the nodes
  * are converted. */
 enum { FILE_NODE_SIZE = 12, FILE_NODE_NAME = 4, FILE_NODE_VALUE = 8 };
-
-/* What separates the folders in a path. func_001FFA68 turns / into \ first. */
-char D_0042C750[] = "\\";
 
 PathTable D_00580D40;
 
@@ -108,13 +107,17 @@ PathNode* ConvertFileTable(unsigned char* data, unsigned int size) {
 int func_001FF858(PathTable* self) {
     unsigned char* data;
     unsigned int size;
+    size_t i;
     self->root = NULL;
     memset(self->alias, 0, sizeof(self->alias));
-    strcpy(self->alias, "first");
-    if (!LoadAndWaitReady("_DATA.AFS")) {
+    /* Names are looked up in lower case. */
+    for (i = 0; i < sizeof(self->alias) - 1 && D_0042C6B0[i] != '\0'; i++) {
+        self->alias[i] = (char)tolower((unsigned char)D_0042C6B0[i]);
+    }
+    if (!LoadAndWaitReady(D_0042C6B8)) {
         return 0;
     }
-    data = ReadWholeFile("GodHand.fst", &size);
+    data = ReadWholeFile(D_0042C6C8, &size);
     if (data == NULL) {
         return 0;
     }

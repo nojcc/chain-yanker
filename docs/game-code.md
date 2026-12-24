@@ -8,7 +8,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. Nothing is drawn or played yet.
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. Nothing is played yet, and the only thing shown is the [debug font](images.md).
 
 ## From start to the title screen
 
@@ -19,6 +19,12 @@ The port builds the game's own code from the decompilation where it can. So far 
 5. `func_0030D5C8` loads a file of effects, the objects that are always in memory and the player's files, then ends.
 
 The port has all of these but `func_002A5998`. Its version of that task only waits, one frame at a time.
+
+## The game's data
+
+The game's code uses tables and names that are part of its executable: which files to load, which objects are always in memory, which buttons mean what. None of them are in this repository. `Game_LoadData`, in `game/data.c`, reads them from the player's `SLUS_215.03` before anything else runs, by their addresses in the PS2's memory. `game/data.h` lists them.
+
+It checks what it reads, and the program quits with a message if something isn't where it should be, as in another version of the game. Function names, addresses and the constants inside a function are part of the code, and the port has those.
 
 ## A frame
 
@@ -57,7 +63,7 @@ The startup and the main loop call 40 functions that the port doesn't have. `gam
 
 | Part | Functions | Why |
 |---|---:|---|
-| Graphics | 11 | They set up the PS2's display and build and send its drawing packets. Nothing can draw them yet |
+| Graphics | 11 | They set up the PS2's display, clear its memory, and build and send its drawing packets. Nothing can draw them yet |
 | I/O processor and timer | 5 | They restart the PS2's second processor and load its modules, which the port doesn't have |
 | Vibration sequences | 1 | Nothing that the port has starts one |
 | Sound | 3 | They drive the sound modules on the second processor |
@@ -143,4 +149,4 @@ The 62 functions in the first two rows of the first column are 8,192 bytes on th
 - **Structs that are loaded from the disc can't.** An entry in `GODHAND.FST` is 12 bytes, and the game writes addresses over its offsets. The port converts each entry to a 24-byte one when it loads the file, and checks every offset.
 - **The heaps need more room,** because the structs in them grow. The port makes each twice as large as on the PS2.
 
-`tests/game_files_test.cpp` and `tests/game_loop_test.cpp` check all of this on small made-up games, without a window. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks), which find some of the errors above.
+`tests/game_files_test.cpp` and `tests/game_loop_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks), which find some of the errors above.

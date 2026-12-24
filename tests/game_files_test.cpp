@@ -6,13 +6,14 @@
 #include <SDL3/SDL_main.h>
 
 #include "game/files.h"
-#include "libps2/cri.h"
+#include "bindings/cri.h"
 #include "made_up_game.h"
-#include "platform/game.h"
+#include "copy/copy.h"
 
 #include "game/decomp.h"
 
 extern "C" {
+#include "game/data.h"
 #include "game/file_table.h"
 #include "godhand/cDvd.h"
 #include "godhand/heapArena.h"
@@ -67,8 +68,8 @@ static void TestNames() {
     CHECK(FindEntryValue_1FF9C0(table, "top.bin", nullptr, nullptr) == 3);
     CHECK(FindEntryValue_1FF9C0(table, "abc/none", &size, nullptr) == -1);
     CHECK(size == 0);
-    // The first folder also goes by the name "first".
-    CHECK(FindEntryValue_1FF9C0(table, "first/one.dat", nullptr, nullptr) == 0);
+    // The first folder also goes by a name from the program.
+    CHECK(FindEntryValue_1FF9C0(table, "another/one.dat", nullptr, nullptr) == 0);
     CHECK(cDvd_FileExist(sQueue, "objects/three.dat") == 1);
     CHECK(cDvd_FileExist(sQueue, "abc/three.dat") == 0);
     CHECK(cDvd_FileExist(sQueue, "nowhere/three.dat") == 0);
@@ -237,22 +238,51 @@ static void TestDamagedTable() {
     CHECK(!TableConverts(list, entries + 8, 61));  // a folder between two entries
     CHECK(!TableConverts(list, entries + 8, 120)); // a folder after the last entry
     CHECK(Blocks(D_00754200) == before);
-    Platform::CloseGame();
+    Copy::CloseGame();
     CHECK(!Game_StartFiles());
+}
+
+static bool DataLoads(const std::vector<Item>& changes) {
+    Save("SLUS_215.03", MakeGameProgram(changes));
+    std::string error;
+    CHECK(Copy::OpenGame(sFolder.string(), &error));
+    const bool loads = Game_LoadData() != 0;
+    Copy::CloseGame();
+    return loads;
+}
+
+static void TestDamagedData() {
+    const uint32_t objects = 0x00300000;
+    const auto change = [objects](const std::vector<uint32_t>& list) {
+        return std::vector<Item>{{0x003C3CC4, Words({objects})}, {objects, Words(list)}};
+    };
+    CHECK(!Game_LoadData()); // no program
+    CHECK(DataLoads({}));
+    CHECK(DataLoads(change({0x601, 0x2A, 0xFFFF})));
+    CHECK(D_003C3CC4[0] == 0x601 && D_003C3CC4[1] == 0x2A && D_003C3CC4[2] == 0xFFFF);
+    CHECK(!DataLoads(change({0x601, 0x2B, 0xFFFF}))); // a place after the last
+    CHECK(!DataLoads(change({0x701, 1, 0xFFFF})));    // an unknown kind
+    CHECK(!DataLoads(change({0x601, 1})));            // no end
+    CHECK(!DataLoads(change(std::vector<uint32_t>(200, 1))));
+    CHECK(!DataLoads({{0x003C3CC4, Words({0x00F00000})}})); // nothing there
+    CHECK(!DataLoads({{0x003C3BF8, Words({0, 0, 0, 0, 0, 0, 0})}}));
+    CHECK(!DataLoads({{0x0044E030, Text(std::string(64, 'a'))}})); // too long
+    CHECK(!DataLoads({{0x00450540, Bytes(8, 'a')}}));              // no end
 }
 
 int main(int, char**) {
     MakeFolder();
     Save("_DATA.AFS", MakeAfs({sFiles[0], sFiles[1], sFiles[2], sFiles[3], {}, {}, {}, {}, {}, {}}));
     Save("GODHAND.FST", GameList());
+    Save("SLUS_215.03", MakeGameProgram());
     std::string error;
-    CHECK(Platform::OpenGame(sFolder.string(), &error));
+    CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(Game_StartFiles());
     TestNames();
     TestLoad();
     TestQueue();
     TestHeap();
     TestDamagedTable();
-    Platform::CloseGame();
+    TestDamagedData();
     return Finish();
 }

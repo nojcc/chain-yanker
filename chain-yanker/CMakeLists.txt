@@ -1,4 +1,29 @@
-add_subdirectory(platform)
+# Each supported system has a folder in platform/. Nothing outside those may depend
+# on the system it's built for.
+set(PLATFORM_DIR_Darwin macos)
+if(NOT DEFINED PLATFORM_DIR_${CMAKE_SYSTEM_NAME})
+    message(FATAL_ERROR "There is no platform folder for ${CMAKE_SYSTEM_NAME}.")
+endif()
+add_library(platform STATIC platform/${PLATFORM_DIR_${CMAKE_SYSTEM_NAME}}/platform.cpp platform/platform.h)
+target_include_directories(platform PUBLIC .)
+
+# Reads the player's copy of the game.
+add_library(copy STATIC
+    copy/afs.cpp
+    copy/afs.h
+    copy/config.cpp
+    copy/copy.cpp
+    copy/copy.h
+    copy/file.cpp
+    copy/file.h
+    copy/file_list.cpp
+    copy/file_list.h
+    copy/files.h
+    copy/folder.h
+    copy/program.cpp
+    copy/program.h)
+target_include_directories(copy PUBLIC .)
+target_link_libraries(copy PUBLIC SDL3::SDL3-static)
 
 # Portable versions of PS2 hardware that game code uses directly. Game code needs
 # ps2/include/replacements ahead of the decompilation's include folder, so that
@@ -15,7 +40,7 @@ target_include_directories(ps2 PUBLIC ps2/include)
 set_target_properties(ps2 PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 # Files from the decompilation that the port builds as they are. For now, these
-# are functions of the VU0 math library, and libps2 has the rest of that library.
+# are functions of the VU0 math library, and bindings/ has the rest of that library.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS decomp-sources.txt)
 file(STRINGS decomp-sources.txt DECOMP_SOURCES REGEX "^[^#]")
 list(TRANSFORM DECOMP_SOURCES PREPEND "${PROJECT_SOURCE_DIR}/god-hand-decomp/src/")
@@ -35,6 +60,35 @@ else()
     target_compile_options(decomp PRIVATE -w -ffp-contract=off -fno-strict-aliasing -fwrapv
         -include "${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h")
 endif()
+
+# The PS2 library functions that the game calls, under the names it calls them by.
+# libchainyanker does the work of the ones that do any, and records the calls to the
+# others. scripts/stand_ins.py checks them against docs/platform-calls.csv and the
+# decompilation.
+set(FUNCTION_TABLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/bindings")
+file(MAKE_DIRECTORY "${FUNCTION_TABLE_DIR}")
+add_custom_command(OUTPUT "${FUNCTION_TABLE_DIR}/function_table.inc"
+    COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/scripts/stand_ins.py"
+        --table "${FUNCTION_TABLE_DIR}/function_table.inc"
+    DEPENDS "${PROJECT_SOURCE_DIR}/docs/stand-ins.csv" "${PROJECT_SOURCE_DIR}/scripts/stand_ins.py"
+    VERBATIM)
+add_library(bindings STATIC
+    bindings/cri.c
+    bindings/files.c
+    bindings/graphics.cpp
+    bindings/kernel.cpp
+    bindings/memcard.c
+    bindings/pad.cpp
+    bindings/sde.c
+    bindings/sif.c
+    bindings/sound_layer.c
+    bindings/stand_in.cpp
+    bindings/vu0.c
+    "${FUNCTION_TABLE_DIR}/function_table.inc"
+    $<TARGET_OBJECTS:decomp>)
+target_include_directories(bindings PUBLIC bindings/include PRIVATE "${FUNCTION_TABLE_DIR}")
+target_link_libraries(bindings PUBLIC ps2 PRIVATE libchainyanker copy)
+set_target_properties(bindings PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 # The game's own code: functions from the decompilation, and the port's versions of
 # the ones it can't take from there. The script writes copies of the
@@ -59,8 +113,12 @@ add_library(game STATIC
     game/dvd.c
     game/file_table.c
     game/files.c
+    game/data.c
+    game/data.h
     game/game_work.c
     game/heap.c
+    game/image.cpp
+    game/image.h
     game/libc.c
     game/loop.c
     game/outside.c
@@ -74,7 +132,7 @@ foreach(target game-decomp game)
         ps2/include
         "${GAME_DECOMP_DIR}/include")
     target_compile_definitions(${target} PRIVATE GODHAND_PORT)
-    target_link_libraries(${target} PRIVATE libps2 SDL3::SDL3)
+    target_link_libraries(${target} PRIVATE bindings copy libchainyanker SDL3::SDL3)
 endforeach()
 target_include_directories(game INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 set_target_properties(game PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
@@ -103,15 +161,14 @@ if(NOT MSVC)
 endif()
 
 add_executable(chain-yanker src/main.cpp)
-target_link_libraries(chain-yanker PRIVATE game libps2 platform)
+target_link_libraries(chain-yanker PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
 target_compile_definitions(chain-yanker PRIVATE CHAIN_YANKER_VERSION="${PROJECT_VERSION}")
 
 # Lists and extracts the files in the player's copy of the game.
 add_executable(chain-yanker-files tools/files.cpp)
-target_include_directories(chain-yanker-files PRIVATE platform)
-target_link_libraries(chain-yanker-files PRIVATE platform)
+target_link_libraries(chain-yanker-files PRIVATE copy)
 
-foreach(target platform libps2 ps2 game chain-yanker chain-yanker-files)
+foreach(target platform copy bindings ps2 game chain-yanker chain-yanker-files)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
@@ -121,9 +178,9 @@ endforeach()
 
 # Stand-ins ignore most of their parameters.
 if(MSVC)
-    target_compile_options(libps2 PRIVATE /wd4100)
+    target_compile_options(bindings PRIVATE /wd4100)
 else()
-    target_compile_options(libps2 PRIVATE -Wno-unused-parameter)
+    target_compile_options(bindings PRIVATE -Wno-unused-parameter)
 endif()
 
 if(BUILD_TESTING)
@@ -134,40 +191,43 @@ if(BUILD_TESTING)
     set_tests_properties(programs-test PROPERTIES TIMEOUT 60)
 
     add_executable(files-test ../tests/files_test.cpp)
-    target_include_directories(files-test PRIVATE platform)
-    target_link_libraries(files-test PRIVATE libps2 platform)
+    target_link_libraries(files-test PRIVATE bindings copy libchainyanker SDL3::SDL3-static)
     add_test(NAME files-test COMMAND files-test)
     set_tests_properties(files-test PROPERTIES TIMEOUT 30)
 
     add_executable(game-files-test ../tests/game_files_test.cpp)
     target_include_directories(game-files-test PRIVATE
         ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-files-test PRIVATE game libps2 platform)
+    target_link_libraries(game-files-test PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
     add_test(NAME game-files-test COMMAND game-files-test)
     set_tests_properties(game-files-test PROPERTIES TIMEOUT 30)
 
     add_executable(game-loop-test ../tests/game_loop_test.cpp)
-    target_include_directories(game-loop-test PRIVATE
+    target_include_directories(game-loop-test PRIVATE ../libchainyanker/tests
         ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-loop-test PRIVATE game libps2 platform)
+    target_link_libraries(game-loop-test PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
     add_test(NAME game-loop-test COMMAND game-loop-test)
     set_tests_properties(game-loop-test PROPERTIES TIMEOUT 60)
 
     add_executable(game-pad-test ../tests/game_pad_test.cpp)
-    target_include_directories(game-pad-test PRIVATE
+    target_include_directories(game-pad-test PRIVATE ../libchainyanker/tests
         ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-pad-test PRIVATE game libps2 platform)
+    target_link_libraries(game-pad-test PRIVATE game bindings copy libchainyanker platform SDL3::SDL3-static)
     add_test(NAME game-pad-test COMMAND game-pad-test)
     set_tests_properties(game-pad-test PROPERTIES TIMEOUT 30)
 
     add_executable(pad-test ../tests/pad_test.cpp)
-    target_include_directories(pad-test PRIVATE platform)
-    target_link_libraries(pad-test PRIVATE libps2 platform)
+    target_include_directories(pad-test PRIVATE ../libchainyanker/tests)
+    target_link_libraries(pad-test PRIVATE bindings copy libchainyanker SDL3::SDL3-static)
     add_test(NAME pad-test COMMAND pad-test)
     set_tests_properties(pad-test PROPERTIES TIMEOUT 30)
 
+    add_executable(image-test ../tests/image_test.cpp)
+    target_link_libraries(image-test PRIVATE game bindings copy libchainyanker SDL3::SDL3-static)
+    add_test(NAME image-test COMMAND image-test)
+
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
-    target_link_libraries(vu0-math-test PRIVATE libps2)
+    target_link_libraries(vu0-math-test PRIVATE bindings)
     add_test(NAME vu0-math-test COMMAND vu0-math-test)
 
     add_executable(vu0-test-c89 ../tests/vu0_test.c)

@@ -7,8 +7,8 @@
 #include <stdint.h>
 
 #include "game/game_work.h"
-#include "libps2/cri.h"
-#include "libps2/system.h"
+#include "bindings/cri.h"
+#include "bindings/system.h"
 
 #ifdef __cplusplus
 extern "C" {

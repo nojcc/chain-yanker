@@ -6,8 +6,8 @@
 extern "C" {
 #endif
 
-/* Starts the game as the PS2 does, up to its first frame. Platform::OpenGame has
- * to open the player's copy first. Returns 0, after logging why, if it can't. */
+/* Starts the game as the PS2 does, up to its first frame. Copy::OpenGame has to
+ * open the player's copy first. Returns 0, after logging why, if it can't. */
 int Game_Start(void);
 
 /* Runs one pass of the game's main loop. It waits for as many vertical blanks as

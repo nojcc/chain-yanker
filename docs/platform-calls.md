@@ -1,6 +1,6 @@
 # Platform calls
 
-What God Hand (NTSC-U, SLUS-21503) asks the PlayStation 2 for: the library functions it calls, its system calls and hardware register accesses, its VU1 microprograms, and the modules it loads while running. `scripts/platform_calls.py` produces the lists from the boot ELF and the 81 `.rel` modules. They hold only addresses, names, sizes and counts.
+What God Hand (NTSC-U, SLUS-21503) asks the PlayStation 2 for: the library functions it calls, its system calls and hardware register accesses, its VU1 microprograms, and the modules it loads while running. `scripts/platform_calls.py` produces the lists from the boot ELF and the 81 `.rel` modules. They hold only addresses, function names and counts.
 
 <!-- begin summary -->
 | Library | Functions the port needs | Not identified | Calls: boot ELF | Calls: modules | Excluded functions |
@@ -53,7 +53,7 @@ Everything else is marked "not identified". Its library is known from its addres
 - 1,054 game functions use VU0 instructions directly, without calling a library.
 <!-- end blind-spots -->
 - Data the game builds for the hardware, such as GIF packets and DMA chains, isn't a call or a register access, so it isn't listed.
-- The memory card library is linked into one of the modules, not into the boot ELF. Calls to it were counted from the module's own symbol table.
+- The memory card library is linked into one of the modules, not into the boot ELF. Its addresses are from the start of that module, and calls to it were counted from the module's own symbol table.
 
 ## Excluded code
 
@@ -597,7 +597,7 @@ The driver sends commands to its other half on the IOP. The functions between AD
 
 ## Calls between libraries
 
-Calls to a platform function from a different library, including the C runtime and the memory card library in one of the modules. Replacing the libraries that make them would make many of these unnecessary.
+Calls to a platform function from a different library, including the C runtime and the memory card library in its module. Replacing the libraries that make them would make many of these unnecessary.
 
 <!-- begin internal -->
 ### Graphics (libgraph, DMA, GS system calls)
@@ -1003,5 +1003,5 @@ These functions load and unload modules:
 In total, for every module in the archive:
 
 <!-- begin modules -->
-81 modules, 1,072,241 bytes.
+81 modules, 1,072,241 bytes. They define 2,261 symbols and import 3,727, and call platform functions in the boot ELF from 7 places.
 <!-- end modules -->

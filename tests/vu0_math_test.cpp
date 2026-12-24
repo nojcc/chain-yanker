@@ -1,7 +1,7 @@
 // Checks the VU0 math library: the decompilation's functions, built with the
 // port's vu0.h, and the port's own versions of the others. Expected values are
 // worked out by hand.
-#include "libps2/vu0.h"
+#include "bindings/vu0.h"
 
 #include <cmath>
 #include <cstdio>

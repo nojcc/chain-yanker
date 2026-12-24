@@ -37,6 +37,9 @@ elseif(CHAIN_YANKER_SANITIZE)
     message(FATAL_ERROR "CHAIN_YANKER_SANITIZE can't be ${CHAIN_YANKER_SANITIZE} with this compiler")
 endif()
 
+set(LIBCHAINYANKER_TESTS ${BUILD_TESTING} CACHE BOOL "Build libchainyanker's tests")
+set(LIBCHAINYANKER_SAMPLE ${BUILD_TESTING} CACHE BOOL "Build libchainyanker's sample program")
+add_subdirectory(libchainyanker)
 add_subdirectory(chain-yanker)
 
 if(BUILD_TESTING AND NOT CHAIN_YANKER_SANITIZE)

@@ -42,7 +42,7 @@ char D_0044C048[1], D_0044C068[1], D_004504D8[1], D_00450518[1], D_00450530[1], 
     }
 
 /* Graphics */
-NOTHING(func_0030D258, (void))                /* load the first image */
+NOTHING(func_0030D258, (void))                /* clear the video memory */
 NOTHING(Tramp_func_0015B0C0_0015B0A0, (void)) /* choose a packet buffer */
 NOTHING(func_0030CB30, (void))                /* set up the display buffers */
 NOTHING(func_0030CF10, (void))                /* set up the textures to draw into */

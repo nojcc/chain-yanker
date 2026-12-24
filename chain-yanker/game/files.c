@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "game/data.h"
 #include "game/decomp.h"
 #include "game/file_table.h"
 #include "godhand/cDvd.h"
@@ -10,6 +11,9 @@
 void func_0030ECF8(int keep);
 
 int Game_StartFiles(void) {
+    if (!Game_LoadData()) {
+        return 0;
+    }
     func_0030ECF8(0);
     InitSlotTable_1FF800(&D_00580D40);
     cDvd_init(&D_00583F20);

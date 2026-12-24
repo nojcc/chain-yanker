@@ -489,7 +489,7 @@
     },
     {
       "file": "cod/001b5160.c",
-      "why": "libps2/cri.h declares it, with a pointer.",
+      "why": "bindings/cri.h declares it, with a pointer.",
       "from": "extern int Forward325C98_325DC0(int a0);\n",
       "to": "\n"
     },

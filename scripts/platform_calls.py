@@ -3,7 +3,7 @@
 
 Reads the boot ELF and the relocatable modules (.rel files) from the player's
 own copy of the game and counts the calls into each library. The output holds
-only addresses, names, sizes and counts: no code or data from the game.
+only addresses, function names and counts: no code or data from the game.
 
 Function boundaries and names come from the decompilation. The game's own export
 table, which its modules link against, overrides them where it has a name.
@@ -443,11 +443,11 @@ def scan_modules(game, folder):
                 target = (word & 0x3FFFFFF) << 2
                 if word >> 26 == 3 and target in library and not in_library(offset):
                     uses[target] += 1
-            inside[path.name] = {own[a]: (a, uses[a]) for a in sorted(library)}
+            inside[path] = {own[a]: (a, uses[a]) for a in sorted(library)}
         platform = sum(c for n, c in calls.items() if game.group(game.exports[n]) in PLATFORM)
-        modules.append((path.name, len(module.data), sum(1 for n, a in module.symbols if n and a),
+        modules.append((1, len(module.data), sum(1 for n, a in module.symbols if n and a),
                         sum(1 for n, a in module.symbols if n and not a), platform))
-    return modules, imports, library_imports, inside
+    return [sum(column) for column in zip(*modules)], imports, library_imports, inside
 
 
 def scan(game, folder):
@@ -477,10 +477,10 @@ def scan(game, folder):
             "address_taken_by_game": sum(game.library(site) in GAME for site in taken[address]),
             "address_in_data": in_data[address],
         })
-    for module, functions in inside.items():
+    for functions in inside.values():
         for name, (offset, uses) in functions.items():
             rows.append({
-                "group": "memcard" if "Mc" in name else "sif", "address": f"{module}+0x{offset:X}", "name": name,
+                "group": "memcard" if "Mc" in name else "sif", "address": f"module+0x{offset:X}", "name": name,
                 "identified": "yes", "name_from": "module's symbol table", "original_file": "", "game_calls": 0,
                 "module_calls": uses, "sound_test_calls": 0, "library_calls": 0, "other_library_calls": 0,
                 "address_taken_by_game": 0, "address_in_data": 0})
@@ -606,15 +606,14 @@ def register_section(game, data):
 
 
 def microprogram_section(game):
-    rows = [(f"`{name}`", f"{size:,}") for name, _, _, size in game.elf.sections if name.startswith(".DVP.overlay")]
-    total = sum(s[3] for s in game.elf.sections if s[0].startswith(".DVP.overlay"))
-    return table(("Section", "Bytes"), rows) + f"\n\n{len(rows)} sections, {total:,} bytes."
+    sizes = [size for name, _, _, size in game.elf.sections if name.startswith(".DVP.overlay")]
+    return f"{len(sizes)} sections, {sum(sizes):,} bytes."
 
 
 def module_section(data):
-    rows = [(f"`{n}`", f"{s:,}", d, i, p) for n, s, d, i, p in data["modules"]]
-    return (table(("Module", "Bytes", "Symbols it defines", "Symbols it imports", "Platform calls to the boot ELF"),
-                  rows) + f"\n\n{len(rows)} modules, {sum(m[1] for m in data['modules']):,} bytes.")
+    count, size, defined, imported, platform = data["modules"]
+    return (f"{count} modules, {size:,} bytes. They define {defined:,} symbols and import {imported:,}, and call "
+            f"platform functions in the boot ELF from {platform} places.")
 
 
 def loader_section(game, data):

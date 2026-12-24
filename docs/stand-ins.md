@@ -1,8 +1,10 @@
 # PS2 stand-ins
 
-The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/platform/libps2` has a stand-in for each, in one C file and one header per library. The VU0 math functions do the real calculations, the pad functions return real input, and the 12 CRI functions that read files read the player's copy of the game. The others do nothing yet: they log their name the first time they're called and return a fixed value.
+The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/bindings` has a stand-in for each, in one source file and one header per library. Game code calls them by their own names, and they adapt what it asks to [libchainyanker](../libchainyanker/README.md), which knows nothing of the game.
 
-The only game code that's built into the program so far is the code that [loads the game's files](game-code.md). It calls the CRI functions that read files, and `sceGsSyncV`. Nothing calls the others outside the tests. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
+The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
+
+[Game code](game-code.md) lists what's built into the program so far. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
 ## Signatures
 
@@ -28,7 +30,7 @@ The only game code that's built into the program so far is the code that [loads 
   - **From source files**: the decompilation's `.c` or `.cc` files define or declare the function. Where they disagree, the definition wins, except for the values under [Pointers](#pointers).
   - **Declared nowhere**: the signature comes from the public documentation of the open-source PS2SDK for the memory card, or from the registers the function reads.
 
-[stand-ins.csv](stand-ins.csv) has every signature.
+[stand-ins.csv](stand-ins.csv) has every signature, and whether the function works yet. The build makes the list that the program gives to the library from it.
 
 `scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, that unconfirmed ones are marked and agree with its source files, and that `pointers.csv` lists every pointer in an unconfirmed or corrected signature. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
 
@@ -129,7 +131,7 @@ This reaches only code that includes the header. The two files outside the sound
 
 ## VU0 math
 
-17 of the 26 `sceVu0*` functions are the decompilation's own code, built through the port's [VU0 headers](vu0.md). `chain-yanker/decomp-sources.txt` lists the files. The decompilation has no matching C code for the other 9, so the port has its own in `libps2/vu0.c`:
+17 of the 26 `sceVu0*` functions are the decompilation's own code, built through the port's [VU0 headers](vu0.md). `chain-yanker/decomp-sources.txt` lists the files. The decompilation has no matching C code for the other 9, so the port has its own in `bindings/vu0.c`:
 
 - `sceVu0MulMatrix`, `sceVu0TransposeMatrix`, `sceVu0InversMatrix`, `sceVu0CopyVector` and `func_0030A548` (copy a matrix) do the same operations as the original.
 - `func_0030A650`, `func_0030A700` and `sceVu0RotMatrixY` (rotate about z, x and y) use the original's method, a short polynomial, with coefficients worked out for the port. Results differ from the original's in the last digits: by up to 0.0000002 for the cosine, and up to 0.0006 for the sine of an angle close to 0 or a half turn, where the method itself is that inaccurate.

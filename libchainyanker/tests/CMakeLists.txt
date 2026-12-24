@@ -1,0 +1,23 @@
+# add_cases(<program> <case>...) builds <program>.cpp and adds one test for each case.
+function(add_cases program)
+    add_executable(${program} ${program}.cpp)
+    set_target_properties(${program} PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    target_include_directories(${program} PRIVATE ../src)
+    target_link_libraries(${program} PRIVATE libchainyanker SDL3::SDL3-static)
+    foreach(case IN LISTS ARGN)
+        add_test(NAME ${program}.${case} COMMAND ${program} ${case})
+        set_tests_properties(${program}.${case} PROPERTIES TIMEOUT 60)
+    endforeach()
+endfunction()
+
+add_cases(os_test order semaphores sleep stop)
+add_cases(time_test rate late skip)
+add_cases(video_test none scale shrink opacity save quit)
+add_cases(input_test keyboard merge describe gamepad taps log)
+add_cases(audio_test blocks replace)
+add_cases(record_test table calls summary strict)
+set_tests_properties(record_test.summary PROPERTIES
+    PASS_REGULAR_EXPRESSION "2  0x00000200  video       Second \\(0x7\\).*1  0x00000000  +Unknown \\(\\)")
+set_tests_properties(record_test.strict PROPERTIES
+    PASS_REGULAR_EXPRESSION "1  0x00000200  video       Second \\(0x7\\)"
+    FAIL_REGULAR_EXPRESSION "failed:")

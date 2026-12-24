@@ -1,4 +1,4 @@
-// Checks the archive reader, the file list and the file functions in libps2, on
+// Checks the archive reader, the file list and the file functions in the bindings, on
 // small made-up archives.
 #include <filesystem>
 #include <string>
@@ -7,12 +7,13 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
-#include "files/afs.h"
-#include "files/file_list.h"
-#include "libps2/cri.h"
+#include "bindings/cri.h"
+#include "copy/afs.h"
+#include "copy/copy.h"
+#include "copy/file_list.h"
+#include "copy/files.h"
+#include "copy/program.h"
 #include "made_up_game.h"
-#include "platform/files.h"
-#include "platform/game.h"
 
 static std::string AfsError(const Bytes& data) {
     std::string error;
@@ -105,16 +106,27 @@ static void TestGameFunctions() {
     const Bytes list = MakeList(std::string("x.bin\0", 6), {{2, 0, 0}, {3, 0, 0}});
     Save("_data.afs", MakeAfs({large, {}, inner, small}));
     Save("GODHAND.FST", list);
+    Save("SLUS_215.03", MakeProgram({{0x1000, Pattern(20, 3)}, {0x1014, Pattern(20, 5)}}));
 
     // Nothing works before the game is open.
     CHECK(func_00323618("GodHand.fst", nullptr) == nullptr);
     CHECK(func_00323918(0, 0) == nullptr);
     CHECK(func_00322AF8(0, "_DATA.AFS", nullptr, nullptr) == -1);
     CHECK(func_00323000(0) == 4);
+    CHECK(Copy_GetProgramData(0x1000, 1) == nullptr);
 
     std::string error;
-    CHECK(Platform::OpenGame(sFolder.string(), &error));
+    CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(error.empty());
+
+    const void* data = Copy_GetProgramData(0x1004, 16);
+    CHECK(data != nullptr && std::memcmp(data, &Pattern(20, 3)[4], 16) == 0);
+    data = Copy_GetProgramData(0x1014, 20);
+    CHECK(data != nullptr && std::memcmp(data, Pattern(20, 5).data(), 20) == 0);
+    for (const uint32_t address : {0xFFFu, 0x1005u, 0x1019u, 0x1028u, 0xFFFFFFFFu}) {
+        CHECK(Copy_GetProgramData(address, 16) == nullptr);
+    }
+    CHECK(Copy_GetProgramData(0x1004, 0xFFFFFFFF) == nullptr);
 
     // The game loads the archive as partition 0, then waits for status 3.
     CHECK(func_00322AF8(0, "GodHand.fst", nullptr, nullptr) == -1);
@@ -204,23 +216,54 @@ static void TestGameFunctions() {
 
 static std::string OpenError() {
     std::string error;
-    CHECK(!Platform::OpenGame(sFolder.string(), &error));
+    CHECK(!Copy::OpenGame(sFolder.string(), &error));
     return error;
+}
+
+static bool ProgramIsValid(const Bytes& data) {
+    std::string error;
+    Files::Program program;
+    const auto file = Files::File::Open(Save("test.bin", data), &error);
+    CHECK(file != nullptr);
+    const bool valid = file && Files::ReadProgram(*file, &program, &error);
+    CHECK(valid || !error.empty());
+    return valid;
+}
+
+static void TestDamagedProgram() {
+    const Bytes good = MakeProgram({{0x1000, Pattern(20, 3)}});
+    CHECK(ProgramIsValid(good));
+    CHECK(!ProgramIsValid({}));
+    CHECK(!ProgramIsValid(Pattern(500, 1)));
+    CHECK(!ProgramIsValid(Bytes(good.begin(), good.end() - 1)));    // a segment without its end
+    CHECK(!ProgramIsValid(Bytes(good.begin(), good.begin() + 60))); // no program headers
+    Bytes bad = good;
+    bad[18] = 62; // for another processor
+    CHECK(!ProgramIsValid(bad));
+    bad = good;
+    Put32(&bad, 28, 0xFFFFFFF0);
+    CHECK(!ProgramIsValid(bad));
+    bad = good;
+    Put32(&bad, 52 + 4, 0xFFFFFFF0);
+    CHECK(!ProgramIsValid(bad));
 }
 
 static void TestDamagedGame() {
     const Bytes list = MakeList(std::string("x\0", 2), {{2, 0, 1}, {3, 0, 0}});
     Save("_data.afs", MakeAfs({Pattern(9, 1)}));
     Save("GODHAND.FST", list);
+    Save("SLUS_215.03", MakeProgram({}));
     CHECK(OpenError().find("files that _DATA.AFS doesn't have") != std::string::npos);
     Save("GODHAND.FST", Pattern(50, 1));
     CHECK(OpenError().find("GODHAND.FST can't be used") != std::string::npos);
     Save("_data.afs", Pattern(50, 1));
     CHECK(OpenError().find("_DATA.AFS can't be used") != std::string::npos);
+    TestDamagedProgram();
     std::filesystem::remove(sFolder / "GODHAND.FST");
     CHECK(OpenError().find("doesn't contain GODHAND.FST.") != std::string::npos);
     std::filesystem::remove(sFolder / "_data.afs");
-    CHECK(OpenError().find("doesn't contain _DATA.AFS and GODHAND.FST.") != std::string::npos);
+    std::filesystem::remove(sFolder / "SLUS_215.03");
+    CHECK(OpenError().find("doesn't contain _DATA.AFS, GODHAND.FST, SLUS_215.03.") != std::string::npos);
 }
 
 int main(int, char**) {
@@ -229,6 +272,6 @@ int main(int, char**) {
     TestFileList();
     TestGameFunctions();
     TestDamagedGame();
-    Platform::CloseGame();
+    Copy::CloseGame();
     return Finish();
 }

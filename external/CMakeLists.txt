@@ -16,8 +16,9 @@ set(SDL_INSTALL ${PROJECT_IS_TOP_LEVEL} CACHE BOOL "" FORCE)
 # Parts of SDL that nothing here uses.
 set(SDL_CAMERA OFF CACHE BOOL "" FORCE)
 set(SDL_DIALOG OFF CACHE BOOL "" FORCE)
-set(SDL_RENDER OFF CACHE BOOL "" FORCE)
 set(SDL_TRAY OFF CACHE BOOL "" FORCE)
+# The window draws its image with it.
+set(SDL_RENDER ON CACHE BOOL "" FORCE)
 
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(SDL)

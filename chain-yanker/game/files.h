@@ -7,7 +7,7 @@ extern "C" {
 #endif
 
 /* Sets up the game's heaps, its list of files and its read queue, as the game
- * does when it starts. Platform::OpenGame has to open the game first. Returns 0,
+ * does when it starts. Copy::OpenGame has to open the game first. Returns 0,
  * after logging why, if it can't. */
 int Game_StartFiles(void);
 

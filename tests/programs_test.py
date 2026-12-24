@@ -33,6 +33,39 @@ def make_list():
     return head + names + b"".join(struct.pack("<BBHII", kind, 0, 0, name, value) for kind, name, value in entries)
 
 
+def make_program():
+    """A PS2 program with made-up tables where the port looks for the game's."""
+    items, texts = {}, {}
+
+    def text(value):
+        if value not in texts:
+            texts[value] = 0x200000 + len(texts) * 0x100
+            items[texts[value]] = value.encode() + b"\0"
+        return texts[value]
+
+    def words(*values):
+        return struct.pack(f"<{len(values)}I", *values)
+
+    items[0x3C3BC8] = words(0, *(text(f"start/{i}") for i in range(10)))
+    items[0x3C3BF8] = words(*(text(f"k{i}") for i in range(7)))
+    items[0x3C3C18] = b"abcdefghijklmnop"
+    items[0x3C3CC4] = words(0x300000)
+    items[0x300000] = words(0xFFFF)
+    items[0x3C3D08] = words(1)
+    items[0x3C3D10] = words(0, 1)
+    items[0x3C3D50] = items[0x3C3E50] = words(*(1 << i % 24 for i in range(64)))
+    for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
+                           (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table")):
+        items[address] = value.encode() + b"\0"
+    head = b"\x7fELF\1\1".ljust(16, b"\0") + struct.pack("<HHIIIIIHHHHHH", 2, 8, 1, 0, 52, 0, 0, 52, 32, len(items), 0, 0, 0)
+    headers, body = b"", b""
+    for address, data in items.items():
+        offset = 52 + 32 * len(items) + len(body)
+        headers += struct.pack("<8I", 1, offset, address, address, len(data), len(data), 0, 0)
+        body += data
+    return head + headers + body
+
+
 class ProgramTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -44,6 +77,7 @@ class ProgramTest(unittest.TestCase):
         # One more file than the list has names.
         (self.game / "_DATA.AFS").write_bytes(make_afs([*CONTENTS.values(), b"extra"]))
         (self.game / "GODHAND.FST").write_bytes(make_list())
+        (self.game / "SLUS_215.03").write_bytes(make_program())
 
     def run_program(self, program, *arguments):
         done = subprocess.run([program, *map(str, arguments)], capture_output=True, encoding="utf-8", timeout=30,
@@ -86,6 +120,23 @@ class ProgramTest(unittest.TestCase):
         self.assertIn("doesn't contain _DATA.AFS.", error)
         self.assertEqual(self.run_program(PROGRAM, "--config", self.config, "--set-game", self.game)[0], 1)
         self.assertFalse(self.config.exists())
+
+    def test_other_version(self):
+        (self.game / "SLUS_215.03").write_bytes(make_program().replace(struct.pack("<I", 0x3C3D50), bytes(4), 2))
+        code, _, error = self.start("--game", self.game)
+        self.assertEqual(code, 1)
+        self.assertIn("SLUS-21503", error)
+
+    def test_calls(self):
+        code, _, error = self.start("--game", self.game, "--list-calls")
+        self.assertEqual(code, 0)
+        self.assertRegex(error, r"(?m)^ *5  0x003950F8  graphics +sceGsSyncPath \(")
+        self.assertNotEqual(self.start("--game", self.game, "--strict")[0], 0)
+
+    def test_save_image(self):
+        image = self.folder / "window.png"
+        self.assertEqual(self.start("--game", self.game, "--save-image", image)[0], 0)
+        self.assertEqual(image.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
     def test_disc_image(self):
         image = self.folder / "game.iso"

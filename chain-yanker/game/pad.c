@@ -1,5 +1,5 @@
 /* The parts of the game's pad code that the decompilation has no C for, and the
- * data that the pad code uses. */
+ * variables that the pad code uses. */
 #include "game/pad.h"
 
 #include <math.h>
@@ -32,16 +32,6 @@ long long D_003C3D38, D_003C3D40, D_003C3D48;
 
 /* Messages for when the pads can't be opened, which are only passed on. */
 char D_00450D80[1], D_00450D90[1], D_00450DA8[1];
-
-/* What sets each of the 64 bits in PadRec's words: here, one button each. */
-#define ONE_EACH(i) [i] = 1u << (i)
-#define MADE_UP_TABLE ONE_EACH(0), ONE_EACH(1), ONE_EACH(2), ONE_EACH(3), ONE_EACH(4), ONE_EACH(5), ONE_EACH(6), ONE_EACH(7), ONE_EACH(8), ONE_EACH(9), ONE_EACH(10), ONE_EACH(11), ONE_EACH(12), ONE_EACH(13), ONE_EACH(14), ONE_EACH(15), ONE_EACH(16), ONE_EACH(17), ONE_EACH(18), ONE_EACH(19), ONE_EACH(20), ONE_EACH(21), ONE_EACH(22), ONE_EACH(23)
-
-/* In Japanese. */
-unsigned D_003C3D50[64] = {MADE_UP_TABLE};
-
-/* In every other language. */
-unsigned D_003C3E50[64] = {MADE_UP_TABLE};
 
 int func_0031AF40(void* pads, int pad);
 int func_0031AF70(int value);

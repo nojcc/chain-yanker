@@ -2,8 +2,8 @@
 """Check the stand-ins for the PS2 library functions the game calls.
 
 Every function that docs/platform-calls.csv marks as needed must be defined
-exactly once, in chain-yanker/platform/libps2 or in one of the decompilation's
-files listed in chain-yanker/decomp-sources.txt, and declared in one of libps2's
+exactly once, in chain-yanker/bindings or in one of the decompilation's files
+listed in chain-yanker/decomp-sources.txt, and declared in one of the bindings'
 headers.
 
 - If a header in the decompilation declares the function, the stand-in must have
@@ -25,7 +25,10 @@ headers.
 
 Exits with status 1 if anything is wrong.
 
-usage: stand_ins.py [--update-docs]
+usage: stand_ins.py [--update-docs] [--table FILE]
+
+--table only writes the list in docs/stand-ins.csv as C++ initializers for
+ChainYanker::Function.
 """
 
 import argparse
@@ -40,15 +43,15 @@ from pathlib import Path
 from compile_report import PORT_INCLUDE, ROOT, find_clang, port_headers, replace_generated
 
 DECOMP = ROOT / "god-hand-decomp"
-LIBPS2 = ROOT / "chain-yanker" / "platform" / "libps2"
+BINDINGS = ROOT / "chain-yanker" / "bindings"
 CALLS = ROOT / "docs" / "platform-calls.csv"
 DOC = ROOT / "docs" / "stand-ins.md"
 DOC_CSV = ROOT / "docs" / "stand-ins.csv"
 POINTERS = ROOT / "docs" / "pointers.csv"
 DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
 
-# Functions in libps2 that the game doesn't call itself.
-HELPERS = {"Ps2_GsCsr", "Ps2_LogFirstCall", "Ps2_StopThreads", "Ps2_ThreadCount", "sceVu0TransMatrix"}
+# Functions in the bindings that the game doesn't call itself.
+HELPERS = {"Ps2_GsCsr", "Ps2_InstallFunctions", "Ps2_RecordCall", "Ps2_StopThreads", "Ps2_ThreadCount", "sceVu0TransMatrix"}
 KINDS = {"pointer", "IOP address", "integer", "struct"}
 CONFIDENCE = {"certain", "likely", "unsettled"}
 
@@ -201,6 +204,8 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
     for text in sources:
         defined.update(d.name for d in declarations(text) if d.is_definition and "static" not in d.text.split())
 
+    # A function that only records its calls does nothing yet.
+    only_recorded = {name for text in sources for name in re.findall(r"\bSTAND_IN\((\w+)", text)}
     built_names = {d.name for text in built for d in declarations(text) if d.is_definition}
     traced = collections.defaultdict(dict)
     for row in pointers:
@@ -234,7 +239,8 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
                      "signature": standin.text, "confirmed": "yes" if origin == "header" else "no",
                      "declared_in": {"header": "header", "corrected": "corrected header",
                                      "source": "source files", "none": "nowhere"}[origin],
-                     "code": "decompilation" if from_decomp else "port"})
+                     "code": "decompilation" if from_decomp else "port",
+                     "works": "no" if name in only_recorded else "yes"})
 
     for name in sorted(set(traced) - set(corrections)):
         problems.append(f"{name}: {POINTERS.name} lists it, but its signature is neither unconfirmed nor corrected")
@@ -356,10 +362,22 @@ def pointer_summary(pointers):
     return table(settled), table([r for r in pointers if r["confidence"] == "unsettled"])
 
 
+def write_table(path):
+    with DOC_CSV.open(newline="") as file:
+        # A function in a module has no fixed address.
+        lines = [f'{{{r["address"] if r["address"].startswith("0x") else 0}, "{r["name"]}", "{r["group"]}", '
+                 + (f'"{r["code"]}"' if r["works"] == "yes" else "nullptr") + "},\n" for r in csv.DictReader(file)]
+    path.write_text("".join(lines))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--update-docs", action="store_true", help="refresh the tables in docs/")
+    parser.add_argument("--table", type=Path, metavar="FILE", help="write the list for the build")
     args = parser.parse_args()
+    if args.table:
+        write_table(args.table)
+        return 0
 
     with CALLS.open(newline="") as file:
         needed = [row for row in csv.DictReader(file) if row["status"] == "needed"]
@@ -374,8 +392,8 @@ def main():
     source_paths = [p for p in sorted((DECOMP / "src").rglob("*")) if p.suffix in (".c", ".cc")]
     problems, notes, rows = check(
         needed, symbols,
-        [p.read_text() for p in sorted((LIBPS2 / "include").rglob("*.h"))],
-        [p.read_text() for p in sorted(LIBPS2.glob("*.c"))],
+        [p.read_text() for p in sorted((BINDINGS / "include").rglob("*.h"))],
+        [p.read_text() for p in sorted(BINDINGS.glob("*.c*"))],
         signatures(sorted((DECOMP / "include").rglob("*.h")), wanted), signatures(source_paths, wanted),
         [r for r in pointers if (r["name"], r["value"]) not in fields],
         [(DECOMP / "src" / path).read_text(errors="replace") for path in built], corrections)
@@ -395,6 +413,11 @@ def main():
             writer = csv.DictWriter(file, rows[0].keys(), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
+        return 0
+    with DOC_CSV.open(newline="") as file:
+        if list(csv.DictReader(file)) != rows:
+            print(f"error: {DOC_CSV.name} is out of date. Run stand_ins.py --update-docs", file=sys.stderr)
+            return 1
     return 0
 
 

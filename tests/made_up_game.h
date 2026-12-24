@@ -1,4 +1,5 @@
-// Makes small made-up games for the tests.
+// Makes small made-up games for the tests. Every name and table in them is made up
+// too.
 #ifndef TESTS_MADE_UP_GAME_H
 #define TESTS_MADE_UP_GAME_H
 
@@ -6,7 +7,9 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL.h>
@@ -78,6 +81,193 @@ inline Bytes MakeList(const std::string& names, const std::vector<Entry>& entrie
         Put32(&data, offset + 4, entry.name);
         Put32(&data, offset + 8, entry.value);
     }
+    return data;
+}
+
+// A list of files, each in at most one folder. A file's number in the archive is its
+// place here.
+inline Bytes MakeListOf(const std::vector<std::pair<std::string, uint32_t>>& files) {
+    std::vector<std::string> folders;
+    std::string names;
+    std::vector<Entry> root, rest;
+    const auto addName = [&names](const std::string& name) {
+        const uint32_t offset = static_cast<uint32_t>(names.size());
+        names += name + '\0';
+        return offset;
+    };
+    const auto folderOf = [](const std::string& path) {
+        const size_t slash = path.find('/');
+        return slash == std::string::npos ? std::string() : path.substr(0, slash);
+    };
+    for (const auto& [path, size] : files) {
+        const std::string folder = folderOf(path);
+        bool isKnown = false;
+        for (const std::string& each : folders) {
+            isKnown = isKnown || each == folder;
+        }
+        if (!folder.empty() && !isKnown) {
+            folders.push_back(folder);
+        }
+    }
+    const auto addFiles = [&](const std::string& folder, std::vector<Entry>* entries) {
+        for (size_t i = 0; i < files.size(); i++) {
+            const std::string& path = files[i].first;
+            if (folderOf(path) == folder) {
+                const std::string name = folder.empty() ? path : path.substr(folder.size() + 1);
+                entries->push_back({2, addName(name), static_cast<uint32_t>(i), files[i].second});
+            }
+        }
+    };
+    addFiles("", &root);
+    const size_t rootSize = root.size() + folders.size() + 1;
+    for (const std::string& folder : folders) {
+        root.push_back({1, addName(folder), static_cast<uint32_t>((rootSize + rest.size()) * 12)});
+        addFiles(folder, &rest);
+        rest.push_back({3, 0, 0});
+    }
+    root.push_back({3, 0, 0});
+    root.insert(root.end(), rest.begin(), rest.end());
+    return MakeList(names, root);
+}
+
+// Something in a program's memory, and its address.
+using Item = std::pair<uint32_t, Bytes>;
+
+// If two have the same address, the first one counts.
+inline Bytes MakeProgram(const std::vector<Item>& items) {
+    Bytes data(52 + items.size() * 32);
+    const unsigned char start[] = {0x7F, 'E', 'L', 'F', 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 8, 0, 1};
+    std::memcpy(data.data(), start, sizeof(start));
+    Put32(&data, 28, 52);
+    data[42] = 32;
+    data[44] = static_cast<unsigned char>(items.size());
+    for (size_t i = 0; i < items.size(); i++) {
+        const uint32_t size = static_cast<uint32_t>(items[i].second.size());
+        const uint32_t fields[] = {1, static_cast<uint32_t>(data.size()), items[i].first, items[i].first, size, size};
+        for (size_t j = 0; j < 6; j++) {
+            Put32(&data, 52 + i * 32 + j * 4, fields[j]);
+        }
+        data.insert(data.end(), items[i].second.begin(), items[i].second.end());
+    }
+    return data;
+}
+
+inline Bytes Words(const std::vector<uint32_t>& words) {
+    Bytes data(words.size() * 4);
+    for (size_t i = 0; i < words.size(); i++) {
+        Put32(&data, i * 4, words[i]);
+    }
+    return data;
+}
+
+inline Bytes Text(const std::string& text) {
+    Bytes data(text.begin(), text.end());
+    data.push_back(0);
+    return data;
+}
+
+// What the port reads from the game's program, by address (see game/data.h).
+
+inline std::string StartupFile(int i) {
+    return "start/file" + std::to_string(i) + ".bin";
+}
+
+// The file of an object. Folders are k0 to k6, and the digits are letters.
+constexpr const char* kDigits = "abcdefghijklmnop";
+inline std::string ObjectFile(int id) {
+    const std::string folder = "k" + std::to_string(id >> 8);
+    return folder + "/" + folder + kDigits[id >> 4 & 15] + kDigits[id & 15] + ".dat";
+}
+
+// The object that the startup loads besides the player, and its place.
+constexpr uint32_t kObject = 0x35F;
+constexpr uint32_t kObjectPlace = 5;
+constexpr const char* kFont = "font/one.tm2";
+constexpr const char* kOtherFont = "font/two.tm2";
+
+// The buttons that set each bit of the game's pad record: one, or two of them.
+inline std::vector<uint32_t> PadTable(bool isJapanese) {
+    std::vector<uint32_t> table(64);
+    for (uint32_t i = 0; i < 64; i++) {
+        table[i] = isJapanese ? 1u << (i * 5 + 3) % 24 : 1u << i % 24;
+        if (i >= 48) {
+            table[i] = 1u << 9 | 1u << 11;
+        }
+    }
+    return table;
+}
+
+// The bits that these buttons set.
+inline unsigned long long PadBits(uint32_t held, bool isJapanese = false) {
+    unsigned long long bits = 0;
+    const std::vector<uint32_t> table = PadTable(isJapanese);
+    for (size_t i = 0; i < table.size(); i++) {
+        if (table[i] & held) {
+            bits |= 1ull << i;
+        }
+    }
+    return bits;
+}
+
+// The changes take the place of what this program has at the same addresses.
+inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
+    std::vector<Item> items = changes;
+    uint32_t next = 0x00200000;
+    const auto addText = [&](const std::string& text) {
+        items.push_back({next, Text(text)});
+        next += 0x100;
+        return next - 0x100;
+    };
+    std::vector<uint32_t> files = {0}, folders;
+    for (int i = 1; i <= 10; i++) {
+        files.push_back(addText(StartupFile(i)));
+    }
+    for (int i = 0; i < 7; i++) {
+        folders.push_back(addText("k" + std::to_string(i)));
+    }
+    const std::string digits = kDigits;
+    const std::vector<Item> tables = {
+        {0x003C3BC8, Words(files)},
+        {0x003C3BF8, Words(folders)},
+        {0x003C3C18, Bytes(digits.begin(), digits.end())},
+        {0x003C3CC4, Words({next})},
+        {next, Words({kObject, kObjectPlace, 0xFFFF})},
+        // A Mersenne Twister that isn't seeded, with the values of the C++ library's.
+        {0x003C3D08, Words({static_cast<uint32_t>(std::mt19937::state_size + 1)})},
+        {0x003C3D10, Words({0, static_cast<uint32_t>(std::mt19937::xor_mask)})},
+        {0x003C3D50, Words(PadTable(true))},
+        {0x003C3E50, Words(PadTable(false))},
+        {0x0042C6B0, Text("Another")},
+        {0x0042C6B8, Text("_DATA.AFS")},
+        {0x0042C6C8, Text("GODHAND.FST")},
+        {0x0042C750, Text("\\|")},
+        {0x0044E030, Text(std::string("/") + kFont)},
+        {0x0044E040, Text(std::string("/") + kOtherFont)},
+        {0x00450540, Text("table")},
+    };
+    items.insert(items.end(), tables.begin(), tables.end());
+    return MakeProgram(items);
+}
+
+// A TIM2 file with one picture. The type is 4 for 16 colours and 5 for 256.
+inline Bytes MakeImage(int type, int width, int height, const Bytes& pixels, const Bytes& palette,
+                       bool aligned = false) {
+    const size_t start = aligned ? 0x80 : 0x10;
+    Bytes data(start + 0x30);
+    std::memcpy(data.data(), "TIM2", 4);
+    data[4] = 4;
+    data[5] = aligned;
+    data[6] = 1;
+    Put32(&data, start, static_cast<uint32_t>(0x30 + pixels.size() + palette.size()));
+    Put32(&data, start + 4, static_cast<uint32_t>(palette.size()));
+    Put32(&data, start + 8, static_cast<uint32_t>(pixels.size()));
+    data[start + 12] = 0x30;
+    data[start + 14] = static_cast<unsigned char>(type == 4 ? 16 : 0);
+    data[start + 15] = static_cast<unsigned char>(type == 4 ? 0 : 1);
+    data[start + 0x13] = static_cast<unsigned char>(type);
+    Put32(&data, start + 0x14, static_cast<uint32_t>(width | height << 16));
+    data.insert(data.end(), pixels.begin(), pixels.end());
+    data.insert(data.end(), palette.begin(), palette.end());
     return data;
 }
 

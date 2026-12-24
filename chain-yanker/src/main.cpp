@@ -6,21 +6,30 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "bindings/system.h"
+#include "chainyanker/audio.h"
+#include "chainyanker/input.h"
+#include "chainyanker/record.h"
+#include "chainyanker/video.h"
+#include "copy/copy.h"
 #include "game/game.h"
-#include "platform/game.h"
 #include "platform/platform.h"
 
 static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [--game FOLDER] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
+                 "       %*s [--save-image FILE] [--list-calls] [--strict]\n"
                  "       %s --set-game FOLDER [--config FILE]\n"
                  "  --set-game FOLDER  save where your copy of the game is, then quit\n"
                  "  --game FOLDER      use this copy of the game instead of the saved one\n"
                  "  --config FILE      use this settings file\n"
                  "  --headless         run without a window or sound hardware\n"
                  "  --log-input        print what the keyboard and gamepads do\n"
-                 "  --frames COUNT     quit after COUNT frames\n",
-                 program, program);
+                 "  --frames COUNT     quit after COUNT frames\n"
+                 "  --save-image FILE  save what the window shows as a PNG file before quitting\n"
+                 "  --list-calls       print the calls to PS2 functions that do nothing yet before quitting\n"
+                 "  --strict           stop at the first of those calls\n",
+                 program, static_cast<int>(std::strlen(program)), "", program);
     return 2;
 }
 
@@ -35,14 +44,20 @@ static int Fail(const std::string& error, const char* program) {
 }
 
 int main(int argc, char** argv) {
-    Platform::Options options;
-    std::string game, newGame, config;
+    bool listCalls = false;
+    std::string game, newGame, config, image;
     long frames = 0;
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--headless") == 0) {
-            options.headless = true;
+            ChainYanker::RunHeadless();
         } else if (std::strcmp(argv[i], "--log-input") == 0) {
-            options.logInput = true;
+            ChainYanker::LogInput(true);
+        } else if (std::strcmp(argv[i], "--list-calls") == 0) {
+            listCalls = true;
+        } else if (std::strcmp(argv[i], "--strict") == 0) {
+            ChainYanker::SetStrict(true);
+        } else if (std::strcmp(argv[i], "--save-image") == 0 && i + 1 < argc) {
+            image = argv[++i];
         } else if (std::strcmp(argv[i], "--game") == 0 && i + 1 < argc) {
             game = argv[++i];
         } else if (std::strcmp(argv[i], "--set-game") == 0 && i + 1 < argc) {
@@ -64,35 +79,42 @@ int main(int argc, char** argv) {
     std::fflush(stdout);
 
     if (config.empty()) {
-        config = Platform::DefaultConfigPath();
+        config = Copy::DefaultConfigPath();
     }
     std::string error;
     if (!newGame.empty()) {
-        if (!Platform::SaveGameFolder(newGame, config, &error)) {
+        if (!Copy::SaveGameFolder(newGame, config, &error)) {
             return Fail(error, argv[0]);
         }
         std::printf("Saved the game's folder in %s\n", config.c_str());
         return 0;
     }
-    game = Platform::FindGameFolder(game, config, &error);
-    if (game.empty() || !Platform::OpenGame(game, &error)) {
+    game = Copy::FindGameFolder(game, config, &error);
+    if (game.empty() || !Copy::OpenGame(game, &error)) {
         return Fail(error, argv[0]);
     }
 
-    const bool started = Platform::Start(options) && Game_Start();
-    if (started) {
-        long frame = 0;
-        while (Platform::Update()) {
+    Ps2_InstallFunctions();
+    bool worked = ChainYanker::OpenWindow("Chain Yanker");
+    if (worked) {
+        // The program runs without these too.
+        ChainYanker::OpenInput();
+        ChainYanker::OpenSound();
+        worked = Game_Start();
+    }
+    if (worked) {
+        for (long frame = 1; ChainYanker::UpdateWindow() && (frames == 0 || frame <= frames); frame++) {
             Game_RunFrame();
-            if (++frame == frames) {
-                SDL_Event quit = {};
-                quit.type = SDL_EVENT_QUIT;
-                SDL_PushEvent(&quit);
-            }
         }
+        worked = image.empty() || ChainYanker::SaveWindowImage(image.c_str());
     }
     Game_Stop();
-    Platform::Stop();
-    Platform::CloseGame();
-    return started ? 0 : 1;
+    if (listCalls) {
+        ChainYanker::PrintCallRecords();
+    }
+    ChainYanker::CloseSound();
+    ChainYanker::CloseInput();
+    ChainYanker::CloseWindow();
+    Copy::CloseGame();
+    return worked ? 0 : 1;
 }

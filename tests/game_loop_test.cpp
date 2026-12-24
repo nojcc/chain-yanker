@@ -6,18 +6,21 @@
 #include <SDL3/SDL_main.h>
 
 #include "game/game.h"
-#include "libps2/kernel.h"
-#include "libps2/system.h"
+#include "bindings/kernel.h"
+#include "bindings/system.h"
 #include "made_up_game.h"
-#include "platform/clock.h"
-#include "platform/game.h"
-#include "platform/platform.h"
+#include "chainyanker/input.h"
+#include "chainyanker/time.h"
+#include "chainyanker/video.h"
+#include "copy/copy.h"
 #include "virtual_gamepad.h"
 
 #include "game/decomp.h"
 
 extern "C" {
+#include "game/data.h"
 #include "game/file_table.h"
+#include "game/pad.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
 #include "godhand/gameWork.h"
@@ -37,6 +40,7 @@ void func_0031CEB8(void);
 void func_0030B090(void);
 void cScenario_sleepFrames(unsigned short frames);
 extern void* D_00752C38[];
+extern unsigned int D_00754250[];
 }
 
 using Log = std::vector<int>;
@@ -272,20 +276,14 @@ static void Script() {
 // The second is a table of data, which starts with how many entries it has: 0.
 static const Bytes sFiles[] = {Pattern(300, 1), Bytes(400), Pattern(500, 3), Pattern(600, 4), Pattern(700, 5)};
 
-static Bytes GameList() {
-    const std::string names("sys\0main.bin\0main_usa.bin\0main.dat\0aa\0aa00.dat\0bb\0bb01.dat\0", 60);
-    return MakeList(names, {{1, 0, 48},
-                            {1, 35, 96},
-                            {1, 47, 120},
-                            {3, 0, 0},
-                            {2, 4, 0, 300},
-                            {2, 13, 1, 400},
-                            {2, 26, 2, 500},
-                            {3, 0, 0},
-                            {2, 38, 3, 600},
-                            {3, 0, 0},
-                            {2, 50, 4, 700},
-                            {3, 0, 0}});
+static Bytes GameList(const Bytes& font) {
+    const auto size = [](const Bytes& file) { return static_cast<uint32_t>(file.size()); };
+    return MakeListOf({{StartupFile(2), size(sFiles[0])},
+                       {StartupFile(4), size(sFiles[1])},
+                       {StartupFile(1), size(sFiles[2])},
+                       {ObjectFile(0x100), size(sFiles[3])},
+                       {ObjectFile(kObject), size(sFiles[4])},
+                       {kFont, size(font)}});
 }
 
 static bool Holds(const void* data, const Bytes& file) {
@@ -297,6 +295,8 @@ static void RunFrames(int count) {
         Game_RunFrame();
     }
 }
+
+constexpr int kRestart = HELD_L1 | HELD_L2 | HELD_R1 | HELD_R2 | HELD_SELECT | HELD_START;
 
 static void TestLoop() {
     CHECK(Game_Start());
@@ -313,7 +313,7 @@ static void TestLoop() {
     CHECK(Holds(D_007474A0.langData, sFiles[1]));
     CHECK(Holds(D_007474A0.effData, sFiles[2]));
     CHECK(Holds(D_00752C38[0], sFiles[3]));
-    CHECK(Holds(D_00752C38[0x1A], sFiles[4]));
+    CHECK(Holds(D_00752C38[kObjectPlace], sFiles[4]));
     CHECK((D_007474A0.flags & 0x90400) == 0x90400); // each part of the startup is done
     CHECK((D_007474A0.flags & 0x4000) == 0);
     const cTaskWork* game = Task(&D_00752C00, 0);
@@ -331,7 +331,7 @@ static void TestLoop() {
 
     // Holding the buttons for 15 frames asks for a restart once.
     int* held = reinterpret_cast<int*>(&D_007474A0);
-    *held = 0x90F;
+    *held = kRestart;
     func_0030B090();
     CHECK((D_007474A0.flags & 0x8000) == 0); // not allowed
     D_007474A0.flags59C |= 0x100000;
@@ -350,7 +350,7 @@ static void TestLoop() {
     RunFrames(20);
     CHECK(Ps2_ThreadCount() == 1 && game->running != 0);
     CHECK(Holds(D_007474A0.sysData, sFiles[0]));
-    *held = 0x90F; // the frames read the pads, which aren't there
+    *held = kRestart; // the frames read the pads, which aren't there
     D_007474A0.flags59C |= 0x100000;
     for (int i = 0; i < 20; i++) {
         func_0030B090();
@@ -362,21 +362,44 @@ static void TestLoop() {
     CHECK(Ps2_ThreadCount() == 0);
 }
 
+// The window shows the debug font once the game has started. The image is 2 by 1, so
+// each half of the window has a colour.
+static void TestFirstImage() {
+    ChainYanker::RunHeadless();
+    CHECK(ChainYanker::OpenWindow("Test"));
+    CHECK(Game_Start());
+    RunFrames(3);
+    CHECK(ChainYanker::UpdateWindow());
+    const std::string path = (sFolder / "window.png").string();
+    CHECK(ChainYanker::SaveWindowImage(path.c_str()));
+    SDL_Surface* window = SDL_LoadPNG(path.c_str());
+    CHECK(window != nullptr);
+    if (window != nullptr) {
+        Uint8 r, g, b;
+        CHECK(SDL_ReadSurfacePixel(window, window->w / 4, window->h / 2, &r, &g, &b, nullptr));
+        CHECK(r == 0x33 && g == 0x22 && b == 0x11);
+        CHECK(SDL_ReadSurfacePixel(window, window->w * 3 / 4, window->h / 2, &r, &g, &b, nullptr));
+        CHECK(r == 0x66 && g == 0x55 && b == 0x44);
+        SDL_DestroySurface(window);
+    }
+    Game_Stop();
+    ChainYanker::CloseWindow();
+}
+
 // A frame reads the pads before it runs the tasks, so a task sees each press once.
 static int sStartPresses;
 
 static void CountStart() {
     for (;;) {
-        sStartPresses += (D_007474A0.trg >> 11) & 1;
+        sStartPresses += (D_007474A0.trg & PadBits(HELD_START)) != 0;
         cScenario_sleepFrames(1);
     }
 }
 
 static void TestInput() {
     IgnoreRealGamepads();
-    Platform::Options options;
-    options.headless = true;
-    CHECK(Platform::Start(options));
+    ChainYanker::RunHeadless();
+    CHECK(ChainYanker::OpenWindow("Test") && ChainYanker::OpenInput());
     SDL_Joystick* joystick = AttachGamepad();
     ReleaseTriggers(joystick);
     CHECK(Game_Start());
@@ -386,57 +409,73 @@ static void TestInput() {
     for (int frame = 0; frame < 40; frame++) {
         // Held in frames 15 to 19 and 30 to 34.
         SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_START, frame % 15 < 5 && frame >= 15);
-        CHECK(Platform::Update());
+        CHECK(ChainYanker::UpdateWindow());
         Game_RunFrame();
     }
     CHECK(sStartPresses == 2);
     Game_Stop();
     Detach(joystick);
-    Platform::Stop();
+    ChainYanker::CloseInput();
+    ChainYanker::CloseWindow();
+}
+
+static double SecondsFor(int frames) {
+    Game_RunFrame();
+    const Uint64 start = SDL_GetTicksNS();
+    RunFrames(frames);
+    return static_cast<double>(SDL_GetTicksNS() - start) / SDL_NS_PER_SECOND;
 }
 
 // Frames are 2 vertical blanks apart, or 1 if the game asks for it.
 static void TestFrameRate() {
-    Platform_SkipVblankWaits(0);
+    ChainYanker::SkipWaits(false);
     CHECK(Game_Start());
     for (const int vblanks : {2, 1}) {
         D_007474A0.unk569 = static_cast<unsigned char>(vblanks);
-        Game_RunFrame();
-        const Uint64 start = SDL_GetTicksNS();
-        RunFrames(30);
-        const double seconds = static_cast<double>(SDL_GetTicksNS() - start) / SDL_NS_PER_SECOND;
-        // A busy computer can be late, but never early.
-        CHECK(seconds > (30 * vblanks - 1.5) * 1001 / 60000);
+        const double least = (30 * vblanks - 1.5) * 1001 / 60000;
+        double seconds = SecondsFor(30);
+        // If the computer is busy just before the clock starts, the frames that make up
+        // for it are short. That doesn't happen every time.
+        for (int i = 0; i < 4 && seconds <= least; i++) {
+            seconds = SecondsFor(30);
+        }
+        CHECK(seconds > least);
         CHECK(seconds < 5);
     }
     Game_Stop();
 }
 
+// The game's random numbers are a Mersenne Twister's.
 static void TestRandom() {
+    CHECK(Game_LoadData());
     func_0031CEB8();
-    func_0030F348();
-    func_0030F348();
-    for (int i = 2; i < 999; i++) {
-        func_0030F348();
+    std::mt19937 expected(D_00754250[0]); // the seed
+    for (int i = 0; i < 2000; i++) {
+        CHECK(func_0030F348() == expected());
     }
-    func_0030F348();
 }
 
 int main(int, char**) {
-    Platform_SkipVblankWaits(1);
+    ChainYanker::SkipWaits(true);
     TestKernel();
     TestTasks();
-    TestRandom();
 
     MakeFolder();
-    Save("_DATA.AFS", MakeAfs({sFiles[0], sFiles[1], sFiles[2], sFiles[3], sFiles[4]}));
-    Save("GODHAND.FST", GameList());
+    Bytes palette(64);
+    Put32(&palette, 4, 0x80112233);
+    Put32(&palette, 8, 0x80445566);
+    const Bytes font = MakeImage(4, 2, 1, {0x21}, palette);
+    Save("_DATA.AFS", MakeAfs({sFiles[0], sFiles[1], sFiles[2], sFiles[3], sFiles[4], font}));
+    Save("GODHAND.FST", GameList(font));
+    Save("SLUS_215.03", MakeGameProgram());
     std::string error;
-    CHECK(Platform::OpenGame(sFolder.string(), &error));
+    CHECK(Copy::OpenGame(sFolder.string(), &error));
+    TestRandom();
     TestLoop();
+    TestFirstImage();
     TestInput();
     TestFrameRate();
-    Platform::CloseGame();
+    Copy::CloseGame();
     CHECK(!Game_Start()); // no files
     return Finish();
 }

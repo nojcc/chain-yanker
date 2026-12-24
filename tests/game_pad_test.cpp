@@ -9,12 +9,15 @@
 #include <SDL3/SDL_main.h>
 
 #include "made_up_game.h"
-#include "platform/platform.h"
+#include "chainyanker/input.h"
+#include "chainyanker/video.h"
+#include "copy/copy.h"
 #include "virtual_gamepad.h"
 
 #include "game/decomp.h"
 
 extern "C" {
+#include "game/data.h"
 #include "game/pad.h"
 #include "godhand/PadRec.h"
 #include "godhand/cCamera.h"
@@ -41,7 +44,7 @@ static const PadRec& Rec() {
 }
 
 static void Frame() {
-    CHECK(Platform::Update());
+    CHECK(ChainYanker::UpdateWindow());
     func_002BE200(D_005E8140);
 }
 
@@ -70,14 +73,6 @@ static bool Near(float a, float b) {
     return std::fabs(a - b) < 0.0001f;
 }
 
-static unsigned long long Bits(const std::vector<int>& bits) {
-    unsigned long long word = 0;
-    for (const int bit : bits) {
-        word |= 1ull << bit;
-    }
-    return word;
-}
-
 // The game sets the pad up over 10 frames: analog mode, vibration, then pressure.
 // It ignores the buttons until that's done.
 static void TestSetup() {
@@ -91,7 +86,7 @@ static void TestSetup() {
     }
     Frame();
     CHECK(Input().held == HELD_CROSS && Input().pressed == HELD_CROSS);
-    CHECK(Rec().pressed == Bits({6}));
+    CHECK(Rec().pressed == PadBits(HELD_CROSS));
     Hold(SDL_GAMEPAD_BUTTON_SOUTH, false);
     Frame();
     Frame();
@@ -102,19 +97,18 @@ static void TestButtons() {
     const struct {
         SDL_GamepadButton button;
         unsigned int held;
-        std::vector<int> bits; // in the game's record
-        int pressure;          // its place in the record's analog bytes
+        int pressure; // its place in the record's analog bytes
     } cases[] = {
-        {SDL_GAMEPAD_BUTTON_NORTH, 0x10, {4}, 8},     {SDL_GAMEPAD_BUTTON_EAST, 0x20, {5}, 11},
-        {SDL_GAMEPAD_BUTTON_SOUTH, 0x40, {6}, 9},     {SDL_GAMEPAD_BUTTON_WEST, 0x80, {7}, 10},
-        {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 0x4, {2}, 12}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 0x8, {3}, 13},
-        {SDL_GAMEPAD_BUTTON_BACK, 0x100, {8}, -1},        {SDL_GAMEPAD_BUTTON_LEFT_STICK, 0x200, {9}, -1},
-        {SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0x400, {10}, -1}, {SDL_GAMEPAD_BUTTON_START, 0x800, {11}, -1},
-        {SDL_GAMEPAD_BUTTON_DPAD_UP, 0x1000, {12}, 4},     {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 0x2000, {13}, 7},
-        {SDL_GAMEPAD_BUTTON_DPAD_DOWN, 0x4000, {14}, 5},   {SDL_GAMEPAD_BUTTON_DPAD_LEFT, 0x8000, {15}, 6},
+        {SDL_GAMEPAD_BUTTON_NORTH, HELD_TRIANGLE, 8},    {SDL_GAMEPAD_BUTTON_EAST, HELD_CIRCLE, 11},
+        {SDL_GAMEPAD_BUTTON_SOUTH, HELD_CROSS, 9},       {SDL_GAMEPAD_BUTTON_WEST, HELD_SQUARE, 10},
+        {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, HELD_L1, 12}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, HELD_R1, 13},
+        {SDL_GAMEPAD_BUTTON_BACK, HELD_SELECT, -1},      {SDL_GAMEPAD_BUTTON_LEFT_STICK, HELD_L3, -1},
+        {SDL_GAMEPAD_BUTTON_RIGHT_STICK, HELD_R3, -1},   {SDL_GAMEPAD_BUTTON_START, HELD_START, -1},
+        {SDL_GAMEPAD_BUTTON_DPAD_UP, HELD_UP, 4},        {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, HELD_RIGHT, 7},
+        {SDL_GAMEPAD_BUTTON_DPAD_DOWN, HELD_DOWN, 5},    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, HELD_LEFT, 6},
     };
     for (const auto& c : cases) {
-        const unsigned long long bits = Bits(c.bits);
+        const unsigned long long bits = PadBits(c.held);
         Hold(c.button, true);
         Frame();
         CHECK(Input().held == c.held && Input().pressed == c.held && Input().released == 0);
@@ -139,11 +133,11 @@ static void TestButtons() {
     Frame();
     Hold(SDL_GAMEPAD_BUTTON_WEST, true);
     Frame();
-    CHECK(Input().held == 0x90 && Input().pressed == 0x80);
+    CHECK(Input().held == (HELD_TRIANGLE | HELD_SQUARE) && Input().pressed == HELD_SQUARE);
     Hold(SDL_GAMEPAD_BUTTON_NORTH, false);
     Frame();
-    CHECK(Input().held == 0x80 && Input().pressed == 0 && Input().released == 0x10);
-    CHECK(Rec().released == Bits({4}));
+    CHECK(Input().held == HELD_SQUARE && Input().pressed == 0 && Input().released == HELD_TRIANGLE);
+    CHECK(Rec().released == PadBits(HELD_TRIANGLE));
     Hold(SDL_GAMEPAD_BUTTON_WEST, false);
     Frame();
 }
@@ -151,7 +145,7 @@ static void TestButtons() {
 static void TestTriggers() {
     Push(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0xFF);
     Frame();
-    CHECK(Input().held == HELD_L2 && Rec().pressed == Bits({0}));
+    CHECK(Input().held == HELD_L2 && Rec().pressed == PadBits(HELD_L2));
     CHECK(Input().pressShoulder[2] == 0xFF && Rec().analog[14] == 0xFF);
     // Letting go halfway changes the pressure but isn't a release.
     SDL_SetJoystickVirtualAxis(sGamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0);
@@ -161,7 +155,7 @@ static void TestTriggers() {
     ReleaseTriggers(sGamepad);
     Push(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0xFF);
     Frame();
-    CHECK(Input().held == HELD_R2 && Rec().pressed == Bits({1}) && Rec().released == Bits({0}));
+    CHECK(Input().held == HELD_R2 && Rec().pressed == PadBits(HELD_R2) && Rec().released == PadBits(HELD_L2));
     CHECK(Rec().analog[14] == 0 && Rec().analog[15] == 0xFF);
     ReleaseTriggers(sGamepad);
     Frame();
@@ -176,19 +170,20 @@ static void TestSticks() {
     // the middle downwards, and that shows once the other direction is used.
     PushLeft(0x80, 0);
     CHECK(Left(0, 127) && Near(Input().angle, 0));
-    CHECK(Rec().dir == 0x10 && Rec().dirNew == 0x10 && Rec().pressed == Bits({20}));
+    CHECK(Rec().dir == 0x10 && Rec().dirNew == 0x10 && Rec().pressed == PadBits(HELD_LEFT_STICK_UP));
     CHECK(Rec().analog[2] == 0x7F && Rec().analog[3] == 0xFF); // the bytes themselves are inverted
     PushLeft(0x80, 0);
-    CHECK(Rec().dir == 0x10 && Rec().dirNew == 0 && Rec().pressed == 0 && Rec().held == Bits({20}));
+    CHECK(Rec().dir == 0x10 && Rec().dirNew == 0 && Rec().pressed == 0 && Rec().held == PadBits(HELD_LEFT_STICK_UP));
     PushLeft(0x80, 0xFF);
     CHECK(Left(0, -128) && Near(Input().angle, kPi));
-    CHECK(Rec().dir == 0x20 && Rec().pressed == Bits({21}) && Rec().released == Bits({20}));
+    CHECK(Rec().dir == 0x20 && Rec().pressed == PadBits(HELD_LEFT_STICK_DOWN) &&
+          Rec().released == PadBits(HELD_LEFT_STICK_UP));
     PushLeft(0, 0x80);
     CHECK(Left(-128, -1) && Near(Input().angle, 1.5786086f)); // a quarter turn and atan(1 / 128)
-    CHECK(Rec().dir == 0x60 && Rec().held == Bits({22}));
+    CHECK(Rec().dir == 0x60 && Rec().held == PadBits(HELD_LEFT_STICK_LEFT));
     PushLeft(0xFF, 0x80);
     CHECK(Left(127, -1) && Near(Input().angle, -1.5786702f)); // and atan(1 / 127) the other way
-    CHECK(Rec().dir == 0xA0 && Rec().held == Bits({23}));
+    CHECK(Rec().dir == 0xA0 && Rec().held == PadBits(HELD_LEFT_STICK_RIGHT));
     CHECK(Rec().stickX == Input().angle);
 
     // Up to 63 from the middle is nothing. It takes more than 80 to be a direction.
@@ -199,7 +194,7 @@ static void TestSticks() {
     PushLeft(0xD0, 0x80);
     CHECK(Left(80, -1) && Rec().held == 0);
     PushLeft(0xD1, 0x80);
-    CHECK(Left(81, -1) && Rec().held == Bits({23}));
+    CHECK(Left(81, -1) && Rec().held == PadBits(HELD_LEFT_STICK_RIGHT));
     PushLeft(0x40, 0x80);
     CHECK(Left(-64, 0) && Rec().dir == 0x40);
 
@@ -209,17 +204,18 @@ static void TestSticks() {
     PushLeft(0x90, 0);
     CHECK(Left(16, 127));
     PushLeft(0x80, 0x80);
-    CHECK(Left(0, 0) && Rec().held == 0 && Rec().released == Bits({20}));
+    CHECK(Left(0, 0) && Rec().held == 0 && Rec().released == PadBits(HELD_LEFT_STICK_UP));
 
     PushRight(0xFF, 0x80);
     CHECK(Input().rightX == 127 && Input().rightY == -1);
-    CHECK(Rec().dir == 0xA && Rec().held == Bits({19}));
+    CHECK(Rec().dir == 0xA && Rec().held == PadBits(HELD_RIGHT_STICK_RIGHT));
     PushRight(0, 0x80);
-    CHECK(Input().rightX == -128 && Rec().dir == 0x6 && Rec().held == Bits({18}));
+    CHECK(Input().rightX == -128 && Rec().dir == 0x6 && Rec().held == PadBits(HELD_RIGHT_STICK_LEFT));
     PushRight(0x80, 0);
-    CHECK(Input().rightX == 0 && Input().rightY == 127 && Rec().dir == 0x1 && Rec().held == Bits({16}));
+    CHECK(Input().rightX == 0 && Input().rightY == 127 && Rec().dir == 0x1 &&
+          Rec().held == PadBits(HELD_RIGHT_STICK_UP));
     PushRight(0x80, 0xFF);
-    CHECK(Input().rightY == -128 && Rec().dir == 0x2 && Rec().held == Bits({17}));
+    CHECK(Input().rightY == -128 && Rec().dir == 0x2 && Rec().held == PadBits(HELD_RIGHT_STICK_DOWN));
     CHECK(Left(0, 0));
     PushRight(0x80, 0x80);
 
@@ -263,10 +259,10 @@ static std::vector<int> Repeats(int frames, bool soon) {
     for (int i = 0; i < frames; i++) {
         Frame();
         const unsigned long long bits = soon ? Rec().setC : Rec().setB;
-        if (bits == Bits({14})) {
+        if (bits == PadBits(HELD_DOWN)) {
             repeats.push_back(i);
         }
-        CHECK(bits == 0 || bits == Bits({14}));
+        CHECK(bits == 0 || bits == PadBits(HELD_DOWN));
     }
     Hold(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
     Frame();
@@ -285,15 +281,16 @@ static void TestRepeat() {
 
 // Japanese has its own buttons to confirm and cancel.
 static void TestLanguage() {
-    CHECK(D_003C3D38 == 0x40 && D_003C3D40 == 0x10 && D_003C3D48 == 0x10);
+    const long long buttons[] = {D_003C3D38, D_003C3D40, D_003C3D48};
     D_007474A0.language = 0;
     Hold(SDL_GAMEPAD_BUTTON_SOUTH, true);
     Frame();
-    CHECK(D_003C3D38 == 0x800000000 && D_003C3D40 == 0x200000000 && D_003C3D48 == 0x100000000);
-    CHECK(Rec().held == Bits({6}));
+    CHECK(D_003C3D38 != buttons[0] && D_003C3D40 != buttons[1] && D_003C3D48 != buttons[2]);
+    CHECK(Rec().held == PadBits(HELD_CROSS, true));
     D_007474A0.language = 1;
     Frame();
-    CHECK(Rec().held == Bits({6}));
+    CHECK(Rec().held == PadBits(HELD_CROSS));
+    CHECK(D_003C3D38 == buttons[0] && D_003C3D40 == buttons[1] && D_003C3D48 == buttons[2]);
     Hold(SDL_GAMEPAD_BUTTON_SOUTH, false);
     Frame();
 }
@@ -361,9 +358,16 @@ static void TestSecondPad() {
 
 int main(int, char**) {
     IgnoreRealGamepads();
-    Platform::Options options;
-    options.headless = true;
-    CHECK(Platform::Start(options));
+    MakeFolder();
+    Save("_DATA.AFS", MakeAfs({}));
+    Save("GODHAND.FST", MakeListOf({}));
+    Save("SLUS_215.03", MakeGameProgram());
+    std::string error;
+    CHECK(Copy::OpenGame(sFolder.string(), &error) && Game_LoadData());
+    Copy::CloseGame();
+
+    ChainYanker::RunHeadless();
+    CHECK(ChainYanker::OpenWindow("Test") && ChainYanker::OpenInput());
     sGamepad = AttachGamepad();
     CHECK(sGamepad != nullptr);
     if (sGamepad == nullptr) {
@@ -383,9 +387,7 @@ int main(int, char**) {
     TestRecording();
     TestVibration();
     TestSecondPad();
-    Platform::Stop();
-    if (sFailures) {
-        std::fprintf(stderr, "%d checks failed\n", sFailures);
-    }
-    return sFailures ? 1 : 0;
+    ChainYanker::CloseInput();
+    ChainYanker::CloseWindow();
+    return Finish();
 }

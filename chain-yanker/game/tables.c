@@ -1,5 +1,5 @@
-/* The game's global objects and constant tables that the startup and the tasks
- * use. */
+/* The game's global objects that the startup and the tasks use. */
+#include "game/data.h"
 #include "game/decomp.h"
 #include "godhand/cCoreSave.h"
 #include "godhand/cRoomSave.h"
@@ -16,38 +16,9 @@ cTaskManager D_00752C00;
 static cScenario sScenario;
 cScenario* D_003C2F84 = &sScenario;
 
-/* The files that func_0030D5C8 loads, by the number that D_003C3CC4 gives them.
- * The first two are for the player. */
-enum { LOADED_FILE_COUNT = 0x21 };
+/* The files that func_0030D5C8 loads, by the number that D_003C3CC4 gives them. The
+ * first two are for the player. */
 void* D_00752C38[LOADED_FILE_COUNT];
-
-/* Objects, by their id, and their places in D_00752C38. */
-static int sStartupObjects[][2] = {{0x201, 0x1A}, {0xFFFF, 0}};
-int* D_003C3CC4 = &sStartupObjects[0][0];
-
-/* The files that the startup loads. */
-char* D_003C3BC8[] = {
-    0,
-    "sys/main.dat",
-    "sys/main.bin",
-    "sys/main_1.bin",
-    "sys/main_usa.bin",
-    "sys/main_3.bin",
-    "sys/main_4.bin",
-    "sys/main_5.bin",
-    "sys/main_6.bin",
-    "sys/main_7.bin",
-    "sys/rooms.dat",
-};
-char D_0044E030[] = "/sys/font.tm2";
-char D_0044E040[] = "/sys/font2.tm2";
-
-/* What an object's file name is made of: its kind's folder and a number. */
-char* D_003C3BF8[] = {"zz", "aa", "bb", "cc", "dd", "ee", "ff"};
-char D_003C3C18[] = "01234567ABCDEFGH";
-
-/* The name of the id data in a language's file. */
-char D_00450540[] = "TAG";
 
 /* The font for debug text. */
 FileBuf D_0061B280;
@@ -60,8 +31,6 @@ cRoomSaveData D_005E9CB8[ROOMSAVE_PAGE_NUM];
 
 /* func_0030F348, a Mersenne Twister. */
 unsigned int D_00754250[624];
-int D_003C3D08 = 625; /* not seeded */
-unsigned int D_003C3D10[2] = {0, 0};
 int D_00747B10;
 int D_00747B14;
 

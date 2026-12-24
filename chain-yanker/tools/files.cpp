@@ -11,9 +11,9 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
-#include "files/afs.h"
-#include "files/game.h"
-#include "platform/game.h"
+#include "copy/afs.h"
+#include "copy/copy.h"
+#include "copy/folder.h"
 
 struct ListedFile {
     uint32_t index;
@@ -111,8 +111,8 @@ static bool IsInRepository(std::filesystem::path folder) {
     }
 }
 
-static bool Copy(const Files::File& archive, const ListedFile& file, const std::filesystem::path& target,
-                 std::string* error) {
+static bool CopyFile(const Files::File& archive, const ListedFile& file, const std::filesystem::path& target,
+                     std::string* error) {
     std::error_code failure;
     if (std::filesystem::exists(std::filesystem::symlink_status(target, failure))) {
         *error = file.name + " is already in the folder. Nothing is overwritten.";
@@ -151,7 +151,7 @@ static int Extract(const Files::File& archive, const std::vector<ListedFile>& fi
     uint64_t bytes = 0;
     for (const ListedFile& file : files) {
         std::string error;
-        if (!Copy(archive, file, target / ToPath(file.name), &error)) {
+        if (!CopyFile(archive, file, target / ToPath(file.name), &error)) {
             return Fail(error);
         }
         bytes += file.range.size;
@@ -198,7 +198,7 @@ int main(int argc, char** argv) {
         }
         archive = file.get();
     } else {
-        game = Platform::FindGameFolder(game, config.empty() ? Platform::DefaultConfigPath() : config, &error);
+        game = Copy::FindGameFolder(game, config.empty() ? Copy::DefaultConfigPath() : config, &error);
         if (game.empty()) {
             return Fail(error + " Use --game FOLDER, or save it with chain-yanker --set-game FOLDER.");
         }

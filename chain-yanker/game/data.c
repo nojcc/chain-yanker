@@ -1,0 +1,117 @@
+#include "game/data.h"
+
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include <SDL3/SDL_log.h>
+
+#include "copy/files.h"
+
+/* More startup objects than this can't be right. */
+enum { MAX_OBJECTS = LOADED_FILE_COUNT, LAST_OBJECT = 0xFFFF };
+
+char* D_003C3BC8[STARTUP_FILE_COUNT];
+char D_0044E030[GAME_TEXT_SIZE], D_0044E040[GAME_TEXT_SIZE];
+char* D_003C3BF8[OBJECT_KIND_COUNT];
+char D_003C3C18[DIGIT_COUNT];
+int* D_003C3CC4;
+char D_00450540[GAME_TEXT_SIZE];
+char D_0042C6B0[GAME_TEXT_SIZE], D_0042C6B8[GAME_TEXT_SIZE], D_0042C6C8[GAME_TEXT_SIZE];
+char D_0042C750[GAME_TEXT_SIZE];
+int D_003C3D08;
+unsigned int D_003C3D10[2];
+unsigned int D_003C3D50[PAD_BIT_COUNT], D_003C3E50[PAD_BIT_COUNT];
+
+static char sStartupFiles[STARTUP_FILE_COUNT][GAME_TEXT_SIZE];
+static char sFolders[OBJECT_KIND_COUNT][GAME_TEXT_SIZE];
+static int sObjects[MAX_OBJECTS + 1][2];
+
+static int ReadBytes(uint32_t address, void* to, uint32_t size) {
+    const void* data = Copy_GetProgramData(address, size);
+    if (data == NULL) {
+        return 0;
+    }
+    memcpy(to, data, size);
+    return 1;
+}
+
+/* The program and every system the port runs on are little-endian. */
+static int ReadWords(uint32_t address, void* to, uint32_t count) {
+    return ReadBytes(address, to, count * 4);
+}
+
+static int ReadText(uint32_t address, char* to) {
+    uint32_t i;
+    for (i = 0; i < GAME_TEXT_SIZE; i++) {
+        if (!ReadBytes(address + i, &to[i], 1)) {
+            return 0;
+        }
+        if (to[i] == '\0') {
+            return i > 0;
+        }
+    }
+    return 0;
+}
+
+/* Reads a table of addresses of texts. An address of 0 gives NULL. */
+static int ReadTexts(uint32_t address, char** to, char (*texts)[GAME_TEXT_SIZE], uint32_t count) {
+    uint32_t i;
+    for (i = 0; i < count; i++) {
+        uint32_t text;
+        if (!ReadWords(address + i * 4, &text, 1) || (text != 0 && !ReadText(text, texts[i]))) {
+            return 0;
+        }
+        to[i] = text != 0 ? texts[i] : NULL;
+    }
+    return 1;
+}
+
+static int ReadObjects(uint32_t address) {
+    uint32_t objects;
+    int i;
+    if (!ReadWords(address, &objects, 1)) {
+        return 0;
+    }
+    for (i = 0; i <= MAX_OBJECTS; i++) {
+        if (!ReadWords(objects + (uint32_t)i * 8, sObjects[i], 1)) {
+            return 0;
+        }
+        if (sObjects[i][0] == LAST_OBJECT) {
+            D_003C3CC4 = sObjects[0];
+            return 1;
+        }
+        if (!ReadWords(objects + (uint32_t)i * 8 + 4, &sObjects[i][1], 1) || sObjects[i][0] < 0 ||
+            sObjects[i][0] >> 8 >= OBJECT_KIND_COUNT || sObjects[i][1] < 0 || sObjects[i][1] >= LOADED_FILE_COUNT) {
+            return 0;
+        }
+    }
+    return 0;
+}
+
+static int HasAll(char* const* texts, int first, int count) {
+    int i;
+    for (i = first; i < count; i++) {
+        if (texts[i] == NULL) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int Game_LoadData(void) {
+    if (ReadTexts(0x003C3BC8, D_003C3BC8, sStartupFiles, STARTUP_FILE_COUNT) &&
+        HasAll(D_003C3BC8, 1, STARTUP_FILE_COUNT) && ReadText(0x0044E030, D_0044E030) &&
+        ReadText(0x0044E040, D_0044E040) && ReadTexts(0x003C3BF8, D_003C3BF8, sFolders, OBJECT_KIND_COUNT) &&
+        HasAll(D_003C3BF8, 0, OBJECT_KIND_COUNT) && ReadBytes(0x003C3C18, D_003C3C18, DIGIT_COUNT) &&
+        ReadObjects(0x003C3CC4) && ReadText(0x00450540, D_00450540) && ReadText(0x0042C6B0, D_0042C6B0) &&
+        ReadText(0x0042C6B8, D_0042C6B8) && ReadText(0x0042C6C8, D_0042C6C8) && ReadText(0x0042C750, D_0042C750) &&
+        ReadWords(0x003C3D08, &D_003C3D08, 1) && ReadWords(0x003C3D10, D_003C3D10, 2) &&
+        ReadWords(0x003C3D50, D_003C3D50, PAD_BIT_COUNT) && ReadWords(0x003C3E50, D_003C3E50, PAD_BIT_COUNT)) {
+        return 1;
+    }
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                 "The game's program doesn't have its data where the port expects it. The port needs the NTSC-U "
+                 "version, SLUS-21503");
+    return 0;
+}
