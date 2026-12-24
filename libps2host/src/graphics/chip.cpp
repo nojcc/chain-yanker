@@ -86,7 +86,8 @@ int Wrap(int value, int size, int mode) {
     return mode == 0 ? value & (size - 1) : std::clamp(value, 0, size - 1);
 }
 
-EVERY_PIXEL std::uint32_t ReadTexture(std::uint64_t tex0, std::uint64_t clamp, int u, int v) {
+// The coordinates are whole pixels of the texture.
+EVERY_PIXEL std::uint32_t ReadTexel(std::uint64_t tex0, std::uint64_t clamp, int u, int v) {
     const Buffer buffer = {Field(tex0, 0, 14), Field(tex0, 14, 6), Field(tex0, 20, 6)};
     u = Wrap(u, 1 << std::min(Field(tex0, 26, 4), 10), Field(clamp, 0, 2));
     v = Wrap(v, 1 << std::min(Field(tex0, 30, 4), 10), Field(clamp, 2, 2));
@@ -95,6 +96,26 @@ EVERY_PIXEL std::uint32_t ReadTexture(std::uint64_t tex0, std::uint64_t clamp, i
         return value;
     }
     return palette[buffer.format == kIndexed8 ? value : (value + Bits(tex0, 56, 5) * 16) & 0xFF];
+}
+
+// The coordinates are in sixteenths of a pixel. A smooth texture mixes the four pixels whose middles are nearest.
+EVERY_PIXEL std::uint32_t ReadTexture(std::uint64_t tex0, std::uint64_t clamp, int u, int v, bool isSmooth) {
+    if (!isSmooth) {
+        return ReadTexel(tex0, clamp, u >> 4, v >> 4);
+    }
+    u -= 8;
+    v -= 8;
+    const std::uint32_t right = static_cast<std::uint32_t>(u & 15), below = static_cast<std::uint32_t>(v & 15);
+    const std::uint32_t texels[4] = {
+        ReadTexel(tex0, clamp, u >> 4, v >> 4), ReadTexel(tex0, clamp, (u >> 4) + 1, v >> 4),
+        ReadTexel(tex0, clamp, u >> 4, (v >> 4) + 1), ReadTexel(tex0, clamp, (u >> 4) + 1, (v >> 4) + 1)};
+    std::uint32_t result = 0;
+    for (int shift = 0; shift < 32; shift += 8) {
+        const std::uint32_t upper = (texels[0] >> shift & 0xFF) * (16 - right) + (texels[1] >> shift & 0xFF) * right;
+        const std::uint32_t lower = (texels[2] >> shift & 0xFF) * (16 - right) + (texels[3] >> shift & 0xFF) * right;
+        result |= (upper * (16 - below) + lower * below) >> 8 << shift;
+    }
+    return result;
 }
 
 // 0x80 times a colour leaves it as it is.
@@ -155,6 +176,8 @@ EVERY_PIXEL std::uint32_t Blend(std::uint64_t alpha, bool clamps, std::uint32_t 
 struct Drawing {
     std::uint64_t tex0, clamp, test, colour, alpha;
     bool isTextured, usesPixels;
+    bool isSmoothNear, isSmoothFar; // whether to smooth a texture that looks larger than it is, or smaller
+    double nearFrom;                // the lowest Q at which it counts as larger
     Buffer frame, depth;
     std::uint32_t mask; // bits of the picture that stay as they are
     bool keepsDepth;
@@ -167,11 +190,11 @@ struct Drawing {
 // Full-screen shapes come here for every pixel, so there's a version for what they use: 32-bit textures, 16-bit depth
 // buffers, and neither a test of the opacity nor bits that stay as they are.
 template <bool kIsCommon>
-EVERY_PIXEL void DrawPixel(const Drawing& drawing, int x, int y, std::uint32_t z, int u, int v) {
+EVERY_PIXEL void DrawPixel(const Drawing& drawing, int x, int y, std::uint32_t z, int u, int v, bool isSmooth) {
     std::uint32_t colour = Bits(drawing.colour, 0, 32);
     if (drawing.isTextured) {
         const std::uint64_t tex0 = kIsCommon ? drawing.tex0 & ~(0x3Full << 20) : drawing.tex0;
-        const std::uint32_t texture = ReadTexture(tex0, drawing.clamp, u, v);
+        const std::uint32_t texture = ReadTexture(tex0, drawing.clamp, u, v, isSmooth);
         const std::uint32_t vertexAlpha = colour & 0xFF000000;
         const bool isDecal = Bits(drawing.tex0, 35, 2) == 1;
         colour = isDecal ? texture : Modulate(texture, colour);
@@ -221,8 +244,8 @@ EVERY_PIXEL void DrawPixel(const Drawing& drawing, int x, int y, std::uint32_t z
 template <typename Fill> void FillWith(const Drawing& drawing, const Fill& fill) {
     const auto with = [&](auto isCommon) {
         const Drawing copy = drawing;
-        fill([&copy](int x, int y, std::uint32_t z, int u, int v) {
-            DrawPixel<decltype(isCommon)::value>(copy, x, y, z, u, v);
+        fill([&copy](int x, int y, std::uint32_t z, int u, int v, bool isSmooth) {
+            DrawPixel<decltype(isCommon)::value>(copy, x, y, z, u, v, isSmooth);
         });
     };
     drawing.isCommon ? with(std::true_type{}) : with(std::false_type{});
@@ -231,6 +254,27 @@ template <typename Fill> void FillWith(const Drawing& drawing, const Fill& fill)
 // The first whole pixel at or after a position in sixteenths.
 int Up(int position) {
     return (position + 15) >> 4;
+}
+
+// TEX1 chooses whether to smooth a texture by how large it looks. That comes from Q, which is lower further away: the
+// texture looks smaller than it is once log2(1 / Q) * 2^L + K is above 0.
+void PrepareSmoothing(Drawing& drawing, std::uint64_t tex1) {
+    const std::uint32_t near = Bits(tex1, 5, 1), far = Bits(tex1, 6, 3);
+    if (Bits(tex1, 2, 3) != 0 && far > 1) {
+        LogUnsupported("smaller versions of a texture");
+    }
+    drawing.isSmoothNear = near != 0;
+    drawing.isSmoothFar = far == 1 || far == 4 || far == 5;
+    const double k = (Field(tex1, 32, 12) ^ 0x800) - 0x800; // in sixteenths, less than 0 with the top bit
+    if (Bits(tex1, 0, 1) != 0 || drawing.usesPixels) {
+        // Only K counts.
+        drawing.isSmoothNear = drawing.isSmoothFar = k <= 0 ? drawing.isSmoothNear : drawing.isSmoothFar;
+    }
+    drawing.nearFrom = std::exp2(k / 16 / (1 << Field(tex1, 19, 2)));
+}
+
+bool IsSmooth(const Drawing& drawing, double q) {
+    return std::abs(q) >= drawing.nearFrom ? drawing.isSmoothNear : drawing.isSmoothFar;
 }
 
 // Reads the registers. Returns false if they ask for something that can't be drawn.
@@ -276,9 +320,7 @@ bool Prepare(Drawing& drawing) {
         if (Bits(drawing.clamp, 0, 2) > 1 || Bits(drawing.clamp, 2, 2) > 1) {
             LogUnsupported("a texture that repeats in part");
         }
-        if (Bits(registers[kTex1 + context], 5, 1) != 0) {
-            LogUnsupported("smooth textures");
-        }
+        PrepareSmoothing(drawing, registers[kTex1 + context]);
     }
     if (Bits(prim, 5, 1) != 0) {
         LogUnsupported("fog");
@@ -304,6 +346,24 @@ bool Prepare(Drawing& drawing) {
     return true;
 }
 
+// The size of the texture, which S and T are parts of.
+double TextureWidth(const Drawing& drawing) {
+    return 1 << std::min(Field(drawing.tex0, 26, 4), 10);
+}
+double TextureHeight(const Drawing& drawing) {
+    return 1 << std::min(Field(drawing.tex0, 30, 4), 10);
+}
+
+// A place in a texture, in sixteenths of a pixel.
+int InSixteenths(double position) {
+    return static_cast<int>(std::floor(position * 16));
+}
+
+// Whether a place in a texture is one that a program could mean.
+bool IsInReach(double position) {
+    return std::isfinite(position) && std::abs(position) < 1 << 20;
+}
+
 void DrawSprite() {
     Drawing drawing;
     if (!Prepare(drawing)) {
@@ -323,28 +383,26 @@ void DrawSprite() {
 
     // Where each corner is in the texture, in pixels.
     double u0 = a.u / 16.0, v0 = a.v / 16.0, u1 = b.u / 16.0, v1 = b.v / 16.0;
+    const double q = b.q != 0 ? b.q : 1; // a sprite has the second corner's
     if (!drawing.usesPixels) {
-        const double width = 1 << std::min(Field(drawing.tex0, 26, 4), 10);
-        const double height = 1 << std::min(Field(drawing.tex0, 30, 4), 10);
-        const double q = b.q != 0 ? b.q : 1; // a sprite has the second corner's
+        const double width = TextureWidth(drawing), height = TextureHeight(drawing);
         u0 = a.s / q * width;
         v0 = a.t / q * height;
         u1 = b.s / q * width;
         v1 = b.t / q * height;
     }
-    const auto within = [](double value) { return std::isfinite(value) && std::abs(value) < 1 << 20; };
-    if (drawing.isTextured && !(within(u0) && within(v0) && within(u1) && within(v1))) {
+    if (drawing.isTextured && !(IsInReach(u0) && IsInReach(v0) && IsInReach(u1) && IsInReach(v1))) {
         return;
     }
+    const bool isSmooth = drawing.isTextured && IsSmooth(drawing, q);
     const double stepU = (u1 - u0) / (b.x - a.x);
     const double stepV = (v1 - v0) / (b.y - a.y);
     FillWith(drawing, [&](const auto& draw) {
         for (int y = top; y < bottom; y++) {
-            const int v = drawing.isTextured ? static_cast<int>(std::floor(v0 + (y * 16 + offsetY - a.y) * stepV)) : 0;
+            const int v = drawing.isTextured ? InSixteenths(v0 + (y * 16 + offsetY - a.y) * stepV) : 0;
             for (int x = left; x < right; x++) {
-                const int u =
-                    drawing.isTextured ? static_cast<int>(std::floor(u0 + (x * 16 + offsetX - a.x) * stepU)) : 0;
-                draw(x, y, b.z, u, v);
+                const int u = drawing.isTextured ? InSixteenths(u0 + (x * 16 + offsetX - a.x) * stepU) : 0;
+                draw(x, y, b.z, u, v, isSmooth);
             }
         }
     });
@@ -355,13 +413,9 @@ std::int64_t Area(const Vertex& a, const Vertex& b, int x, int y) {
     return static_cast<std::int64_t>(b.x - a.x) * (y - a.y) - static_cast<std::int64_t>(b.y - a.y) * (x - a.x);
 }
 
-// Draws a triangle in one colour, the last corner's.
+// Draws a triangle. Its colour, which a texture is multiplied by, is the last corner's.
 void DrawTriangle() {
     const std::uint64_t prim = registers[kPrim];
-    if (Bits(prim, 4, 1) != 0) {
-        LogUnsupported("triangles with a texture");
-        return;
-    }
     if (Bits(prim, 3, 1) != 0) {
         LogUnsupported("triangles with a colour for each corner");
     }
@@ -387,6 +441,13 @@ void DrawTriangle() {
     };
     const int biasA = bias(b, c), biasB = bias(c, a), biasC = bias(a, b);
 
+    // S, T and Q change evenly over the triangle. The place in the texture is S / Q and T / Q, which don't.
+    const double width = TextureWidth(drawing), height = TextureHeight(drawing);
+    const auto mix = [&](std::int64_t ofA, std::int64_t ofB, std::int64_t ofC, double atA, double atB, double atC) {
+        return (static_cast<double>(ofA) * atA + static_cast<double>(ofB) * atB + static_cast<double>(ofC) * atC) /
+               static_cast<double>(area);
+    };
+
     const int left = std::max(Up(std::min({a.x, b.x, c.x}) - drawing.offsetX), drawing.left);
     const int right = std::min(Up(std::max({a.x, b.x, c.x}) - drawing.offsetX), drawing.right);
     const int top = std::max(Up(std::min({a.y, b.y, c.y}) - drawing.offsetY), drawing.top);
@@ -403,11 +464,21 @@ void DrawTriangle() {
                 }
                 std::uint32_t z = a.z;
                 if (a.z != b.z || a.z != c.z) {
-                    z = static_cast<std::uint32_t>((static_cast<double>(ofA) * a.z + static_cast<double>(ofB) * b.z +
-                                                    static_cast<double>(ofC) * c.z) /
-                                                   static_cast<double>(area));
+                    z = static_cast<std::uint32_t>(mix(ofA, ofB, ofC, a.z, b.z, c.z));
                 }
-                draw(x, y, z, 0, 0);
+                double u = 0, v = 0, q = 1;
+                if (drawing.isTextured && drawing.usesPixels) {
+                    u = mix(ofA, ofB, ofC, a.u, b.u, c.u) / 16;
+                    v = mix(ofA, ofB, ofC, a.v, b.v, c.v) / 16;
+                } else if (drawing.isTextured) {
+                    q = mix(ofA, ofB, ofC, a.q, b.q, c.q);
+                    u = mix(ofA, ofB, ofC, a.s, b.s, c.s) / q * width;
+                    v = mix(ofA, ofB, ofC, a.t, b.t, c.t) / q * height;
+                }
+                if (!IsInReach(u) || !IsInReach(v)) {
+                    continue;
+                }
+                draw(x, y, z, InSixteenths(u), InSixteenths(v), drawing.isTextured && IsSmooth(drawing, q));
             }
         }
     });

@@ -16,6 +16,10 @@ extern "C" {
 
 struct cDvd;
 struct cDvdJob;
+/* Gives back the last run of buffers that cIDManager_allocBufRun took. */
+struct cIDManager;
+int func_002ACF30(struct cIDManager* self, void* buf, int tag, int arg);
+struct KeyRec;
 struct cTaskWork;
 struct PathNode;
 struct PathTable;
@@ -38,6 +42,8 @@ void cDvd_startJobHeap(struct cDvd* self, struct cDvdJob* job);
 void cDvd_cancelAll(struct cDvd* self);
 void func_002011B0(struct cDvd* self); /* step the queue until it's idle */
 void func_00201250(struct cDvd* self);
+
+int KeyRec_findSegment(void* owner, short key, int n, struct KeyRec* rec);
 
 #ifdef __cplusplus
 }

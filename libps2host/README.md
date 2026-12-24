@@ -23,8 +23,8 @@ The library doesn't declare any PS2 function. A program gives it a table of the 
 | | Supported | Not yet |
 |---|---|---|
 | Copying images | To video memory, in 32, 8 and 4 bits a pixel | From it or inside it, and other formats |
-| Shapes | Sprites, flat or textured. Triangles, strips and fans in one colour | Points and lines. Triangles with a texture or a colour for each corner |
-| Textures | 32, 8 and 4 bits a pixel, with 32-bit palettes. Modulated or as they are, repeating or not | Smoothing, mipmaps, highlights, fog |
+| Shapes | Sprites, triangles, strips and fans, in one colour or textured | Points and lines. Triangles with a colour for each corner |
+| Textures | 32, 8 and 4 bits a pixel, with 32-bit palettes. Modulated or as they are, repeating or not, smoothed or not | Mipmaps, highlights, fog |
 | Pixels | The tests of opacity and depth, the area to draw in, the mask of bits to keep, blending | Dithering, the test of the opacity in the picture |
 | Buffers | 32-bit colour, 32-bit depth and one kind of 16-bit depth | Other formats |
 | Display | One picture, in 32 or 24 bits | Two on top of each other, and other formats |

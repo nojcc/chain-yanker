@@ -750,6 +750,462 @@
       "why": "This waits for the PS2's memory, in assembly.",
       "from": "    GH_SYNC();\n",
       "to": ""
+    },
+    {
+      "file": "cod/id/cIDBase.c",
+      "why": "vecA and vecB come after pointers.",
+      "from": "    VU0_SQC2_VF0(self, 0x20);\n    VU0_SQC2_VF0(self, 0x30);",
+      "to": "    VU0_SQC2_VF0(self->vecA, 0);\n    VU0_SQC2_VF0(self->vecB, 0);"
+    },
+    {
+      "file": "cod/id/cIDBase.c",
+      "why": "The first parameter is a pointer.",
+      "from": "extern int cMessage_create(int a0, int a1, int a2, int a3, int t0);",
+      "to": "extern int cMessage_create(void *a0, int a1, int a2, int a3, int t0);"
+    },
+    {
+      "file": "cod/id/cIDBase.c",
+      "why": "The first parameter is a pointer.",
+      "from": "                        cMessage_create((int)D_003C23A4, ent->msg, 0, 0, 0);",
+      "to": "                        cMessage_create(D_003C23A4, ent->msg, 0, 0, 0);"
+    },
+    {
+      "file": "cod/id/cIDBase.c",
+      "why": "The drawing state starts with pointers, so it needs more room.",
+      "from": "    int draw[0x10];",
+      "to": "    cIDBaseDraw draw[1];"
+    },
+    {
+      "file": "cod/id/cIDBase.c",
+      "why": "The language and its data are fields of the game work, after pointers.",
+      "from": "extern int D_007474A0;",
+      "to": "#include \"godhand/gameWork.h\""
+    },
+    {
+      "file": "cod/id/cIDBase.c",
+      "why": "The language and its data are fields of the game work, after pointers.",
+      "from": "        char *g = (char *)&D_007474A0;\n        int mode = *(int *)(g + 0x56C);",
+      "to": "        int mode = D_007474A0.language;"
+    },
+    {
+      "file": "cod/id/cIDBase.c",
+      "why": "The language and its data are fields of the game work, after pointers.",
+      "from": "                void *t = SearchData(*(void **)(g + 0x558), D_0044AF20, 0);",
+      "to": "                void *t = SearchData(D_007474A0.langData, D_0044AF20, 0);"
+    },
+    {
+      "file": "cod/001ee1c0.c",
+      "why": "Declares the object that this works on.",
+      "from": "#include \"godhand/cIDManager.h\"",
+      "to": "#include \"godhand/cIDManager.h\"\n#include \"godhand/cIDBase.h\""
+    },
+    {
+      "file": "cod/001ee1c0.c",
+      "why": "The object holds pointers.",
+      "from": "int cIDBase_release(int *a0)",
+      "to": "int cIDBase_release(cIDBaseObj *a0)"
+    },
+    {
+      "file": "cod/001ee1c0.c",
+      "why": "The object holds pointers.",
+      "from": "    int a1;\n    a1 = a0[1];",
+      "to": "    void *a1;\n    a1 = a0->ent;"
+    },
+    {
+      "file": "cod/001ee1c0.c",
+      "why": "The object holds pointers.",
+      "from": "        func_002ACF30(*D_003C2384, a1, a0[5], a0[4]);\n        a0[0] = 0;\n        a0[1] = 0;\n        a0[2] = 0;",
+      "to": "        func_002ACF30(*D_003C2384, a1, a0->resNo, a0->id);\n        a0->src = 0;\n        a0->ent = 0;\n        a0->packed = 0;"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Declares the object that this works on.",
+      "from": "#include \"godhand/cIDManager.h\"",
+      "to": "#include \"godhand/cIDManager.h\"\n#include \"godhand/cIDBase.h\""
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "extern void cIDBase_buildEntries(int a0, int a1, int a2);\nextern void cIDBase_linkParents(int a0);",
+      "to": "extern void cIDBase_buildEntries(cIDBaseObj *a0, cIDBaseSrc *a1, int a2);\nextern void cIDBase_linkParents(cIDBaseObj *a0);"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "int cIDBase_setWorkFromData(int a0, int a1)",
+      "to": "int cIDBase_setWorkFromData(cIDBaseObj *a0, char *a1)"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "    int q;",
+      "to": "    cIDBaseSrc *q;"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "    *(int *)(a0 + 0xC) = 0;\n    q = a1 + 0x10;",
+      "to": "    a0->entNum = 0;\n    q = (cIDBaseSrc *)(a1 + 0x10);"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "                *(int *)(a0 + 0xC) += 1;",
+      "to": "                a0->entNum += 1;"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "        *(int *)(a0 + 0xC) = *(int *)(a1 + 4);",
+      "to": "        a0->entNum = *(int *)(a1 + 4);"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "    if (*(int *)(a0 + 0xC) == 0) {",
+      "to": "    if (a0->entNum == 0) {"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "    if (*(int *)(a0 + 4) == 0) {\n        r = cIDManager_allocBufRun(*D_003C2384, *(int *)(a0 + 0xC), *(int *)(a0 + 0x14),\n                          *(int *)(a0 + 0x10));\n        *(void **)(a0 + 4) = r;",
+      "to": "    if (a0->ent == 0) {\n        r = cIDManager_allocBufRun(*D_003C2384, a0->entNum, a0->resNo,\n                          a0->id);\n        a0->ent = r;"
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "Every int here is a pointer or a field of an object that holds some.",
+      "from": "    cIDBase_buildEntries(a0, q, *(int *)(a0 + 0xC));",
+      "to": "    cIDBase_buildEntries(a0, q, a0->entNum);"
+    },
+    {
+      "file": "cod/002aa480.c",
+      "why": "These add to an address.",
+      "from": "        ent = (cIDBaseEnt *)(o1 + (int)self->ent);",
+      "to": "        ent = (cIDBaseEnt *)(o1 + (char *)self->ent);"
+    },
+    {
+      "file": "cod/002aa480.c",
+      "why": "These add to an address.",
+      "from": "            q = (cIDBaseEnt *)(o2 + (int)self->ent);\n            r = (cIDBaseEnt *)(o3 + (int)self->ent);",
+      "to": "            q = (cIDBaseEnt *)(o2 + (char *)self->ent);\n            r = (cIDBaseEnt *)(o3 + (char *)self->ent);"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    char *q = *(char **)(p + 0x1C);",
+      "to": "    cIDBaseEnt *ent = (cIDBaseEnt *)p;\n    char *q = (char *)ent->src;"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    *(short *)(p + 0xA2) = 0;",
+      "to": "    ent->jit[1] = 0;"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "            *(int *)(p + 0x2C) = *(int *)(p + 0x2C) | 0x2000;",
+      "to": "            ent->flags = ent->flags | 0x2000;"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "            *(int *)(p + 0x2C) = *(int *)(p + 0x2C) & ~0x2000;",
+      "to": "            ent->flags = ent->flags & ~0x2000;"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    *(float *)(p + 0x9C) = 0.0f;",
+      "to": "    *(float *)ent->unk9C = 0.0f;"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "        v = *(float **)p;",
+      "to": "        v = ent->part[0];"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "            t = *(float *)(p + 0x9C);",
+      "to": "            t = *(float *)ent->unk9C;"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "            *(float *)(p + 0x9C) = t + s;",
+      "to": "            *(float *)ent->unk9C = t + s;"
+    },
+    {
+      "file": "cod/001f8550.c",
+      "why": "Declares an entry.",
+      "from": "#include \"godhand/cArea.h\"\n",
+      "to": "#include \"godhand/cArea.h\"\n#include \"godhand/cIDBase.h\"\n"
+    },
+    {
+      "file": "cod/0013d698.c",
+      "why": "The last parameter is a pointer.",
+      "from": "extern float Curve_sample(cIDBaseObj *obj, int frame, int recNo, int a3);",
+      "to": "extern float Curve_sample(cIDBaseObj *obj, short frame, int recNo, void *a3);"
+    },
+    {
+      "file": "cod/0013d698.c",
+      "why": "The last parameter is a pointer.",
+      "from": "    t = Curve_sample(obj, *(short *)&ENT_MOVE_FRAME(ent), n, (int)ent->part[1]);",
+      "to": "    t = Curve_sample(obj, *(short *)&ENT_MOVE_FRAME(ent), n, ent->part[1]);"
+    },
+    {
+      "file": "cod/0013d698.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "#define ENT_MOVE_FRAME(ent)  (*(unsigned short *)((char *)(ent) + 0xA2))",
+      "to": "#define ENT_MOVE_FRAME(ent)  ((ent)->jit[1])"
+    },
+    {
+      "file": "cod/002ac1c0.c",
+      "why": "The parent and the texture are pointers.",
+      "from": "    char unk20[0xC];",
+      "to": "    void *parent;\n    void *tex;\n    char unk28[4];"
+    },
+    {
+      "file": "cod/00167fa8.c",
+      "why": "The curve, the parent and the texture are pointers.",
+      "from": "    char unk00[0xC];\n    int curveArg;                       /* 0x0C */\n    char unk10[0xC];",
+      "to": "    void *part[3];\n    void *curveArg;                     /* 0x0C */\n    void *part4;\n    char unk14[8];"
+    },
+    {
+      "file": "cod/00167fa8.c",
+      "why": "The curve, the parent and the texture are pointers.",
+      "from": "    char unk20[0xC];",
+      "to": "    void *parent;\n    void *tex;\n    char unk28[4];"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "extern float Curve_sample(void *a0, int a1, int a2, int a3);",
+      "to": "#include \"godhand/cIDBase.h\"\nextern float Curve_sample(void *a0, short a1, int a2, void *a3);"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    char *s0 = (char *)a1;",
+      "to": "    cIDBaseEnt *ent = (cIDBaseEnt *)a1;"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    s1 = *(char **)(s0 + 0x1C);",
+      "to": "    s1 = (char *)ent->src;"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    m = *(int *)(s0 + 0x2C);",
+      "to": "    m = ent->flags;"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "        if (lim < *(unsigned short *)(s0 + 0xA8)) {\n            *(short *)(s0 + 0xA8) = 0;",
+      "to": "        if (lim < ent->jit[4]) {\n            ent->jit[4] = 0;"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "        if (lim < *(unsigned short *)(s0 + 0xA8)) {\n            *(int *)(s0 + 0x2C) = m | 0x400;",
+      "to": "        if (lim < ent->jit[4]) {\n            ent->flags = m | 0x400;"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    t = Curve_sample(a0, *(short *)(s0 + 0xA8), n, *(int *)(s0 + 0x10));",
+      "to": "    t = Curve_sample(a0, ent->jit[4], n, ent->part[3]);"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    bits = *(int *)(s0 + 0x2C);\n    *(char *)(s0 + 0x4C) = (int)((float)*(unsigned char *)(s1 + 0x50) * u",
+      "to": "    bits = ent->flags;\n    ent->colorBase.c[0] = (int)((float)*(unsigned char *)(s1 + 0x50) * u"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    *(char *)(s0 + 0x4D) = (int)((float)*(unsigned char *)(s1 + 0x51) * u",
+      "to": "    ent->colorBase.c[1] = (int)((float)*(unsigned char *)(s1 + 0x51) * u"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    *(char *)(s0 + 0x4E) = (int)((float)*(unsigned char *)(s1 + 0x52) * u",
+      "to": "    ent->colorBase.c[2] = (int)((float)*(unsigned char *)(s1 + 0x52) * u"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "    *(char *)(s0 + 0x4F) = (int)((float)*(unsigned char *)(s1 + 0x53) * u",
+      "to": "    ent->colorBase.c[3] = (int)((float)*(unsigned char *)(s1 + 0x53) * u"
+    },
+    {
+      "file": "cod/002ac378.c",
+      "why": "An entry holds pointers, so its fields are further on.",
+      "from": "        *(unsigned short *)(s0 + 0xA8) = *(unsigned short *)(s0 + 0xA8) + 1;",
+      "to": "        ent->jit[4] = ent->jit[4] + 1;"
+    },
+    {
+      "file": "cod/00150418.c",
+      "why": "This call leaves out two arguments, which are still in their registers on the PS2.",
+      "from": "    idx = KeyRec_findSegment(curve, t);",
+      "to": "    idx = KeyRec_findSegment(curve, t, unused, (struct KeyRec *)keys);"
+    },
+    {
+      "file": "cod/002ac5b0.c",
+      "why": "The first parameter is a pointer.",
+      "from": "float func_002AC5B0(int a0, short t, int idx, void *tbl)",
+      "to": "float func_002AC5B0(void *a0, short t, int idx, void *tbl)"
+    },
+    {
+      "file": "cod/00150830.c",
+      "why": "The table holds pointers, so it's larger.",
+      "from": "#include \"godhand/mtx.h\"\n",
+      "to": "#include \"godhand/mtx.h\"\n#include \"godhand/cIDManager.h\"\n"
+    },
+    {
+      "file": "cod/00150830.c",
+      "why": "The table holds pointers, so it's larger.",
+      "from": "int func_002ACCD8(void *a0) { return func_003A52F0(a0, 0, 0x100); }",
+      "to": "int func_002ACCD8(void *a0) { return func_003A52F0(a0, 0, sizeof(((cIDManager *)0)->pair)); }"
+    },
+    {
+      "file": "cod/002acd78.c",
+      "why": "Adds an offset to an address.",
+      "from": "    return off ? (void *)(off + (int)p) : 0;",
+      "to": "    return off ? (void *)(p + off) : 0;"
+    },
+    {
+      "file": "cod/002acfa8.c",
+      "why": "The language is part of the game work, and the others need their real declarations.",
+      "from": "extern signed char D_00747A0C;\nextern void func_003A52F0(void *a0, int a1, int a2);",
+      "to": "extern void func_003A52F0(void *a0, int a1, int a2);"
+    },
+    {
+      "file": "cod/002acfa8.c",
+      "why": "The language is part of the game work, and the others need their real declarations.",
+      "from": "extern void func_003A6C58(void *a0, void *a1, void *a2);",
+      "to": "extern int func_003A6C58(char *to, const char *format, ...);"
+    },
+    {
+      "file": "cod/001c8f30.c",
+      "why": "The default table is a field of the game work, a pointer.",
+      "from": "extern void SetField_0_4_8_31EEA8(void *a0, void *a1, void *a2);\nextern int D_007479F4;",
+      "to": "extern void SetField_0_4_8_31EEA8(void *a0, void *a1, void *a2);\n#include \"godhand/gameWork.h\""
+    },
+    {
+      "file": "cod/001c8f30.c",
+      "why": "The default table is a field of the game work, a pointer.",
+      "from": "extern int D_007479F4;           /* address of the default id table */",
+      "to": "#include \"godhand/gameWork.h\""
+    },
+    {
+      "file": "cod/001c8f30.c",
+      "why": "The default table is a field of the game work, a pointer.",
+      "from": "\treturn (void *)(*(int *)((char *)D_007479F4 + 0x8) + D_007479F4);",
+      "to": "\treturn (void *)((char *)D_007474A0.sysData + *(int *)((char *)D_007474A0.sysData + 0x8));"
+    },
+    {
+      "file": "cod/001c8f30.c",
+      "why": "Adds an offset to an address.",
+      "from": "\tint off, r;",
+      "to": "\tint off;\n\tchar *r;"
+    },
+    {
+      "file": "cod/001c8f30.c",
+      "why": "Adds an offset to an address.",
+      "from": "\tr = off + (int)tbl;",
+      "to": "\tr = (char *)tbl + off;"
+    },
+    {
+      "file": "cod/0015ddf8.c",
+      "why": "Each of these is 128 bits on the PS2.",
+      "from": "    long long qw[6];                    /* 128-bit in SN */",
+      "to": "    struct { long long low, high; } qw[6];                    /* 128-bit in SN */"
+    },
+    {
+      "file": "cod/0015ddf8.c",
+      "why": "Packets and the file hold PS2 addresses.",
+      "from": "            img->data += (unsigned int)top;",
+      "to": "            img->data += Ps2_Address(top);"
+    },
+    {
+      "file": "cod/0015ddf8.c",
+      "why": "Packets and the file hold PS2 addresses.",
+      "from": "            clut->data += (unsigned int)top;",
+      "to": "            clut->data += Ps2_Address(top);"
+    },
+    {
+      "file": "cod/0015ddf8.c",
+      "why": "Packets and the file hold PS2 addresses.",
+      "from": "    s = (TexUpRegs *)img->data;",
+      "to": "    s = (TexUpRegs *)Ps2_Pointer(img->data);"
+    },
+    {
+      "file": "cod/0015ddf8.c",
+      "why": "Packets and the file hold PS2 addresses.",
+      "from": "    pkt[0].refTag = (s->r.imageTagLo & 0x7FFF) | 0x30000000 | ((unsigned long)((unsigned int)(s + 1) & 0x0FFFFFFF) << 32);",
+      "to": "    pkt[0].refTag = (s->r.imageTagLo & 0x7FFF) | 0x30000000 | ((unsigned long)(Ps2_Address(s + 1) & 0x0FFFFFFF) << 32);"
+    },
+    {
+      "file": "cod/0015ddf8.c",
+      "why": "Packets and the file hold PS2 addresses.",
+      "from": "    s = (TexUpRegs *)clut->data;",
+      "to": "    s = (TexUpRegs *)Ps2_Pointer(clut->data);"
+    },
+    {
+      "file": "cod/0015ddf8.c",
+      "why": "Packets and the file hold PS2 addresses.",
+      "from": "    pkt[1].refTag = (s->r.imageTagLo & 0x7FFF) | 0x30000000 | ((unsigned long)((unsigned int)(s + 1) & 0x0FFFFFFF) << 32);",
+      "to": "    pkt[1].refTag = (s->r.imageTagLo & 0x7FFF) | 0x30000000 | ((unsigned long)(Ps2_Address(s + 1) & 0x0FFFFFFF) << 32);"
+    },
+    {
+      "file": "cod/0015e708.c",
+      "why": "A packet holds a PS2 address.",
+      "from": "    pkt->refTag = (unsigned long)(unsigned int)(qwc | 0x30000000) | (unsigned long)((int)data & 0x0FFFFFFF) << 32;",
+      "to": "    pkt->refTag = (unsigned long)(unsigned int)(qwc | 0x30000000) | (unsigned long)(Ps2_Address(data) & 0x0FFFFFFF) << 32;"
+    },
+    {
+      "file": "cod/00284a90.c",
+      "why": "Declares the two functions that it calls.",
+      "from": "#include \"godhand/cIDManager.h\"\n",
+      "to": "#include \"godhand/cIDManager.h\"\nextern int func_003A52F0(void *to, int value, unsigned int size);\nextern int func_002ACCD8(void *pairs);\n"
+    },
+    {
+      "file": "cod/00150830.c",
+      "why": "Declares the function that it calls.",
+      "from": "#include \"godhand/cIDManager.h\"\n",
+      "to": "#include \"godhand/cIDManager.h\"\nextern int func_003A52F0(void *to, int value, unsigned int size);\n"
+    },
+    {
+      "file": "cod/002aa1e0.c",
+      "why": "Declares the function that it calls.",
+      "from": "#include \"godhand/cIDManager.h\"\n",
+      "to": "#include \"godhand/cIDManager.h\"\nextern int func_003A52F0(void *to, int value, unsigned int size);\n"
+    },
+    {
+      "file": "cod/00167fa8.c",
+      "why": "The last parameter is a pointer.",
+      "from": "extern float Curve_sample(void *a0, int a1, int a2, int a3);",
+      "to": "extern float Curve_sample(void *curves, short frame, int num, void *keys);"
+    },
+    {
+      "file": "cod/001a4430.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern void Forward342910_342888(int handle);\nextern void Obj3260_Tramp_00337C88_D208(void);",
+      "to": "extern void Obj3260_Tramp_00337C88_D208(void);"
+    },
+    {
+      "file": "cod/001a4430.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern void Forward3443E0_3443C8(int handle);\nextern void sndDrv_start(void);",
+      "to": "extern void sndDrv_start(void);"
     }
   ]
 }

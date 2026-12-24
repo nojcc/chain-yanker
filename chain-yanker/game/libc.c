@@ -1,4 +1,6 @@
 /* The parts of the PS2's C library that the game's loading code calls. */
+#include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "game/decomp.h"
@@ -18,6 +20,17 @@ void* func_003A52F0(void* data, int value, unsigned int size) {
 /* strcpy */
 char* func_003A57C4(char* to, const char* from) {
     return strcpy(to, from);
+}
+
+/* sprintf. Its only caller has a buffer of this size. */
+int func_003A6C58(char* to, const char* format, ...) {
+    enum { SIZE = 0x80 };
+    va_list arguments;
+    int length;
+    va_start(arguments, format);
+    length = vsnprintf(to, SIZE, format, arguments);
+    va_end(arguments);
+    return length;
 }
 
 /* strcmp */

@@ -260,8 +260,9 @@ def structs(text):
     for name, body in re.findall(r"typedef\s+struct\s+(\w+)\s*\{([^{}]*)\}", strip_comments(text)):
         fields = {}
         for field in filter(str.strip, body.split(";")):
-            array = "".join(re.findall(r"\[\w*\]", field))
-            words = re.findall(r"\w+|\*", re.sub(r"\[\w*\]", "", field))
+            field = re.sub(r"\b_Alignas\s*\(\w+\)", "", field)
+            array = "".join(re.findall(r"\[[^\]]*\]", field))
+            words = re.findall(r"\w+|\*", re.sub(r"\[[^\]]*\]", "", field))
             fields[words[-1]] = " ".join(w for w in words[:-1] if w != "struct") + array
         found[name] = fields
     return found
@@ -270,7 +271,8 @@ def structs(text):
 def check_structs(ours, theirs, pointers):
     """Problems with the structs in a replacement header, and the values in
     docs/pointers.csv that they use. Only a field that the decompilation has as an
-    int, or as bytes it doesn't know the use of, can be corrected."""
+    int, as a pointer, or as bytes it doesn't know the use of, can be corrected. An
+    array of bytes can have a size that is worked out, because it can stand for pointers."""
     traced = {(r["name"], r["value"]): r for r in pointers}
     problems, used = [], set()
     for name, fields in theirs.items():
@@ -279,12 +281,14 @@ def check_structs(ours, theirs, pointers):
             continue
         for field, original in fields.items():
             corrected = ours[name][field]
-            if corrected == original:
+            if corrected == original or (
+                    original.startswith("char[") and corrected.startswith("char[") and not re.fullmatch(r"char\[\w+\]", corrected)):
                 continue
             row = traced.get((name, field))
             if (row is None or row["confidence"] != "certain" or not row["evidence"]
                     or is_pointer(corrected) != (row["kind"] == "pointer")
-                    or not (original in ("int", "unsigned int") or original.startswith("char["))):
+                    or not (original in ("int", "unsigned int") or is_pointer(original)
+                            or original.startswith("char["))):
                 problems.append(f"{name}.{field}: the correction isn't one that {POINTERS.name} lists as certain")
             used.add((name, field))
     return problems, used
@@ -310,10 +314,15 @@ def find_corrections(pointers):
     for include, path in port_headers().items():
         text = path.read_text()
         ours = {d.name: d.signature for d in declarations(text)}
+        original = (DECOMP / "include" / include).read_text(errors="replace")
+        if "#include_next" in text:
+            known = structs(original)
+            wrong, used = check_structs(structs(text), {n: known.get(n, {}) for n in structs(text)}, pointers)
+            problems += wrong
+            fields |= used
         if not ours:
             continue
         if "#include_next" not in text:
-            original = (DECOMP / "include" / include).read_text(errors="replace")
             theirs = {d.name: d.signature for d in declarations(original)}
             for name in sorted(set(theirs) ^ set(ours)):
                 problems.append(f"{name}: only one of the port's and the decompilation's {include} declares it")

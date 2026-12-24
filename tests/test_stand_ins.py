@@ -173,6 +173,16 @@ class StructTest(unittest.TestCase):
         self.assertEqual(len(self.check(corrected)[0]), 1)
         self.assertEqual(self.check(corrected, [traced("pad", kind="struct", name="Job")]), ([], {("Job", "pad")}))
 
+    def test_bytes_for_pointers(self):
+        corrected = self.ORIGINAL.replace("char pad[4]", "_Alignas(8) char pad[2 * sizeof(void*)]")
+        self.assertEqual(self.check(corrected), ([], set()))
+
+    def test_pointer_that_is_an_address(self):
+        corrected = self.ORIGINAL.replace("struct Job *next", "unsigned int next")
+        self.assertEqual(len(self.check(corrected)[0]), 1)
+        self.assertEqual(self.check(corrected, [traced("next", kind="PS2 address", name="Job")]),
+                         ([], {("Job", "next")}))
+
     def test_other_changes(self):
         for changed in (self.ORIGINAL.replace("pad[4]", "pad[8]"), self.ORIGINAL.replace("int owner;", ""),
                         self.ORIGINAL.replace("Job;", "Work;").replace("struct Job {", "struct Work {")):

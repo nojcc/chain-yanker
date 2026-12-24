@@ -16,14 +16,12 @@ The struct size and offset checks are removed from the copies and from the
 headers, because the structs are larger with 8-byte pointers. The decompilation
 itself is never modified.
 
-usage: decomp_functions.py OUTPUT_FOLDER
-
 Prints the path of each copy.
 """
 
+import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 from compile_report import HEADER_SUFFIXES, ROOT, transform
@@ -116,9 +114,9 @@ def write(path, text):
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit(__doc__)
-    output = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("output_folder", type=Path, help="where the copies go")
+    output = parser.parse_args().output_folder
     wanted = read_list(FUNCTIONS.read_text(encoding="utf-8")) | read_list(LIBRARY_FUNCTIONS.read_text(encoding="utf-8"))
     fixes = json.loads(FIXES.read_text(encoding="utf-8"))["fixes"]
     unknown = {f["file"] for f in fixes} - set(wanted)

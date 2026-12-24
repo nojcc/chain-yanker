@@ -112,8 +112,8 @@ void func_00307388(classFADE* self) {
                   (int)self->otMax, 0);
 }
 
-/* The title screen, the menus, the levels and the events start fades. The port has none
- * of them, so this starts the ones they use most: to black, then back. */
+/* A way to look at the game's fades: this starts the ones it uses most, to black and
+ * then back, in place of the title screen. */
 
 enum { FADE_TIME = 15, PAUSE = 15 }; /* in frames */
 static const unsigned int kBlack = 0xFF000000u, kClear = 0;
@@ -130,6 +130,10 @@ void Game_RepeatFades(int repeats) {
     if (!repeats) {
         classFADE_kill(&D_00747470);
     }
+}
+
+int Game_AreFadesRepeating(void) {
+    return sRepeats;
 }
 
 void Game_StepFades(void) {

@@ -84,50 +84,49 @@ inline Bytes MakeList(const std::string& names, const std::vector<Entry>& entrie
     return data;
 }
 
-// A list of files, each in at most one folder. A file's number in the archive is its
-// place here.
+// A list of files, which can be in folders. A file's number in the archive is its place
+// here.
 inline Bytes MakeListOf(const std::vector<std::pair<std::string, uint32_t>>& files) {
-    std::vector<std::string> folders;
     std::string names;
-    std::vector<Entry> root, rest;
+    std::vector<Entry> entries;
     const auto addName = [&names](const std::string& name) {
         const uint32_t offset = static_cast<uint32_t>(names.size());
         names += name + '\0';
         return offset;
     };
-    const auto folderOf = [](const std::string& path) {
-        const size_t slash = path.find('/');
-        return slash == std::string::npos ? std::string() : path.substr(0, slash);
-    };
-    for (const auto& [path, size] : files) {
-        const std::string folder = folderOf(path);
-        bool isKnown = false;
-        for (const std::string& each : folders) {
-            isKnown = isKnown || each == folder;
+    // The folders to add, each with the entry that has to say where it starts.
+    std::vector<std::pair<std::string, size_t>> folders = {{"", 0}};
+    for (size_t next = 0; next < folders.size(); next++) {
+        const std::string folder = folders[next].first;
+        if (next > 0) {
+            entries[folders[next].second].value = static_cast<uint32_t>(entries.size() * 12);
         }
-        if (!folder.empty() && !isKnown) {
-            folders.push_back(folder);
-        }
-    }
-    const auto addFiles = [&](const std::string& folder, std::vector<Entry>* entries) {
+        std::vector<std::string> inside;
         for (size_t i = 0; i < files.size(); i++) {
             const std::string& path = files[i].first;
-            if (folderOf(path) == folder) {
-                const std::string name = folder.empty() ? path : path.substr(folder.size() + 1);
-                entries->push_back({2, addName(name), static_cast<uint32_t>(i), files[i].second});
+            if (path.compare(0, folder.size(), folder) != 0) {
+                continue;
+            }
+            const std::string rest = path.substr(folder.size());
+            const size_t slash = rest.find('/');
+            if (slash == std::string::npos) {
+                entries.push_back({2, addName(rest), static_cast<uint32_t>(i), files[i].second});
+                continue;
+            }
+            const std::string name = rest.substr(0, slash);
+            bool isKnown = false;
+            for (const std::string& each : inside) {
+                isKnown = isKnown || each == name;
+            }
+            if (!isKnown) {
+                inside.push_back(name);
+                folders.push_back({folder + name + "/", entries.size()});
+                entries.push_back({1, addName(name), 0});
             }
         }
-    };
-    addFiles("", &root);
-    const size_t rootSize = root.size() + folders.size() + 1;
-    for (const std::string& folder : folders) {
-        root.push_back({1, addName(folder), static_cast<uint32_t>((rootSize + rest.size()) * 12)});
-        addFiles(folder, &rest);
-        rest.push_back({3, 0, 0});
+        entries.push_back({3, 0, 0});
     }
-    root.push_back({3, 0, 0});
-    root.insert(root.end(), rest.begin(), rest.end());
-    return MakeList(names, root);
+    return MakeList(names, entries);
 }
 
 // Something in a program's memory, and its address.
@@ -220,6 +219,13 @@ inline std::vector<uint32_t> TextColors() {
     return colors;
 }
 
+// Where a layout for this language is. The first one is for any language.
+inline std::string LayoutFile(const std::string& name, int language) {
+    return "lay/" + std::to_string(language) + "/" + name + ".l";
+}
+constexpr const char* kLayoutTag = "SET";
+constexpr uint32_t kTexturePlace = 0x3000; // in video memory
+
 // The changes take the place of what this program has at the same addresses.
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     std::vector<Item> items = changes;
@@ -266,6 +272,19 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0041EE70, Words({2, 1, 0, 20, 19})}, // the graphics chip's numbers for these formats
     };
     items.insert(items.end(), tables.begin(), tables.end());
+    const uint32_t formats[] = {0x0044AF80, 0x0044AF90, 0x0044AFA8, 0x0044AFC0, 0x0044AFD8, 0x0044AFF0, 0x0044B008};
+    for (int i = 0; i < 7; i++) {
+        items.push_back({formats[i], Text(LayoutFile("%s", i))});
+    }
+    const std::vector<Item> layouts = {
+        {0x0041EE88, Words({2, 1, 0, 20, 19})},
+        {0x003BD880, Words({0x40A00000, 0x40C00000, 0x40E00000, 0x41000000})},
+        {0x0044E050, Words(std::vector<uint32_t>(16, 0x3E800000))},
+        {0x003C11B0, Words({kTexturePlace})},
+        {0x0044AF70, Text(kLayoutTag)},
+        {0x0044AF78, Text("")},
+    };
+    items.insert(items.end(), layouts.begin(), layouts.end());
     return MakeProgram(items);
 }
 

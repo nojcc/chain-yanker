@@ -159,6 +159,8 @@ add_library(game STATIC
     game/data.h
     game/game_work.c
     game/heap.c
+    game/layout.c
+    game/layout.h
     game/libc.c
     game/loop.c
     game/outside.c
@@ -166,6 +168,9 @@ add_library(game STATIC
     game/tables.c
     game/text.c
     game/text.h
+    game/title.c
+    game/title.h
+    game/title_loop.c
     $<TARGET_OBJECTS:game-decomp>)
 foreach(target game-decomp game)
     target_include_directories(${target} PRIVATE
@@ -260,6 +265,13 @@ if(BUILD_TESTING)
     target_link_libraries(game-screen-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME game-screen-test COMMAND game-screen-test)
     set_tests_properties(game-screen-test PROPERTIES TIMEOUT 120)
+
+    add_executable(title-test ../tests/title_test.cpp)
+    target_include_directories(title-test PRIVATE ../libps2host/src ../libps2host
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(title-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME title-test COMMAND title-test)
+    set_tests_properties(title-test PROPERTIES TIMEOUT 120)
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
     target_link_libraries(vu0-math-test PRIVATE bindings)

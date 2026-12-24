@@ -24,6 +24,7 @@ enum {
     GS_ST = 0x02,
     GS_TEX0_1 = 0x06,
     GS_CLAMP_1 = 0x08,
+    GS_TEX1_1 = 0x14,
     GS_ALPHA_1 = 0x42,
     GS_TEST_1 = 0x47,
     GS_BITBLTBUF = 0x50,
@@ -64,6 +65,7 @@ _Alignas(16) static u64 sUpload[2 * UPLOAD_SIZE / 8 + 2];
 
 void MtxInitRotVec(float* matrix, const void* angles, unsigned char order);
 char* PostInc_D_00566E10_0015B0F0_15B0F0(int size);
+int func_00151630(char* file);
 void func_0031A600(char* lists, int list, int priority, void* packet);
 void func_0031A650(void* lists, int list, unsigned int priority, void* first, void* last);
 
@@ -147,7 +149,7 @@ void* func_0015DB30(cScrVtx* v, unsigned int color, void* tex, cScrTexCfg* cfg, 
  * takes corners in the world, which need the camera. The port doesn't have one, so it
  * only takes the ones on the screen. */
 void* Gp_draw_poly4(void* v, int color, int isScreen, void* ctx, int list, int priority) {
-    const float(*corners)[4] = v;
+    const float (*corners)[4] = v;
     const cScrTexCfg* cfg = ctx;
     const int left = (GS_WINDOW_CENTER - D_003C1180 / 2) << 4;
     const int top = D_00586B80 << 4;
@@ -187,6 +189,86 @@ void* Gp_draw_poly4(void* v, int color, int isScreen, void* ctx, int list, int p
     }
     func_0031A600(D_00754C80, list, priority, p);
     return p;
+}
+
+void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, int image, int palette, void* ctx, int list,
+                      int priority) {
+    const float (*corners)[4] = v;
+    const cScrTexCfg* cfg = ctx;
+    const int left = (GS_WINDOW_CENTER - D_003C1180 / 2) << 4;
+    const int top = D_00586B80 << 4;
+    const int mode = cfg != NULL ? cfg->mode : 0;
+    float uv[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}};
+    GsTex0 tex0 = {0};
+    u64 texture;
+    int i;
+    u64* p;
+    if (!isScreen || (p = (u64*)PostInc_D_00566E10_0015B0F0_15B0F0(0x290)) == NULL) {
+        return NULL;
+    }
+    switch (func_00151630(tex)) {
+    case 0:
+        func_0015E0A0(p, tex, image, palette, &tex0);
+        break;
+    case 1:
+        func_0015E2E0(p, tex, image, palette, &tex0);
+        break;
+    case 2:
+        func_0015DDF8((struct TexUpPacket*)p, tex, image, palette, &tex0);
+        tex0.TBP0 = (tex0.TBP0 + (unsigned int)image) & 0x3FFF;
+        tex0.CBP = (unsigned int)palette & 0x3FFF;
+        tex0.TCC = 1;
+        break;
+    default:
+        return NULL;
+    }
+    memcpy(&texture, &tex0, sizeof(texture));
+    if (mode & SCR_TEX_RECT) {
+        uv[0][0] = uv[2][0] = cfg->u0;
+        uv[0][1] = uv[1][1] = cfg->v0;
+        uv[1][0] = uv[3][0] = cfg->u1;
+        uv[2][1] = uv[3][1] = cfg->v1;
+    }
+    if (mode & TEX_CORNERS) {
+        memcpy(uv, (const char*)cfg + offsetof(cScrTexCfg, u0), sizeof(uv));
+    }
+    p += UPLOAD_SIZE * 2 / 8;
+    p[0] = DMA_CNT | 17;
+    p[1] = WORDS(VIF_FLUSH, VIF_DIRECT | 17);
+    p[2] = GIF_ONE_REGISTER | 6;
+    p[3] = ANY_REGISTER;
+    p[4] = GS_TEXFLUSH_DATA;
+    p[5] = GS_TEXFLUSH;
+    p[6] = GS_SET_ALPHA(0, 1, 0, 1, 0x80);
+    p[7] = GS_ALPHA_1;
+    p[8] = mode & SCR_TEX_TEST ? cfg->test : GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTST_GEQUAL);
+    p[9] = GS_TEST_1;
+    p[10] = 0;
+    if (mode & TEX_CLAMP) {
+        memcpy(&p[10], &cfg->unk38[8], sizeof(p[10]));
+    }
+    p[11] = GS_CLAMP_1;
+    p[12] = texture;
+    p[13] = GS_TEX0_1;
+    p[14] = 1 << 5 | 1 << 6; /* smooth when it's larger and when it's smaller */
+    p[15] = GS_TEX1_1;
+    p[16] = GIF_ONE_REGISTER | GIF_SHAPE(TRIANGLE_STRIP | TEXTURED | BLENDED) | GIF_LAST | 9;
+    p[17] = ANY_REGISTER;
+    p[18] = color | FloatBits(1.0f) << 32;
+    p[19] = GS_RGBAQ;
+    for (i = 0; i < 4; i++) {
+        _Alignas(16) int corner[4];
+        sceVu0FTOI4Vector(corner, (void*)corners[i]);
+        p[20 + i * 4] = FloatBits(uv[i][0]) | FloatBits(uv[i][1]) << 32;
+        p[21 + i * 4] = GS_ST;
+        p[22 + i * 4] =
+            GS_SET_XYZ((long long)(corner[0] + left), (long long)(corner[1] + top), (long long)(corner[2] >> 4));
+        p[23 + i * 4] = i == 0 ? GS_XYZ3 : GS_XYZ2;
+    }
+    p[36] = DMA_END;
+    p[37] = WORDS(VIF_FLUSH, 0);
+    func_0031A650(D_00754C80, list, (unsigned int)priority, p - UPLOAD_SIZE * 2 / 8, &p[36]);
+    return p - UPLOAD_SIZE * 2 / 8;
 }
 
 /* Queues a rectangle around a place on the screen, turned by an angle. The width and the

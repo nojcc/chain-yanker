@@ -4,9 +4,7 @@
 
 #include <SDL3/SDL_log.h>
 
-#include "godhand/cTaskManager.h"
-
-Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E79D0, D_005E80E0, D_005E8640, D_005FEE00;
+Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E79D0, D_005E80E0, D_005E8640, D_005FEE00;
 Outside* D_003C2558;
 
 /* Logs a function's name the first time it's called. */
@@ -19,14 +17,15 @@ Outside* D_003C2558;
         }                                                                                                              \
     } while (0)
 
-/* The id manager, which cIDManager_systemInit would set up. */
-static Outside sIds;
-static Outside* sCurrentIds;
-Outside* D_003C2388 = &sIds;
-Outside** D_003C2384 = &sCurrentIds;
+/* The memory card's screens, the fonts and the messages */
+static Outside sLoadScreen, sFont, sMessages;
+Outside* D_003C2648 = &sLoadScreen;
+void* D_003C2380 = &sFont;
+unsigned char* D_003C23A4 = (unsigned char*)&sMessages;
 
 /* Names and messages that are only passed on. */
-char D_0044C048[1], D_0044C068[1], D_004504D8[1], D_00450518[1], D_00450530[1], cEvent_nullStr00[1];
+char D_0044C048[1], D_0044C068[1], D_004504D8[1], D_00450518[1], D_00450530[1], cEvent_nullStr00[1], D_0044AF20[1],
+    D_0044AF28[1], D_0044AF30[1];
 
 #define NOTHING(name, parameters)                                                                                      \
     void name parameters {                                                                                             \
@@ -54,6 +53,10 @@ NOTHING(func_002BDBD0, (void* vibration)) /* play a vibration sequence */
 NOTHING(func_002C9D20, (void* sound))
 NOTHING(cSnd_LoadStartupBanks, (void* sound))
 NOTHING(cSnd_update, (void* sound))
+ZERO(cSnd_SeCall_2CB8A0, (void* sound, int bank, short number, short key, short volume, unsigned int id, int arg))
+NOTHING(cSnd_BgmEventSet, (void* sound, int request, int a, int b))
+NOTHING(cSnd_BgmEventStart, (void* sound, int request, int a, int b))
+NOTHING(cSnd_BgmEventFade, (void* sound, int request, float frames, float a, float b))
 
 /* Movies: none is ever playing */
 NOTHING(MoviePool_init, (void* movie))
@@ -73,18 +76,25 @@ NOTHING(func_0, (void* unused)) /* the module's own function */
 /* Fonts, menus and messages */
 NOTHING(func_002A4970, (void* font))
 NOTHING(cMenu_loadDataTables, (void* menu))
-NOTHING(cIDManager_systemInit, (void* ids, unsigned int* data))
 NOTHING(func_00299348, (void* messages))
 NOTHING(func_0015FD98, (void* display))
 NOTHING(ClearWordPair_201AD0, (void* pair))
 NOTHING(Obj0000_Clear_Bytes_D_003C2554_D_003C2555_2B6598, (void* unused))
 NOTHING(func_003A6A20, (const char* format, ...)) /* print */
 
-/* The task that runs the title screen, the menus and the levels. This one only
- * waits, one frame at a time. */
-void func_002A5998(void) {
-    LEFT_OUT(func_002A5998);
-    for (;;) {
-        cTaskWork_sleep(D_00752C00.cur, 1);
-    }
-}
+/* The parts of a layout that aren't pictures: text, windows and icons */
+ZERO(cMessage_create, (void* messages, int id, int a, int b, int c))
+NOTHING(cFont_setTextureAddr, (void* font, int number, void* image, void* palette))
+NOTHING(cMessDrawFont_setEnvInit, (void* environment))
+NOTHING(func_002AF6A8, (void* environment, int a, int b))
+NOTHING(cIDBase_transSprite, (void* layout, void* draw, void* entry))
+NOTHING(cIDBase_transText, (void* layout, void* entry))
+NOTHING(cIDBase_transIcon, (void* layout, void* entry))
+NOTHING(cIDBase_transPanel, (void* layout, void* entry))
+
+/* What the title screen leads to */
+NOTHING(cCoreSave_gameInit, (struct cCoreSave * save)) /* the player's progress in a new game */
+NOTHING(cSaveLoad_openLoad, (void* card))
+NOTHING(cSubScr_SubScrOn, (void* screen, int id, unsigned char a, unsigned char b)) /* the options are one */
+NOTHING(cScenario_beginRoomJump_2C4548, (struct cScenario * scenario, unsigned short room, const struct cVec* place,
+                                         float angle, unsigned char a, unsigned int b, unsigned char c))

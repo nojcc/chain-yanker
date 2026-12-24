@@ -49,6 +49,19 @@ void func_0031A338(void* lists); /* empty the next frame's lists */
 void func_0031A538(int* lists);  /* send the last frame's */
 void func_0015B0C0(void);        /* start the next frame's packets */
 
+/* Gp_draw_polyFT4 (godhand/drawPrim.h) queues a shape with four corners and a texture, as
+ * two triangles that are mixed with what's behind them. The packet also copies the texture
+ * from the file to video memory, and its palette. The port has it for corners on the
+ * screen only. */
+enum { POLY_FT4_TEST = 0x1A0 / 8 }; /* where the packet has the value of the register TEST */
+
+/* Bits of cScrTexCfg.mode for it: a place in the texture for each corner instead of a
+ * rectangle, at 0x4, and the value of the register CLAMP, at 0x40. */
+enum { TEX_CORNERS = 0x10, TEX_CLAMP = 0x80 };
+
+/* Where a layout's palettes go in video memory, in units of 64 words. */
+enum { LAYOUT_PALETTE = 0x1CF0 };
+
 /* A rectangle in one colour. */
 void func_0015C928(float x, float y, float z, float width, float height, float angle, unsigned int color,
                    cScrTexCfg* cfg, int list, int priority, int startsInMiddle);

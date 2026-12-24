@@ -345,6 +345,115 @@ static void TestTexture() {
     CHECK(Pixel(1, 5) == Colour(15));
 }
 
+// A 32-bit texture of 16 by 16 in which red goes up by 16 for each column, and green for each row.
+static void SlopeTexture() {
+    for (int y = 0; y < 16; y++) {
+        for (int x = 0; x < 16; x++) {
+            WritePixel({0x100, 2, kColour32}, x, y, static_cast<std::uint32_t>(x * 16 | y * 16 << 8) | 0x80000000);
+        }
+    }
+    WriteRegister(kTex0, Texture(kColour32));
+}
+
+static void TestSmooth() {
+    // One pixel, from a place in the texture. The middles of its pixels are at a half.
+    const auto at = [](double u, double v, float q = 1) {
+        const float s = static_cast<float>(u / 16) * q, t = static_cast<float>(v / 16) * q;
+        WriteRegister(kPrim, 6 | 1 << 4);
+        WriteRegister(kRgbaq, 0x80808080 | Floats(0, q));
+        WriteRegister(kSt, Floats(s, t));
+        WriteRegister(kXyz3, At(0, 0));
+        WriteRegister(kXyz2, At(1, 1));
+        return Pixel(0, 0);
+    };
+    Start();
+    SlopeTexture();
+    CHECK(at(4.75, 2.5) == 0x80002040);
+    WriteRegister(kTex1, 1 << 5 | 1 << 6);
+    CHECK(at(4.5, 2.5) == 0x80002040);
+    CHECK(at(4.75, 2.5) == 0x80002044 && at(5, 2.5) == 0x80002048 && at(5.25, 3) == 0x8000284C);
+    // At the edge it mixes with the other side, unless the texture doesn't repeat.
+    CHECK(at(0, 2.5) == 0x80002078);
+    WriteRegister(kClamp, 1 | 1 << 2);
+    CHECK(at(0, 2.5) == 0x80002000 && at(16, 2.5) == 0x800020F0);
+
+    // Only where the texture looks larger than it is, which is where Q is at least 1.
+    WriteRegister(kTex1, 1 << 5);
+    CHECK(at(5, 2.5) == 0x80002048 && at(5, 2.5, 0.5f) == 0x80002050);
+    // Only where it looks smaller.
+    WriteRegister(kTex1, 1 << 6);
+    CHECK(at(5, 2.5) == 0x80002050 && at(5, 2.5, 0.5f) == 0x80002048);
+    // K moves the limit: 1 makes it 2, and -1 makes it a half.
+    WriteRegister(kTex1, 1 << 5 | 16ull << 32);
+    CHECK(at(5, 2.5) == 0x80002050 && at(5, 2.5, 2) == 0x80002048);
+    WriteRegister(kTex1, 1 << 5 | 0xFF0ull << 32);
+    CHECK(at(5, 2.5, 0.5f) == 0x80002048 && at(5, 2.5, 0.25f) == 0x80002050);
+    // Or K alone decides.
+    WriteRegister(kTex1, 1 | 1 << 5);
+    CHECK(at(5, 2.5, 0.5f) == 0x80002048);
+    WriteRegister(kTex1, 1 | 1 << 5 | 1ull << 32);
+    CHECK(at(5, 2.5) == 0x80002050);
+}
+
+static void TestTexturedTriangle() {
+    struct Corner {
+        double x, y;
+        float s, t, q;
+    };
+    const auto strip = [](std::uint32_t colour, const std::vector<Corner>& corners) {
+        WriteRegister(kPrim, 4 | 1 << 4);
+        for (const Corner& corner : corners) {
+            WriteRegister(kRgbaq, colour | Floats(0, corner.q));
+            WriteRegister(kSt, Floats(corner.s * corner.q, corner.t * corner.q));
+            WriteRegister(kXyz2, At(corner.x, corner.y));
+        }
+    };
+    // As large as the texture, every pixel of both triangles is the texture's.
+    Start();
+    SlopeTexture();
+    strip(0x80808080, {{8, 4, 0, 0, 1}, {24, 4, 1, 0, 1}, {8, 20, 0, 1, 1}, {24, 20, 1, 1, 1}});
+    bool isSame = true;
+    for (int y = 0; y < 16; y++) {
+        for (int x = 0; x < 16; x++) {
+            isSame = isSame && Pixel(8 + x, 4 + y) == (static_cast<std::uint32_t>(x * 16 | y * 16 << 8) | 0x80000000);
+        }
+    }
+    CHECK(isSame && Pixel(7, 4) == 0 && Pixel(24, 4) == 0 && Pixel(8, 20) == 0);
+
+    // The colour multiplies it.
+    strip(0x40408040, {{0, 0, 0, 0, 1}, {16, 0, 1, 0, 1}, {0, 16, 0, 1, 1}});
+    CHECK(Pixel(4, 2) == 0x40002020);
+
+    // The right side is twice as far away. Halfway there, S / Q is 0.25 / 0.75, or 5.33 pixels.
+    strip(0x80808080, {{0, 0, 0, 0, 1}, {16, 0, 1, 0, 0.5f}, {0, 16, 0, 1, 1}, {16, 16, 1, 1, 0.5f}});
+    CHECK(Pixel(8, 0) == 0x80000050 && Pixel(0, 0) == 0x80000000);
+
+    // Smoothed, 5.33 is 13 sixteenths of the way from 4 to 5: 64 + 13.
+    WriteRegister(kTex1, 1 << 5 | 1 << 6);
+    WriteRegister(kClamp, 1 | 1 << 2);
+    strip(0x80808080, {{0, 0, 0, 0, 1}, {16, 0, 1, 0, 0.5f}, {0, 16, 0, 1, 1}, {16, 16, 1, 1, 0.5f}});
+    CHECK(Pixel(8, 0) == 0x8000004D);
+
+    // Places in sixteenths of a pixel don't depend on Q.
+    Start();
+    SlopeTexture();
+    WriteRegister(kPrim, 3 | 1 << 4 | 1 << 8);
+    WriteRegister(kRgbaq, 0x80808080);
+    WriteRegister(kUv, 16);
+    WriteRegister(kXyz2, At(0, 0));
+    WriteRegister(kUv, 9 * 16);
+    WriteRegister(kXyz2, At(16, 0));
+    WriteRegister(kUv, 16 | 8 * 16 << 16);
+    WriteRegister(kXyz2, At(0, 16));
+    CHECK(Pixel(0, 0) == 0x80000010 && Pixel(6, 4) == 0x80002040);
+
+    // A corner that is infinitely far into the texture leaves the pixels out.
+    Start();
+    SlopeTexture();
+    strip(0x80808080, {{0, 0, 0, 0, 0}, {16, 0, 1, 0, 0}, {0, 16, 0, 1, 0}});
+    CHECK(Pixel(3, 3) == 0);
+}
+
 static void TestPalette() {
     Start();
     CopyTexture(kIndexed8, 8, 1, {0xFF281F1817100F08});
@@ -542,10 +651,22 @@ static void TestDisplay() {
 }
 
 int main(int argc, char** argv) {
-    const TestCase cases[] = {{"memory", TestMemory},          {"sprite", TestSprite},   {"depth", TestDepth},
-                              {"short-depth", TestShortDepth}, {"blend", TestBlend},     {"triangle", TestTriangle},
-                              {"texture", TestTexture},        {"palette", TestPalette}, {"alpha", TestAlphaTest},
-                              {"addresses", TestAddresses},    {"chain", TestChain},     {"image", TestImagePacket},
-                              {"broken", TestBroken},          {"gif", TestGif},         {"display", TestDisplay}};
+    const TestCase cases[] = {{"memory", TestMemory},
+                              {"sprite", TestSprite},
+                              {"depth", TestDepth},
+                              {"short-depth", TestShortDepth},
+                              {"blend", TestBlend},
+                              {"triangle", TestTriangle},
+                              {"texture", TestTexture},
+                              {"palette", TestPalette},
+                              {"alpha", TestAlphaTest},
+                              {"addresses", TestAddresses},
+                              {"chain", TestChain},
+                              {"image", TestImagePacket},
+                              {"broken", TestBroken},
+                              {"gif", TestGif},
+                              {"display", TestDisplay},
+                              {"smooth", TestSmooth},
+                              {"textured-triangle", TestTexturedTriangle}};
     return RunCase(cases, argc, argv);
 }

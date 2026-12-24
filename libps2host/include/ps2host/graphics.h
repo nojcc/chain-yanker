@@ -1,8 +1,8 @@
 // The graphics chip (GS), and the way that packets reach it: the DMA controller, VIF1 and the GIF.
 //
 // Packets are processed when they're sent, so there's never anything to wait for. Only part of the hardware is here:
-// images copied to video memory, sprites, and triangles in one colour. Anything else is logged the first time and left
-// out. That includes programs for the second vector unit, which most 3D drawing needs.
+// images copied to video memory, sprites and triangles, in one colour or textured. Anything else is logged the first
+// time and left out. That includes programs for the second vector unit, which most 3D drawing needs.
 //
 // The threads of ps2host/os.h may use these. Any others have to take turns.
 #ifndef PS2HOST_GRAPHICS_H

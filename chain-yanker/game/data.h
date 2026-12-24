@@ -62,6 +62,25 @@ extern char D_0041ECC0[GAME_TEXT_SIZE], D_0041ECD8[GAME_TEXT_SIZE], D_0041ED08[G
 enum { IMAGE_TYPE_COUNT = 5 };
 extern int D_0041EE70[IMAGE_TYPE_COUNT];
 
+/* func_0015E2E0: the same for another type of image. */
+extern int D_0041EE88[IMAGE_TYPE_COUNT];
+
+/* cIDBase_clear: a vector. ESLib_ESCatMullRom: a matrix. func_002C5EA8: where a layout's
+ * textures go in video memory. */
+extern float D_003BD880[4];
+extern float D_0044E050[16];
+extern int D_003C11B0;
+
+/* cIDManager_setIDData: what layouts and textures are called in a file. */
+extern char D_0044AF70[GAME_TEXT_SIZE];
+
+/* cIDManager_getLocalFileName: the formats of the paths for each language, which take a
+ * name. The first is only one character: what the
+ * path has before it's formatted. */
+extern char D_0044AF78;
+extern char D_0044AF80[GAME_TEXT_SIZE], D_0044AF90[GAME_TEXT_SIZE], D_0044AFA8[GAME_TEXT_SIZE],
+    D_0044AFC0[GAME_TEXT_SIZE], D_0044AFD8[GAME_TEXT_SIZE], D_0044AFF0[GAME_TEXT_SIZE], D_0044B008[GAME_TEXT_SIZE];
+
 /* Reads all of them. Copy::OpenGame has to open the player's copy first. Returns 0,
  * after logging why, if the program doesn't have them where they should be. */
 int Game_LoadData(void);

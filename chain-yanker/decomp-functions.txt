@@ -56,7 +56,7 @@ cod/002c2138.c ClearActorList_2C32C0
 
 # Starting the game.
 cod/0031db50.c func_0031DB50
-cod/0030e0.c func_0030E568
+cod/0030e0.c func_0030E568 Set_bg_mode
 cod/0030b298.c func_0030B298
 cod/0030b698.c func_0030B698
 cod/0030b728.c func_0030B728
@@ -112,7 +112,7 @@ cod/0015b0c0.c func_0015B0C0
 cod/0031a650.c func_0031A650
 cod/0014ff00.c func_0014FF00
 
-cod/001c8f30.c func_0031A600
+cod/001c8f30.c func_0031A600 cIDManager_getTexAddr
 
 # Showing the picture, and starting the next one.
 cod/0030caa0.c func_0030CAA0
@@ -122,7 +122,10 @@ cod/00309d40.c func_00309D40
 cod/00147728.c MtxInitRotVec
 
 # Copying an image to video memory.
-cod/0015e0a0.c func_0015E0A0
+cod/0015e0a0.c func_0015E0A0 func_0015E2E0
+cod/0015e708.c func_0015E708
+cod/0015ddf8.c func_0015DDF8
+cod/00151630.c func_00151630
 cod/00309c30.c Tim2CalcBufWidth
 
 # Debug text.
@@ -133,3 +136,35 @@ cod/002e0b18.c func_002E0B18
 cod/001fd6b8.c sp_char_ck
 cod/002e13d8.c Moji_size_set
 cod/0012e990.c func_00150AA8
+
+# cIDManager, which finds the layouts and textures in a file, and cIDBase, which moves
+# and draws the pictures of a layout.
+cod/00284a90.c cIDManager_systemInit
+cod/00150830.c func_002ACCD8
+cod/002acd78.c func_002ACD78
+cod/002ace48.c cIDManager_allocBufRun
+cod/id/cIDManager.c cIDManager_setIDData
+cod/002acfa8.c cIDManager_getLocalFileName
+cod/id/cIDBase.c cIDBase_initialize cIDBase cIDBase_setDispFamily cIDBase_move cIDBase_trans
+cod/002a9df8.c cIDBase_clear
+cod/001ee1c0.c cIDBase_release
+cod/0012cc70.c cIDBase_setWorkFromData
+cod/002aa1e0.c cIDBase_buildEntries cIDBase_initEntry cIDBase_setDispParent cIDBase_setDispChildren
+cod/002aa480.c cIDBase_linkParents
+cod/002aa6e0.c cIDBase_calcEntries
+cod/002ab2a0.c cIDBase_resetAnim
+cod/002c54e8.c cScrSpriteDraw_drawInit
+
+# The animations of a layout: along a path, in size, turning, and between two colours.
+cod/002abc18.c func_002ABC18
+cod/001f8550.c func_002ABC30
+cod/002abce8.c func_002ABCE8 func_002ABD30 func_002ABD78
+cod/0013d698.c cIDBase_stepMoveAnim
+cod/002ac1c0.c func_002AC1C0
+cod/00167fa8.c IdEnt_stepCurveRotation
+cod/002ac378.c func_002AC378
+cod/001365b8.c KeyRec_findSegment
+cod/002ac5b0.c func_002AC5B0
+cod/00150418.c Curve_sample
+cod/001fb7d8.c ESLib_ESHermite
+cod/001a4430.c ESLib_ESCatMullRom

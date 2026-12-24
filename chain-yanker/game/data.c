@@ -28,7 +28,15 @@ unsigned char D_003C3CC8[2];
 int D_003C3CD0;
 char D_0041ECC0[GAME_TEXT_SIZE], D_0041ECD8[GAME_TEXT_SIZE], D_0041ED08[GAME_TEXT_SIZE], D_0041ED28[GAME_TEXT_SIZE],
     D_0041ED48[GAME_TEXT_SIZE];
-int D_0041EE70[IMAGE_TYPE_COUNT];
+int D_0041EE70[IMAGE_TYPE_COUNT], D_0041EE88[IMAGE_TYPE_COUNT];
+
+float D_003BD880[4];
+float D_0044E050[16];
+int D_003C11B0;
+char D_0044AF70[GAME_TEXT_SIZE];
+char D_0044AF78;
+char D_0044AF80[GAME_TEXT_SIZE], D_0044AF90[GAME_TEXT_SIZE], D_0044AFA8[GAME_TEXT_SIZE], D_0044AFC0[GAME_TEXT_SIZE],
+    D_0044AFD8[GAME_TEXT_SIZE], D_0044AFF0[GAME_TEXT_SIZE], D_0044B008[GAME_TEXT_SIZE];
 
 static char sStartupFiles[STARTUP_FILE_COUNT][GAME_TEXT_SIZE];
 static char sFolders[OBJECT_KIND_COUNT][GAME_TEXT_SIZE];
@@ -75,6 +83,12 @@ static int ReadFormat(uint32_t address, char* to, int numbers) {
         numbers--;
     }
     return numbers == 0;
+}
+
+/* Reads a format that takes a text and nothing else. */
+static int ReadPathFormat(uint32_t address, char* to) {
+    const char* at;
+    return ReadText(address, to) && (at = strchr(to, '%')) != NULL && at[1] == 's' && strchr(at + 1, '%') == NULL;
 }
 
 /* Reads a table of addresses of texts. An address of 0 gives NULL. */
@@ -135,7 +149,13 @@ int Game_LoadData(void) {
         ReadWords(0x003C3B60, D_003C3B60, TEXT_COLOR_COUNT) && ReadFormat(0x0041ECC0, D_0041ECC0, 2) &&
         ReadFormat(0x0041ECD8, D_0041ECD8, 4) && ReadFormat(0x0041ED08, D_0041ED08, 2) &&
         ReadFormat(0x0041ED28, D_0041ED28, 2) && ReadFormat(0x0041ED48, D_0041ED48, 2) &&
-        ReadWords(0x0041EE70, D_0041EE70, IMAGE_TYPE_COUNT)) {
+        ReadWords(0x0041EE70, D_0041EE70, IMAGE_TYPE_COUNT) && ReadWords(0x0041EE88, D_0041EE88, IMAGE_TYPE_COUNT) &&
+        ReadWords(0x003BD880, D_003BD880, 4) && ReadWords(0x0044E050, D_0044E050, 16) &&
+        ReadWords(0x003C11B0, &D_003C11B0, 1) && ReadText(0x0044AF70, D_0044AF70) &&
+        ReadBytes(0x0044AF78, &D_0044AF78, 1) && ReadPathFormat(0x0044AF80, D_0044AF80) &&
+        ReadPathFormat(0x0044AF90, D_0044AF90) && ReadPathFormat(0x0044AFA8, D_0044AFA8) &&
+        ReadPathFormat(0x0044AFC0, D_0044AFC0) && ReadPathFormat(0x0044AFD8, D_0044AFD8) &&
+        ReadPathFormat(0x0044AFF0, D_0044AFF0) && ReadPathFormat(0x0044B008, D_0044B008)) {
         return 1;
     }
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,

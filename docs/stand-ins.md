@@ -87,6 +87,7 @@ The decompilation's code disagrees with these, or with itself:
 | `cTaskWork` | unk10 | pointer | certain | Holds what _MemoryAlloc returned to func_002D5790; func_002D5918 passes it to CreateThread as the stack |
 | `cTaskWork` | arg | pointer | certain | Holds the void * that cScenario_taskExec passes to func_002D5580 |
 | `cTaskWork` | unk20 | struct | certain | Passed to CreateThread; func_002D5918 stores the addresses of the thread's function, stack and data in it |
+| `TexUpBlock` | data | PS2 address | certain | 4 bytes in the texture file; func_0015DDF8 turns the offset in it into an address |
 <!-- end changed -->
 
 These are unsettled:

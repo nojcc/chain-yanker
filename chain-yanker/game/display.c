@@ -22,6 +22,7 @@ typedef unsigned long long u64;
 enum { SCREEN_WIDTH = 0x200, SCREEN_HEIGHT = 0x1C0 };
 int D_003C1180 = SCREEN_WIDTH;
 int D_003C118C = SCREEN_HEIGHT;
+float D_003C1184 = SCREEN_WIDTH;
 unsigned int D_003C11AC = 0x2800;                      /* a texture that effects draw into */
 int D_00586B80 = GS_WINDOW_CENTER - SCREEN_HEIGHT / 2; /* the top line */
 float D_00586B88 = SCREEN_HEIGHT / 480.0f;             /* the height, as a part of a television's */

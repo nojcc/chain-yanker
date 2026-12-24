@@ -164,3 +164,4 @@ cDvd_ReadToBuffer,3,pointer,certain,yes,stored in the job as its buffer
 cTaskWork,unk10,pointer,certain,yes,holds what _MemoryAlloc returned to func_002D5790; func_002D5918 passes it to CreateThread as the stack
 cTaskWork,arg,pointer,certain,yes,"holds the void * that cScenario_taskExec passes to func_002D5580"
 cTaskWork,unk20,struct,certain,yes,"passed to CreateThread; func_002D5918 stores the addresses of the thread's function, stack and data in it"
+TexUpBlock,data,PS2 address,certain,yes,"4 bytes in the texture file; func_0015DDF8 turns the offset in it into an address"
