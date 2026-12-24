@@ -153,5 +153,26 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(len(notes), 2)
 
 
+class StructTest(unittest.TestCase):
+    ORIGINAL = "typedef struct Job { int id; /* x */ char pad[4]; int owner; struct Job *next; } Job;"
+
+    def check(self, text, pointers=()):
+        return si.check_structs(si.structs(text), si.structs(self.ORIGINAL), pointers)
+
+    def test_same(self):
+        self.assertEqual(self.check(self.ORIGINAL), ([], set()))
+
+    def test_proven_correction(self):
+        corrected = self.ORIGINAL.replace("int owner", "void* owner")
+        self.assertEqual(self.check(corrected, [traced("owner", name="Job")]), ([], {("Job", "owner")}))
+        self.assertEqual(len(self.check(corrected)[0]), 1)
+        self.assertEqual(len(self.check(corrected, [traced("owner", confidence="likely", name="Job")])[0]), 1)
+
+    def test_other_changes(self):
+        for changed in (self.ORIGINAL.replace("pad[4]", "pad[8]"), self.ORIGINAL.replace("int owner;", ""),
+                        self.ORIGINAL.replace("Job;", "Work;").replace("struct Job {", "struct Work {")):
+            self.assertEqual(len(self.check(changed)[0]), 1, changed)
+
+
 if __name__ == "__main__":
     unittest.main()

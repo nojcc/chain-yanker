@@ -12,6 +12,9 @@ headers.
   name in chain-yanker/ps2/include/replacements. The correction may only change
   values that docs/pointers.csv lists as certain, it must be what game code gets
   when it includes the header, and any stand-in must have the same signature.
+- A replacement header that doesn't include the original declares everything in it
+  again. Its structs must have the same fields, except for types that
+  docs/pointers.csv lists as certain, under the struct's name and the field's.
 - Otherwise the stand-in must be marked PS2_UNCONFIRMED. If the decompilation's
   source files define or declare the function, its signature must agree with one
   of them, except for the values that docs/pointers.csv lists. Those can be a
@@ -241,6 +244,41 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
     return problems, notes, rows
 
 
+def structs(text):
+    """The fields of each struct in C source text that has a typedef and no nested struct."""
+    found = {}
+    for name, body in re.findall(r"typedef\s+struct\s+(\w+)\s*\{([^{}]*)\}", strip_comments(text)):
+        fields = {}
+        for field in filter(str.strip, body.split(";")):
+            array = "".join(re.findall(r"\[\w*\]", field))
+            words = re.findall(r"\w+|\*", re.sub(r"\[\w*\]", "", field))
+            fields[words[-1]] = " ".join(w for w in words[:-1] if w != "struct") + array
+        found[name] = fields
+    return found
+
+
+def check_structs(ours, theirs, pointers):
+    """Problems with the structs in a replacement header, and the values in
+    docs/pointers.csv that they use."""
+    traced = {(r["name"], r["value"]): r for r in pointers}
+    problems, used = [], set()
+    for name, fields in theirs.items():
+        if list(ours.get(name, {})) != list(fields):
+            problems.append(f"{name}: the port's struct doesn't have the same fields in the same order")
+            continue
+        for field, original in fields.items():
+            corrected = ours[name][field]
+            if corrected == original:
+                continue
+            row = traced.get((name, field))
+            if (row is None or row["confidence"] != "certain" or not row["evidence"]
+                    or is_pointer(corrected) != (row["kind"] == "pointer")
+                    or original not in ("int", "unsigned int")):
+                problems.append(f"{name}.{field}: the correction isn't one that {POINTERS.name} lists as certain")
+            used.add((name, field))
+    return problems, used
+
+
 def signatures(paths, wanted):
     found = collections.defaultdict(list)
     for path in paths:
@@ -253,14 +291,25 @@ def signatures(paths, wanted):
     return found
 
 
-def find_corrections():
-    """The signatures that the port's replacement headers declare, and problems
-    with what game code gets when it includes those headers."""
-    corrections, problems = {}, []
+def find_corrections(pointers):
+    """The signatures that the port's replacement headers declare differently,
+    problems with what game code gets when it includes those headers, and the
+    struct fields in docs/pointers.csv that they correct."""
+    corrections, problems, fields = {}, [], set()
     for include, path in port_headers().items():
-        ours = {d.name: d.signature for d in declarations(path.read_text())}
+        text = path.read_text()
+        ours = {d.name: d.signature for d in declarations(text)}
         if not ours:
             continue
+        if "#include_next" not in text:
+            original = (DECOMP / "include" / include).read_text(errors="replace")
+            theirs = {d.name: d.signature for d in declarations(original)}
+            for name in sorted(set(theirs) ^ set(ours)):
+                problems.append(f"{name}: only one of the port's and the decompilation's {include} declares it")
+            wrong, used = check_structs(structs(text), structs(original), pointers)
+            problems += wrong
+            fields |= used
+            ours = {name: s for name, s in ours.items() if s != theirs.get(name)}
         corrections.update(ours)
         flags = [f"-I{folder}" for folder in (PORT_INCLUDE / "replacements", PORT_INCLUDE, DECOMP / "include",
                                               DECOMP / "include" / "sce")]
@@ -274,7 +323,7 @@ def find_corrections():
             seen[d.name].add(d.signature)
         problems += [f"{name}: including {include} doesn't give only the port's corrected declaration"
                      for name, signature in ours.items() if seen[name] != {signature}]
-    return corrections, problems
+    return corrections, problems, fields
 
 
 def summary(rows):
@@ -295,9 +344,9 @@ def pointer_summary(pointers):
     """The values whose type differs from the decompilation's, then the unsettled ones."""
 
     def table(rows):
-        lines = ["| Function | Value | Is | Confidence | Evidence |", "|---|---|---|---|---|"]
+        lines = ["| Function or struct | Value | Is | Confidence | Evidence |", "|---|---|---|---|---|"]
         for r in rows:
-            value = r["value"] if r["value"] == "result" else f"parameter {r['value']}"
+            value = f"parameter {r['value']}" if r["value"].isdigit() else r["value"]
             evidence = r["evidence"][0].upper() + r["evidence"][1:]
             lines.append(f"| `{r['name']}` | {value} | {r['kind']} | {r['confidence']} | {evidence} |")
         return "\n".join(lines)
@@ -319,7 +368,7 @@ def main():
     with POINTERS.open(newline="") as file:
         pointers = list(csv.DictReader(file))
     built = [line for line in DECOMP_SOURCES.read_text().splitlines() if line and not line.startswith("#")]
-    corrections, wrong = find_corrections()
+    corrections, wrong, fields = find_corrections(pointers)
     wanted |= set(corrections)
     source_paths = [p for p in sorted((DECOMP / "src").rglob("*")) if p.suffix in (".c", ".cc")]
     problems, notes, rows = check(
@@ -327,7 +376,8 @@ def main():
         [p.read_text() for p in sorted((LIBPS2 / "include").rglob("*.h"))],
         [p.read_text() for p in sorted(LIBPS2.glob("*.c"))],
         signatures(sorted((DECOMP / "include").rglob("*.h")), wanted), signatures(source_paths, wanted),
-        pointers, [(DECOMP / "src" / path).read_text(errors="replace") for path in built], corrections)
+        [r for r in pointers if (r["name"], r["value"]) not in fields],
+        [(DECOMP / "src" / path).read_text(errors="replace") for path in built], corrections)
     problems += wrong
 
     print(summary(rows))

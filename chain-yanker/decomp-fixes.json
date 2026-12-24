@@ -1,0 +1,107 @@
+{
+  "description": "Edits that scripts/decomp_functions.py makes to its copies of the decompilation's files, for code that's only right when a pointer is 4 bytes.",
+  "fixes": [
+    {
+      "file": "cod/system/cDvd.c",
+      "why": "The field holds a pointer to the heap.",
+      "from": "job->align = (int)heap;",
+      "to": "job->align = heap;"
+    },
+    {
+      "file": "cod/00200df8.c",
+      "why": "The field holds a pointer to the heap.",
+      "from": "job->align = (int)heap;",
+      "to": "job->align = heap;"
+    },
+    {
+      "file": "cod/00200df8.c",
+      "why": "Compares two pointers.",
+      "from": "(int)q < (int)end",
+      "to": "q < end"
+    },
+    {
+      "file": "cod/00201098.c",
+      "why": "Compares two pointers.",
+      "from": "(int)job < (int)end",
+      "to": "job < end"
+    },
+    {
+      "file": "cod/00122c48.c",
+      "why": "buf is a pointer, which is rounded up to 64 bytes.",
+      "from": "unsigned int buf, int id, int size, int arg70, int arg6C)\n{",
+      "to": "void *dest, int id, int size, int arg70, int arg6C)\n{ uintptr_t buf = (uintptr_t)dest;"
+    },
+    {
+      "file": "cod/00122c48.c",
+      "why": "buf is a pointer, which is rounded up to 64 bytes.",
+      "from": "(buf + 0x3F) & 0xFFFFFFC0",
+      "to": "(buf + 0x3F) & ~(uintptr_t)0x3F"
+    },
+    {
+      "file": "cod/cdvd_fileexist.c",
+      "why": "The result is a pointer.",
+      "from": "extern int func_001FFA68(",
+      "to": "extern void *func_001FFA68("
+    },
+    {
+      "file": "cod/001aa478.c",
+      "why": "These are a file handle and a buffer.",
+      "from": "(int)heap, job->arg70",
+      "to": "heap, job->arg70"
+    },
+    {
+      "file": "cod/001aa478.c",
+      "why": "These are a file handle and a buffer.",
+      "from": "(int)job->heap, job->blockNum, (int)job->buf",
+      "to": "job->heap, job->blockNum, job->buf"
+    },
+    {
+      "file": "cod/002011b0.c",
+      "why": "The first field, the running job, is a pointer.",
+      "from": "void func_002011B0(void *a0) {",
+      "to": "void func_002011B0(cDvd *a0) {"
+    },
+    {
+      "file": "cod/002011b0.c",
+      "why": "The first field, the running job, is a pointer.",
+      "from": "*(int *)a0",
+      "to": "a0->cur"
+    },
+    {
+      "file": "cod/00153808.c",
+      "why": "These hold addresses. The mask has to be as wide as they are.",
+      "from": "unsigned int end;",
+      "to": "uintptr_t end;"
+    },
+    {
+      "file": "cod/00153808.c",
+      "why": "These hold addresses. The mask has to be as wide as they are.",
+      "from": "unsigned int user;",
+      "to": "uintptr_t user;"
+    },
+    {
+      "file": "cod/00153808.c",
+      "why": "These hold addresses. The mask has to be as wide as they are.",
+      "from": "unsigned int raw;",
+      "to": "uintptr_t raw;"
+    },
+    {
+      "file": "cod/00153808.c",
+      "why": "These hold addresses. The mask has to be as wide as they are.",
+      "from": "end = (unsigned int)blk + blk->usedSize;",
+      "to": "end = (uintptr_t)blk + blk->usedSize;"
+    },
+    {
+      "file": "cod/00153808.c",
+      "why": "These hold addresses. The mask has to be as wide as they are.",
+      "from": "(raw + align) & -align;",
+      "to": "(raw + align) & -(uintptr_t)align;"
+    },
+    {
+      "file": "cod/00153808.c",
+      "why": "These hold addresses. The mask has to be as wide as they are.",
+      "from": "(unsigned int)fresh - end",
+      "to": "(uintptr_t)fresh - end"
+    }
+  ]
+}

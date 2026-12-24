@@ -12,7 +12,7 @@ src/cod/001169d8.c,6,1016,pointer-padding
 src/cod/0011a820.c,6,1200,pointer-padding
 src/cod/0011ecb0.c,5,5960,pointer-cast
 src/cod/001212d0.c,5,2124,pointer-cast
-src/cod/00122c48.c,5,1180,pointer-cast
+src/cod/00122c48.c,5,1180,pointer-cast redeclared
 src/cod/00124c30.c,3,1448,pointer-padding
 src/cod/00124ec0.c,1,156,typedef-keyword
 src/cod/00126770.c,17,1556,pointer-padding
@@ -218,6 +218,7 @@ src/cod/002fab88.c,3,828,pointer-cast
 src/cod/002ffbd0.c,9,328,pointer-cast
 src/cod/0030b148.c,1,336,mips-asm
 src/cod/0030d190.c,3,608,mips-asm
+src/cod/0030d8e0.c,1,296,pointer-cast
 src/cod/0030eee8.c,1,424,pointer-padding
 src/cod/0030fe68.c,1,10400,pointer-cast
 src/cod/00312b00.c,1,692,pointer-cast

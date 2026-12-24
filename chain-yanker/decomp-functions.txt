@@ -1,0 +1,28 @@
+# Functions of the decompilation that the port builds: a file, relative to
+# god-hand-decomp/src, and the functions to build from it.
+# scripts/decomp_functions.py reads this list.
+
+# Finding a file's number by its name.
+cod/001ffa68.c func_001FFA68
+cod/0013c618.c BuildPackedAddr_1FFD98
+
+# cDvd, the queue that reads files from the disc.
+cod/001b1860.c cDvd_init
+cod/system/cDvd.c cDvd_ReadAlloc cDvd_CheckWait
+cod/00200df8.c cDvd_ReadAllocSized cDvd_cancel cDvd_cancelAll
+cod/00122c48.c cDvd_ReadToBuffer
+cod/cdvd_fileexist.c cDvd_FileExist
+cod/00201098.c cDvd_Check
+cod/00171a08.c cDvd_step
+cod/001810a0.c cDvd_pollJob
+cod/001aa478.c cDvd_takeFreeJob cDvd_startJobHeap
+cod/0014ea28.c func_00201228
+cod/001bd178.c func_00201788
+cod/002011b0.c func_002011B0
+
+# cHeap, the memory allocator that the queue takes its buffers from.
+cod/0017e058.c Arena_init
+cod/002919c0.c func_002A94F0 func_002A9620
+cod/00153808.c cHeap_allocFirstFit
+cod/001b7300.c cHeap_free
+cod/00306200.c _MemoryAlloc

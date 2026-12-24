@@ -157,3 +157,7 @@ sceMcRename,3,pointer,certain,no,"copied from or to, or callers pass an address"
 sceMcRename,4,pointer,certain,no,"copied from or to, or callers pass an address"
 sceMcGetEntSpace,3,pointer,certain,no,"copied from or to, or callers pass an address"
 sceMcWriteFast,2,pointer,certain,no,"copied from or to, or callers pass an address"
+cDvdJob,align,pointer,certain,yes,both functions that set it store the heap; the job's end passes it to the heap's shrink function
+cDvd_ReadToBuffer,1,pointer,certain,no,dereferenced
+cDvd_ReadToBuffer,2,pointer,certain,no,read as text
+cDvd_ReadToBuffer,3,pointer,certain,yes,stored in the job as its buffer

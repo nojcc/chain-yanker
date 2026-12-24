@@ -2,7 +2,7 @@
 
 The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/platform/libps2` has a stand-in for each, in one C file and one header per library. The VU0 math functions do the real calculations, the pad functions return real input, and the 12 CRI functions that read files read the player's copy of the game. The others do nothing yet: they log their name the first time they're called and return a fixed value.
 
-No game code is built into the program yet, so nothing calls them outside the tests. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
+The only game code that's built into the program so far is the code that [loads the game's files](game-code.md). It calls the CRI functions that read files, and `sceGsSyncV`. Nothing calls the others outside the tests. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
 ## Signatures
 
@@ -45,7 +45,7 @@ A pointer and an `int` are both 4 bytes on the PS2, so the decompilation can cal
 The decompilation's code disagrees with these, or with itself:
 
 <!-- begin changed -->
-| Function | Value | Is | Confidence | Evidence |
+| Function or struct | Value | Is | Confidence | Evidence |
 |---|---|---|---|---|
 | `func_00322A68` | parameter 4 | pointer | certain | Dereferenced |
 | `func_00322AF8` | parameter 2 | pointer | certain | Dereferenced |
@@ -80,12 +80,14 @@ The decompilation's code disagrees with these, or with itself:
 | `func_003B5E50` | parameter 3 | pointer | certain | Dereferenced |
 | `sceSifLoadModule` | parameter 3 | pointer | certain | Dereferenced |
 | `func_003B6820` | parameter 1 | integer | certain | The exit status, passed to the kernel |
+| `cDvdJob` | align | pointer | certain | Both functions that set it store the heap; the job's end passes it to the heap's shrink function |
+| `cDvd_ReadToBuffer` | parameter 3 | pointer | certain | Stored in the job as its buffer |
 <!-- end changed -->
 
 These are unsettled:
 
 <!-- begin unsettled -->
-| Function | Value | Is | Confidence | Evidence |
+| Function or struct | Value | Is | Confidence | Evidence |
 |---|---|---|---|---|
 | `func_00322AF8` | parameter 3 | pointer | unsettled | Handed on to the file device; the game passes 0 |
 | `func_00323618` | parameter 2 | pointer | unsettled | Handed on to the file device; the game passes 0 |
@@ -105,13 +107,17 @@ When the evidence proves that a header in the decompilation declares a function 
 1. `docs/pointers.csv` lists the wrong value, with the evidence. Its confidence must be certain.
 2. A header of the same name in `chain-yanker/ps2/include/replacements` hides the original declaration, includes the rest of the original header, and declares the function again. Game code gets it through the include path, as it does the port's [`vu0.h` and `fpu.h`](vu0.md).
 
+A header can also take the original's place completely, which it has to do to correct a struct. It then declares everything the original does. `pointers.csv` lists a corrected struct field under the struct's name and the field's.
+
 `scripts/stand_ins.py` checks that a correction changes only values proven in `pointers.csv`, that including the header gives the corrected declaration and not the original, and that the stand-in has the same signature. If the decompilation fixes its header, the script prints a note that the correction can go.
 
-| Header | Function | Correction |
+| Header | Name | Correction |
 |---|---|---|
 | `godhand/menuCtl.h` | `func_00323918` | Returns a file handle, a pointer, instead of an `int` |
+| `godhand/cDvd.h` | `cDvd_ReadToBuffer` | Takes its buffer as a pointer instead of an `unsigned int` |
+| `godhand/cDvd.h` | `cDvdJob.align` | Holds a pointer, the heap that the buffer came from, instead of an `int` |
 
-This reaches only code that includes the header. The two files outside the sound test menu that call `func_00323918`, `cod/001ff540.c` and `cod/001aa478.c`, don't declare it at all, so they also need the declaration when they're built.
+This reaches only code that includes the header. The two files outside the sound test menu that call `func_00323918`, `cod/001ff540.c` and `cod/001aa478.c`, don't declare it at all. [Game code](game-code.md) that the port builds gets the declaration from a header that's included ahead of every file.
 
 ## VU0 math
 

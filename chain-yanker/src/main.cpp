@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "game/files.h"
 #include "platform/game.h"
 #include "platform/platform.h"
 
@@ -78,10 +79,11 @@ int main(int argc, char** argv) {
         return Fail(error, argv[0]);
     }
 
-    const bool started = Platform::Start(options);
+    const bool started = Platform::Start(options) && Game_StartFiles();
     if (started) {
         long frame = 0;
         while (Platform::Update()) {
+            Game_UpdateFiles();
             if (++frame == frames) {
                 SDL_Event quit = {};
                 quit.type = SDL_EVENT_QUIT;

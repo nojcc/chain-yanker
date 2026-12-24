@@ -35,8 +35,59 @@ else()
         -include "${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h")
 endif()
 
+# The game's own code: functions from the decompilation, and the port's versions of
+# the ones it can't take from there. The script writes copies of the
+# decompilation's files that hold only the functions in decomp-functions.txt.
+set(GAME_DECOMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/game-decomp")
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/decomp_functions.py" "${GAME_DECOMP_DIR}"
+    OUTPUT_VARIABLE GAME_DECOMP_SOURCES OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY)
+string(REPLACE "\n" ";" GAME_DECOMP_SOURCES "${GAME_DECOMP_SOURCES}")
+file(STRINGS decomp-functions.txt GAME_DECOMP_ORIGINALS REGEX "^[^#]")
+list(TRANSFORM GAME_DECOMP_ORIGINALS REPLACE " .*" "")
+list(TRANSFORM GAME_DECOMP_ORIGINALS PREPEND "${PROJECT_SOURCE_DIR}/god-hand-decomp/src/")
+file(GLOB_RECURSE GAME_DECOMP_HEADERS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/god-hand-decomp/include/*")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    decomp-functions.txt decomp-fixes.json
+    "${PROJECT_SOURCE_DIR}/scripts/decomp_functions.py" "${PROJECT_SOURCE_DIR}/scripts/compile_report.py"
+    ${GAME_DECOMP_ORIGINALS} ${GAME_DECOMP_HEADERS})
+
+add_library(game-decomp OBJECT ${GAME_DECOMP_SOURCES})
+add_library(game STATIC
+    game/dvd.c
+    game/file_table.c
+    game/files.c
+    game/heap.c
+    game/libc.c
+    $<TARGET_OBJECTS:game-decomp>)
+foreach(target game-decomp game)
+    target_include_directories(${target} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        ps2/include/replacements
+        ps2/include
+        "${GAME_DECOMP_DIR}/include")
+    target_compile_definitions(${target} PRIVATE GODHAND_PORT)
+    target_link_libraries(${target} PRIVATE libps2 SDL3::SDL3)
+endforeach()
+target_include_directories(game INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+set_target_properties(game PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+set_target_properties(game-decomp PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+if(MSVC)
+    target_compile_options(game-decomp PRIVATE /W0 /we4013 /we4047 /we4311 /we4312
+        "/FI${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h" "/FI${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h")
+else()
+    # Code that puts a pointer in an int, or calls a function without declaring it,
+    # doesn't build, because both lose half of a pointer.
+    target_compile_options(game-decomp PRIVATE -ffp-contract=off -fno-strict-aliasing -fwrapv
+        -Wno-everything -Werror=implicit-function-declaration -Werror=int-conversion
+        -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast
+        "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h\""
+        "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h\"")
+endif()
+
 add_executable(chain-yanker src/main.cpp)
-target_link_libraries(chain-yanker PRIVATE platform)
+target_link_libraries(chain-yanker PRIVATE game libps2 platform)
 target_compile_definitions(chain-yanker PRIVATE CHAIN_YANKER_VERSION="${PROJECT_VERSION}")
 
 # Lists and extracts the files in the player's copy of the game.
@@ -44,7 +95,7 @@ add_executable(chain-yanker-files tools/files.cpp)
 target_include_directories(chain-yanker-files PRIVATE platform)
 target_link_libraries(chain-yanker-files PRIVATE platform)
 
-foreach(target platform libps2 ps2 chain-yanker chain-yanker-files)
+foreach(target platform libps2 ps2 game chain-yanker chain-yanker-files)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
@@ -71,6 +122,13 @@ if(BUILD_TESTING)
     target_link_libraries(files-test PRIVATE libps2 platform)
     add_test(NAME files-test COMMAND files-test)
     set_tests_properties(files-test PROPERTIES TIMEOUT 30)
+
+    add_executable(game-files-test ../tests/game_files_test.cpp)
+    target_include_directories(game-files-test PRIVATE
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(game-files-test PRIVATE game libps2 platform)
+    add_test(NAME game-files-test COMMAND game-files-test)
+    set_tests_properties(game-files-test PROPERTIES TIMEOUT 30)
 
     add_executable(pad-test ../tests/pad_test.cpp)
     target_include_directories(pad-test PRIVATE platform)

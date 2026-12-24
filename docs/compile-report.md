@@ -1,14 +1,14 @@
 # Matched code that compiles
 
-How much of the decompilation's matched C and C++ compiles with Apple clang for 64-bit ARM, using the port's replacements for three of its headers. `scripts/compile_report.py` produces the numbers. CI runs it on every pull request and every push to `main` that changes more than documentation, and shows the current numbers in the job summary.
+How much of the decompilation's matched C and C++ compiles with Apple clang for 64-bit ARM, using the port's replacements for four of its headers. `scripts/compile_report.py` produces the numbers. CI runs it on every pull request and every push to `main` that changes more than documentation, and shows the current numbers in the job summary.
 
 <!-- begin result -->
 Matched C and C++ that compiles for 64-bit ARM macOS:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 1,648,032 / 1,967,136 (83.78%) | 7,679 / 9,498 (80.85%) | 3,758 / 4,098 (91.70%) |
-| With the decompilation's own `godhand/fpu.h`, `godhand/menuCtl.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
+| **Compiles** | 1,647,736 / 1,967,136 (83.76%) | 7,678 / 9,498 (80.84%) | 3,757 / 4,098 (91.68%) |
+| With the decompilation's own `godhand/cDvd.h`, `godhand/fpu.h`, `godhand/menuCtl.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 
@@ -16,11 +16,11 @@ Of the code that compiles:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| Uses a struct with the wrong layout on 64-bit | 1,329,284 / 1,648,032 (80.66%) | 5,243 / 7,679 (68.28%) | 2,249 / 3,758 (59.85%) |
-| - of which the decompilation's own checks catch | 1,139,268 / 1,648,032 (69.13%) | 4,203 / 7,679 (54.73%) | 1,624 / 3,758 (43.21%) |
-| Casts between pointers and 32-bit integers | 805,056 / 1,648,032 (48.85%) | 2,709 / 7,679 (35.28%) | 909 / 3,758 (24.19%) |
-| Calls a function that isn't declared | 337,980 / 1,648,032 (20.51%) | 2,172 / 7,679 (28.28%) | 510 / 3,758 (13.57%) |
-| None of these problems found | 177,536 / 1,648,032 (10.77%) | 1,575 / 7,679 (20.51%) | 1,177 / 3,758 (31.32%) |
+| Uses a struct with the wrong layout on 64-bit | 1,328,988 / 1,647,736 (80.66%) | 5,242 / 7,678 (68.27%) | 2,248 / 3,757 (59.83%) |
+| - of which the decompilation's own checks catch | 1,137,628 / 1,647,736 (69.04%) | 4,191 / 7,678 (54.58%) | 1,618 / 3,757 (43.07%) |
+| Casts between pointers and 32-bit integers | 805,056 / 1,647,736 (48.86%) | 2,709 / 7,678 (35.28%) | 909 / 3,757 (24.19%) |
+| Calls a function that isn't declared | 337,980 / 1,647,736 (20.51%) | 2,172 / 7,678 (28.29%) | 510 / 3,757 (13.57%) |
+| None of these problems found | 177,536 / 1,647,736 (10.77%) | 1,575 / 7,678 (20.51%) | 1,177 / 3,757 (31.33%) |
 
 Decompilation commit `3d4c70b2143b`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64-apple-macos13.0`.
 <!-- end result -->
@@ -52,13 +52,13 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 ## Why files fail
 
 <!-- begin causes -->
-340 files don't compile. They hold 1,819 matched functions (319,104 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+341 files don't compile. They hold 1,820 matched functions (319,400 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
-| **Old GCC 2.95/SN dialect (C and C++)** | 43 | 648 | 34,492 | 34 | 14,080 |
+| **Old GCC 2.95/SN dialect (C and C++)** | 44 | 653 | 35,672 | 34 | 14,080 |
 | Compiler built-ins that no longer exist | 28 | 158 | 11,800 | 24 | 7,752 |
-| Conflicting declarations of the same name | 8 | 424 | 17,884 | 4 | 4,384 |
+| Conflicting declarations of the same name | 9 | 429 | 19,064 | 4 | 4,384 |
 | Arrays of a struct that isn't defined yet | 3 | 10 | 1,340 | 3 | 1,340 |
 | Type names redefined through macros | 3 | 352 | 7,140 | 2 | 320 |
 | Return and function pointer mismatches that were only warnings | 2 | 54 | 3,148 | 1 | 284 |
@@ -69,9 +69,9 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 | Inline assembly: EE kernel system calls | 3 | 16 | 684 | 3 | 684 |
 | Inline assembly: other MIPS instructions and registers | 24 | 47 | 12,768 | 23 | 11,980 |
 | 128-bit vector types | 0 | 0 | 0 | 0 | 0 |
-| **32-bit assumptions** | 280 | 1,650 | 292,360 | 270 | 271,160 |
+| **32-bit assumptions** | 281 | 1,651 | 292,656 | 270 | 270,276 |
 | Struct padding that goes negative when pointers grow | 143 | 854 | 123,588 | 135 | 109,776 |
-| Pointers and integers converted into each other | 126 | 808 | 172,632 | 112 | 155,756 |
+| Pointers and integers converted into each other | 127 | 809 | 172,928 | 112 | 154,872 |
 | `size_t` assumed to be `unsigned int` | 17 | 17 | 884 | 17 | 884 |
 | **PS2 SDK and middleware headers** | 0 | 0 | 0 | 0 | 0 |
 | **Anything else** | 0 | 0 | 0 | 0 | 0 |
