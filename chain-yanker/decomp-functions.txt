@@ -4,7 +4,7 @@
 
 # Finding a file's number by its name.
 cod/001ffa68.c func_001FFA68
-cod/0013c618.c BuildPackedAddr_1FFD98
+cod/0013c618.c BuildPackedAddr_1FFD98 SetPackedFields10And18_14FF60
 
 # cDvd, the queue that reads files from the disc.
 cod/001b1860.c cDvd_init
@@ -76,7 +76,7 @@ cod/001f6fa8.c FileNameFromObjId
 cod/00313030.c SearchData
 cod/001c25f0.c GetBuiltPackedAddr_1FFA28
 cod/0012ead8.c cCoreSave_systemInit
-cod/001004c8.c cCoreSave_initItem irand
+cod/001004c8.c cCoreSave_initItem irand PostInc_D_00566E10_0015B0F0_15B0F0
 cod/001fc138.c cCoreSave_clearPaper
 cod/system/cCoreSave.c cCoreSave_getCostumeNo
 cod/001ecaf0.c cRoomSave_systemInit
@@ -84,7 +84,7 @@ cod/001ecaf0.c cRoomSave_systemInit
 # The main loop.
 cod/0030b148.c func_0030B148
 cod/001b5160.c func_002CA690
-cod/00133330.c func_0030F2B0
+cod/00133330.c func_0030F2B0 func_0014FE78
 cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
 
@@ -103,3 +103,24 @@ cod/0031bb80.c func_0031BB80
 cod/001f6b78.c func_0031BC98
 cod/0031bd78.c func_0031BD78
 cod/00156488.c classPAD_WORK_Pad_act_all_stop
+
+# The lists of packets for the graphics chip, and the memory the packets are made in.
+cod/001e4010.c func_0031A0E8
+cod/0014fe08.c InitAllocBuffer_14FE08
+cod/0031a300.c func_0031A300 func_0031A320 func_0031A338
+cod/0015b0c0.c func_0015B0C0
+cod/0031a650.c func_0031A650
+cod/0014ff00.c func_0014FF00
+
+# Copying an image to video memory.
+cod/0015e0a0.c func_0015E0A0
+cod/00309c30.c Tim2CalcBufWidth
+
+# Debug text.
+cod/002e0f18.c func_002E0F18
+cod/002e0c80.c func_002E0C80
+cod/002c7f88.c func_002E0AE0
+cod/002e0b18.c func_002E0B18
+cod/001fd6b8.c sp_char_ck
+cod/002e13d8.c Moji_size_set
+cod/0012e990.c func_00150AA8

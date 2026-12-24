@@ -24,6 +24,7 @@ static void SetUp(cHeap* heap, void** memory, unsigned int size) {
     size *= MEMORY_SCALE;
     if (*memory == NULL) {
         *memory = calloc(1, size);
+        Ps2_AddMemory(*memory, size); /* packets refer to it */
     }
     Arena_init(heap, *memory, size, 0);
 }

@@ -9,20 +9,17 @@
 
 #include "game/data.h"
 #include "game/decomp.h"
+#include "game/draw.h"
 #include "game/file_table.h"
-#include "game/image.h"
 #include "game/outside.h"
 #include "game/pad.h"
+#include "game/text.h"
 #include "godhand/cDvd.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
-#include "godhand/fileBuf.h"
 #include "godhand/gameWork.h"
 #include "godhand/heapArena.h"
 #include "bindings/graphics.h"
-
-/* The buffer that FileBuf_init loads the font into. */
-enum { DEBUG_FONT_SIZE = 0x1000 };
 
 /* Bits of the game work's flags. */
 enum { FLAG_RESET_HELD = 0x1000, FLAG_LOADING = 0x4000, FLAG_RESET = 0x8000 };
@@ -136,15 +133,14 @@ int Game_Start(void) {
     if (!Game_LoadData()) {
         return 0;
     }
+    Game_AddPacketMemory();
     func_0031DB50();
     func_0030B298();
     if (D_00580D40.root == NULL) {
         return 0;
     }
     func_0030B698();
-    /* FileBuf_init has loaded the debug font, the first image that the game reads.
-     * It stays in the window, because nothing draws over it yet. */
-    Game_ShowImage(D_0061B280.buf, DEBUG_FONT_SIZE);
+    Game_LoadFont();
     Restart();
     return 1;
 }
@@ -190,16 +186,18 @@ void Game_RunFrame(void) {
     func_002B4A50(&D_005E79D0);
     D_00753D80 = 0;
     func_0030CAA0();
-    func_0031A538(&D_00754C80);
+    func_0031A538((int*)D_00754C80);
     work->frame++;
-    func_0031A338(&D_00754C80);
+    func_0015B0C0();
+    func_0031A338(D_00754C80);
+    Game_ResetText();
     func_0030B090();
     if ((work->flags & FLAG_RESET) && !(work->flags & FLAG_LOADING)) {
         func_0030B420();
         Restart();
         return;
     }
-    func_00150AA8(&D_004664A0);
+    func_00150AA8(D_004664A0);
     func_002BDBD0(&D_005E80E0);
     func_002BE200(D_005E8140);
     irand();

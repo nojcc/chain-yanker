@@ -78,6 +78,7 @@ add_library(bindings STATIC
     bindings/graphics.cpp
     bindings/kernel.cpp
     bindings/memcard.c
+    bindings/packets.cpp
     bindings/pad.cpp
     bindings/sde.c
     bindings/sif.c
@@ -110,6 +111,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 
 add_library(game-decomp OBJECT ${GAME_DECOMP_SOURCES})
 add_library(game STATIC
+    game/draw.c
+    game/draw.h
     game/dvd.c
     game/file_table.c
     game/files.c
@@ -117,13 +120,13 @@ add_library(game STATIC
     game/data.h
     game/game_work.c
     game/heap.c
-    game/image.cpp
-    game/image.h
     game/libc.c
     game/loop.c
     game/outside.c
     game/pad.c
     game/tables.c
+    game/text.c
+    game/text.h
     $<TARGET_OBJECTS:game-decomp>)
 foreach(target game-decomp game)
     target_include_directories(${target} PRIVATE
@@ -222,9 +225,12 @@ if(BUILD_TESTING)
     add_test(NAME pad-test COMMAND pad-test)
     set_tests_properties(pad-test PROPERTIES TIMEOUT 30)
 
-    add_executable(image-test ../tests/image_test.cpp)
-    target_link_libraries(image-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME image-test COMMAND image-test)
+    add_executable(game-text-test ../tests/game_text_test.cpp)
+    target_include_directories(game-text-test PRIVATE ../libps2host/src
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(game-text-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME game-text-test COMMAND game-text-test)
+    set_tests_properties(game-text-test PROPERTIES TIMEOUT 30)
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
     target_link_libraries(vu0-math-test PRIVATE bindings)

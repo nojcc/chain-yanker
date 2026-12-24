@@ -18,7 +18,8 @@
 static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [--game FOLDER] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
-                 "       %*s [--save-image FILE] [--list-calls] [--strict]\n"
+                 "       %*s [--save-image FILE] [--debug-text] [--list-calls]\n"
+                 "       %*s [--strict]\n"
                  "       %s --set-game FOLDER [--config FILE]\n"
                  "  --set-game FOLDER  save where your copy of the game is, then quit\n"
                  "  --game FOLDER      use this copy of the game instead of the saved one\n"
@@ -27,9 +28,11 @@ static int Usage(const char* program) {
                  "  --log-input        print what the keyboard and gamepads do\n"
                  "  --frames COUNT     quit after COUNT frames\n"
                  "  --save-image FILE  save what the window shows as a PNG file before quitting\n"
+                 "  --debug-text       show the text that the game prints for its developers\n"
                  "  --list-calls       print the calls to PS2 functions that do nothing yet before quitting\n"
                  "  --strict           stop at the first of those calls\n",
-                 program, static_cast<int>(std::strlen(program)), "", program);
+                 program, static_cast<int>(std::strlen(program)), "", static_cast<int>(std::strlen(program)), "",
+                 program);
     return 2;
 }
 
@@ -52,6 +55,8 @@ int main(int argc, char** argv) {
             Ps2Host::RunHeadless();
         } else if (std::strcmp(argv[i], "--log-input") == 0) {
             Ps2Host::LogInput(true);
+        } else if (std::strcmp(argv[i], "--debug-text") == 0) {
+            Game_ShowDebugText(true);
         } else if (std::strcmp(argv[i], "--list-calls") == 0) {
             listCalls = true;
         } else if (std::strcmp(argv[i], "--strict") == 0) {

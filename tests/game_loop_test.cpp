@@ -362,30 +362,6 @@ static void TestLoop() {
     CHECK(Ps2_ThreadCount() == 0);
 }
 
-// The window shows the debug font once the game has started. The image is 2 by 1, so
-// each half of the window has a colour.
-static void TestFirstImage() {
-    Ps2Host::RunHeadless();
-    CHECK(Ps2Host::OpenWindow("Test"));
-    CHECK(Game_Start());
-    RunFrames(3);
-    CHECK(Ps2Host::UpdateWindow());
-    const std::string path = (sFolder / "window.png").string();
-    CHECK(Ps2Host::SaveWindowImage(path.c_str()));
-    SDL_Surface* window = SDL_LoadPNG(path.c_str());
-    CHECK(window != nullptr);
-    if (window != nullptr) {
-        Uint8 r, g, b;
-        CHECK(SDL_ReadSurfacePixel(window, window->w / 4, window->h / 2, &r, &g, &b, nullptr));
-        CHECK(r == 0x33 && g == 0x22 && b == 0x11);
-        CHECK(SDL_ReadSurfacePixel(window, window->w * 3 / 4, window->h / 2, &r, &g, &b, nullptr));
-        CHECK(r == 0x66 && g == 0x55 && b == 0x44);
-        SDL_DestroySurface(window);
-    }
-    Game_Stop();
-    Ps2Host::CloseWindow();
-}
-
 // A frame reads the pads before it runs the tasks, so a task sees each press once.
 static int sStartPresses;
 
@@ -461,10 +437,7 @@ int main(int, char**) {
     TestTasks();
 
     MakeFolder();
-    Bytes palette(64);
-    Put32(&palette, 4, 0x80112233);
-    Put32(&palette, 8, 0x80445566);
-    const Bytes font = MakeImage(4, 2, 1, {0x21}, palette);
+    const Bytes font = Pattern(100, 6); // not an image, so there is no text
     Save("_DATA.AFS", MakeAfs({sFiles[0], sFiles[1], sFiles[2], sFiles[3], sFiles[4], font}));
     Save("GODHAND.FST", GameList(font));
     Save("SLUS_215.03", MakeGameProgram());
@@ -472,7 +445,6 @@ int main(int, char**) {
     CHECK(Copy::OpenGame(sFolder.string(), &error));
     TestRandom();
     TestLoop();
-    TestFirstImage();
     TestInput();
     TestFrameRate();
     Copy::CloseGame();

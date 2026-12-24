@@ -14,6 +14,9 @@ int Game_Start(void);
  * the game asks for, which is 2 (30 frames a second) unless the game changes it. */
 void Game_RunFrame(void);
 
+/* Shows the debug text that the game prints, which the original never does. */
+void Game_ShowDebugText(int isShown);
+
 /* Ends every task. */
 void Game_Stop(void);
 

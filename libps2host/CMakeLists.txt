@@ -13,12 +13,18 @@ endif()
 
 add_library(libps2host STATIC
     include/ps2host/audio.h
+    include/ps2host/graphics.h
     include/ps2host/input.h
     include/ps2host/os.h
     include/ps2host/record.h
     include/ps2host/time.h
     include/ps2host/video.h
     src/audio/audio.cpp
+    src/graphics/chip.cpp
+    src/graphics/chip.h
+    src/graphics/memory.cpp
+    src/graphics/memory.h
+    src/graphics/packets.cpp
     src/input/input.cpp
     src/input/input.h
     src/input/mapping.cpp

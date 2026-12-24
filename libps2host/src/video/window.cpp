@@ -23,7 +23,10 @@ std::mutex imageLock;
 std::vector<unsigned char> image;
 int imageWidth;
 int imageHeight;
+bool isImageScreen;
 bool isImageNew;
+
+bool isTextureScreen;
 
 bool isDrawingNeeded;
 
@@ -38,6 +41,7 @@ void TakeImage() {
         return;
     }
     isImageNew = false;
+    isTextureScreen = isImageScreen;
     isDrawingNeeded = true;
     SDL_DestroyTexture(texture);
     texture = nullptr;
@@ -46,7 +50,7 @@ void TakeImage() {
     }
     texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, imageWidth, imageHeight);
     if (!texture || !SDL_UpdateTexture(texture, nullptr, image.data(), imageWidth * 4) ||
-        !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST) ||
+        !SDL_SetTextureScaleMode(texture, isTextureScreen ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST) ||
         !SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND)) {
         LogFailure("Can't show an image");
     }
@@ -59,12 +63,13 @@ void Draw() {
     if (!texture || !SDL_GetCurrentRenderOutputSize(renderer, &width, &height)) {
         return;
     }
-    const float fit = SDL_min(static_cast<float>(width) / static_cast<float>(texture->w),
-                              static_cast<float>(height) / static_cast<float>(texture->h));
-    const float scale = fit >= 1 ? SDL_floorf(fit) : fit;
+    const float imageWide = static_cast<float>(isTextureScreen ? 4 : texture->w);
+    const float imageHigh = static_cast<float>(isTextureScreen ? 3 : texture->h);
+    const float fit = SDL_min(static_cast<float>(width) / imageWide, static_cast<float>(height) / imageHigh);
+    const float scale = fit >= 1 && !isTextureScreen ? SDL_floorf(fit) : fit;
     SDL_FRect place = {};
-    place.w = static_cast<float>(texture->w) * scale;
-    place.h = static_cast<float>(texture->h) * scale;
+    place.w = imageWide * scale;
+    place.h = imageHigh * scale;
     place.x = SDL_floorf((static_cast<float>(width) - place.w) / 2);
     place.y = SDL_floorf((static_cast<float>(height) - place.h) / 2);
     SDL_RenderTexture(renderer, texture, nullptr, &place);
@@ -143,7 +148,7 @@ bool SaveWindowImage(const char* path) {
     return isSaved || LogFailure("Can't save an image of the window");
 }
 
-void ShowImage(const unsigned char* pixels, int width, int height) {
+static void Show(const unsigned char* pixels, int width, int height, bool isScreen) {
     std::lock_guard lock(imageLock);
     image.clear();
     if (pixels && width > 0 && height > 0) {
@@ -151,7 +156,16 @@ void ShowImage(const unsigned char* pixels, int width, int height) {
     }
     imageWidth = width;
     imageHeight = height;
+    isImageScreen = isScreen;
     isImageNew = true;
+}
+
+void ShowImage(const unsigned char* pixels, int width, int height) {
+    Show(pixels, width, height, false);
+}
+
+void ShowScreen(const unsigned char* pixels, int width, int height) {
+    Show(pixels, width, height, true);
 }
 
 } // namespace Ps2Host

@@ -53,9 +53,13 @@ def make_program():
     items[0x300000] = words(0xFFFF)
     items[0x3C3D08] = words(1)
     items[0x3C3D10] = words(0, 1)
+    items[0x3C3B60] = words(*[0x80808080] * 8)
+    items[0x41EE70] = words(2, 1, 0, 20, 19)
     items[0x3C3D50] = items[0x3C3E50] = words(*(1 << i % 24 for i in range(64)))
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
-                           (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table")):
+                           (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
+                           (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),
+                           (0x41ED48, "%X %X")):
         items[address] = value.encode() + b"\0"
     head = b"\x7fELF\1\1".ljust(16, b"\0") + struct.pack("<HHIIIIIHHHHHH", 2, 8, 1, 0, 52, 0, 0, 52, 32, len(items), 0, 0, 0)
     headers, body = b"", b""

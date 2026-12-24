@@ -1,14 +1,10 @@
 # Images
 
-Most of the game's images are TIM2 files, Sony's image format for the PS2. `chain-yanker/game/image.cpp` reads them, and `Game_ShowImage` shows one in the window.
+Most of the game's images are TIM2 files, Sony's image format for the PS2. `func_0015E0A0` makes the packets that copy one to video memory, and `Game_LoadTexture` in `chain-yanker/game/draw.c` checks a file, runs that function and sends the packets.
 
 ## The first image
 
-The first image that the game loads is the font for its debug text. `FileBuf_init` loads the file into a buffer during the startup, before the first task runs. The port builds that function from the decompilation, then decodes the buffer and shows the whole font in the window, where it stays because nothing draws over it.
-
-The PS2 game doesn't show the font like that. It copies the image to the graphics chip's memory and draws single letters from it when there's debug text. What a player sees first is a movie, then the title screen.
-
-`func_0030D258`, which the startup calls just before, looks like it loads an image, but it fills the graphics chip's memory with zeros. The port has no such memory, so its version does nothing.
+The first image that the game loads is the font for its [debug text](game-code.md#debug-text). `FileBuf_init` loads the file into a buffer during the startup, before the first task runs. It's 256 by 24 pixels in 16 colours, with 8 by 8 pixels for each character.
 
 ## The format
 
@@ -35,7 +31,8 @@ A picture starts with a header:
 | 0x13 | 1 | Type: 4 for 16 colours, 5 for 256 |
 | 0x14 | 2 | Width |
 | 0x16 | 2 | Height |
-| 0x18 | 24 | Register values for the graphics chip, which the port doesn't use |
+| 0x18 | 8 | The chip's register for textures, TEX0. The game keeps the size and the way to apply colours from it, and sets the rest |
+| 0x20 | 16 | Values for other registers, which nothing in the port uses |
 
 The pixels follow the header, and the palette follows the pixels.
 
@@ -43,8 +40,8 @@ The pixels follow the header, and the palette follows the pixels.
 - **Colours** are four bytes: red, green, blue and opacity. An opacity of 0x80 is fully opaque.
 - **A palette of 256 colours** isn't in order. The chip reads it as rows of 16 colours but in blocks 8 wide and 2 high. In every 32 colours, the second and third group of 8 trade places. A palette of 16 is in order.
 
-The decoder checks every size against the file's. It rejects a damaged file, and pictures without a palette, which the format allows.
+`Game_LoadTexture` checks the type and every size against the file's, because the game's code doesn't. It rejects a damaged file, and pictures without a palette, which the format allows.
 
-## What's left
+## Other images
 
-The game's other images, `.t32` files, aren't TIM2. They hold data already arranged for the graphics chip, and the port can't read them. Showing anything the way the game does also takes the chip's memory, the packets that game code sends to it, and the VU1 programs that draw the models. The port has none of these.
+The game's other images, `.t32` files, aren't TIM2. They hold data already arranged for the graphics chip, and the port can't load them yet.

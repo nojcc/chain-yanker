@@ -24,6 +24,11 @@ struct PathTable;
 #define TASKMGR_COUNT(self) (*(unsigned short*)&(self)->unk0C[0])
 #define TASKMGR_FIRST_ID(self) (*(unsigned short*)&(self)->unk0C[2])
 
+/* The memory that packets for the graphics chip are made in, for the frames with an
+ * even or an odd number. */
+enum { PACKET_BUFFER_SIZE = 0x60000 };
+char* Game_PacketBuffer(int odd);
+
 /* The status of the running job's file, as func_003244C8 returns it. */
 int func_002018D0(struct cDvd* self);
 

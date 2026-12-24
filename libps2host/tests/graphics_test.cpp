@@ -1,0 +1,367 @@
+// Checks drawing on made-up packets, against values worked out by hand.
+#include "ps2host/graphics.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include <SDL3/SDL.h>
+
+#include "graphics/chip.h"
+#include "graphics/memory.h"
+#include "ps2host/video.h"
+#include "test.h"
+
+using namespace Ps2Host;
+
+using U64 = std::uint64_t;
+
+// A picture 64 pixels wide at the start of memory, and its depth buffer after 64 rows.
+static const Buffer kPicture = {0, 1, kColour32};
+static const Buffer kDepth = {64, 1, kDepth32};
+static const U64 kNoTest = 1 << 16 | 1 << 17;
+
+static void Start(U64 test = kNoTest) {
+    ResetGraphics();
+    WriteRegister(kFrame, 1ull << 16);
+    WriteRegister(kZbuf, 2);
+    WriteRegister(kScissor, 63ull << 16 | 63ull << 48);
+    WriteRegister(kXyOffset, 0x7000 | 0x7000ull << 32);
+    WriteRegister(kTest, test);
+}
+
+static U64 At(double x, double y, U64 z = 0) {
+    return static_cast<U64>(0x7000 + x * 16) | static_cast<U64>(0x7000 + y * 16) << 16 | z << 32;
+}
+
+static U64 Floats(float a, float b) {
+    std::uint32_t words[2];
+    std::memcpy(&words[0], &a, 4);
+    std::memcpy(&words[1], &b, 4);
+    return words[0] | static_cast<U64>(words[1]) << 32;
+}
+
+static void Rectangle(std::uint32_t colour, double left, double top, double right, double bottom, U64 z = 0) {
+    WriteRegister(kPrim, 6);
+    WriteRegister(kRgbaq, colour);
+    WriteRegister(kXyz2, At(left, top));
+    WriteRegister(kXyz2, At(right, bottom, z));
+}
+
+static std::uint32_t Pixel(int x, int y) {
+    return ReadPixel(kPicture, x, y);
+}
+
+static void TestMemory() {
+    // Every pixel of a format has a place of its own, in 8 KB for each page.
+    const struct {
+        int format, width, height;
+        std::uint32_t mask;
+    } pages[] = {
+        {kColour32, 64, 32, ~0u}, {kDepth32, 64, 32, ~0u}, {kIndexed8, 128, 64, 0xFF}, {kIndexed4, 128, 128, 0xF}};
+    for (const auto& page : pages) {
+        ClearVideoMemory();
+        const Buffer buffer = {32, 4, page.format};
+        const int width = page.width * 2, height = page.height * 2;
+        const auto value = [&](int x, int y) { return static_cast<std::uint32_t>(x * 7 + y * 13 + x * y) & page.mask; };
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                WritePixel(buffer, x, y, value(x, y));
+            }
+        }
+        bool isSame = true;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                isSame = isSame && ReadPixel(buffer, x, y) == value(x, y);
+            }
+        }
+        CHECK(isSame);
+    }
+
+    // The same memory in other formats. The first word of a page is the first pixel in 32 bits. In 8 bits its bytes are
+    // at (0,0), (4,2), (8,0) and (12,2), and in 4 bits the halves of the first two bytes are at (0,0), (4,2), (8,0)
+    // and (12,2).
+    ClearVideoMemory();
+    WritePixel({0, 1, kColour32}, 0, 0, 0x44332211);
+    const Buffer bytes = {0, 2, kIndexed8};
+    CHECK(ReadPixel(bytes, 0, 0) == 0x11 && ReadPixel(bytes, 4, 2) == 0x22);
+    CHECK(ReadPixel(bytes, 8, 0) == 0x33 && ReadPixel(bytes, 12, 2) == 0x44);
+    WritePixel({0, 1, kColour32}, 0, 0, 0x4321);
+    const Buffer halves = {0, 2, kIndexed4};
+    CHECK(ReadPixel(halves, 0, 0) == 1 && ReadPixel(halves, 4, 2) == 2);
+    CHECK(ReadPixel(halves, 8, 0) == 3 && ReadPixel(halves, 12, 2) == 4);
+    // The second block is to the right in 32 and 8 bits, and below in 4.
+    WritePixel({0, 1, kColour32}, 8, 0, 0x99);
+    CHECK(ReadPixel(bytes, 16, 0) == 0x99 && ReadPixel(halves, 0, 16) == 9);
+}
+
+static void TestSprite() {
+    Start();
+    Rectangle(0x80332211, 2, 3, 5, 5);
+    CHECK(Pixel(2, 3) == 0x80332211 && Pixel(4, 4) == 0x80332211);
+    CHECK(Pixel(1, 3) == 0 && Pixel(5, 3) == 0 && Pixel(2, 2) == 0 && Pixel(2, 5) == 0);
+
+    // A pixel is drawn if its top left corner is inside, whichever way round the corners are.
+    Rectangle(0xFF, 12.5, 10, 9.5, 8);
+    CHECK(Pixel(9, 8) == 0 && Pixel(10, 8) == 0xFF && Pixel(12, 9) == 0xFF && Pixel(13, 9) == 0);
+
+    // Only what is inside the area to draw in, and only the bits that aren't masked.
+    WriteRegister(kScissor, 20ull | 21ull << 16 | 30ull << 32 | 30ull << 48);
+    WriteRegister(kFrame, 1ull << 16 | 0xFF00ull << 32);
+    Rectangle(0x445566, 0, 0, 64, 64);
+    CHECK(Pixel(19, 30) == 0 && Pixel(20, 30) == 0x440066 && Pixel(21, 30) == 0x440066 && Pixel(22, 30) == 0);
+    CHECK(Pixel(20, 29) == 0 && Pixel(20, 31) == 0);
+
+    // XYZ3 adds a corner without drawing.
+    Start();
+    WriteRegister(kPrim, 6);
+    WriteRegister(kRgbaq, 0x77);
+    WriteRegister(kXyz3, At(0, 0));
+    WriteRegister(kXyz3, At(4, 4));
+    CHECK(Pixel(0, 0) == 0);
+    WriteRegister(kXyz3, At(0, 0));
+    WriteRegister(kXyz2, At(4, 4));
+    CHECK(Pixel(0, 0) == 0x77 && Pixel(3, 3) == 0x77);
+}
+
+static void TestDepth() {
+    Start(1 << 16 | 2 << 17); // as near or nearer
+    Rectangle(1, 0, 0, 2, 1, 100);
+    Rectangle(2, 1, 0, 3, 1, 99);
+    CHECK(Pixel(0, 0) == 1 && Pixel(1, 0) == 1 && Pixel(2, 0) == 2);
+    CHECK(ReadPixel(kDepth, 1, 0) == 100 && ReadPixel(kDepth, 2, 0) == 99);
+    Rectangle(3, 0, 0, 1, 1, 100);
+    CHECK(Pixel(0, 0) == 3);
+    WriteRegister(kTest, 1 << 16 | 3 << 17); // nearer
+    Rectangle(4, 0, 0, 1, 1, 100);
+    CHECK(Pixel(0, 0) == 3);
+    WriteRegister(kZbuf, 2 | 1ull << 32); // leaves the depth as it is
+    Rectangle(5, 0, 0, 1, 1, 0xFFFFFFFF);
+    CHECK(Pixel(0, 0) == 5 && ReadPixel(kDepth, 0, 0) == 100);
+    WriteRegister(kTest, 1 << 16); // never
+    Rectangle(6, 0, 0, 1, 1, 0xFFFFFFFF);
+    CHECK(Pixel(0, 0) == 5);
+}
+
+// Copies an image of 4 or 8 bits a pixel to unit 0x100, and a palette to 0x200 in which colour i is (i, 2i, 3i, 0x80).
+static void CopyTexture(int format, int width, int height, const std::vector<U64>& data) {
+    WriteRegister(kBitBltBuf, 0x100ull << 32 | 2ull << 48 | static_cast<U64>(format) << 56);
+    WriteRegister(kTrxPos, 0);
+    WriteRegister(kTrxReg, static_cast<U64>(width) | static_cast<U64>(height) << 32);
+    WriteRegister(kTrxDir, 0);
+    for (const U64 each : data) {
+        WriteRegister(kHwReg, each);
+    }
+    const int colours = format == kIndexed8 ? 256 : 16;
+    for (int i = 0; i < colours; i++) {
+        // Colours 8 to 15 are in the second row, and 16 to 23 to the right of the first 8.
+        const int x = i % 8 + (i & 16 ? 8 : 0), y = i / 32 * 2 + (i & 8 ? 1 : 0);
+        WritePixel({0x200, 1, kColour32}, x, y,
+                   static_cast<std::uint32_t>(i | (i * 2 & 0xFF) << 8 | (i * 3 & 0xFF) << 16 | 0x80 << 24));
+    }
+}
+
+// TEX0 for a texture of 16 by 16.
+static U64 Texture(int format, int function = 0) {
+    return 0x100 | 2ull << 14 | static_cast<U64>(format) << 20 | 4ull << 26 | 4ull << 30 | 1ull << 34 |
+           static_cast<U64>(function) << 35 | 0x200ull << 37 | 1ull << 61;
+}
+
+static std::uint32_t Colour(std::uint32_t i) {
+    return i | (i * 2 & 0xFF) << 8 | (i * 3 & 0xFF) << 16 | 0x80000000;
+}
+
+static void Textured(double left, double top, double right, double bottom, U64 from, U64 to, std::uint32_t colour) {
+    WriteRegister(kPrim, 6 | 1 << 4);
+    WriteRegister(kRgbaq, colour | Floats(0, 1));
+    WriteRegister(kSt, from);
+    WriteRegister(kXyz3, At(left, top));
+    WriteRegister(kSt, to);
+    WriteRegister(kXyz2, At(right, bottom));
+}
+
+static void TestTexture() {
+    Start();
+    // Row 0 is 0 to 15, and row 1 is 15 to 0. The lowest half of a byte comes first.
+    CopyTexture(kIndexed4, 16, 2, {0xFEDCBA9876543210, 0x0123456789ABCDEF});
+    WriteRegister(kTex0, Texture(kIndexed4));
+    Textured(10, 20, 14, 21, Floats(1.0f / 16, 1.0f / 16), Floats(5.0f / 16, 2.0f / 16), 0x80808080);
+    for (int i = 0; i < 4; i++) {
+        CHECK(Pixel(10 + i, 20) == Colour(static_cast<std::uint32_t>(14 - i)));
+    }
+    // Twice as large, in half the brightness, then as it is whatever the colour.
+    Textured(0, 0, 8, 2, Floats(2.0f / 16, 0), Floats(6.0f / 16, 1.0f / 16), 0x80404040);
+    CHECK(Pixel(0, 0) == 0x80030201 && Pixel(1, 1) == 0x80030201 && Pixel(2, 0) == 0x80040301);
+    WriteRegister(kTex0, Texture(kIndexed4, 1));
+    Textured(0, 0, 8, 2, Floats(2.0f / 16, 0), Floats(6.0f / 16, 1.0f / 16), 0x80404040);
+    CHECK(Pixel(0, 0) == Colour(2) && Pixel(7, 1) == Colour(5));
+
+    // The other way to give a position in the texture is in sixteenths of its pixels.
+    WriteRegister(kPrim, 6 | 1 << 4 | 1 << 8);
+    WriteRegister(kUv, 7 * 16);
+    WriteRegister(kXyz3, At(30, 0));
+    WriteRegister(kUv, 9 * 16 | 16 << 16);
+    WriteRegister(kXyz2, At(32, 1));
+    CHECK(Pixel(30, 0) == Colour(7) && Pixel(31, 0) == Colour(8));
+
+    // Past the edge a texture repeats, or its last pixel goes on.
+    Textured(0, 5, 2, 6, Floats(15.0f / 16, 0), Floats(17.0f / 16, 1.0f / 16), 0x80808080);
+    CHECK(Pixel(0, 5) == Colour(15) && Pixel(1, 5) == Colour(0));
+    WriteRegister(kClamp, 1 | 1 << 2);
+    Textured(0, 5, 2, 6, Floats(15.0f / 16, 0), Floats(17.0f / 16, 1.0f / 16), 0x80808080);
+    CHECK(Pixel(1, 5) == Colour(15));
+}
+
+static void TestPalette() {
+    Start();
+    CopyTexture(kIndexed8, 8, 1, {0xFF281F1817100F08});
+    WriteRegister(kTex0, Texture(kIndexed8, 1));
+    Textured(0, 0, 8, 1, 0, Floats(0.5f, 1.0f / 16), 0);
+    const std::uint32_t expected[] = {0x08, 0x0F, 0x10, 0x17, 0x18, 0x1F, 0x28, 0xFF};
+    for (int i = 0; i < 8; i++) {
+        CHECK(Pixel(i, 0) == Colour(expected[i]));
+    }
+}
+
+static void TestAlphaTest() {
+    // Draws only what is at least half opaque.
+    Start(1 | 5 << 1 | 0x40 << 4 | kNoTest);
+    Rectangle(0x3F000001, 0, 0, 1, 1);
+    Rectangle(0x40000002, 1, 0, 2, 1);
+    CHECK(Pixel(0, 0) == 0 && Pixel(1, 0) == 0x40000002);
+    // On failure, draws the colour but neither the opacity nor the depth.
+    WriteRegister(kTest, 1 | 5 << 1 | 0x40 << 4 | 3 << 12 | kNoTest);
+    Rectangle(0x3F000001, 1, 0, 2, 1, 9);
+    CHECK(Pixel(1, 0) == 0x40000001 && ReadPixel(kDepth, 1, 0) == 0);
+}
+
+// Packets, in a chain.
+
+alignas(16) static U64 sMemory[512];
+
+static U64 Tag(int id, int quadwords, const void* to = nullptr) {
+    return static_cast<U64>(quadwords) | static_cast<U64>(id) << 28 | static_cast<U64>(to ? GetAddress(to) : 0) << 32;
+}
+static U64 Direct(int quadwords) {
+    return 0x11000000 | static_cast<U64>(0x50000000 | quadwords) << 32;
+}
+
+static void TestAddresses() {
+    alignas(16) static unsigned char other[64];
+    CHECK(GetAddress(sMemory) == 0);
+    CHECK(AddMemory(sMemory, sizeof(sMemory)) && AddMemory(other, sizeof(other)));
+    const unsigned int address = GetAddress(sMemory);
+    CHECK(address != 0 && address % 16 == 0 && AddMemory(sMemory, sizeof(sMemory)) && GetAddress(sMemory) == address);
+    CHECK(GetAddress(&sMemory[3]) == address + 24 && GetPointer(address + 24) == &sMemory[3]);
+    CHECK(GetPointer(address + 24 + 0x20000000) == &sMemory[3]);
+    CHECK(GetPointer(GetAddress(other)) == other && GetPointer(address + sizeof(sMemory)) == nullptr);
+    CHECK(!AddMemory(other + 1, 16) && !AddMemory(other, 0) && GetPointer(0) == nullptr);
+}
+
+static void TestChain() {
+    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    Start();
+    // cnt: a packet that sets the shape and colour, whose registers are named one by one.
+    U64* p = sMemory;
+    *p++ = Tag(1, 3);
+    *p++ = Direct(3);
+    *p++ = 1 | 1ull << 60;
+    *p++ = 0xE;
+    *p++ = 6;
+    *p++ = kPrim;
+    *p++ = 0; // an empty packet
+    *p++ = 0;
+    // ref: corners from elsewhere, in the packed form, two at a time.
+    U64* corners = &sMemory[100];
+    *p++ = Tag(3, 4, corners);
+    *p++ = Direct(4);
+    corners[0] = 1 | 3ull << 60;
+    corners[1] = 0x551;
+    corners[2] = 0x22ull << 32 | 0x11;
+    corners[3] = 0x80ull << 32 | 0x33;
+    corners[4] = (0x7000ull + 1 * 16) | (0x7000ull + 2 * 16) << 32;
+    corners[6] = (0x7000ull + 3 * 16) | (0x7000ull + 4 * 16) << 32;
+    // next, to an end that has registers in 64 bits.
+    U64* last = &sMemory[200];
+    *p++ = Tag(2, 0, last);
+    *p++ = 0;
+    *p++ = 0xFFFFFFFFFFFFFFFF; // skipped
+    last[0] = Tag(7, 3);
+    last[1] = Direct(3);
+    last[2] = 1 | 1ull << 58 | 3ull << 60;
+    last[3] = 0x551;
+    last[4] = 0xAB;
+    last[5] = At(8, 8);
+    last[6] = At(9, 9);
+    CHECK(SendChain(GetAddress(sMemory) | 0x20000000));
+    CHECK(Pixel(1, 2) == 0x80332211 && Pixel(2, 3) == 0x80332211 && Pixel(3, 3) == 0 && Pixel(0, 2) == 0);
+    CHECK(Pixel(8, 8) == 0xAB && Pixel(9, 8) == 0);
+}
+
+static void TestImagePacket() {
+    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    Start();
+    // 4 by 1 pixels, with the image in a part of its own.
+    const U64 parts[] = {Tag(1, 6),      Direct(6), 4 | 1ull << 60,           0xE,       1ull << 48, kBitBltBuf,
+                         2ull << 32,     kTrxPos,   4 | 1ull << 32,           kTrxReg,   0,          kTrxDir,
+                         1 | 2ull << 58, 0,         Tag(3, 1, &sMemory[100]), Direct(1), Tag(7, 0),  0};
+    std::memcpy(sMemory, parts, sizeof(parts));
+    sMemory[100] = 0x0000000200000001;
+    sMemory[101] = 0x0000000400000003;
+    CHECK(SendChain(GetAddress(sMemory)));
+    CHECK(Pixel(1, 0) == 0 && Pixel(2, 0) == 1 && Pixel(3, 0) == 2 && Pixel(5, 0) == 4 && Pixel(6, 0) == 0);
+}
+
+static void TestBroken() {
+    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    CHECK(!SendChain(0x10));
+    sMemory[0] = Tag(2, 0, sMemory);
+    CHECK(!SendChain(GetAddress(sMemory))); // a loop
+    sMemory[0] = Tag(7, 0xFFFF);
+    CHECK(!SendChain(GetAddress(sMemory))); // past the end of memory
+    sMemory[0] = Tag(7, 0);
+    sMemory[1] = 0x14000000; // starts a program of the vector unit
+    CHECK(!SendChain(GetAddress(sMemory)));
+    // The next one starts afresh.
+    sMemory[1] = 0;
+    CHECK(SendChain(GetAddress(sMemory)));
+    // call and ret
+    sMemory[0] = Tag(5, 0, &sMemory[20]);
+    sMemory[2] = Tag(7, 0);
+    sMemory[20] = Tag(6, 0);
+    CHECK(SendChain(GetAddress(sMemory)));
+}
+
+static void TestShow() {
+    RunHeadless();
+    CHECK(OpenWindow("Test"));
+    Start();
+    Rectangle(0x0000FF, 0, 0, 32, 32);
+    Rectangle(0x00FF00, 32, 32, 64, 64);
+    ShowFrame(0, 1, 64, 64);
+    CHECK(UpdateWindow());
+    const std::string path =
+        (std::filesystem::temp_directory_path() / ("ps2host-" + std::to_string(SDL_GetTicksNS()) + ".png")).string();
+    CHECK(SaveWindowImage(path.c_str()));
+    SDL_Surface* surface = SDL_LoadPNG(path.c_str());
+    std::filesystem::remove(path);
+    CHECK(surface && surface->w == 960 && surface->h == 720);
+    // A square picture fills the window, which is 4 by 3.
+    const auto colour = [&](int x, int y) {
+        Uint8 r, g, b;
+        CHECK(SDL_ReadSurfacePixel(surface, x, y, &r, &g, &b, nullptr));
+        return r << 16 | g << 8 | b;
+    };
+    CHECK(colour(5, 5) == 0xFF0000 && colour(460, 340) == 0xFF0000);
+    CHECK(colour(500, 380) == 0x00FF00 && colour(955, 715) == 0x00FF00 && colour(955, 5) == 0);
+    CloseWindow();
+}
+
+int main(int argc, char** argv) {
+    const TestCase cases[] = {{"memory", TestMemory},       {"sprite", TestSprite},   {"depth", TestDepth},
+                              {"texture", TestTexture},     {"palette", TestPalette}, {"alpha", TestAlphaTest},
+                              {"addresses", TestAddresses}, {"chain", TestChain},     {"image", TestImagePacket},
+                              {"broken", TestBroken},       {"show", TestShow}};
+    return RunCase(cases, argc, argv);
+}

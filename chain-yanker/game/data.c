@@ -23,6 +23,11 @@ int D_003C3D08;
 unsigned int D_003C3D10[2];
 unsigned int D_003C3D50[PAD_BIT_COUNT], D_003C3E50[PAD_BIT_COUNT];
 
+unsigned int D_003C3B60[TEXT_COLOR_COUNT];
+char D_0041ECC0[GAME_TEXT_SIZE], D_0041ECD8[GAME_TEXT_SIZE], D_0041ED08[GAME_TEXT_SIZE], D_0041ED28[GAME_TEXT_SIZE],
+    D_0041ED48[GAME_TEXT_SIZE];
+int D_0041EE70[IMAGE_TYPE_COUNT];
+
 static char sStartupFiles[STARTUP_FILE_COUNT][GAME_TEXT_SIZE];
 static char sFolders[OBJECT_KIND_COUNT][GAME_TEXT_SIZE];
 static int sObjects[MAX_OBJECTS + 1][2];
@@ -52,6 +57,22 @@ static int ReadText(uint32_t address, char* to) {
         }
     }
     return 0;
+}
+
+/* Reads a format for printf that takes this many numbers and nothing else. */
+static int ReadFormat(uint32_t address, char* to, int numbers) {
+    const char* at = to;
+    if (!ReadText(address, to)) {
+        return 0;
+    }
+    while ((at = strchr(at, '%')) != NULL) {
+        at += 1 + strspn(at + 1, "0123456789-+ #");
+        if (*at == '\0' || strchr("diuxX", *at) == NULL) {
+            return 0;
+        }
+        numbers--;
+    }
+    return numbers == 0;
 }
 
 /* Reads a table of addresses of texts. An address of 0 gives NULL. */
@@ -107,7 +128,11 @@ int Game_LoadData(void) {
         ReadObjects(0x003C3CC4) && ReadText(0x00450540, D_00450540) && ReadText(0x0042C6B0, D_0042C6B0) &&
         ReadText(0x0042C6B8, D_0042C6B8) && ReadText(0x0042C6C8, D_0042C6C8) && ReadText(0x0042C750, D_0042C750) &&
         ReadWords(0x003C3D08, &D_003C3D08, 1) && ReadWords(0x003C3D10, D_003C3D10, 2) &&
-        ReadWords(0x003C3D50, D_003C3D50, PAD_BIT_COUNT) && ReadWords(0x003C3E50, D_003C3E50, PAD_BIT_COUNT)) {
+        ReadWords(0x003C3D50, D_003C3D50, PAD_BIT_COUNT) && ReadWords(0x003C3E50, D_003C3E50, PAD_BIT_COUNT) &&
+        ReadWords(0x003C3B60, D_003C3B60, TEXT_COLOR_COUNT) && ReadFormat(0x0041ECC0, D_0041ECC0, 2) &&
+        ReadFormat(0x0041ECD8, D_0041ECD8, 4) && ReadFormat(0x0041ED08, D_0041ED08, 2) &&
+        ReadFormat(0x0041ED28, D_0041ED28, 2) && ReadFormat(0x0041ED48, D_0041ED48, 2) &&
+        ReadWords(0x0041EE70, D_0041EE70, IMAGE_TYPE_COUNT)) {
         return 1;
     }
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,

@@ -51,7 +51,9 @@ POINTERS = ROOT / "docs" / "pointers.csv"
 DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
 
 # Functions in the bindings that the game doesn't call itself.
-HELPERS = {"Ps2_GsCsr", "Ps2_InstallFunctions", "Ps2_RecordCall", "Ps2_StopThreads", "Ps2_ThreadCount", "sceVu0TransMatrix"}
+HELPERS = {"Ps2_AddMemory", "Ps2_Address", "Ps2_GsCsr", "Ps2_InstallFunctions", "Ps2_Pointer", "Ps2_RecordCall",
+           "Ps2_ResetGraphics", "Ps2_SendPackets", "Ps2_ShowFrame", "Ps2_StopThreads", "Ps2_ThreadCount",
+           "Ps2_WriteRegister", "sceVu0TransMatrix"}
 KINDS = {"pointer", "IOP address", "integer", "struct"}
 CONFIDENCE = {"certain", "likely", "unsettled"}
 

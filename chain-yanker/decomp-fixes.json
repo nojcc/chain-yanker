@@ -540,6 +540,150 @@
       "why": "D_00755840 is a pointer.",
       "from": "*(unsigned char *)((D_00755800 << 5) + (int)D_00755840 + i)",
       "to": "*(unsigned char *)(D_00755840 + (D_00755800 << 5) + i)"
+    },
+    {
+      "file": "cod/0031a300.c",
+      "why": "A slot holds an address that packets use, not a pointer.",
+      "from": "int i, int base)",
+      "to": "int i, void *base)"
+    },
+    {
+      "file": "cod/0031a300.c",
+      "why": "A slot holds an address that packets use, not a pointer.",
+      "from": "self->slot[i].lo = base;",
+      "to": "self->slot[i].lo = (int)Ps2_Address(base);"
+    },
+    {
+      "file": "cod/0031a300.c",
+      "why": "A slot holds an address that packets use, not a pointer.",
+      "from": "self->slot[i].hi = base + 0x80;",
+      "to": "self->slot[i].hi = (int)Ps2_Address(base) + 0x80;"
+    },
+    {
+      "file": "cod/0031a300.c",
+      "why": "The function takes the address that packets use.",
+      "from": "SetPackedFields10And18_14FF60((int)(a), (int *)(b))",
+      "to": "SetPackedFields10And18_14FF60((int)Ps2_Address(a), (int *)(b))"
+    },
+    {
+      "file": "cod/0013c618.c",
+      "why": "The parameter is an address that packets use.",
+      "from": "*(long long*)((char*)a0 + 0x18) = 0;\n",
+      "to": "char *list = (char*)Ps2_Pointer(a0);\n    *(long long*)(list + 0x18) = 0;\n"
+    },
+    {
+      "file": "cod/0013c618.c",
+      "why": "The parameter is an address that packets use.",
+      "from": "*(long long*)((char*)a0 + 0x10) =",
+      "to": "*(long long*)(list + 0x10) ="
+    },
+    {
+      "file": "cod/0014fe08.c",
+      "why": "The field holds an address that packets use, in 4 bytes.",
+      "from": "*(void **)(a0 + 0x0) = p;",
+      "to": "*(int *)(a0 + 0x0) = (int)Ps2_Address(p);"
+    },
+    {
+      "file": "cod/00133330.c",
+      "why": "The field holds an address that packets use.",
+      "from": "p = (char *)(*(int *)(a0 + 0x0) | 0x20000000);",
+      "to": "p = (char *)Ps2_Pointer(*(int *)(a0 + 0x0));"
+    },
+    {
+      "file": "cod/00133330.c",
+      "why": "A packet holds an address, not a pointer.",
+      "from": "((long)(((int)p & 0xFFFFFFF) + 0x10) << 32)",
+      "to": "((long)(Ps2_Address(p) + 0x10) << 32)"
+    },
+    {
+      "file": "cod/00133330.c",
+      "why": "A packet holds an address, not a pointer. The compiler accepts this one, because a long holds a pointer.",
+      "from": "((long)(a0 + 0x10) << 32)",
+      "to": "((long)Ps2_Address(a0 + 0x10) << 32)"
+    },
+    {
+      "file": "cod/0015b0c0.c",
+      "why": "Holds a pointer.",
+      "from": "extern int D_00566E10;",
+      "to": "extern char *D_00566E10;"
+    },
+    {
+      "file": "cod/0015b0c0.c",
+      "why": "Holds a pointer.",
+      "from": "    int base = (int)&D_004A6E10;\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0015b0c0.c",
+      "why": "Holds a pointer.",
+      "from": "D_00566E10 = base + flag * 0x60000;",
+      "to": "D_00566E10 = Game_PacketBuffer(flag);"
+    },
+    {
+      "file": "cod/001004c8.c",
+      "why": "Returns a pointer.",
+      "from": "int PostInc_D_00566E10_0015B0F0_15B0F0(int a0) {",
+      "to": "char *PostInc_D_00566E10_0015B0F0_15B0F0(int a0) {"
+    },
+    {
+      "file": "cod/001004c8.c",
+      "why": "The original has a symbol for the start of the second buffer.",
+      "from": "char *limit = D_00506E10 + (D_007476B0 & 1) * 0x60000;",
+      "to": "char *limit = Game_PacketBuffer(D_007476B0 & 1) + PACKET_BUFFER_SIZE;"
+    },
+    {
+      "file": "cod/001004c8.c",
+      "why": "Returns a pointer.",
+      "from": "return (int)cur;",
+      "to": "return cur;"
+    },
+    {
+      "file": "cod/0031a650.c",
+      "why": "The second parameter is a number.",
+      "from": "extern void func_0014FF00(void *, void *, void *, void *);",
+      "to": "extern void func_0014FF00(void *, unsigned int, void *, void *);"
+    },
+    {
+      "file": "cod/0031a650.c",
+      "why": "The third parameter is a number.",
+      "from": "int a1, void *a2, void *a3",
+      "to": "int a1, unsigned int a2, void *a3"
+    },
+    {
+      "file": "cod/0031a650.c",
+      "why": "A slot holds an address that packets use, in 4 bytes.",
+      "from": "*(void **)((char *)a0 + idx + 0xB00)",
+      "to": "Ps2_Pointer(*(int *)((char *)a0 + idx + 0xB00))"
+    },
+    {
+      "file": "cod/0014ff00.c",
+      "why": "Three parameters are pointers.",
+      "from": "void func_0014FF00(int a0, unsigned int a1, int a2, int a3)",
+      "to": "void func_0014FF00(char *a0, unsigned int a1, void *a2, void *a3)"
+    },
+    {
+      "file": "cod/0014ff00.c",
+      "why": "Holds a pointer.",
+      "from": "    int entry;\n",
+      "to": "    char *entry;\n"
+    },
+    {
+      "file": "cod/0014ff00.c",
+      "why": "The field holds an address that packets use.",
+      "from": "entry = *(int *)a0 + (",
+      "to": "entry = (char *)Ps2_Pointer(*(int *)a0) + ("
+    },
+    {
+      "file": "cod/0014ff00.c",
+      "why": "A packet holds an address, not a pointer.",
+      "from": "((long)a2 << 32)",
+      "to": "((long)Ps2_Address(a2) << 32)"
+    },
+    {
+      "file": "cod/0014fe08.c",
+      "why": "Declares the two functions that it calls.",
+      "from": "#include \"godhand/heapArena.h\"\n",
+      "to": "#include \"godhand/heapArena.h\"\n#include \"godhand/gameWork.h\"\nextern void func_003A52F0(void *d, int c, int n);\n"
     }
   ]
 }

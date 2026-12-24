@@ -45,6 +45,18 @@ extern unsigned int D_003C3D10[2];
 enum { PAD_BIT_COUNT = 64 };
 extern unsigned int D_003C3D50[PAD_BIT_COUNT], D_003C3E50[PAD_BIT_COUNT];
 
+/* The debug text's colours. */
+enum { TEXT_COLOR_COUNT = 8 };
+extern unsigned int D_003C3B60[TEXT_COLOR_COUNT];
+
+/* func_00150AA8: the formats of the lines it prints. */
+extern char D_0041ECC0[GAME_TEXT_SIZE], D_0041ECD8[GAME_TEXT_SIZE], D_0041ED08[GAME_TEXT_SIZE],
+    D_0041ED28[GAME_TEXT_SIZE], D_0041ED48[GAME_TEXT_SIZE];
+
+/* func_0015E0A0: the graphics chip's number for each type of TIM2 image, from 1. */
+enum { IMAGE_TYPE_COUNT = 5 };
+extern int D_0041EE70[IMAGE_TYPE_COUNT];
+
 /* Reads all of them. Copy::OpenGame has to open the player's copy first. Returns 0,
  * after logging why, if the program doesn't have them where they should be. */
 int Game_LoadData(void);

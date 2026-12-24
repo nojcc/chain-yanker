@@ -6,8 +6,7 @@
 
 #include "godhand/cTaskManager.h"
 
-Outside D_003BD930, D_004664A0, D_00585038, D_00586C00, D_005E6900, D_005E79D0, D_005E80E0, D_005E8640, D_005FEE00,
-    D_00747470, D_00754C80;
+Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E79D0, D_005E80E0, D_005E8640, D_005FEE00, D_00747470;
 Outside* D_003C2558;
 
 /* Logs a function's name the first time it's called. */
@@ -42,16 +41,9 @@ char D_0044C048[1], D_0044C068[1], D_004504D8[1], D_00450518[1], D_00450530[1], 
     }
 
 /* Graphics */
-NOTHING(func_0030D258, (void))                /* clear the video memory */
-NOTHING(Tramp_func_0015B0C0_0015B0A0, (void)) /* choose a packet buffer */
-NOTHING(func_0030CB30, (void))                /* set up the display buffers */
-NOTHING(func_0030CF10, (void))                /* set up the textures to draw into */
-NOTHING(func_0030CAA0, (void))                /* swap the display buffers */
-NOTHING(func_0031A0E8, (void* packets))       /* allocate the packets */
-NOTHING(func_0031A338, (void* packets))       /* link the packets of the next frame */
-NOTHING(func_0031A538, (void* packets))       /* send the packets */
-NOTHING(func_00150AA8, (void* debug))         /* debug text */
-NOTHING(func_00307388, (void* fade))          /* fade the screen */
+NOTHING(func_0030CB30, (void))       /* set up the display buffers */
+NOTHING(func_0030CF10, (void))       /* set up the textures to draw into */
+NOTHING(func_00307388, (void* fade)) /* fade the screen */
 NOTHING(func_003077B0, (void* fade))
 
 /* The I/O processor and its modules */

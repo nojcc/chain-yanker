@@ -21,6 +21,16 @@ int Ps2_ThreadCount(void);
 /* The GS's CSR register. Only bit 13, the field being shown, is kept up to date. */
 const volatile unsigned long long* Ps2_GsCsr(void);
 
+/* The graphics library, for code that makes packets or writes to its registers. See
+ * ps2host/graphics.h. */
+void Ps2_AddMemory(void* start, unsigned int size);
+unsigned int Ps2_Address(const void* pointer);
+void* Ps2_Pointer(unsigned int address);
+void Ps2_SendPackets(const void* first);
+void Ps2_WriteRegister(int number, unsigned long long value);
+void Ps2_ShowFrame(int address, int bufferWidth, int width, int height);
+void Ps2_ResetGraphics(void);
+
 /* Timer 0's counter, which nothing advances. */
 extern volatile int Ps2_Timer0Count;
 

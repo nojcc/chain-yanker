@@ -27,6 +27,10 @@ bool SaveWindowImage(const char* path);
 // the top left along the rows, and is copied. Null shows nothing.
 void ShowImage(const unsigned char* pixels, int width, int height);
 
+// The same for a picture that the console sends to a television, which fills a screen that is 4 by 3 whatever its width
+// and height in pixels are.
+void ShowScreen(const unsigned char* pixels, int width, int height);
+
 } // namespace Ps2Host
 
 #endif

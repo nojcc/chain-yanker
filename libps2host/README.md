@@ -6,14 +6,30 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 |---|---|
 | `ps2host/os.h` | Threads and semaphores with the PS2's scheduling: one thread runs at a time, the highest priority first |
 | `ps2host/time.h` | The vertical blank, at the NTSC or the PAL rate |
-| `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits |
+| `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
+| `ps2host/graphics.h` | Part of the graphics chip: packets of images and sprites, drawn to 4 MB of video memory |
 | `ps2host/audio.h` | Sound output, in blocks |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
 The public headers use only the compiler's own types and include no system header, so they can be used next to code that declares its own.
 
 The library doesn't declare any PS2 function. A program gives it a table of the ones its code calls, and has adapters that turn each into calls to the library. Reading a game's files is up to the program too.
+
+## Graphics
+
+`SendChain` follows a chain of packets as the DMA controller, VIF1 and the GIF do, and `WriteRegister` writes one register. A program first registers the memory that its packets are in with `AddMemory`, because packets hold the console's addresses and those are too small for a pointer. `ShowFrame` shows part of video memory in the window.
+
+| | Supported | Not yet |
+|---|---|---|
+| Copying images | To video memory, in 32, 8 and 4 bits a pixel | From it or inside it, and other formats |
+| Shapes | Sprites, flat or textured | Points, lines and triangles |
+| Textures | 32, 8 and 4 bits a pixel, with 32-bit palettes. Modulated or as they are, repeating or not | Smoothing, mipmaps, highlights, fog |
+| Pixels | The tests of opacity and depth, the area to draw in, the mask of bits to keep | Blending, dithering, the test of the opacity in the picture |
+| Buffers | 32-bit colour and depth | Other formats |
+| Vector unit 1 | | Everything. A chain that uses it stops there |
+
+Everything is drawn on the processor, when the packet is sent. Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console.
 
 ## Building
 

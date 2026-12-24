@@ -8,14 +8,10 @@
 typedef struct Outside {
     long long unused[2];
 } Outside;
-extern Outside D_004664A0, D_005E79D0, D_005E80E0, D_005FEE00, D_00747470, D_00754C80;
+extern Outside D_005E79D0, D_005E80E0, D_005FEE00, D_00747470;
 
 void func_002B4A50(void* movie);
 void func_002B4BC0(void* movie);
-void func_0030CAA0(void);
-void func_0031A538(void* packets);
-void func_0031A338(void* packets);
-void func_00150AA8(void* debug);
 void func_002BDBD0(void* vibration);
 void func_00307388(void* fade);
 void cSnd_update(void* sound);

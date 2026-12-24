@@ -5,7 +5,6 @@
 #include "godhand/cRoomSave.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
-#include "godhand/fileBuf.h"
 
 int func_002D5610(char** manager, int slot);
 
@@ -19,9 +18,6 @@ cScenario* D_003C2F84 = &sScenario;
 /* The files that func_0030D5C8 loads, by the number that D_003C3CC4 gives them. The
  * first two are for the player. */
 void* D_00752C38[LOADED_FILE_COUNT];
-
-/* The font for debug text. */
-FileBuf D_0061B280;
 
 /* The player's progress, and what the player did in each room. */
 cCoreSave D_00569B70;

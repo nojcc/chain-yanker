@@ -209,6 +209,15 @@ inline unsigned long long PadBits(uint32_t held, bool isJapanese = false) {
     return bits;
 }
 
+// The colours of debug text.
+inline std::vector<uint32_t> TextColors() {
+    std::vector<uint32_t> colors(8);
+    for (uint32_t i = 0; i < 8; i++) {
+        colors[i] = 0x80000000 | (0x80 - i * 8) | (0x10 + i * 8) << 8 | 0x40 << 16;
+    }
+    return colors;
+}
+
 // The changes take the place of what this program has at the same addresses.
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     std::vector<Item> items = changes;
@@ -244,6 +253,13 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044E030, Text(std::string("/") + kFont)},
         {0x0044E040, Text(std::string("/") + kOtherFont)},
         {0x00450540, Text("table")},
+        {0x003C3B60, Words(TextColors())},
+        {0x0041ECC0, Text("ab%d,%d")},
+        {0x0041ECD8, Text("%d-%d-%d-%d")},
+        {0x0041ED08, Text("c%04X,%X")},
+        {0x0041ED28, Text("d%04X,%X")},
+        {0x0041ED48, Text("e%04X,%X")},
+        {0x0041EE70, Words({2, 1, 0, 20, 19})}, // the graphics chip's numbers for these formats
     };
     items.insert(items.end(), tables.begin(), tables.end());
     return MakeProgram(items);
