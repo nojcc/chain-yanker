@@ -1,0 +1,38 @@
+# Chain Yanker
+
+Chain Yanker is a port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
+
+Named after Gene's roulette technique that pulls an enemy in from any distance. Not affiliated with Capcom or Clover Studio.
+
+The game can't be played with it. The repository holds the build, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
+
+## Supported platforms
+
+The port is cross-platform by design. macOS on Apple Silicon is the first supported platform. Code that depends on the operating system lives only in [`chain-yanker/platform`](chain-yanker/platform).
+
+## You need your own copy of the game
+
+This repository contains no game files: no code, models, textures, sounds or movies from the disc. The port needs files from your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't.
+
+## Building
+
+See [docs/BUILDING.md](docs/BUILDING.md).
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `chain-yanker/` | The port: shared code in `src/`, system-specific code in `platform/` |
+| `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |
+| `scripts/` | The measurement and listing scripts |
+| `tests/` | Tests for the scripts |
+| `docs/` | Build instructions and reports |
+
+## Reports
+
+- [Matched code that compiles](docs/compile-report.md): how much of the decompilation compiles for 64-bit ARM macOS, and why the rest doesn't.
+- [Platform calls](docs/platform-calls.md): the Sony, CRI and Capcom library functions the game calls, its hardware register accesses, VU1 microprograms and relocatable modules.
+
+## Licence
+
+[MIT](LICENSE). The licence covers this repository's own code. It gives no rights to God Hand, which belongs to Capcom. The decompilation has its own [licence](https://github.com/LucasPicoli/god-hand-decomp/blob/main/LICENSE).
