@@ -2,8 +2,6 @@
 
 Chain Yanker is a port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
 
-Named after Gene's roulette technique that pulls an enemy in from any distance. Not affiliated with Capcom or Clover Studio.
-
 The game can't be played with it. The repository holds the build, portable versions of the PlayStation 2's vector instructions, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
 
 ## Supported platforms
