@@ -5,11 +5,12 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the code that starts the game, up to the title screen
 - the main loop
 - the task manager, which runs the game's tasks, each in its own thread
+- the setup of the screen, and the fades
 - the debug text, from the function that prints it to the picture
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. Nothing is played yet, and the only thing it can show is its [debug text](#debug-text).
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. Nothing is played yet, and all it can show is its [debug text](#debug-text) and its [fades](#fades).
 
 ## From start to the title screen
 
@@ -32,9 +33,9 @@ It checks what it reads, and the program quits with a message if something isn't
 `func_0030AC40` is the main loop on the PS2, where it never returns. The port splits it into `Game_Start` and `Game_RunFrame`, so that the program can handle its window between frames. Each frame:
 
 1. waits until 2 vertical blanks have passed since the last frame, so the game runs at 29.97 frames a second. The game can ask for 1, which gives 59.94.
-2. sends the packets that the last frame made, shows the picture, and empties the lists for this frame.
+2. shows the last picture and [sets up the display](#the-screen), sends the packets that the last frame made, which draws a new picture, and empties the lists for this frame.
 3. restarts the game if that was asked for. Holding L1, L2, R1, R2, Start and Select asks for it, but only when a flag allows it. The loop clears that flag at the start of every frame, so nothing the port has can ask.
-4. prints figures about the textures, as [debug text](#debug-text).
+4. prints figures about the textures, as [debug text](#debug-text), and goes on with the [fade](#fades).
 5. reads the pads.
 6. runs each task that isn't asleep, in the order of their slots.
 7. steps the read queue.
@@ -60,6 +61,32 @@ A stick counts from halfway out, and it's a direction button from about two thir
 
 The game reads the second pad but converts it as one with nothing held, so it does nothing. That's how the original works.
 
+## The screen
+
+The game draws each picture into one buffer of video memory, 512 by 448 pixels with a 16-bit depth buffer. The television shows another one of the same size.
+
+1. `func_0030B870` makes a packet that copies the picture. It draws it three times: in half its brightness, then a quarter each a little higher and a little lower. How far is one of the values that the port reads from the player's copy. That mixes neighbouring lines, so that they don't flicker on an interlaced television. The top and bottom of the picture have a neighbour on one side only, so they're a little darker.
+2. `func_0030B148`, the handler for the vertical blank, sends the packet. So a picture is shown while the next one is drawn.
+3. `func_0030CAA0` calls `func_0030B870` for the next copy, then `sceGsSwapDBuff`, which sets the registers that choose what is shown and what is drawn into, and clears the picture to the background colour.
+4. `func_0030CB30` prepares those registers for the next frame. It starts from the defaults of Sony's library and changes the addresses of the buffers, the depth of the picture and the background colour. Two fields of the game work move the picture on the television.
+
+In the port, `sceGsPutDispEnv` writes the registers for what is shown to [libps2host](../libps2host/README.md#graphics), and `Ps2_ShowDisplay` shows that part of video memory in the window, after each frame's vertical blank. The picture fills a window of 4 by 3, wherever the registers place it on the television.
+
+A flag in the game work turns the mixing off. Another one asks for a mode with half as many lines. Nothing in the decompilation sets it, so the port leaves that mode out, along with the sizes for PAL.
+
+## Fades
+
+`classFADE` fades the screen from one colour to another. The game has one, `D_00747470`. `classFADE_start` takes the two colours, the number of frames and how to combine them with the picture: mix, add or take away. `func_00307388` runs once per frame, and queues a rectangle in the colour of that frame in front of the rest. `func_0015C928` makes its corners, and `Gp_draw_poly4` the packet.
+
+- The colours have an opacity, where 0x80 already hides everything. A fade to an opacity of 0xFF is therefore black about halfway through.
+- Like everything the game draws, a fade shows up in the next frame's picture.
+- The debug text is drawn after the fade, so it stays bright.
+- A fade can stay when it's finished, until something ends it, or end by itself.
+
+29 functions start a fade, all of them in the title screen, the menus, the levels and the events, which the port doesn't have yet. The program's `--fades` option stands in for them: `Game_RepeatFades` gives the screen a colour and calls `classFADE_start` to go to black and back, with the arguments that the game's own screens use.
+
+`Gp_draw_poly4` can also draw a shape in the world. That needs the camera, so the port only has the part for the screen.
+
 ## Debug text
 
 `printf_2E0DA8` prints text at a place on the screen, in one of 8 colours. Six of the game's functions call it, but the original never shows any of it:
@@ -79,15 +106,14 @@ Packets and lists hold 4-byte PS2 addresses. `Ps2_AddMemory` gives an address to
 
 So far the only text is what the main loop prints itself, five lines about the textures. The port loads no textures, so their figures don't change.
 
-The port draws one picture of 512 by 448 pixels at the start of video memory. The original draws into two in turn and shows one while it draws the other, and `func_0030B870`, which sets that up, has no matching C code. The font's place in video memory is the port's choice too, because the original has none.
+The font's place in video memory is the port's choice, because the original has none.
 
 ## What's left out
 
-The startup and the main loop call 33 functions that the port doesn't have. `game/outside.c` has an empty version of each, which logs its first call.
+The startup and the main loop call 29 functions that the port doesn't have. `game/outside.c` has an empty version of each, which logs its first call.
 
 | Part | Functions | Why |
 |---|---:|---|
-| Graphics | 4 | They set up the display buffers and the textures to draw into, and fade the screen. The fade needs blending |
 | I/O processor and timer | 5 | They restart the PS2's second processor and load its modules, which the port doesn't have |
 | Vibration sequences | 1 | Nothing that the port has starts one |
 | Sound | 3 | They drive the sound modules on the second processor |
@@ -114,7 +140,7 @@ Things to know when calling it:
 
 ## How it's built
 
-A file of the decompilation usually holds unrelated functions, which call code that the port can't build yet. `scripts/decomp_functions.py` writes copies to the build folder that hold only the functions listed in `chain-yanker/decomp-functions.txt`. The decompilation itself is never changed.
+A file of the decompilation usually holds unrelated functions, which call code that the port can't build yet. `scripts/decomp_functions.py` writes copies to the build folder that hold only the functions listed in `chain-yanker/decomp-functions.txt`, and in `decomp-library-functions.txt` for Sony's libraries. The decompilation itself is never changed.
 
 - **Declarations.** The decompilation calls some functions without declaring them, and C then assumes they return an `int`. `game/decomp.h` in `chain-yanker` declares them, and is included ahead of every copy. Headers in `ps2/include/replacements` [correct wrong types](stand-ins.md#corrected-declarations).
 - **Edits.** `chain-yanker/decomp-fixes.json` lists small edits to the copies, with the reason for each, for code that is only right when a pointer is 4 bytes. An edit has to match exactly once, so the build stops if the decompilation changes that code.
@@ -125,21 +151,21 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 ## Where the functions come from
 
-| | Startup, loop and tasks | Loading files | Pads | Debug text |
-|---|---:|---:|---:|---:|
-| The decompilation's code, unchanged | 28 | 15 | 12 | 11 |
-| The decompilation's code, with edits | 34 | 9 | 3 | 9 |
-| Written for the port: no matching C code | 4 | 2 | 3 | 4 |
-| Written for the port: the matching code depends on the PS2's memory layout or hardware | 1 | 9 | 0 | 3 |
-| Written for the port: the matching code's file doesn't build | 0 | 0 | 1 | 1 |
-| Written for the port: C library | 0 | 4 | 0 | 1 |
-| Written for the port: a switch in place of a fixed answer | 0 | 0 | 0 | 1 |
+| | Startup, loop and tasks | Loading files | Pads | Debug text | Screen and fades |
+|---|---:|---:|---:|---:|---:|
+| The decompilation's code, unchanged | 28 | 15 | 12 | 11 | 4 |
+| The decompilation's code, with edits | 34 | 9 | 3 | 9 | 6 |
+| Written for the port: no matching C code | 4 | 2 | 3 | 4 | 16 |
+| Written for the port: the matching code depends on the PS2's memory layout or hardware | 1 | 9 | 0 | 2 | 4 |
+| Written for the port: the matching code's file doesn't build | 0 | 0 | 1 | 1 | 1 |
+| Written for the port: C library | 0 | 4 | 0 | 1 | 0 |
+| Written for the port: a switch in place of a fixed answer | 0 | 0 | 0 | 1 | 0 |
 
 The 62 functions in the first two rows of the first column are 8,192 bytes on the PS2, and the 15 for the pads are 4,456. Five of the 28 unchanged ones are only right because the port corrects a header they use.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way), `func_0015DB30` (queue a sprite), `func_0015E510` and `func_0015E8B8` (make the packets that copy an image and its palette) and `func_0030D258` (clear the video memory). They follow the original's behaviour. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way), `func_0015DB30` (queue a sprite), `func_0015E510` and `func_0015E8B8` (make the packets that copy an image and its palette) and `func_0030D258` (clear the video memory). For the screen, they are `func_0030B870` (make the packet that copies the picture), `func_0030CB30` (the display's registers), `func_0030CF10` (describe the textures that effects draw into), and in Sony's library `sceGsSetDefDispEnv`, `sceGsSetHalfOffset` and `func_003960D0`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names), `func_0015C928` and `Gp_draw_poly4`. They follow the original's behaviour. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
-**File doesn't build:** `GetField_110C_2019F8` returns one field of the read queue, and `Tramp_func_0015B0C0_0015B0A0` only calls another function. The files they're in redefine standard types.
+**File doesn't build:** `GetField_110C_2019F8` returns one field of the read queue, `GetD003F8560_395388` the state of Sony's graphics library, and `Tramp_func_0015B0C0_0015B0A0` only calls another function. The files they're in redefine standard types.
 
 **Depends on the PS2's memory layout or hardware:**
 
@@ -151,7 +177,7 @@ The 62 functions in the first two rows of the first column are 8,192 bytes on th
 | `func_002A9648` | Reads a memory block's header by its offsets on the PS2 |
 | `func_0030ECF8` | Puts the heaps at fixed PS2 addresses |
 | `__do_global_ctors` | Calls the functions in a table of PS2 addresses. The port's calls the constructors of the objects it has |
-| `func_0030CAA0` | Calls `func_0030B870`, which has no matching C code, to set up the display |
+| `sceGsResetGraph`, `sceGsPutDispEnv`, `sceGsPutDrawEnv`, `sceDmaSend` | Write to the registers of the graphics chip and the DMA controller |
 | `func_0031A538` | Writes to the DMA controller's registers |
 | `printf_2E0DA8` | Finds its arguments by where the PS2's compiler puts them |
 
@@ -172,10 +198,11 @@ The 62 functions in the first two rows of the first column are 8,192 bytes on th
 - **The task manager is the worst case.** It was wrong in 26 of its 30 functions, because its code rarely uses the names of a task's fields. In the startup and the loop it was 10 of 32.
 - **The pads had less of it.** Their data holds no pointers, so its fixed offsets still work. Of the 15 functions, 2 were wrong without a word from the compiler: both read a field of the game work that comes after a pointer. It pointed at 1 more, which holds a pointer in an `int`.
 - **The debug text broke where packets are made.** Of its 20 functions, 9 were wrong, because they keep a packet's address in an `int` or read one as a pointer. The compiler pointed at 6. The other 3 compiled without a word: `func_0031A300`, `func_0031A650` and `InitAllocBuffer_14FE08`. In `func_0014FE78` it pointed at one mistake and missed another. The functions that only draw text needed no edit.
+- **The screen's registers have no pointers in them.** Of the 10 functions for the screen and the fades, only `func_0031A600` was wrong: it takes the address of a packet as an `int`. The compiler said nothing, because the function that it passes it to is declared with `int`s as well. The other edits have other reasons: assembly for the PS2, a 128-bit type, a missing declaration, and a symbol that is part of the game work here.
 - **A `long` is 64 bits on the PS2.** It's the same on macOS and Linux, but only 32 on Windows, so the copies use `long long`.
 - **Words with two names.** The decompilation reaches some fields of the game work through symbols of their own, such as `D_00747A24` for its flags. `game/game_work.h` turns those names into the fields.
 - **Structs that hold only the game's own data can grow.** `cDvd`, its jobs and the heap's block header have 8-byte pointers, and the decompilation's code works on them unchanged as long as it uses the fields' names and `sizeof`.
 - **Structs that are loaded from the disc can't.** An entry in `GODHAND.FST` is 12 bytes, and the game writes addresses over its offsets. The port converts each entry to a 24-byte one when it loads the file, and checks every offset.
 - **The heaps need more room,** because the structs in them grow. The port makes each twice as large as on the PS2.
 
-`tests/game_files_test.cpp`, `tests/game_loop_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks), which find some of the errors above.
+`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks), which find some of the errors above.

@@ -10,6 +10,7 @@
 #include "game/data.h"
 #include "game/decomp.h"
 #include "game/draw.h"
+#include "game/fade.h"
 #include "game/file_table.h"
 #include "game/outside.h"
 #include "game/pad.h"
@@ -45,8 +46,7 @@ enum { RESET_BUTTONS = 0x90F, RESET_FRAMES = 15 };
 
 /* Shared with func_0030B148, which handles the vertical blank. */
 volatile unsigned int D_00753D80; /* vertical blanks since the last frame */
-int D_00753D84;                   /* not 0 while a packet waits to be sent */
-char D_00752D80[0x1000];          /* the packet */
+int D_00753D84;                   /* not 0 while the packet D_00752D80 waits to be sent */
 
 int D_003C3CCC; /* 0x40, or 0x50 in PAL mode */
 int D_003C3CD4; /* set when a movie starts */
@@ -101,7 +101,7 @@ void func_0030B090(void) {
 }
 
 /* Stops everything for a restart. The PS2's version also stops the parts of the
- * game that the port doesn't have: graphics, movies, sound, the memory card's
+ * game that the port doesn't have: effects on the picture, movies, sound, the memory card's
  * module, events and effects. */
 void func_0030B420(void) {
     GameWork* work = &D_007474A0;
@@ -109,6 +109,7 @@ void func_0030B420(void) {
     sceGsSyncV(0);
     cTaskPool_killAll(&D_00752C00);
     work->flags &= ~(0x2000000 | 0x8000000 | 0x80 | 0x8 | 0x2);
+    classFADE_kill(&D_00747470);
     cDvd_cancelAll(&D_00583F20);
     sceGsSyncV(0);
     sceGsSyncV(0);
@@ -183,6 +184,7 @@ void Game_RunFrame(void) {
     GameWork* work = &D_007474A0;
     memset(&D_00747A2C, 0, 0x14);
     WaitForFrame();
+    Ps2_ShowDisplay();
     func_002B4A50(&D_005E79D0);
     D_00753D80 = 0;
     func_0030CAA0();
@@ -203,6 +205,7 @@ void Game_RunFrame(void) {
     irand();
     FRAME_RANDOM = fRand1_1();
     cTaskManager_runAllMatching(&D_00752C00);
+    Game_StepFades();
     func_00307388(&D_00747470);
     cDvd_step(&D_00583F20);
     cSnd_update(&D_005FEE00);

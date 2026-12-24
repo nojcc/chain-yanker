@@ -112,6 +112,15 @@ cod/0015b0c0.c func_0015B0C0
 cod/0031a650.c func_0031A650
 cod/0014ff00.c func_0014FF00
 
+cod/001c8f30.c func_0031A600
+
+# Showing the picture, and starting the next one.
+cod/0030caa0.c func_0030CAA0
+cod/00309d40.c func_00309D40
+
+# Matrices, for the rectangle that a fade draws.
+cod/00147728.c MtxInitRotVec
+
 # Copying an image to video memory.
 cod/0015e0a0.c func_0015E0A0
 cod/00309c30.c Tim2CalcBufWidth

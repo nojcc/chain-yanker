@@ -26,7 +26,7 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it. The window stays black, because the game doesn't get as far as its title screen. `--debug-text` gives it something to show. These options help with testing:
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it. The window stays black, because the game doesn't get as far as its title screen. `--fades` and `--debug-text` give it something to show. These options help with testing:
 
 | Option | Effect |
 |---|---|
@@ -34,6 +34,7 @@ The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window 
 | `--frames COUNT` | Quits after that many frames |
 | `--save-image FILE` | Saves what the window shows as a PNG file before quitting |
 | `--debug-text` | Shows [the text that the game prints for its developers](game-code.md#debug-text), which the original never does |
+| `--fades` | Fades a coloured screen to black and back, over and over, with [the game's own fades](game-code.md#fades) |
 | `--list-calls` | Before quitting, prints the calls to PS2 functions that [do nothing yet](stand-ins.md), with how often each was called and its last arguments |
 | `--strict` | Stops the program at the first of those calls, for a debugger |
 | `--log-input` | Prints [what the pads do](#controls) |

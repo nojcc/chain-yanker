@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL.h>
@@ -58,8 +59,11 @@ static void TestMemory() {
     const struct {
         int format, width, height;
         std::uint32_t mask;
-    } pages[] = {
-        {kColour32, 64, 32, ~0u}, {kDepth32, 64, 32, ~0u}, {kIndexed8, 128, 64, 0xFF}, {kIndexed4, 128, 128, 0xF}};
+    } pages[] = {{kColour32, 64, 32, ~0u},
+                 {kDepth32, 64, 32, ~0u},
+                 {kIndexed8, 128, 64, 0xFF},
+                 {kIndexed4, 128, 128, 0xF},
+                 {kDepth16S, 64, 64, 0xFFFF}};
     for (const auto& page : pages) {
         ClearVideoMemory();
         const Buffer buffer = {32, 4, page.format};
@@ -94,6 +98,13 @@ static void TestMemory() {
     // The second block is to the right in 32 and 8 bits, and below in 4.
     WritePixel({0, 1, kColour32}, 8, 0, 0x99);
     CHECK(ReadPixel(bytes, 16, 0) == 0x99 && ReadPixel(halves, 0, 16) == 9);
+    // A 16-bit depth buffer starts at block 24, which has the pixels from (32,16) on in 32 bits. The first two of its
+    // pixels are in different words, and the 9th is in the upper half of the first word.
+    const Buffer depth = {0, 1, kDepth16S};
+    WritePixel(depth, 0, 0, 0x1234);
+    WritePixel(depth, 1, 0, 0x5678);
+    WritePixel(depth, 8, 0, 0x9ABC);
+    CHECK(ReadPixel({0, 1, kColour32}, 32, 16) == 0x9ABC1234 && ReadPixel({0, 1, kColour32}, 33, 16) == 0x5678);
 }
 
 static void TestSprite() {
@@ -142,6 +153,127 @@ static void TestDepth() {
     WriteRegister(kTest, 1 << 16); // never
     Rectangle(6, 0, 0, 1, 1, 0xFFFFFFFF);
     CHECK(Pixel(0, 0) == 5);
+}
+
+// A depth buffer of 16 bits holds nothing further away than 0xFFFF.
+static void TestShortDepth() {
+    Start(1 << 16 | 2 << 17);
+    WriteRegister(kZbuf, 2 | 0xAull << 24);
+    const Buffer depth = {64, 1, kDepth16S};
+    Rectangle(1, 0, 0, 2, 1, 0xFFFF);
+    Rectangle(2, 1, 0, 3, 1, 0x12345);
+    CHECK(Pixel(0, 0) == 1 && Pixel(1, 0) == 2 && Pixel(2, 0) == 2);
+    CHECK(ReadPixel(depth, 0, 0) == 0xFFFF && ReadPixel(depth, 2, 0) == 0xFFFF);
+    Rectangle(3, 0, 0, 3, 1, 0xFFFE);
+    CHECK(Pixel(0, 0) == 1 && Pixel(2, 0) == 2);
+}
+
+static std::uint32_t Rgba(std::uint32_t r, std::uint32_t g, std::uint32_t b, std::uint32_t a) {
+    return r | g << 8 | b << 16 | a << 24;
+}
+
+// What a colour of (200, 10, 100) becomes on top of (100, 50, 200).
+static std::uint32_t Mix(U64 alpha, std::uint32_t opacity, std::uint32_t opacityBefore = 0) {
+    Rectangle(Rgba(100, 50, 200, opacityBefore), 0, 0, 1, 1);
+    WriteRegister(kAlpha, alpha);
+    WriteRegister(kPrim, 6 | 1 << 6);
+    WriteRegister(kRgbaq, Rgba(200, 10, 100, opacity));
+    WriteRegister(kXyz2, At(0, 0));
+    WriteRegister(kXyz2, At(1, 1));
+    return Pixel(0, 0);
+}
+
+static void TestBlend() {
+    Start();
+    // (new - old) * opacity + old, where an opacity of 0x80 is 1. Halves of an odd number round down.
+    CHECK(Mix(0x44, 0) == Rgba(100, 50, 200, 0));
+    CHECK(Mix(0x44, 0x40) == Rgba(150, 30, 150, 0x40));
+    CHECK(Mix(0x44, 0x80) == Rgba(200, 10, 100, 0x80));
+    CHECK(Mix(0x44, 1) == Rgba(100, 49, 199, 1));
+    // Past 1 it goes on, up to the ends: 100 * 255 / 128 is 199, and 40 and 100 are too much to take away.
+    CHECK(Mix(0x44, 0xFF) == Rgba(255, 0, 0, 0xFF));
+    // old * 1 + new, then old - new, with the opacity from the register.
+    CHECK(Mix(0x8000000029, 0) == Rgba(255, 60, 255, 0));
+    CHECK(Mix(0x80000000A1, 0) == Rgba(0, 40, 100, 0));
+    // The opacity in the picture: 0x20 is a quarter.
+    CHECK(Mix(0x54, 0, 0x20) == Rgba(125, 40, 175, 0));
+    // Without limits, only the lowest 8 bits stay: 300 is 44.
+    WriteRegister(kColClamp, 0);
+    CHECK(Mix(0x8000000029, 0) == Rgba(44, 60, 44, 0));
+    WriteRegister(kColClamp, 1);
+    // Only colours whose opacity has the highest bit.
+    WriteRegister(kPabe, 1);
+    CHECK(Mix(0x8000000029, 0x7F) == Rgba(200, 10, 100, 0x7F));
+    CHECK(Mix(0x8000000029, 0x80) == Rgba(255, 60, 255, 0x80));
+    // Bits that stay as they are don't take part.
+    WriteRegister(kPabe, 0);
+    Rectangle(Rgba(100, 50, 200, 7), 0, 0, 1, 1);
+    WriteRegister(kFrame, 1ull << 16 | 0xFF00FF00ull << 32);
+    WriteRegister(kAlpha, 0x8000000029);
+    WriteRegister(kPrim, 6 | 1 << 6);
+    WriteRegister(kRgbaq, Rgba(1, 2, 3, 4));
+    WriteRegister(kXyz2, At(0, 0));
+    WriteRegister(kXyz2, At(1, 1));
+    CHECK(Pixel(0, 0) == Rgba(101, 50, 203, 7));
+}
+
+static void Shape(int shape, std::uint32_t colour, const std::vector<U64>& corners) {
+    WriteRegister(kPrim, static_cast<U64>(shape));
+    WriteRegister(kRgbaq, colour);
+    for (const U64 corner : corners) {
+        WriteRegister(kXyz2, corner);
+    }
+}
+
+// How many pixels of the picture have each colour from 0 to 3.
+static std::vector<int> Count() {
+    std::vector<int> counts(4);
+    for (int y = 0; y < 64; y++) {
+        for (int x = 0; x < 64; x++) {
+            counts[Pixel(x, y) & 3]++;
+        }
+    }
+    return counts;
+}
+
+static void TestTriangle() {
+    // The rows have 4, 3, 2 and 1 pixels, whichever way round the corners are. The slope itself isn't inside.
+    for (const auto& corners : {std::vector{At(0, 0), At(4, 0), At(0, 4)}, {At(0, 0), At(0, 4), At(4, 0)}}) {
+        Start();
+        Shape(3, 1, corners);
+        CHECK(Count()[1] == 10 && Pixel(3, 0) == 1 && Pixel(4, 0) == 0 && Pixel(1, 2) == 1 && Pixel(2, 2) == 0);
+    }
+
+    // Two triangles that share an edge draw each pixel of a rectangle once: adding 1 gives 1 everywhere.
+    const auto adds = [](int shape, const std::vector<U64>& corners) {
+        Start();
+        WriteRegister(kAlpha, 0x8000000029);
+        Shape(shape | 1 << 6, 1, corners);
+        return Count()[1];
+    };
+    CHECK(adds(4, {At(1, 2), At(9, 2), At(1, 7), At(9, 7)}) == 40 && Count()[2] == 0);
+    CHECK(Pixel(1, 2) == 1 && Pixel(8, 6) == 1 && Pixel(9, 6) == 0 && Pixel(8, 7) == 0);
+    CHECK(adds(5, {At(1, 2), At(9, 2), At(9, 7), At(1, 7)}) == 40 && Count()[2] == 0);
+    // Separate ones start again after three corners.
+    CHECK(adds(3, {At(0, 0), At(4, 0), At(0, 4), At(20, 20), At(24, 20), At(20, 24), At(0, 0), At(9, 9)}) == 20);
+
+    // A corner written to a register that doesn't draw still counts for the next triangle.
+    Start();
+    WriteRegister(kPrim, 4);
+    WriteRegister(kRgbaq, 1);
+    WriteRegister(kXyz3, At(0, 0));
+    WriteRegister(kXyz3, At(4, 0));
+    WriteRegister(kXyz3, At(0, 4));
+    CHECK(Count()[1] == 0);
+    WriteRegister(kXyz2, At(4, 4));
+    CHECK(Count()[1] == 6 && Pixel(3, 3) == 1 && Pixel(0, 0) == 0);
+
+    // The depth goes evenly from corner to corner, and only the area to draw in changes.
+    Start();
+    WriteRegister(kScissor, 2 | 5ull << 16 | 63ull << 48);
+    Shape(3, 1, {At(0, 0, 0), At(16, 0, 160), At(0, 16, 0)});
+    CHECK(ReadPixel(kDepth, 4, 0) == 40 && ReadPixel(kDepth, 5, 3) == 50);
+    CHECK(Pixel(1, 0) == 0 && Pixel(2, 0) == 1 && Pixel(5, 0) == 1 && Pixel(6, 0) == 0);
 }
 
 // Copies an image of 4 or 8 bits a pixel to unit 0x100, and a palette to 0x200 in which colour i is (i, 2i, 3i, 0x80).
@@ -294,9 +426,24 @@ static void TestChain() {
     last[4] = 0xAB;
     last[5] = At(8, 8);
     last[6] = At(9, 9);
-    CHECK(SendChain(GetAddress(sMemory) | 0x20000000));
+    CHECK(SendChain(kVif1, GetAddress(sMemory) | 0x20000000));
     CHECK(Pixel(1, 2) == 0x80332211 && Pixel(2, 3) == 0x80332211 && Pixel(3, 3) == 0 && Pixel(0, 2) == 0);
     CHECK(Pixel(8, 8) == 0xAB && Pixel(9, 8) == 0);
+}
+
+// The GIF gets no second half of the tags, and can be sent a packet by itself.
+static void TestGif() {
+    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    Start();
+    const U64 packet[] = {4 | 1ull << 60, 0xE, 6, kPrim, 0x99, kRgbaq, At(3, 3), kXyz2, At(4, 4), kXyz2};
+    sMemory[0] = Tag(7, 5);
+    sMemory[1] = 0x14000000; // would start a program of the vector unit
+    std::memcpy(&sMemory[2], packet, sizeof(packet));
+    CHECK(SendChain(kGif, GetAddress(sMemory)));
+    CHECK(Pixel(3, 3) == 0x99);
+    Start();
+    SendPacket(packet, 5);
+    CHECK(Pixel(3, 3) == 0x99 && Pixel(4, 4) == 0);
 }
 
 static void TestImagePacket() {
@@ -309,37 +456,32 @@ static void TestImagePacket() {
     std::memcpy(sMemory, parts, sizeof(parts));
     sMemory[100] = 0x0000000200000001;
     sMemory[101] = 0x0000000400000003;
-    CHECK(SendChain(GetAddress(sMemory)));
+    CHECK(SendChain(kVif1, GetAddress(sMemory)));
     CHECK(Pixel(1, 0) == 0 && Pixel(2, 0) == 1 && Pixel(3, 0) == 2 && Pixel(5, 0) == 4 && Pixel(6, 0) == 0);
 }
 
 static void TestBroken() {
     CHECK(AddMemory(sMemory, sizeof(sMemory)));
-    CHECK(!SendChain(0x10));
+    CHECK(!SendChain(kVif1, 0x10));
     sMemory[0] = Tag(2, 0, sMemory);
-    CHECK(!SendChain(GetAddress(sMemory))); // a loop
+    CHECK(!SendChain(kVif1, GetAddress(sMemory))); // a loop
     sMemory[0] = Tag(7, 0xFFFF);
-    CHECK(!SendChain(GetAddress(sMemory))); // past the end of memory
+    CHECK(!SendChain(kVif1, GetAddress(sMemory))); // past the end of memory
     sMemory[0] = Tag(7, 0);
     sMemory[1] = 0x14000000; // starts a program of the vector unit
-    CHECK(!SendChain(GetAddress(sMemory)));
+    CHECK(!SendChain(kVif1, GetAddress(sMemory)));
     // The next one starts afresh.
     sMemory[1] = 0;
-    CHECK(SendChain(GetAddress(sMemory)));
+    CHECK(SendChain(kVif1, GetAddress(sMemory)));
     // call and ret
     sMemory[0] = Tag(5, 0, &sMemory[20]);
     sMemory[2] = Tag(7, 0);
     sMemory[20] = Tag(6, 0);
-    CHECK(SendChain(GetAddress(sMemory)));
+    CHECK(SendChain(kVif1, GetAddress(sMemory)));
 }
 
-static void TestShow() {
-    RunHeadless();
-    CHECK(OpenWindow("Test"));
-    Start();
-    Rectangle(0x0000FF, 0, 0, 32, 32);
-    Rectangle(0x00FF00, 32, 32, 64, 64);
-    ShowFrame(0, 1, 64, 64);
+// The size of what the window shows, and the colours at places in it.
+static void CheckWindow(const std::vector<std::pair<SDL_Point, int>>& expected) {
     CHECK(UpdateWindow());
     const std::string path =
         (std::filesystem::temp_directory_path() / ("ps2host-" + std::to_string(SDL_GetTicksNS()) + ".png")).string();
@@ -347,21 +489,63 @@ static void TestShow() {
     SDL_Surface* surface = SDL_LoadPNG(path.c_str());
     std::filesystem::remove(path);
     CHECK(surface && surface->w == 960 && surface->h == 720);
-    // A square picture fills the window, which is 4 by 3.
-    const auto colour = [&](int x, int y) {
+    for (const auto& [place, colour] : expected) {
         Uint8 r, g, b;
-        CHECK(SDL_ReadSurfacePixel(surface, x, y, &r, &g, &b, nullptr));
-        return r << 16 | g << 8 | b;
-    };
-    CHECK(colour(5, 5) == 0xFF0000 && colour(460, 340) == 0xFF0000);
-    CHECK(colour(500, 380) == 0x00FF00 && colour(955, 715) == 0x00FF00 && colour(955, 5) == 0);
+        CHECK(SDL_ReadSurfacePixel(surface, place.x, place.y, &r, &g, &b, nullptr));
+        CHECK((r << 16 | g << 8 | b) == colour);
+    }
+    SDL_DestroySurface(surface);
+}
+
+static void TestDisplay() {
+    RunHeadless();
+    CHECK(OpenWindow("Test"));
+    Start();
+    WriteRegister(kFrame, 1 | 1ull << 16); // 32 rows further
+    Rectangle(0x0000FF, 0, 0, 32, 32);
+    Rectangle(0x00FF00, 32, 32, 64, 64);
+    // Nothing is chosen yet.
+    ShowDisplay();
+    CheckWindow({{{5, 5}, 0}, {{955, 715}, 0}});
+
+    // The second circuit shows 64 by 64 pixels, each 4 units wide, from 32 rows into memory. A square picture fills the
+    // window, which is 4 by 3.
+    const U64 square = 3ull << 23 | 255ull << 32 | 63ull << 44;
+    WriteDisplayRegister(kPmode, 2);
+    WriteDisplayRegister(kDispFb2, 1 | 1 << 9);
+    WriteDisplayRegister(kDisplay2, square);
+    ShowDisplay();
+    CheckWindow(
+        {{{5, 5}, 0xFF0000}, {{460, 340}, 0xFF0000}, {{500, 380}, 0xFF00}, {{955, 715}, 0xFF00}, {{955, 5}, 0}});
+
+    // From another place in the buffer, only the lower right quarter.
+    WriteDisplayRegister(kDispFb2, 1 | 1 << 9 | 32ull << 32 | 32ull << 43);
+    WriteDisplayRegister(kDisplay2, 3ull << 23 | 127ull << 32 | 31ull << 44);
+    ShowDisplay();
+    CheckWindow({{{5, 5}, 0xFF00}, {{955, 715}, 0xFF00}});
+
+    // The first circuit has registers of its own. An interlaced signal that repeats its lines needs half as many.
+    WriteDisplayRegister(kPmode, 1);
+    WriteDisplayRegister(kDispFb1, 1 | 1 << 9);
+    WriteDisplayRegister(kDisplay1, square);
+    WriteDisplayRegister(kSmode2, 3);
+    ShowDisplay();
+    CheckWindow({{{5, 5}, 0xFF0000}, {{460, 700}, 0xFF0000}, {{500, 700}, 0}});
+    WriteDisplayRegister(kSmode2, 1);
+    ShowDisplay();
+    CheckWindow({{{460, 340}, 0xFF0000}, {{500, 380}, 0xFF00}});
+
+    ResetGraphics();
+    ShowDisplay();
+    CheckWindow({{{5, 5}, 0}});
     CloseWindow();
 }
 
 int main(int argc, char** argv) {
-    const TestCase cases[] = {{"memory", TestMemory},       {"sprite", TestSprite},   {"depth", TestDepth},
-                              {"texture", TestTexture},     {"palette", TestPalette}, {"alpha", TestAlphaTest},
-                              {"addresses", TestAddresses}, {"chain", TestChain},     {"image", TestImagePacket},
-                              {"broken", TestBroken},       {"show", TestShow}};
+    const TestCase cases[] = {{"memory", TestMemory},          {"sprite", TestSprite},   {"depth", TestDepth},
+                              {"short-depth", TestShortDepth}, {"blend", TestBlend},     {"triangle", TestTriangle},
+                              {"texture", TestTexture},        {"palette", TestPalette}, {"alpha", TestAlphaTest},
+                              {"addresses", TestAddresses},    {"chain", TestChain},     {"image", TestImagePacket},
+                              {"broken", TestBroken},          {"gif", TestGif},         {"display", TestDisplay}};
     return RunCase(cases, argc, argv);
 }

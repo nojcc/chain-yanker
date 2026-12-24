@@ -28,7 +28,7 @@ unsigned int Ps2_Address(const void* pointer);
 void* Ps2_Pointer(unsigned int address);
 void Ps2_SendPackets(const void* first);
 void Ps2_WriteRegister(int number, unsigned long long value);
-void Ps2_ShowFrame(int address, int bufferWidth, int width, int height);
+void Ps2_ShowDisplay(void);
 void Ps2_ResetGraphics(void);
 
 /* Timer 0's counter, which nothing advances. */

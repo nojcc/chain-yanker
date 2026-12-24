@@ -24,7 +24,11 @@ enum Register {
     kPrModeCont = 0x1A,
     kPrMode = 0x1B,
     kScissor = 0x40,
+    kAlpha = 0x42,
+    kColClamp = 0x46,
     kTest = 0x47,
+    kPabe = 0x49,
+    kFba = 0x4A,
     kFrame = 0x4C,
     kZbuf = 0x4E,
     kBitBltBuf = 0x50,
@@ -39,6 +43,9 @@ void WriteImage(std::uint64_t data);
 
 // Logs that something isn't supported, the first time it comes up.
 void LogUnsupported(const char* what);
+
+// Sets the display registers to 0, which shows nothing.
+void ResetDisplay();
 
 // Forgets a packet that was sent in part.
 void ResetPackets();

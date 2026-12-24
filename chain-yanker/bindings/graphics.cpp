@@ -1,9 +1,28 @@
 #include "bindings/graphics.h"
 
+#include <cstdint>
+
+#include <SDL3/SDL_log.h>
+
 #include "bindings/system.h"
+#include "ps2host/graphics.h"
 #include "ps2host/time.h"
 
 enum { CSR_FIELD = 1 << 13 };
+
+// The signals that sceGsResetGraph can choose.
+enum { OUTPUT_NTSC = 2, OUTPUT_PAL = 3, OUTPUT_480P = 0x50 };
+
+// What sceGsResetGraph was told. The decompilation's code reads it by this layout.
+struct GraphicsMode {
+    short isInterlaced;
+    short output;
+    short isFrameMode; // each field has every line of the picture, not every second one
+    short version;     // the chip's. The first one shows a picture with other registers
+    int (*unused)(int);
+    int unusedId;
+};
+static GraphicsMode sMode = {1, OUTPUT_NTSC, 0, 0, nullptr, 0};
 
 volatile int Ps2_Timer0Count;
 
@@ -24,7 +43,13 @@ int sceGsSyncPath(int mode, int timeout) {
 }
 
 int sceGsResetGraph(short mode, short inter, short omode, short ffmode) {
-    STAND_IN(sceGsResetGraph, ARG(mode), ARG(inter), ARG(omode), ARG(ffmode));
+    // Mode 1 only empties the chip's queue, which is always empty here.
+    if (mode == 0 || mode == 5) {
+        sMode.isInterlaced = inter;
+        sMode.output = omode;
+        sMode.isFrameMode = ffmode != 0;
+        Ps2Host::SetVideoMode(omode == OUTPUT_PAL ? Ps2Host::kPal : Ps2Host::kNtsc);
+    }
     return 0;
 }
 
@@ -72,21 +97,69 @@ unsigned long long func_00396008(unsigned long long newMask) {
     return 0;
 }
 
+// The registers that choose what is shown. The first is PMODE, for the second circuit alone.
+extern "C" void sceGsSetDefDispEnv(unsigned long long* env, short psm, short w, short h, short dx, short dy) {
+    const bool isDoubled = sMode.isInterlaced && sMode.isFrameMode;
+    int lines = isDoubled ? h * 2 : h;
+    int left, top, repeats; // in units of the signal, which has several for each pixel
+    if (sMode.output == OUTPUT_480P) {
+        lines = h;
+        repeats = 2;
+        left = (0x2D0 - w) / 2 * 2 + 0xE8;
+        top = 0x23;
+    } else {
+        const bool isPal = sMode.output == OUTPUT_PAL;
+        repeats = (w + 0x9FF) / w;
+        left = isPal ? 0x290 : 0x27C;
+        top = isPal ? 0x24 : 0x19;
+        top *= sMode.isInterlaced ? 2 : 1;
+    }
+    const auto field = [](int value, int bits, int shift) {
+        return static_cast<unsigned long long>(value & ((1 << bits) - 1)) << shift;
+    };
+    env[0] = 0x66;
+    env[1] = !sMode.isInterlaced ? 2 : isDoubled ? 3 : 1;
+    env[2] = field((w + 63) >> 6, 6, 9) | field(psm, 4, 15);
+    env[3] = field(left + dx * repeats, 12, 0) | field(top + dy, 11, 12) | field(repeats - 1, 4, 23) |
+             field(w * repeats - 1, 12, 32) | field(lines - 1, 11, 44);
+    env[4] = 0;
+}
+
+extern "C" void* GetD003F8560_395388(void) {
+    return &sMode;
+}
+
+extern "C" void sceGsPutDispEnv(const unsigned long long* env) {
+    Ps2Host::WriteDisplayRegister(Ps2Host::kPmode, env[0]);
+    Ps2Host::WriteDisplayRegister(Ps2Host::kSmode2, env[1]);
+    Ps2Host::WriteDisplayRegister(Ps2Host::kDispFb2, env[2]);
+    Ps2Host::WriteDisplayRegister(Ps2Host::kDisplay2, env[3]);
+    Ps2Host::WriteDisplayRegister(Ps2Host::kBgColour, env[4]);
+}
+
+// Sends the packet that starts here. Its first word has the number of registers it writes.
+extern "C" int sceGsPutDrawEnv(const unsigned long long* packet) {
+    Ps2Host::SendPacket(packet, static_cast<int>(packet[0] & 0x7FFF) + 1);
+    return 0;
+}
+
+// Puts the middle of the area to draw in at these coordinates, or half a line lower. The register after the frame and
+// the depth buffer is XYOFFSET, and the next one SCISSOR.
+static void SetOffset(unsigned long long* env, int centerX, int centerY, int isHalf) {
+    const unsigned long long scissor = env[6];
+    const int width = static_cast<int>(scissor >> 16 & 0x7FF) + 1;
+    const int height = static_cast<int>(scissor >> 48 & 0x7FF) + 1;
+    const int x = (centerX - width / 2) * 16;
+    const int y = (centerY - height / 2) * 16 + (isHalf != 0 ? 8 : 0);
+    env[4] = static_cast<unsigned int>(x) | static_cast<unsigned long long>(static_cast<unsigned int>(y)) << 32;
+}
+
 void sceGsSetHalfOffset(void* draw, short centerx, short centery, short halfoff) {
-    STAND_IN(sceGsSetHalfOffset, ARG(draw), ARG(centerx), ARG(centery), ARG(halfoff));
+    SetOffset(static_cast<unsigned long long*>(draw), centerx, centery, halfoff);
 }
 
 void func_003960D0(void* a0, short a1, short a2, short a3) {
-    STAND_IN(func_003960D0, ARG(a0), ARG(a1), ARG(a2), ARG(a3));
-}
-
-void func_00396158(void* db, short psm, short w, short h, short ztest, short zpsm, short clear) {
-    STAND_IN(func_00396158, ARG(db), ARG(psm), ARG(w), ARG(h), ARG(ztest), ARG(zpsm), ARG(clear));
-}
-
-int sceGsSwapDBuff(void* db, int id) {
-    STAND_IN(sceGsSwapDBuff, ARG(db), ARG(id));
-    return 0;
+    SetOffset(static_cast<unsigned long long*>(a0), a1, a2, a3);
 }
 
 unsigned long long Tramp_GsGetIMR_3964A0(void) {
@@ -100,7 +173,14 @@ int func_00397128(int mode) {
 }
 
 void sceDmaSend(sceDmaChan* chan, void* tag) {
-    STAND_IN(sceDmaSend, ARG(chan), ARG(tag));
+    enum : std::uintptr_t { VIF1 = 0x10009000, GIF = 0x1000A000 };
+    const auto channel = reinterpret_cast<std::uintptr_t>(chan);
+    if (channel != VIF1 && channel != GIF) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "Packets sent to something other than the graphics chip are left out");
+        return;
+    }
+    Ps2Host::SendChain(channel == GIF ? Ps2Host::kGif : Ps2Host::kVif1, Ps2Host::GetAddress(tag));
 }
 
 int sceDmaSync(volatile sceDmaChan* chan, int mode, int timeout) {

@@ -8,7 +8,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/time.h` | The vertical blank, at the NTSC or the PAL rate |
 | `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
-| `ps2host/graphics.h` | Part of the graphics chip: packets of images and sprites, drawn to 4 MB of video memory |
+| `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
 | `ps2host/audio.h` | Sound output, in blocks |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
@@ -18,15 +18,16 @@ The library doesn't declare any PS2 function. A program gives it a table of the 
 
 ## Graphics
 
-`SendChain` follows a chain of packets as the DMA controller, VIF1 and the GIF do, and `WriteRegister` writes one register. A program first registers the memory that its packets are in with `AddMemory`, because packets hold the console's addresses and those are too small for a pointer. `ShowFrame` shows part of video memory in the window.
+`SendChain` follows a chain of packets as the DMA controller, VIF1 and the GIF do. `SendPacket` sends one packet to the GIF, and `WriteRegister` writes one register. A program first registers the memory that its packets are in with `AddMemory`, because packets hold the console's addresses and those are too small for a pointer. `WriteDisplayRegister` writes the registers that choose what a television would show, and `ShowDisplay` shows that in the window.
 
 | | Supported | Not yet |
 |---|---|---|
 | Copying images | To video memory, in 32, 8 and 4 bits a pixel | From it or inside it, and other formats |
-| Shapes | Sprites, flat or textured | Points, lines and triangles |
+| Shapes | Sprites, flat or textured. Triangles, strips and fans in one colour | Points and lines. Triangles with a texture or a colour for each corner |
 | Textures | 32, 8 and 4 bits a pixel, with 32-bit palettes. Modulated or as they are, repeating or not | Smoothing, mipmaps, highlights, fog |
-| Pixels | The tests of opacity and depth, the area to draw in, the mask of bits to keep | Blending, dithering, the test of the opacity in the picture |
-| Buffers | 32-bit colour and depth | Other formats |
+| Pixels | The tests of opacity and depth, the area to draw in, the mask of bits to keep, blending | Dithering, the test of the opacity in the picture |
+| Buffers | 32-bit colour, 32-bit depth and one kind of 16-bit depth | Other formats |
+| Display | One picture, in 32 or 24 bits | Two on top of each other, and other formats |
 | Vector unit 1 | | Everything. A chain that uses it stops there |
 
 Everything is drawn on the processor, when the packet is sent. Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console.

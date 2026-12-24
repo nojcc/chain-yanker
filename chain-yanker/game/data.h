@@ -49,6 +49,11 @@ extern unsigned int D_003C3D50[PAD_BIT_COUNT], D_003C3E50[PAD_BIT_COUNT];
 enum { TEXT_COLOR_COUNT = 8 };
 extern unsigned int D_003C3B60[TEXT_COLOR_COUNT];
 
+/* func_0030B870: the address and the format of the buffer that's shown, and how far apart
+ * the layers of the picture are, in sixteenths of a line. */
+extern unsigned char D_003C3CC8[2];
+extern int D_003C3CD0;
+
 /* func_00150AA8: the formats of the lines it prints. */
 extern char D_0041ECC0[GAME_TEXT_SIZE], D_0041ECD8[GAME_TEXT_SIZE], D_0041ED08[GAME_TEXT_SIZE],
     D_0041ED28[GAME_TEXT_SIZE], D_0041ED48[GAME_TEXT_SIZE];

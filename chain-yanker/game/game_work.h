@@ -20,6 +20,13 @@
 /* A field that the decompilation has as a word but holds a pointer: 0x5A4. */
 extern void* Game_RoomJumpTable;
 
+/* The registers for the two pictures that take turns: 0x220. */
+#ifdef __cplusplus
+extern "C"
+#endif
+    void*
+    Game_DisplayBuffers(void);
+
 /* For files that see the game work as bytes. */
 int Game_IsPal(void);
 int* Game_Language(void);

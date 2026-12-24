@@ -5,19 +5,29 @@
 #include <cstring>
 #include <set>
 #include <string>
-#include <vector>
+#include <type_traits>
+#include <utility>
 
 #include <SDL3/SDL.h>
 
 #include "graphics/memory.h"
 #include "ps2host/graphics.h"
-#include "ps2host/video.h"
+
+// For what is done for every pixel. The compiler can only leave out the parts that a shape doesn't use, and choose once
+// for the whole shape, if there are no calls in between.
+#ifdef _MSC_VER
+#define EVERY_PIXEL __forceinline
+#else
+#define EVERY_PIXEL __attribute__((always_inline)) inline
+#endif
 
 namespace Ps2Host {
 namespace {
 
 constexpr int kRegisters = 0x80;
-constexpr int kSprite = 6;
+
+// The shapes that PRIM can choose.
+enum Shape { kPoint, kLine, kLineStrip, kTriangle, kTriangleStrip, kTriangleFan, kSprite };
 
 std::uint64_t registers[kRegisters];
 
@@ -27,7 +37,7 @@ struct Vertex {
     float s, t, q;
     int u, v; // in sixteenths of a pixel of the texture
 };
-Vertex vertices[2];
+Vertex vertices[3];
 int vertexCount;
 
 // The palette that the last write to TEX0 loaded.
@@ -76,7 +86,7 @@ int Wrap(int value, int size, int mode) {
     return mode == 0 ? value & (size - 1) : std::clamp(value, 0, size - 1);
 }
 
-std::uint32_t ReadTexture(std::uint64_t tex0, std::uint64_t clamp, int u, int v) {
+EVERY_PIXEL std::uint32_t ReadTexture(std::uint64_t tex0, std::uint64_t clamp, int u, int v) {
     const Buffer buffer = {Field(tex0, 0, 14), Field(tex0, 14, 6), Field(tex0, 20, 6)};
     u = Wrap(u, 1 << std::min(Field(tex0, 26, 4), 10), Field(clamp, 0, 2));
     v = Wrap(v, 1 << std::min(Field(tex0, 30, 4), 10), Field(clamp, 2, 2));
@@ -88,7 +98,7 @@ std::uint32_t ReadTexture(std::uint64_t tex0, std::uint64_t clamp, int u, int v)
 }
 
 // 0x80 times a colour leaves it as it is.
-std::uint32_t Modulate(std::uint32_t texture, std::uint32_t colour) {
+EVERY_PIXEL std::uint32_t Modulate(std::uint32_t texture, std::uint32_t colour) {
     std::uint32_t result = 0;
     for (int shift = 0; shift < 32; shift += 8) {
         result |= std::min((texture >> shift & 0xFF) * (colour >> shift & 0xFF) >> 7, 0xFFu) << shift;
@@ -118,19 +128,50 @@ bool PassesAlphaTest(std::uint64_t test, std::uint32_t alpha) {
     }
 }
 
-// The registers that a sprite is drawn with.
+int Channel(std::uint32_t colour, int shift) {
+    return static_cast<int>(colour >> shift & 0xFF);
+}
+
+// Mixes a colour with the one in the picture: (A - B) * C / 0x80 + D. ALPHA says what each of them is. A and B can be
+// the new colour, the old one or 0, and so can D. C is the opacity of either colour, or a number in the register. The
+// opacity itself isn't mixed.
+EVERY_PIXEL std::uint32_t Blend(std::uint64_t alpha, bool clamps, std::uint32_t colour, std::uint32_t before) {
+    const auto choose = [&](int first) {
+        const std::uint32_t which = Bits(alpha, first, 2);
+        return which == 0 ? colour : which == 1 ? before : 0;
+    };
+    const std::uint32_t a = choose(0), b = choose(2), d = choose(6);
+    const std::uint32_t choice = Bits(alpha, 4, 2);
+    const int c = choice == 0 ? Channel(colour, 24) : choice == 1 ? Channel(before, 24) : Field(alpha, 32, 8);
+    std::uint32_t result = colour & 0xFF000000;
+    for (int shift = 0; shift < 24; shift += 8) {
+        const int value = ((Channel(a, shift) - Channel(b, shift)) * c >> 7) + Channel(d, shift);
+        result |= static_cast<std::uint32_t>(clamps ? std::clamp(value, 0, 0xFF) : value & 0xFF) << shift;
+    }
+    return result;
+}
+
+// The registers that a shape is drawn with.
 struct Drawing {
-    std::uint64_t tex0, clamp, test, colour;
+    std::uint64_t tex0, clamp, test, colour, alpha;
     bool isTextured, usesPixels;
     Buffer frame, depth;
     std::uint32_t mask; // bits of the picture that stay as they are
     bool keepsDepth;
+    bool blends, blendsOnlyMarked, clampsColours;
+    bool isCommon;                // see DrawPixel
+    int left, top, right, bottom; // the area to draw in
+    int offsetX, offsetY;         // in sixteenths of a pixel
 };
 
-void DrawPixel(const Drawing& drawing, int x, int y, std::uint32_t z, int u, int v) {
+// Full-screen shapes come here for every pixel, so there's a version for what they use: 32-bit textures, 16-bit depth
+// buffers, and neither a test of the opacity nor bits that stay as they are.
+template <bool kIsCommon>
+EVERY_PIXEL void DrawPixel(const Drawing& drawing, int x, int y, std::uint32_t z, int u, int v) {
     std::uint32_t colour = Bits(drawing.colour, 0, 32);
     if (drawing.isTextured) {
-        const std::uint32_t texture = ReadTexture(drawing.tex0, drawing.clamp, u, v);
+        const std::uint64_t tex0 = kIsCommon ? drawing.tex0 & ~(0x3Full << 20) : drawing.tex0;
+        const std::uint32_t texture = ReadTexture(tex0, drawing.clamp, u, v);
         const std::uint32_t vertexAlpha = colour & 0xFF000000;
         const bool isDecal = Bits(drawing.tex0, 35, 2) == 1;
         colour = isDecal ? texture : Modulate(texture, colour);
@@ -139,32 +180,52 @@ void DrawPixel(const Drawing& drawing, int x, int y, std::uint32_t z, int u, int
         }
     }
 
-    std::uint32_t mask = drawing.mask;
+    const Buffer frame = {drawing.frame.address, drawing.frame.width, kColour32};
+    const Buffer depth = {drawing.depth.address, drawing.depth.width, kIsCommon ? kDepth16S : drawing.depth.format};
+    std::uint32_t mask = kIsCommon ? 0 : drawing.mask;
     bool writesColour = true;
     bool writesDepth = !drawing.keepsDepth;
-    if (Bits(drawing.test, 0, 1) != 0 && !PassesAlphaTest(drawing.test, colour >> 24)) {
+    if (!kIsCommon && Bits(drawing.test, 0, 1) != 0 && !PassesAlphaTest(drawing.test, colour >> 24)) {
         const std::uint32_t failure = Bits(drawing.test, 12, 2);
         writesColour = failure == 1 || failure == 3;
         writesDepth = writesDepth && failure == 2;
         mask |= failure == 3 ? 0xFF000000 : 0;
+    }
+    if (depth.format == kDepth16S) {
+        z = std::min(z, 0xFFFFu);
     }
     const std::uint32_t depthTest = Bits(drawing.test, 17, 2);
     if (depthTest == 0) {
         return;
     }
     if (depthTest > 1) {
-        const std::uint32_t before = ReadPixel(drawing.depth, x, y);
+        const std::uint32_t before = ReadPixel(depth, x, y);
         if (depthTest == 2 ? z < before : z <= before) {
             return;
         }
     }
     if (writesColour) {
-        const std::uint32_t before = mask != 0 ? ReadPixel(drawing.frame, x, y) : 0;
-        WritePixel(drawing.frame, x, y, (colour & ~mask) | (before & mask));
+        const bool blends = drawing.blends && !(drawing.blendsOnlyMarked && (colour & 0x80000000) == 0);
+        const std::uint32_t before = blends || mask != 0 ? ReadPixel(frame, x, y) : 0;
+        if (blends) {
+            colour = Blend(drawing.alpha, drawing.clampsColours, colour, before);
+        }
+        WritePixel(frame, x, y, (colour & ~mask) | (before & mask));
     }
     if (writesDepth) {
-        WritePixel(drawing.depth, x, y, z);
+        WritePixel(depth, x, y, z);
     }
+}
+
+// Calls a function with the version of DrawPixel to use.
+template <typename Fill> void FillWith(const Drawing& drawing, const Fill& fill) {
+    const auto with = [&](auto isCommon) {
+        const Drawing copy = drawing;
+        fill([&copy](int x, int y, std::uint32_t z, int u, int v) {
+            DrawPixel<decltype(isCommon)::value>(copy, x, y, z, u, v);
+        });
+    };
+    drawing.isCommon ? with(std::true_type{}) : with(std::false_type{});
 }
 
 // The first whole pixel at or after a position in sixteenths.
@@ -172,16 +233,21 @@ int Up(int position) {
     return (position + 15) >> 4;
 }
 
-void DrawSprite() {
+// Reads the registers. Returns false if they ask for something that can't be drawn.
+bool Prepare(Drawing& drawing) {
     const std::uint64_t prim = registers[kPrim];
     const int context = Field(prim, 9, 1);
-    Drawing drawing = {};
+    drawing = {};
     drawing.tex0 = registers[kTex0 + context];
     drawing.clamp = registers[kClamp + context];
     drawing.test = registers[kTest + context];
     drawing.colour = registers[kRgbaq];
     drawing.isTextured = Bits(prim, 4, 1) != 0;
     drawing.usesPixels = Bits(prim, 8, 1) != 0;
+    drawing.alpha = registers[kAlpha + context];
+    drawing.blends = Bits(prim, 6, 1) != 0;
+    drawing.blendsOnlyMarked = Bits(registers[kPabe], 0, 1) != 0;
+    drawing.clampsColours = Bits(registers[kColClamp], 0, 1) != 0;
     const std::uint64_t frame = registers[kFrame + context];
     const std::uint64_t zbuf = registers[kZbuf + context];
     drawing.frame = {Field(frame, 0, 9) * 32, Field(frame, 16, 6), Field(frame, 24, 6)};
@@ -191,17 +257,18 @@ void DrawSprite() {
 
     if (drawing.frame.format != kColour32) {
         LogUnsupported("drawing into a buffer that isn't 32-bit");
-        return;
+        return false;
     }
-    if (drawing.depth.format != kDepth32 && (!drawing.keepsDepth || Bits(drawing.test, 17, 2) > 1)) {
-        LogUnsupported("a depth buffer that isn't 32-bit");
-        return;
+    if (drawing.depth.format != kDepth32 && drawing.depth.format != kDepth16S &&
+        (!drawing.keepsDepth || Bits(drawing.test, 17, 2) > 1)) {
+        LogUnsupported("a depth buffer in this format");
+        return false;
     }
     if (drawing.isTextured) {
         const int format = Field(drawing.tex0, 20, 6);
-        if (!IsSupported(format) || format == kDepth32) {
+        if (!IsSupported(format) || format == kDepth32 || format == kDepth16S) {
             LogUnsupported("a texture that isn't 32-bit, 8-bit or 4-bit");
-            return;
+            return false;
         }
         if (Bits(drawing.tex0, 35, 2) > 1) {
             LogUnsupported("a highlight on a texture");
@@ -216,24 +283,40 @@ void DrawSprite() {
     if (Bits(prim, 5, 1) != 0) {
         LogUnsupported("fog");
     }
-    if (Bits(prim, 6, 1) != 0) {
-        LogUnsupported("blending");
+    if (Bits(registers[kFba + context], 0, 1) != 0) {
+        LogUnsupported("marking what is drawn as opaque");
     }
     if (Bits(drawing.test, 14, 1) != 0) {
         LogUnsupported("the test of the opacity already in the picture");
     }
 
+    drawing.isCommon = (!drawing.isTextured || Field(drawing.tex0, 20, 6) == kColour32) &&
+                       drawing.depth.format == kDepth16S && Bits(drawing.test, 0, 1) == 0 && drawing.mask == 0;
+
+    const std::uint64_t offset = registers[kXyOffset + context];
+    drawing.offsetX = Field(offset, 0, 16);
+    drawing.offsetY = Field(offset, 32, 16);
+    const std::uint64_t scissor = registers[kScissor + context];
+    drawing.left = Field(scissor, 0, 11);
+    drawing.right = Field(scissor, 16, 11) + 1;
+    drawing.top = Field(scissor, 32, 11);
+    drawing.bottom = Field(scissor, 48, 11) + 1;
+    return true;
+}
+
+void DrawSprite() {
+    Drawing drawing;
+    if (!Prepare(drawing)) {
+        return;
+    }
     // The corners can be any two opposite ones.
     const Vertex& a = vertices[0];
     const Vertex& b = vertices[1];
-    const std::uint64_t offset = registers[kXyOffset + context];
-    const int offsetX = Field(offset, 0, 16);
-    const int offsetY = Field(offset, 32, 16);
-    const std::uint64_t scissor = registers[kScissor + context];
-    const int left = std::max(Up(std::min(a.x, b.x) - offsetX), Field(scissor, 0, 11));
-    const int right = std::min(Up(std::max(a.x, b.x) - offsetX), Field(scissor, 16, 11) + 1);
-    const int top = std::max(Up(std::min(a.y, b.y) - offsetY), Field(scissor, 32, 11));
-    const int bottom = std::min(Up(std::max(a.y, b.y) - offsetY), Field(scissor, 48, 11) + 1);
+    const int offsetX = drawing.offsetX, offsetY = drawing.offsetY;
+    const int left = std::max(Up(std::min(a.x, b.x) - offsetX), drawing.left);
+    const int right = std::min(Up(std::max(a.x, b.x) - offsetX), drawing.right);
+    const int top = std::max(Up(std::min(a.y, b.y) - offsetY), drawing.top);
+    const int bottom = std::min(Up(std::max(a.y, b.y) - offsetY), drawing.bottom);
     if (left >= right || top >= bottom) {
         return;
     }
@@ -255,19 +338,86 @@ void DrawSprite() {
     }
     const double stepU = (u1 - u0) / (b.x - a.x);
     const double stepV = (v1 - v0) / (b.y - a.y);
-    for (int y = top; y < bottom; y++) {
-        const int v = drawing.isTextured ? static_cast<int>(std::floor(v0 + (y * 16 + offsetY - a.y) * stepV)) : 0;
-        for (int x = left; x < right; x++) {
-            const int u = drawing.isTextured ? static_cast<int>(std::floor(u0 + (x * 16 + offsetX - a.x) * stepU)) : 0;
-            DrawPixel(drawing, x, y, b.z, u, v);
+    FillWith(drawing, [&](const auto& draw) {
+        for (int y = top; y < bottom; y++) {
+            const int v = drawing.isTextured ? static_cast<int>(std::floor(v0 + (y * 16 + offsetY - a.y) * stepV)) : 0;
+            for (int x = left; x < right; x++) {
+                const int u =
+                    drawing.isTextured ? static_cast<int>(std::floor(u0 + (x * 16 + offsetX - a.x) * stepU)) : 0;
+                draw(x, y, b.z, u, v);
+            }
         }
-    }
+    });
 }
 
-// Every second corner draws a sprite, unless it's written to a register that doesn't draw.
+// Twice the area of the triangle that these make, or less than 0 if they go round the other way.
+std::int64_t Area(const Vertex& a, const Vertex& b, int x, int y) {
+    return static_cast<std::int64_t>(b.x - a.x) * (y - a.y) - static_cast<std::int64_t>(b.y - a.y) * (x - a.x);
+}
+
+// Draws a triangle in one colour, the last corner's.
+void DrawTriangle() {
+    const std::uint64_t prim = registers[kPrim];
+    if (Bits(prim, 4, 1) != 0) {
+        LogUnsupported("triangles with a texture");
+        return;
+    }
+    if (Bits(prim, 3, 1) != 0) {
+        LogUnsupported("triangles with a colour for each corner");
+    }
+    Drawing drawing;
+    if (!Prepare(drawing)) {
+        return;
+    }
+    const Vertex* corners[] = {&vertices[0], &vertices[1], &vertices[2]};
+    std::int64_t area = Area(*corners[0], *corners[1], corners[2]->x, corners[2]->y);
+    if (area == 0) {
+        return;
+    }
+    if (area < 0) {
+        std::swap(corners[1], corners[2]);
+        area = -area;
+    }
+    const Vertex &a = *corners[0], &b = *corners[1], &c = *corners[2];
+    // Triangles that share an edge don't both draw the pixels on it. They belong to the one below or to the right.
+    const auto bias = [](const Vertex& from, const Vertex& to) {
+        const bool isTop = from.y == to.y && to.x > from.x;
+        const bool isLeft = to.y < from.y;
+        return isTop || isLeft ? 0 : -1;
+    };
+    const int biasA = bias(b, c), biasB = bias(c, a), biasC = bias(a, b);
+
+    const int left = std::max(Up(std::min({a.x, b.x, c.x}) - drawing.offsetX), drawing.left);
+    const int right = std::min(Up(std::max({a.x, b.x, c.x}) - drawing.offsetX), drawing.right);
+    const int top = std::max(Up(std::min({a.y, b.y, c.y}) - drawing.offsetY), drawing.top);
+    const int bottom = std::min(Up(std::max({a.y, b.y, c.y}) - drawing.offsetY), drawing.bottom);
+    FillWith(drawing, [&](const auto& draw) {
+        for (int y = top; y < bottom; y++) {
+            const int atY = y * 16 + drawing.offsetY;
+            for (int x = left; x < right; x++) {
+                const int atX = x * 16 + drawing.offsetX;
+                // How much of each corner there is here.
+                const std::int64_t ofA = Area(b, c, atX, atY), ofB = Area(c, a, atX, atY), ofC = Area(a, b, atX, atY);
+                if (ofA + biasA < 0 || ofB + biasB < 0 || ofC + biasC < 0) {
+                    continue;
+                }
+                std::uint32_t z = a.z;
+                if (a.z != b.z || a.z != c.z) {
+                    z = static_cast<std::uint32_t>((static_cast<double>(ofA) * a.z + static_cast<double>(ofB) * b.z +
+                                                    static_cast<double>(ofC) * c.z) /
+                                                   static_cast<double>(area));
+                }
+                draw(x, y, z, 0, 0);
+            }
+        }
+    });
+}
+
+// Draws a shape once it has all its corners, unless the last one is written to a register that doesn't draw.
 void AddVertex(int x, int y, std::uint32_t z, bool draws) {
-    if (Bits(registers[kPrim], 0, 3) != kSprite) {
-        LogUnsupported("points, lines and triangles");
+    const std::uint32_t shape = Bits(registers[kPrim], 0, 3);
+    if (shape < kTriangle || shape > kSprite) {
+        LogUnsupported("points and lines");
         return;
     }
     Vertex& vertex = vertices[vertexCount];
@@ -279,11 +429,19 @@ void AddVertex(int x, int y, std::uint32_t z, bool draws) {
     vertex.q = AsFloat(Bits(registers[kRgbaq], 32, 32));
     vertex.u = Field(registers[kUv], 0, 14);
     vertex.v = Field(registers[kUv], 16, 14);
-    if (++vertexCount == 2) {
-        vertexCount = 0;
-        if (draws) {
-            DrawSprite();
-        }
+    if (++vertexCount < (shape == kSprite ? 2 : 3)) {
+        return;
+    }
+    if (draws) {
+        shape == kSprite ? DrawSprite() : DrawTriangle();
+    }
+    // The next triangle of a strip or a fan shares two corners with this one.
+    vertexCount = shape == kTriangleStrip || shape == kTriangleFan ? 2 : 0;
+    if (shape == kTriangleStrip) {
+        vertices[0] = vertices[1];
+    }
+    if (vertexCount != 0) {
+        vertices[1] = vertices[2];
     }
 }
 
@@ -368,33 +526,16 @@ void WriteRegister(int number, unsigned long long value) {
     }
 }
 
-void ShowFrame(int address, int bufferWidth, int width, int height) {
-    if (width <= 0 || height <= 0 || width > 2048 || height > 2048) {
-        return;
-    }
-    const Buffer buffer = {address * 32, bufferWidth, kColour32};
-    std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
-    unsigned char* to = pixels.data();
-    for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++, to += 4) {
-            const std::uint32_t colour = ReadPixel(buffer, x, y);
-            to[0] = static_cast<unsigned char>(colour);
-            to[1] = static_cast<unsigned char>(colour >> 8);
-            to[2] = static_cast<unsigned char>(colour >> 16);
-            to[3] = 0xFF;
-        }
-    }
-    ShowScreen(pixels.data(), width, height);
-}
-
 void ResetGraphics() {
     ClearVideoMemory();
     std::memset(registers, 0, sizeof(registers));
     std::memset(palette, 0, sizeof(palette));
     registers[kPrModeCont] = 1;
+    registers[kColClamp] = 1;
     vertexCount = 0;
     imageWidth = 0;
     ResetPackets();
+    ResetDisplay();
 }
 
 } // namespace Ps2Host

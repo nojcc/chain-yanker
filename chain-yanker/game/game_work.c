@@ -36,6 +36,10 @@ int* Game_Flags5E4(void) {
     return &D_007474A0.flags5E4;
 }
 
+void* Game_DisplayBuffers(void) {
+    return &D_007474A0.pad218[8];
+}
+
 int Game_IsPal(void) {
     return GameWork_isPal();
 }

@@ -11,7 +11,6 @@
 #include "bindings/graphics.h"
 #include "bindings/vu0.h"
 #include "game/decomp.h"
-#include "godhand/cScrSpriteDraw.h"
 #include "godhand/drawPrim.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
@@ -19,27 +18,14 @@
 
 typedef unsigned long long u64;
 
-/* The screen, as func_0030B870 sets it up for NTSC. */
-enum { SCREEN_WIDTH = 0x200, SCREEN_HEIGHT = 0x1C0, SCREEN_TOP = 0x720 };
-int D_003C1180 = SCREEN_WIDTH;
-int D_003C118C = SCREEN_HEIGHT;
-int D_00586B80 = SCREEN_TOP;
-
-/* The picture is at the start of video memory, and the depth buffer follows it. Both
- * are in units of 2048 words. */
-enum { PICTURE = 0, DEPTH = 0x70 };
-
 /* Registers that the decompilation's headers don't name, for the first context. */
 enum {
     GS_RGBAQ = 0x01,
     GS_ST = 0x02,
     GS_TEX0_1 = 0x06,
     GS_CLAMP_1 = 0x08,
-    GS_XYOFFSET_1 = 0x18,
-    GS_SCISSOR_1 = 0x40,
+    GS_ALPHA_1 = 0x42,
     GS_TEST_1 = 0x47,
-    GS_FRAME_1 = 0x4C,
-    GS_ZBUF_1 = 0x4E,
     GS_BITBLTBUF = 0x50,
     GS_TRXPOS = 0x51,
     GS_TRXREG = 0x52,
@@ -60,7 +46,7 @@ enum {
 #define GIF_SHAPE(shape) (1ull << 46 | (u64)(shape) << 47)
 #define ANY_REGISTER 0xEull /* the register's number is with its value */
 
-enum { SPRITE = 6, TEXTURED = 0x10 };
+enum { TRIANGLE_STRIP = 4, SPRITE = 6, TEXTURED = 0x10, BLENDED = 0x40 };
 
 _Alignas(16) char D_00754C80[PACKET_LISTS_SIZE];
 
@@ -76,13 +62,16 @@ char* Game_PacketBuffer(int odd) {
 enum { UPLOAD_SIZE = 0xB0 };
 _Alignas(16) static u64 sUpload[2 * UPLOAD_SIZE / 8 + 2];
 
+void MtxInitRotVec(float* matrix, const void* angles, unsigned char order);
 char* PostInc_D_00566E10_0015B0F0_15B0F0(int size);
+void func_0031A600(char* lists, int list, int priority, void* packet);
 void func_0031A650(void* lists, int list, unsigned int priority, void* first, void* last);
 
 void Game_AddPacketMemory(void) {
     Ps2_AddMemory(D_00754C80, sizeof(D_00754C80));
     Ps2_AddMemory(D_004A6E10, sizeof(D_004A6E10));
     Ps2_AddMemory(sUpload, sizeof(sUpload));
+    Ps2_AddMemory(D_00752D80, sizeof(D_00752D80));
 }
 
 /* This one only calls the other. */
@@ -94,28 +83,11 @@ void func_0030D258(void) {
     Ps2_ResetGraphics();
 }
 
-/* The original sets up the display for the next field, swaps the two pictures and
- * clears the new one. The port has one picture, because the window has a copy of it. */
-void func_0030CAA0(void) {
-    const int left = GS_WINDOW_CENTER - D_003C1180 / 2;
-    const u64 noTest = GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTST_ALWAYS);
-    Ps2_WriteRegister(GS_FRAME_1, GS_SET_FRAME(PICTURE, SCREEN_WIDTH / 64, 0, 0));
-    Ps2_WriteRegister(GS_ZBUF_1, GS_SET_ZBUF(DEPTH, 0, 0));
-    Ps2_WriteRegister(GS_XYOFFSET_1, GS_SET_XYOFFSET(left << 4, D_00586B80 << 4));
-    Ps2_WriteRegister(GS_SCISSOR_1, GS_SET_SCISSOR(0, D_003C1180 - 1, 0, D_003C118C - 1));
-    Ps2_WriteRegister(GS_TEST_1, noTest);
-    Ps2_WriteRegister(GS_PRIM, SPRITE);
-    Ps2_WriteRegister(GS_RGBAQ, 0);
-    Ps2_WriteRegister(GS_XYZ2, GS_SET_XYZ(left << 4, D_00586B80 << 4, 0));
-    Ps2_WriteRegister(GS_XYZ2, GS_SET_XYZ((left + D_003C1180) << 4, (D_00586B80 + D_003C118C) << 4, 0));
-}
-
 /* The original starts the DMA controller, which sends the lists while the game goes
- * on. Here they have been drawn when this returns, so the picture is shown at once. */
+ * on. Here they have been drawn when this returns. */
 void func_0031A538(int* lists) {
     const int odd = D_007474A0.frame & 1;
     Ps2_SendPackets(Ps2_Pointer((unsigned int)lists[odd * 32]));
-    Ps2_ShowFrame(PICTURE, SCREEN_WIDTH / 64, D_003C1180, D_003C118C);
 }
 
 static u64 FloatBits(float value) {
@@ -169,6 +141,76 @@ void* func_0015DB30(cScrVtx* v, unsigned int color, void* tex, cScrTexCfg* cfg, 
     p[19] = WORDS(VIF_FLUSH, 0);
     func_0031A650(D_00754C80, kind, (unsigned int)prio, p, &p[18]);
     return p;
+}
+
+/* Queues a shape with four corners, as two triangles in one colour. The original also
+ * takes corners in the world, which need the camera. The port doesn't have one, so it
+ * only takes the ones on the screen. */
+void* Gp_draw_poly4(void* v, int color, int isScreen, void* ctx, int list, int priority) {
+    const float(*corners)[4] = v;
+    const cScrTexCfg* cfg = ctx;
+    const int left = (GS_WINDOW_CENTER - D_003C1180 / 2) << 4;
+    const int top = D_00586B80 << 4;
+    int i;
+    u64* p = (u64*)PostInc_D_00566E10_0015B0F0_15B0F0(0xB0);
+    if (p == NULL || !isScreen) {
+        return NULL;
+    }
+    p[0] = DMA_CNT | 10;
+    p[1] = WORDS(VIF_FLUSH, VIF_DIRECT | 10);
+    p[2] = 3ull << 60 | 1;
+    p[3] = ANY_REGISTER | ANY_REGISTER << 4 | ANY_REGISTER << 8;
+    p[4] = GS_TEXFLUSH_DATA;
+    p[5] = GS_TEXFLUSH;
+    p[6] = GS_SET_ALPHA(0, 1, 0, 1, 0x80);
+    p[7] = GS_ALPHA_1;
+    p[8] = GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTST_GEQUAL);
+    p[9] = GS_TEST_1;
+    p[10] = GIF_ONE_REGISTER | GIF_SHAPE(TRIANGLE_STRIP | BLENDED) | GIF_LAST | 5;
+    p[11] = ANY_REGISTER;
+    p[12] = (unsigned int)color | FloatBits(1.0f) << 32;
+    p[13] = GS_RGBAQ;
+    for (i = 0; i < 4; i++) {
+        _Alignas(16) int corner[4];
+        sceVu0FTOI4Vector(corner, (void*)corners[i]);
+        /* Only the lowest 16 bits of x and y count. The rest of x spills into y, and the
+         * rest of y into the depth, as in the original. */
+        p[14 + i * 2] =
+            GS_SET_XYZ((long long)(corner[0] + left), (long long)(corner[1] + top), (long long)(corner[2] >> 4));
+        p[15 + i * 2] = i == 0 ? GS_XYZ3 : GS_XYZ2;
+    }
+    if (cfg != NULL && (cfg->mode & SCR_TEX_TEST)) {
+        p[8] = cfg->test;
+    }
+    if (cfg != NULL && (cfg->mode & TEX_BLEND)) {
+        p[6] = TEX_BLEND_VALUE(cfg);
+    }
+    func_0031A600(D_00754C80, list, priority, p);
+    return p;
+}
+
+/* Queues a rectangle around a place on the screen, turned by an angle. The width and the
+ * height are from the middle to an edge. */
+void func_0015C928(float x, float y, float z, float width, float height, float angle, unsigned int color,
+                   cScrTexCfg* cfg, int list, int priority, int startsInMiddle) {
+    /* The original does this for a television of 640 by 480. */
+    const float scaleX = (float)D_003C1180 / 640.0f / (448.0f / 480.0f);
+    const float scaleY = D_00586B88;
+    const float left = startsInMiddle & 1 ? 0.0f : -width;
+    _Alignas(16) float corners[4][4] = {
+        {left, -height, z, 1.0f}, {width, -height, z, 1.0f}, {left, height, z, 1.0f}, {width, height, z, 1.0f}};
+    _Alignas(16) float matrix[4][4];
+    _Alignas(16) const float turn[4] = {0.0f, 0.0f, angle, 1.0f};
+    int i;
+    MtxInitRotVec(matrix[0], turn, 0);
+    for (i = 0; i < 4; i++) {
+        _Alignas(16) float turned[4];
+        sceVu0ApplyMatrix(turned, matrix, corners[i]);
+        corners[i][0] = turned[0] * scaleX + x;
+        corners[i][1] = turned[1] * scaleY + y;
+        corners[i][2] = turned[2];
+    }
+    Gp_draw_poly4(corners, (int)color, 1, cfg, list, priority);
 }
 
 /* Makes the packet that copies an image to video memory. */

@@ -19,15 +19,15 @@ void* Ps2_Pointer(unsigned int address) {
 }
 
 void Ps2_SendPackets(const void* first) {
-    Ps2Host::SendChain(Ps2Host::GetAddress(first));
+    Ps2Host::SendChain(Ps2Host::kVif1, Ps2Host::GetAddress(first));
 }
 
 void Ps2_WriteRegister(int number, unsigned long long value) {
     Ps2Host::WriteRegister(number, value);
 }
 
-void Ps2_ShowFrame(int address, int bufferWidth, int width, int height) {
-    Ps2Host::ShowFrame(address, bufferWidth, width, height);
+void Ps2_ShowDisplay(void) {
+    Ps2Host::ShowDisplay();
 }
 
 void Ps2_ResetGraphics(void) {

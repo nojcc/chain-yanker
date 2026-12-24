@@ -180,6 +180,8 @@ inline std::string ObjectFile(int id) {
 }
 
 // The object that the startup loads besides the player, and its place.
+// How far apart the layers of the picture are, in lines.
+constexpr uint32_t kLayerDistance = 3;
 constexpr uint32_t kObject = 0x35F;
 constexpr uint32_t kObjectPlace = 5;
 constexpr const char* kFont = "font/one.tm2";
@@ -254,6 +256,8 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044E040, Text(std::string("/") + kOtherFont)},
         {0x00450540, Text("table")},
         {0x003C3B60, Words(TextColors())},
+        {0x003C3CC8, Words({0})},
+        {0x003C3CD0, Words({kLayerDistance * 16})},
         {0x0041ECC0, Text("ab%d,%d")},
         {0x0041ECD8, Text("%d-%d-%d-%d")},
         {0x0041ED08, Text("c%04X,%X")},

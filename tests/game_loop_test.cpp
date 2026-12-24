@@ -24,6 +24,7 @@ extern "C" {
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
 #include "godhand/gameWork.h"
+#include "godhand/gsPacket.h"
 #include "godhand/heapArena.h"
 
 void func_0030ECF8(int keep);
@@ -432,6 +433,10 @@ static void TestRandom() {
 }
 
 int main(int, char**) {
+    // The size of the screen makes no difference here, and a small one is drawn quickly even with every memory access
+    // checked.
+    D_003C1180 = 64;
+    D_003C118C = 32;
     Ps2Host::SkipWaits(true);
     TestKernel();
     TestTasks();

@@ -17,6 +17,9 @@ void Game_RunFrame(void);
 /* Shows the debug text that the game prints, which the original never does. */
 void Game_ShowDebugText(int isShown);
 
+/* Fades the screen to black and back, over and over, on a coloured background. */
+void Game_RepeatFades(int repeats);
+
 /* Ends every task. */
 void Game_Stop(void);
 

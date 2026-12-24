@@ -231,7 +231,16 @@ void* GetPointer(unsigned int address) {
     return const_cast<unsigned char*>(Find(address, 1));
 }
 
-bool SendChain(unsigned int address) {
+void SendPacket(const void* packet, int size) {
+    const unsigned char* from = static_cast<const unsigned char*>(packet);
+    for (int i = 0; i < size; i++) {
+        std::uint64_t data[2];
+        std::memcpy(data, from + i * 16, sizeof(data));
+        WritePacket(data);
+    }
+}
+
+bool SendChain(Channel channel, unsigned int address) {
     // More packets than fit in the console's memory means that the chain is a loop.
     constexpr int kMaxTags = 32 * 1024 * 1024 / 16;
     std::uint32_t returns[2];
@@ -283,8 +292,10 @@ bool SendChain(unsigned int address) {
         if (size != 0 && !from) {
             return LogBroken("sends data from outside the console's memory", address);
         }
-        TakeWords(tag + 8, 2);
-        if (size != 0) {
+        if (channel == kGif) {
+            SendPacket(from, static_cast<int>(size / 16));
+        } else {
+            TakeWords(tag + 8, 2);
             TakeWords(from, static_cast<int>(size / 4));
         }
         if (vif.isBroken) {

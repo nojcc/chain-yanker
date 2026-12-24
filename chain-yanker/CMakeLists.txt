@@ -61,6 +61,57 @@ else()
         -include "${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h")
 endif()
 
+# The script writes copies of the decompilation's files that hold only the functions
+# in decomp-functions.txt, for the game, and decomp-library-functions.txt, for the
+# PS2's libraries.
+set(GAME_DECOMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/game-decomp")
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/decomp_functions.py" "${GAME_DECOMP_DIR}"
+    OUTPUT_VARIABLE GAME_DECOMP_SOURCES OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY)
+string(REPLACE "\n" ";" GAME_DECOMP_SOURCES "${GAME_DECOMP_SOURCES}")
+file(STRINGS decomp-functions.txt GAME_DECOMP_ORIGINALS REGEX "^[^#]")
+file(STRINGS decomp-library-functions.txt LIBRARY_DECOMP_SOURCES REGEX "^[^#]")
+list(APPEND GAME_DECOMP_ORIGINALS ${LIBRARY_DECOMP_SOURCES})
+list(TRANSFORM GAME_DECOMP_ORIGINALS REPLACE " .*" "")
+list(TRANSFORM LIBRARY_DECOMP_SOURCES REPLACE " .*" "")
+list(TRANSFORM LIBRARY_DECOMP_SOURCES PREPEND "${GAME_DECOMP_DIR}/src/")
+list(REMOVE_ITEM GAME_DECOMP_SOURCES ${LIBRARY_DECOMP_SOURCES})
+list(TRANSFORM GAME_DECOMP_ORIGINALS PREPEND "${PROJECT_SOURCE_DIR}/god-hand-decomp/src/")
+file(GLOB_RECURSE GAME_DECOMP_HEADERS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/god-hand-decomp/include/*")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    decomp-functions.txt decomp-library-functions.txt decomp-fixes.json
+    "${PROJECT_SOURCE_DIR}/scripts/decomp_functions.py" "${PROJECT_SOURCE_DIR}/scripts/compile_report.py"
+    ${GAME_DECOMP_ORIGINALS} ${GAME_DECOMP_HEADERS})
+
+# How the copies are compiled.
+function(set_decomp_options target)
+    set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W0 /we4013 /we4047 /we4311 /we4312
+            "/FI${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h" "/FI${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h")
+    else()
+        # Code that puts a pointer in an int, or calls a function without declaring it,
+        # doesn't build, because both lose half of a pointer.
+        target_compile_options(${target} PRIVATE -ffp-contract=off -fno-strict-aliasing -fwrapv
+            -Wno-everything -Werror=implicit-function-declaration -Werror=int-conversion
+            -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast
+            "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h\""
+            "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h\"")
+        if(CHAIN_YANKER_SANITIZE STREQUAL "address")
+            # The game's loops compare with a pointer to the end of an array, which this
+            # reports although nothing reads from there.
+            target_compile_options(${target} PRIVATE -fno-sanitize=array-bounds)
+        endif()
+    endif()
+endfunction()
+
+add_library(library-decomp OBJECT ${LIBRARY_DECOMP_SOURCES})
+target_include_directories(library-decomp PRIVATE
+    . bindings/include ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+target_compile_definitions(library-decomp PRIVATE GODHAND_PORT)
+set_decomp_options(library-decomp)
+
 # The PS2 library functions that the game calls, under the names it calls them by.
 # libps2host does the work of the ones that do any, and records the calls to the
 # others. scripts/stand_ins.py checks them against docs/platform-calls.csv and the
@@ -86,34 +137,22 @@ add_library(bindings STATIC
     bindings/stand_in.cpp
     bindings/vu0.c
     "${FUNCTION_TABLE_DIR}/function_table.inc"
-    $<TARGET_OBJECTS:decomp>)
+    $<TARGET_OBJECTS:decomp>
+    $<TARGET_OBJECTS:library-decomp>)
 target_include_directories(bindings PUBLIC bindings/include PRIVATE "${FUNCTION_TABLE_DIR}")
 target_link_libraries(bindings PUBLIC ps2 PRIVATE libps2host copy)
 set_target_properties(bindings PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 # The game's own code: functions from the decompilation, and the port's versions of
-# the ones it can't take from there. The script writes copies of the
-# decompilation's files that hold only the functions in decomp-functions.txt.
-set(GAME_DECOMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/game-decomp")
-execute_process(
-    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/decomp_functions.py" "${GAME_DECOMP_DIR}"
-    OUTPUT_VARIABLE GAME_DECOMP_SOURCES OUTPUT_STRIP_TRAILING_WHITESPACE
-    COMMAND_ERROR_IS_FATAL ANY)
-string(REPLACE "\n" ";" GAME_DECOMP_SOURCES "${GAME_DECOMP_SOURCES}")
-file(STRINGS decomp-functions.txt GAME_DECOMP_ORIGINALS REGEX "^[^#]")
-list(TRANSFORM GAME_DECOMP_ORIGINALS REPLACE " .*" "")
-list(TRANSFORM GAME_DECOMP_ORIGINALS PREPEND "${PROJECT_SOURCE_DIR}/god-hand-decomp/src/")
-file(GLOB_RECURSE GAME_DECOMP_HEADERS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/god-hand-decomp/include/*")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    decomp-functions.txt decomp-fixes.json
-    "${PROJECT_SOURCE_DIR}/scripts/decomp_functions.py" "${PROJECT_SOURCE_DIR}/scripts/compile_report.py"
-    ${GAME_DECOMP_ORIGINALS} ${GAME_DECOMP_HEADERS})
-
+# the ones it can't take from there.
 add_library(game-decomp OBJECT ${GAME_DECOMP_SOURCES})
 add_library(game STATIC
     game/draw.c
     game/draw.h
+    game/display.c
     game/dvd.c
+    game/fade.c
+    game/fade.h
     game/file_table.c
     game/files.c
     game/data.c
@@ -139,24 +178,7 @@ foreach(target game-decomp game)
 endforeach()
 target_include_directories(game INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 set_target_properties(game PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
-set_target_properties(game-decomp PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
-if(MSVC)
-    target_compile_options(game-decomp PRIVATE /W0 /we4013 /we4047 /we4311 /we4312
-        "/FI${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h" "/FI${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h")
-else()
-    # Code that puts a pointer in an int, or calls a function without declaring it,
-    # doesn't build, because both lose half of a pointer.
-    target_compile_options(game-decomp PRIVATE -ffp-contract=off -fno-strict-aliasing -fwrapv
-        -Wno-everything -Werror=implicit-function-declaration -Werror=int-conversion
-        -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast
-        "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h\""
-        "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h\"")
-    if(CHAIN_YANKER_SANITIZE STREQUAL "address")
-        # The game's loops compare with a pointer to the end of an array, which this
-        # reports although nothing reads from there.
-        target_compile_options(game-decomp PRIVATE -fno-sanitize=array-bounds)
-    endif()
-endif()
+set_decomp_options(game-decomp)
 
 # The functions in here ignore their parameters.
 if(NOT MSVC)
@@ -231,6 +253,13 @@ if(BUILD_TESTING)
     target_link_libraries(game-text-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME game-text-test COMMAND game-text-test)
     set_tests_properties(game-text-test PROPERTIES TIMEOUT 30)
+
+    add_executable(game-screen-test ../tests/game_screen_test.cpp)
+    target_include_directories(game-screen-test PRIVATE ../libps2host/src
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(game-screen-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME game-screen-test COMMAND game-screen-test)
+    set_tests_properties(game-screen-test PROPERTIES TIMEOUT 120)
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
     target_link_libraries(vu0-math-test PRIVATE bindings)

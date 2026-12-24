@@ -22,6 +22,7 @@ add_library(libps2host STATIC
     src/audio/audio.cpp
     src/graphics/chip.cpp
     src/graphics/chip.h
+    src/graphics/display.cpp
     src/graphics/memory.cpp
     src/graphics/memory.h
     src/graphics/packets.cpp

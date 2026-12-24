@@ -54,6 +54,8 @@ def make_program():
     items[0x3C3D08] = words(1)
     items[0x3C3D10] = words(0, 1)
     items[0x3C3B60] = words(*[0x80808080] * 8)
+    items[0x3C3CC8] = words(0)
+    items[0x3C3CD0] = words(48)
     items[0x41EE70] = words(2, 1, 0, 20, 19)
     items[0x3C3D50] = items[0x3C3E50] = words(*(1 << i % 24 for i in range(64)))
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),

@@ -3,7 +3,8 @@
 port builds.
 
 A file of the decompilation usually holds unrelated functions, most of which the
-port can't build yet. chain-yanker/decomp-functions.txt lists the ones it does.
+port can't build yet. chain-yanker/decomp-functions.txt lists the ones it does,
+and decomp-library-functions.txt the ones that belong to the PS2's libraries.
 Each copy keeps everything outside functions, and leaves every other function
 blank, so line numbers stay the same.
 
@@ -29,6 +30,7 @@ from compile_report import HEADER_SUFFIXES, ROOT, transform
 
 DECOMP = ROOT / "god-hand-decomp"
 FUNCTIONS = ROOT / "chain-yanker" / "decomp-functions.txt"
+LIBRARY_FUNCTIONS = ROOT / "chain-yanker" / "decomp-library-functions.txt"
 FIXES = ROOT / "chain-yanker" / "decomp-fixes.json"
 
 # The decompilation puts this ahead of every function.
@@ -117,7 +119,7 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     output = Path(sys.argv[1])
-    wanted = read_list(FUNCTIONS.read_text(encoding="utf-8"))
+    wanted = read_list(FUNCTIONS.read_text(encoding="utf-8")) | read_list(LIBRARY_FUNCTIONS.read_text(encoding="utf-8"))
     fixes = json.loads(FIXES.read_text(encoding="utf-8"))["fixes"]
     unknown = {f["file"] for f in fixes} - set(wanted)
     if unknown:

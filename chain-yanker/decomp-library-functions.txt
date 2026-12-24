@@ -1,0 +1,11 @@
+# Functions of the PS2's libraries that the port builds from the decompilation, in
+# the form of decomp-functions.txt. They're for files that hold other functions too.
+# decomp-sources.txt has the files that are built whole.
+
+# The registers for a picture: where it's drawn, and what clears it.
+cod/00396158.c func_00396158
+cod/00396440.c sceGsSwapDBuff
+cod/003968e8.c sceGszbufaddr
+cod/00396a70.c sceGsSetDefDrawEnv
+cod/00396c58.c sceGsSetDefClear
+cod/00396e48.c sceGsSetDefDrawEnv2

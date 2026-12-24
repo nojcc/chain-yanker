@@ -2,9 +2,9 @@
 """Check the stand-ins for the PS2 library functions the game calls.
 
 Every function that docs/platform-calls.csv marks as needed must be defined
-exactly once, in chain-yanker/bindings or in one of the decompilation's files
-listed in chain-yanker/decomp-sources.txt, and declared in one of the bindings'
-headers.
+exactly once, in chain-yanker/bindings or in what the port builds from the
+decompilation (the files in chain-yanker/decomp-sources.txt, and the functions in
+decomp-library-functions.txt), and declared in one of the bindings' headers.
 
 - If a header in the decompilation declares the function, the stand-in must have
   the same signature, unless the port corrects that declaration.
@@ -40,6 +40,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import decomp_functions
 from compile_report import PORT_INCLUDE, ROOT, find_clang, port_headers, replace_generated
 
 DECOMP = ROOT / "god-hand-decomp"
@@ -52,8 +53,9 @@ DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
 
 # Functions in the bindings that the game doesn't call itself.
 HELPERS = {"Ps2_AddMemory", "Ps2_Address", "Ps2_GsCsr", "Ps2_InstallFunctions", "Ps2_Pointer", "Ps2_RecordCall",
-           "Ps2_ResetGraphics", "Ps2_SendPackets", "Ps2_ShowFrame", "Ps2_StopThreads", "Ps2_ThreadCount",
-           "Ps2_WriteRegister", "sceVu0TransMatrix"}
+           "Ps2_ResetGraphics", "Ps2_SendPackets", "Ps2_ShowDisplay", "Ps2_StopThreads", "Ps2_ThreadCount",
+           "Ps2_WriteRegister", "GetD003F8560_395388", "sceGsPutDispEnv", "sceGsPutDrawEnv", "sceGsSetDefDispEnv",
+           "sceVu0TransMatrix"}
 KINDS = {"pointer", "IOP address", "integer", "struct"}
 CONFIDENCE = {"certain", "likely", "unsettled"}
 
@@ -389,6 +391,7 @@ def main():
     with POINTERS.open(newline="") as file:
         pointers = list(csv.DictReader(file))
     built = [line for line in DECOMP_SOURCES.read_text().splitlines() if line and not line.startswith("#")]
+    library = decomp_functions.read_list(decomp_functions.LIBRARY_FUNCTIONS.read_text())
     corrections, wrong, fields = find_corrections(pointers)
     wanted |= set(corrections)
     source_paths = [p for p in sorted((DECOMP / "src").rglob("*")) if p.suffix in (".c", ".cc")]
@@ -398,7 +401,9 @@ def main():
         [p.read_text() for p in sorted(BINDINGS.glob("*.c*"))],
         signatures(sorted((DECOMP / "include").rglob("*.h")), wanted), signatures(source_paths, wanted),
         [r for r in pointers if (r["name"], r["value"]) not in fields],
-        [(DECOMP / "src" / path).read_text(errors="replace") for path in built], corrections)
+        [(DECOMP / "src" / path).read_text(errors="replace") for path in built]
+        + [decomp_functions.select((DECOMP / "src" / path).read_text(errors="replace"), functions)
+           for path, functions in library.items()], corrections)
     problems += wrong
 
     print(summary(rows))

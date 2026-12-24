@@ -1,5 +1,5 @@
 // Checks the debug text of a small made-up game, from the function that prints it to
-// the picture in video memory.
+// the picture in video memory, before it's copied to the buffer that's shown.
 #include <string>
 #include <vector>
 
@@ -55,7 +55,7 @@ static Bytes MakeFont() {
 }
 
 static uint32_t Screen(int x, int y) {
-    return Ps2Host::ReadPixel({0, kWidth / 64, Ps2Host::kColour32}, x, y) & 0xFFFFFF;
+    return Ps2Host::ReadPixel({DRAWN_PICTURE * 32, kWidth / 64, Ps2Host::kColour32}, x, y) & 0xFFFFFF;
 }
 
 static uint32_t Modulate(uint32_t a, uint32_t b) {
@@ -177,6 +177,7 @@ static void TestLimit() {
 }
 
 static void TestWindow() {
+    Game_RunFrame(); // the picture before this one is shown while it's drawn
     CHECK(Ps2Host::UpdateWindow());
     const std::string path = (sFolder / "window.png").string();
     CHECK(Ps2Host::SaveWindowImage(path.c_str()));
