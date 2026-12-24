@@ -46,7 +46,7 @@ cod/0014e5d0.c cTaskWork_step
 cod/00124e68.c cTaskWork_sleep
 cod/system/cTaskWork.c cTaskWork_exit
 cod/0013da98.c TaskFnWork_runAndExit
-cod/0016ee10.c func_002D5890 func_002D58B8 func_002D58E8 func_002D5958
+cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D5958
 cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty
 cod/00160e78.c func_002D5990
 cod/00138fc8.c cScenario_sleepFrames
@@ -87,3 +87,19 @@ cod/001b5160.c func_002CA690
 cod/00133330.c func_0030F2B0
 cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
+
+# The pads: open them, read them each frame, and turn what they send into the
+# buttons that the game asks for. Vibration counts down, but nothing starts it.
+cod/0031a718.c func_0031A718
+cod/002be200.c func_002BE200
+cod/0031a808.c func_0031A808
+cod/0031afe0.c PadRec_update
+cod/0031b410.c func_0031B410 func_0031B4B8
+cod/0031b2e0.c func_0031B2E0
+cod/002da940.c func_002DA940
+cod/0031a0b8.c func_0031AF40
+cod/00133408.c func_0031BDC8
+cod/0031bb80.c func_0031BB80
+cod/001f6b78.c func_0031BC98
+cod/0031bd78.c func_0031BD78
+cod/00156488.c classPAD_WORK_Pad_act_all_stop

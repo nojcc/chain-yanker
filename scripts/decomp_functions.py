@@ -38,11 +38,15 @@ SKIP_RE = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.
 # Padding from a struct to the next field, such as [0x50 - sizeof(cIDBaseObj)].
 PADDING_RE = re.compile(r"\[([^][;]*-\s*sizeof\s*\([^()]*\))\s*\]")
 
+# A long is 64 bits on the PS2 but only 32 on some systems. A long long is 64 on all.
+LONG_RE = re.compile(r"(?<!long )\blong\b(?!\s+(?:long|double)\b)")
+
 
 def native(text):
     """The text for 8-byte pointers. A struct that outgrew the padding after it
     leaves none, which C can't express, so 1 byte stays."""
-    return PADDING_RE.sub(r"[(long long)(\1) > 0 ? (\1) : 1]", transform(text, "native"))
+    text = LONG_RE.sub("long long", transform(text, "native"))
+    return PADDING_RE.sub(r"[(long long)(\1) > 0 ? (\1) : 1]", text)
 
 
 def end_of_function(text, start):

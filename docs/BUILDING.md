@@ -99,6 +99,16 @@ cmake --install build/external --prefix build/sdl3
 cmake --preset macos-arm64 -DCHAIN_YANKER_INSTALLED_SDL3=ON -DSDL3_ROOT="$PWD/build/sdl3"
 ```
 
+### Run-time checks
+
+The compiler can add checks to the port that stop it at a mistake that would otherwise go unnoticed. To run the tests with them:
+
+```bash
+python3 scripts/sanitize.py
+```
+
+It makes two builds in `build/`, because the checks can't be combined. One finds reads and writes outside an object, use of freed memory and undefined behaviour. The other finds data that two threads use without taking turns. The first run also builds SDL3 for both. Any options are passed on to CMake. CI runs it too.
+
 ## Reports
 
 To measure how much matched code compiles, run:

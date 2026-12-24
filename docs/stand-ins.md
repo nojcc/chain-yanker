@@ -123,7 +123,7 @@ A header can also take the original's place completely, which it has to do to co
 | `godhand/cTaskWork.h` | `cTaskWork.unk10` | Holds a pointer, the thread's stack, instead of 4 unknown bytes |
 | `godhand/cTaskWork.h` | `cTaskWork.unk20` | Holds the thread's parameters, of which three are pointers, instead of 0x30 unknown bytes |
 
-`godhand/cTaskManager.h` and `godhand/gameWork.h` only correct a macro each: the size of a task, and one that puts an address in an `int`.
+`godhand/cTaskManager.h`, `godhand/gameWork.h` and `godhand/PadRec.h` only correct macros: the size of a task, and ones that put an address in an `int`.
 
 This reaches only code that includes the header. The two files outside the sound test menu that call `func_00323918`, `cod/001ff540.c` and `cod/001aa478.c`, don't declare it at all. [Game code](game-code.md) that the port builds gets the declaration from a header that's included ahead of every file.
 

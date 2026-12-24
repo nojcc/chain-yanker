@@ -10,6 +10,7 @@
 #include "game/decomp.h"
 #include "game/file_table.h"
 #include "game/outside.h"
+#include "game/pad.h"
 #include "godhand/cDvd.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
@@ -117,6 +118,7 @@ void func_0030B420(void) {
     UNK588 |= 0x800000;
     work->room = GAMEWORK_ROOM_NOPLAYER;
     RESET_COUNT = 0;
+    func_002BE200(D_005E8140);
 }
 
 static void Restart(void) {
@@ -187,7 +189,7 @@ void Game_RunFrame(void) {
     }
     func_00150AA8(&D_004664A0);
     func_002BDBD0(&D_005E80E0);
-    func_002BE200(&D_005E8140);
+    func_002BE200(D_005E8140);
     irand();
     FRAME_RANDOM = fRand1_1();
     cTaskManager_runAllMatching(&D_00752C00);

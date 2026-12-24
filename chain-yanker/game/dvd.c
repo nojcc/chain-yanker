@@ -92,3 +92,9 @@ void FreeObjectSlot_2018F0(cDvd* self) {
     func_00201228(self, job);
     self->cur = NULL;
 }
+
+/* 0 while the queue isn't counting down. The decompilation's file for this doesn't
+ * build. */
+int GetField_110C_2019F8(cDvd* self) {
+    return self->state;
+}

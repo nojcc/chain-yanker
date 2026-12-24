@@ -22,9 +22,24 @@ else()
     add_subdirectory(external)
 endif()
 
+# scripts/sanitize.py sets this. SDL3 is left out, because it's added above.
+set(CHAIN_YANKER_SANITIZE "" CACHE STRING "Run-time checks to build in: address, thread or nothing")
+if(CHAIN_YANKER_SANITIZE STREQUAL "address" AND MSVC)
+    add_compile_options(/fsanitize=address)
+elseif(CHAIN_YANKER_SANITIZE STREQUAL "address")
+    # Without -fno-common, C's global variables that start as 0 aren't checked.
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-common)
+    add_link_options(-fsanitize=address,undefined)
+elseif(CHAIN_YANKER_SANITIZE STREQUAL "thread" AND NOT MSVC)
+    add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=thread)
+elseif(CHAIN_YANKER_SANITIZE)
+    message(FATAL_ERROR "CHAIN_YANKER_SANITIZE can't be ${CHAIN_YANKER_SANITIZE} with this compiler")
+endif()
+
 add_subdirectory(chain-yanker)
 
-if(BUILD_TESTING)
+if(BUILD_TESTING AND NOT CHAIN_YANKER_SANITIZE)
     add_test(NAME scripts
         COMMAND Python3::Interpreter -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests" -v)
     add_test(NAME stand-ins

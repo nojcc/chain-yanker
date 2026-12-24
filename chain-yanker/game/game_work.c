@@ -10,6 +10,10 @@ int* Game_Frame(void) {
     return &D_007474A0.frame;
 }
 
+int* Game_Language(void) {
+    return &D_007474A0.language;
+}
+
 int* Game_Flags(void) {
     return &D_007474A0.flags;
 }

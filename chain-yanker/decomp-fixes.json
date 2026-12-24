@@ -522,6 +522,24 @@
       "why": "arg is a pointer.",
       "from": "extern void func_002D58E8(void *work, void *entry, int arg);",
       "to": "extern void func_002D58E8(void *work, void *entry, void *arg);"
+    },
+    {
+      "file": "cod/0031a808.c",
+      "why": "The language, after three pointers in the game work.",
+      "from": "*(int *)(c0 + 0x56C)",
+      "to": "D_00747A0C"
+    },
+    {
+      "file": "cod/0031bb80.c",
+      "why": "The flags at 0x5D8, after a pointer in the game work.",
+      "from": "D_00747A2C.unk4C",
+      "to": "D_00747A78"
+    },
+    {
+      "file": "cod/00133408.c",
+      "why": "D_00755840 is a pointer.",
+      "from": "*(unsigned char *)((D_00755800 << 5) + (int)D_00755840 + i)",
+      "to": "*(unsigned char *)(D_00755840 + (D_00755800 << 5) + i)"
     }
   ]
 }

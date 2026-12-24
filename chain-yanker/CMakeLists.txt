@@ -64,6 +64,7 @@ add_library(game STATIC
     game/libc.c
     game/loop.c
     game/outside.c
+    game/pad.c
     game/tables.c
     $<TARGET_OBJECTS:game-decomp>)
 foreach(target game-decomp game)
@@ -89,6 +90,11 @@ else()
         -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast
         "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h\""
         "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h\"")
+    if(CHAIN_YANKER_SANITIZE STREQUAL "address")
+        # The game's loops compare with a pointer to the end of an array, which this
+        # reports although nothing reads from there.
+        target_compile_options(game-decomp PRIVATE -fno-sanitize=array-bounds)
+    endif()
 endif()
 
 # The functions in here ignore their parameters.
@@ -146,6 +152,13 @@ if(BUILD_TESTING)
     target_link_libraries(game-loop-test PRIVATE game libps2 platform)
     add_test(NAME game-loop-test COMMAND game-loop-test)
     set_tests_properties(game-loop-test PROPERTIES TIMEOUT 60)
+
+    add_executable(game-pad-test ../tests/game_pad_test.cpp)
+    target_include_directories(game-pad-test PRIVATE
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(game-pad-test PRIVATE game libps2 platform)
+    add_test(NAME game-pad-test COMMAND game-pad-test)
+    set_tests_properties(game-pad-test PROPERTIES TIMEOUT 30)
 
     add_executable(pad-test ../tests/pad_test.cpp)
     target_include_directories(pad-test PRIVATE platform)

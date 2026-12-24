@@ -8,7 +8,7 @@ Matched C and C++ that compiles for 64-bit ARM macOS:
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
 | **Compiles** | 1,647,736 / 1,967,136 (83.76%) | 7,678 / 9,498 (80.84%) | 3,757 / 4,098 (91.68%) |
-| With the decompilation's own `godhand/cDvd.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
+| With the decompilation's own `godhand/PadRec.h`, `godhand/cDvd.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 
@@ -18,7 +18,7 @@ Of the code that compiles:
 |---|---:|---:|---:|
 | Uses a struct with the wrong layout on 64-bit | 1,328,988 / 1,647,736 (80.66%) | 5,242 / 7,678 (68.27%) | 2,248 / 3,757 (59.83%) |
 | - of which the decompilation's own checks catch | 1,124,760 / 1,647,736 (68.26%) | 4,122 / 7,678 (53.69%) | 1,586 / 3,757 (42.21%) |
-| Casts between pointers and 32-bit integers | 802,940 / 1,647,736 (48.73%) | 2,699 / 7,678 (35.15%) | 903 / 3,757 (24.04%) |
+| Casts between pointers and 32-bit integers | 802,176 / 1,647,736 (48.68%) | 2,698 / 7,678 (35.14%) | 902 / 3,757 (24.01%) |
 | Calls a function that isn't declared | 337,980 / 1,647,736 (20.51%) | 2,172 / 7,678 (28.29%) | 510 / 3,757 (13.57%) |
 | None of these problems found | 177,536 / 1,647,736 (10.77%) | 1,575 / 7,678 (20.51%) | 1,177 / 3,757 (31.33%) |
 

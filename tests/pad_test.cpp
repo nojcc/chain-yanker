@@ -15,6 +15,7 @@
 #include "libps2/sde.h"
 #include "libps2/sif.h"
 #include "platform/platform.h"
+#include "virtual_gamepad.h"
 
 static int sFailures;
 static std::vector<std::string> sLog;
@@ -102,25 +103,6 @@ static void TestDescribe() {
     pad.left_x = 0;
     pad.right_y = 255;
     CHECK(Input::Describe(pad) == "start, cross 200, left stick 0 128, right stick 128 255");
-}
-
-static SDL_Joystick* AttachGamepad() {
-    SDL_VirtualJoystickDesc desc;
-    SDL_INIT_INTERFACE(&desc);
-    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
-    desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
-    return SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
-}
-
-static void Detach(SDL_Joystick* joystick) {
-    SDL_DetachVirtualJoystick(SDL_GetJoystickID(joystick));
-    SDL_CloseJoystick(joystick);
-}
-
-static void ReleaseTriggers(SDL_Joystick* joystick) {
-    SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
-    SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
 }
 
 static void TestPadFunctions() {
@@ -249,10 +231,7 @@ static void TestInputLog() {
 
 int main(int, char**) {
     SDL_SetLogOutputFunction(Record, nullptr);
-    // Ignore real gamepads, which would take a port.
-    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
-    SDL_SetHint(SDL_HINT_JOYSTICK_MFI, "0");
-    SDL_SetHint(SDL_HINT_JOYSTICK_IOKIT, "0");
+    IgnoreRealGamepads();
 
     TestKeyboard();
     TestMerge();

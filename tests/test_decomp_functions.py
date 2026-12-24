@@ -64,6 +64,10 @@ class NativeTest(unittest.TestCase):
         self.assertIn("(0x50 - sizeof(cIDBaseObj)) : 1]", text)
         self.assertIn("char pad4C[0x50 - 0x4C];", text)
 
+    def test_long_is_64_bits(self):
+        self.assertEqual(df.native("extern unsigned long a; long long b; long double c;"),
+                         "extern unsigned long long a; long long b; long double c;")
+
 
 class ListTest(unittest.TestCase):
     def test_list(self):

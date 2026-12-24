@@ -10,6 +10,7 @@
 #define GAME_GAME_WORK_H
 
 #define D_007476B0 (*Game_Frame())
+#define D_00747A0C (*Game_Language())
 #define D_00747A24 (*Game_Flags())
 #define D_00747A2C (*Game_Sys())
 #define D_00747A34 (*Game_DebugFlags())
@@ -21,5 +22,6 @@ extern void* Game_RoomJumpTable;
 
 /* For files that see the game work as bytes. */
 int Game_IsPal(void);
+int* Game_Language(void);
 
 #endif

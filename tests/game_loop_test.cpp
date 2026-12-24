@@ -11,6 +11,8 @@
 #include "made_up_game.h"
 #include "platform/clock.h"
 #include "platform/game.h"
+#include "platform/platform.h"
+#include "virtual_gamepad.h"
 
 #include "game/decomp.h"
 
@@ -348,6 +350,7 @@ static void TestLoop() {
     RunFrames(20);
     CHECK(Ps2_ThreadCount() == 1 && game->running != 0);
     CHECK(Holds(D_007474A0.sysData, sFiles[0]));
+    *held = 0x90F; // the frames read the pads, which aren't there
     D_007474A0.flags59C |= 0x100000;
     for (int i = 0; i < 20; i++) {
         func_0030B090();
@@ -357,6 +360,39 @@ static void TestLoop() {
 
     Game_Stop();
     CHECK(Ps2_ThreadCount() == 0);
+}
+
+// A frame reads the pads before it runs the tasks, so a task sees each press once.
+static int sStartPresses;
+
+static void CountStart() {
+    for (;;) {
+        sStartPresses += (D_007474A0.trg >> 11) & 1;
+        cScenario_sleepFrames(1);
+    }
+}
+
+static void TestInput() {
+    IgnoreRealGamepads();
+    Platform::Options options;
+    options.headless = true;
+    CHECK(Platform::Start(options));
+    SDL_Joystick* joystick = AttachGamepad();
+    ReleaseTriggers(joystick);
+    CHECK(Game_Start());
+    RunFrames(40); // the startup clears the script tasks
+    CHECK(cTaskManager_execute(&D_00752C00, RunScripts, 1) == 1);
+    CHECK(cTaskManager_execute(&D_003C2F84->task, CountStart, -1) == 0);
+    for (int frame = 0; frame < 40; frame++) {
+        // Held in frames 15 to 19 and 30 to 34.
+        SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_START, frame % 15 < 5 && frame >= 15);
+        CHECK(Platform::Update());
+        Game_RunFrame();
+    }
+    CHECK(sStartPresses == 2);
+    Game_Stop();
+    Detach(joystick);
+    Platform::Stop();
 }
 
 // Frames are 2 vertical blanks apart, or 1 if the game asks for it.
@@ -398,6 +434,7 @@ int main(int, char**) {
     std::string error;
     CHECK(Platform::OpenGame(sFolder.string(), &error));
     TestLoop();
+    TestInput();
     TestFrameRate();
     Platform::CloseGame();
     CHECK(!Game_Start()); // no files

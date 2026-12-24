@@ -6,8 +6,8 @@
 
 #include "godhand/cTaskManager.h"
 
-Outside D_003BD930, D_004664A0, D_00585038, D_00586C00, D_005E6900, D_005E79D0, D_005E80E0, D_005E8140, D_005E8640,
-    D_005FEE00, D_00747470, D_00754C80;
+Outside D_003BD930, D_004664A0, D_00585038, D_00586C00, D_005E6900, D_005E79D0, D_005E80E0, D_005E8640, D_005FEE00,
+    D_00747470, D_00754C80;
 Outside* D_003C2558;
 
 /* Logs a function's name the first time it's called. */
@@ -62,9 +62,7 @@ NOTHING(func_002BE4E8, (void* loader)) /* free the archive */
 NOTHING(func_0030D1F8, (void))         /* start timer 0 */
 
 /* Pads */
-NOTHING(func_0031A718, (void* pads)) /* open both */
-NOTHING(func_002BE200, (void* pads)) /* read both */
-NOTHING(func_002BDBD0, (void* vibration))
+NOTHING(func_002BDBD0, (void* vibration)) /* play a vibration sequence */
 
 /* Sound */
 NOTHING(func_002C9D20, (void* sound))
