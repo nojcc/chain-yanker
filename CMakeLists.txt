@@ -14,11 +14,21 @@ endif()
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
 include(CTest)
+
+option(CHAIN_YANKER_INSTALLED_SDL3 "Use an SDL3 built from external/ instead of building it here" OFF)
+if(CHAIN_YANKER_INSTALLED_SDL3)
+    find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3-static)
+else()
+    add_subdirectory(external)
+endif()
+
 add_subdirectory(chain-yanker)
 
 if(BUILD_TESTING)
     add_test(NAME scripts
         COMMAND Python3::Interpreter -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests" -v)
+    add_test(NAME stand-ins
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stand_ins.py")
 endif()
 
 add_custom_target(compile-report

@@ -24,20 +24,35 @@ jobs:
         with:
           submodules: true
 
+      - name: Identify the submodule commits and compiler
+        id: key
+        run: |
+          echo "decomp=$(git -C god-hand-decomp rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "sdl=$(git -C external/SDL rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "clang=$(clang --version | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        id: sdl
+        with:
+          path: build/sdl3
+          key: sdl3-${{ steps.key.outputs.sdl }}-${{ steps.key.outputs.clang }}-${{ hashFiles('external/CMakeLists.txt', 'CMakePresets.json', '.github/workflows/build.yml') }}
+
+      - name: Build SDL3
+        if: steps.sdl.outputs.cache-hit != 'true'
+        run: |
+          cmake -G Ninja -S external -B build/external -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+          cmake --build build/external
+          cmake --install build/external --prefix build/sdl3
+
       - name: Configure
-        run: cmake --preset macos-arm64
+        run: cmake --preset macos-arm64 -DCHAIN_YANKER_INSTALLED_SDL3=ON -DSDL3_ROOT="$PWD/build/sdl3"
 
       - name: Build
         run: cmake --build --preset macos-arm64
 
       - name: Test
         run: ctest --preset macos-arm64
-
-      - name: Identify the decompilation commit and compiler
-        id: key
-        run: |
-          echo "decomp=$(git -C god-hand-decomp rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "clang=$(clang --version | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
 
       # The script checks that saved results match before it reuses them.
       - uses: actions/cache@v6

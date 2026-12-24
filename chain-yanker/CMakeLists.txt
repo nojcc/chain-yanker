@@ -1,15 +1,4 @@
-# Each supported system has a folder in platform/. Nothing outside platform/ may
-# depend on the system it's built for.
-set(PLATFORM_DIR_Darwin macos)
-
-if(NOT DEFINED PLATFORM_DIR_${CMAKE_SYSTEM_NAME})
-    message(FATAL_ERROR "There is no platform folder for ${CMAKE_SYSTEM_NAME}.")
-endif()
-
-add_library(platform STATIC
-    platform/platform.h
-    platform/${PLATFORM_DIR_${CMAKE_SYSTEM_NAME}}/platform.cpp)
-target_include_directories(platform PUBLIC platform)
+add_subdirectory(platform)
 
 # Portable versions of PS2 hardware that game code uses directly. Game code needs
 # ps2/include/replacements ahead of the decompilation's include folder, so that
@@ -28,7 +17,7 @@ add_executable(chain-yanker src/main.cpp)
 target_link_libraries(chain-yanker PRIVATE platform)
 target_compile_definitions(chain-yanker PRIVATE CHAIN_YANKER_VERSION="${PROJECT_VERSION}")
 
-foreach(target platform ps2 chain-yanker)
+foreach(target platform libps2 ps2 chain-yanker)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
@@ -36,8 +25,22 @@ foreach(target platform ps2 chain-yanker)
     endif()
 endforeach()
 
+# Stand-ins ignore most of their parameters.
+if(MSVC)
+    target_compile_options(libps2 PRIVATE /wd4100)
+else()
+    target_compile_options(libps2 PRIVATE -Wno-unused-parameter)
+endif()
+
 if(BUILD_TESTING)
-    add_test(NAME runs COMMAND chain-yanker)
+    add_test(NAME starts-and-quits COMMAND chain-yanker --headless --frames 10)
+    set_tests_properties(starts-and-quits PROPERTIES TIMEOUT 30)
+
+    add_executable(pad-test ../tests/pad_test.cpp)
+    target_include_directories(pad-test PRIVATE platform)
+    target_link_libraries(pad-test PRIVATE libps2 platform)
+    add_test(NAME pad-test COMMAND pad-test)
+    set_tests_properties(pad-test PROPERTIES TIMEOUT 30)
 
     add_executable(vu0-test-c89 ../tests/vu0_test.c)
     set_target_properties(vu0-test-c89 PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON)
