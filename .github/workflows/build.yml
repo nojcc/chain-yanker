@@ -14,6 +14,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Tests that draw with the graphics card must run, not be skipped.
+  PS2HOST_NEEDS_GRAPHICS_CARD: 1
+
 jobs:
   macos:
     name: macOS (Apple Silicon)

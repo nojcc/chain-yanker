@@ -6,7 +6,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 |---|---|
 | `ps2host/os.h` | Threads and semaphores with the PS2's scheduling: one thread runs at a time, the highest priority first |
 | `ps2host/time.h` | The vertical blank, at the NTSC or the PAL rate |
-| `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture |
+| `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture. The settings of the renderer |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
 | `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
 | `ps2host/audio.h` | Sound output, in blocks |
@@ -30,7 +30,27 @@ The library doesn't declare any PS2 function. A program gives it a table of the 
 | Display | One picture, in 32 or 24 bits | Two on top of each other, and other formats |
 | Vector unit 1 | | Everything. A chain that uses it stops there |
 
-Everything is drawn on the processor, when the packet is sent. Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console.
+Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console.
+
+### Renderers
+
+`SetVideo` chooses what draws, before `OpenWindow`:
+
+- **The processor** draws each shape when its packet is sent. It's the reference, and what a program without a window uses.
+- **A graphics card** draws shapes together, when a picture is shown or something needs the result. It can draw in 2, 3 or 4 times the console's resolution, and in more pixels across for a picture that is wider than 4 by 3.
+
+Packets use the console's coordinates whatever the settings are. What a pixel's colour is comes from one file, `src/graphics/pixel.h`, which is compiled both as C++ and as the shader. The shader reads the pixel that is already there, so it does all of the console's blending itself, and the arithmetic is the same: at the console's resolution both draw the same bytes. At a higher one, a pixel at the console's own place still has the same colour, unless its texture is a picture that was itself drawn with more pixels.
+
+Video memory is always in the console's format and resolution. The graphics card has its own copy of each buffer that it draws to, and the library keeps track of which of the two is newer for each 8 KB page. When a drawn buffer is used as a texture of the same format, its extra pixels are used too. Otherwise the buffer is copied to video memory in the console's resolution first, and what is then drawn from it has no more detail than on the console. That happens when a program:
+
+- reads a drawn buffer in another format, for example its opacity as the numbers of a palette, or depth as colour
+- draws to a buffer that it reads at the same time
+- draws to memory in one format that was drawn to in another
+- reads the memory itself
+
+Each of these also makes the processor wait for the graphics card.
+
+A shader that reads the pixel that is already there needs Metal: SDL has no way to do that with Vulkan or Direct3D. Other systems draw on the processor. The shader is compiled when the window opens, and needs macOS 15 to be exact.
 
 ## Building
 

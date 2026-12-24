@@ -26,11 +26,11 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it. It shows the logos, the title and [its menu](game-code.md#the-title-screen), and stops there: starting a game, loading one and the options lead back to the title or the menu. Drawing takes longer than a frame on some computers, so the title can run slower than the original. These options help with testing:
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it. It shows the logos, the title and [its menu](game-code.md#the-title-screen), and stops there: starting a game, loading one and the options lead back to the title or the menu. [Settings](#drawing) choose how it draws. These options help with testing:
 
 | Option | Effect |
 |---|---|
-| `--headless` | Runs without a window or sound hardware |
+| `--headless` | Runs without a window or sound hardware, and draws on the processor |
 | `--frames COUNT` | Quits after that many frames |
 | `--save-image FILE` | Saves what the window shows as a PNG file before quitting |
 | `--debug-text` | Shows [the text that the game prints for its developers](game-code.md#debug-text), which the original never does |
@@ -54,7 +54,7 @@ Set the folder once:
 build/macos-arm64/chain-yanker/chain-yanker --set-game path/to/folder
 ```
 
-This checks the files, then saves the folder's full path in a settings file, `~/Library/Application Support/chain-yanker/chain-yanker.ini` on macOS. You can also edit that file. It has one setting:
+This checks the files, then saves the folder's full path in a settings file, `~/Library/Application Support/chain-yanker/chain-yanker.ini` on macOS. You can also edit that file. A line sets the folder:
 
 ```ini
 game = /full/path/to/folder
@@ -63,6 +63,22 @@ game = /full/path/to/folder
 To use another copy for one run, add `--game path/to/folder`, which takes priority over the saved one. `--config path/to/file.ini` uses a different settings file.
 
 If no folder is set, or the files are missing, incomplete or damaged, the program says what's wrong and exits with status 1. It never writes to the game's folder.
+
+### Drawing
+
+These settings go in the same file, one per line, as in `resolution = 4`. The options do the same for one run, and take priority.
+
+| Setting | Option | Values |
+|---|---|---|
+| `renderer` | `--renderer` | `gpu` draws with the graphics card and is the default. `processor` is slower. It's also used when there is no graphics card that can do it, which is logged |
+| `resolution` | `--resolution` | `1` to `4`: how many times the PS2's resolution the graphics card draws in. The default is `1` |
+| `aspect` | `--aspect` | The shape of the picture, from `4:3`, the default, to `4:1`. For example `16:9` or `21:9` |
+
+At `1` and `4:3`, both renderers draw the same pixels. The processor always draws at the PS2's resolution, and stretches the picture to a wider shape.
+
+With a wider shape, the graphics card draws more pixels across, but the game still fills the picture as if it were 4:3. The title screen is therefore stretched.
+
+The graphics card needs macOS so far. [The library's documentation](../libps2host/README.md#renderers) explains why.
 
 ### Listing and extracting the game's files
 
@@ -121,6 +137,8 @@ python3 scripts/sanitize.py
 ```
 
 It makes two builds in `build/`, because the checks can't be combined. One finds reads and writes outside an object, use of freed memory and undefined behaviour. The other finds data that two threads use without taking turns. The first run also builds SDL3 for both. Any options are passed on to CMake. CI runs it too.
+
+Tests that need a graphics card are skipped if there is none that can draw for the port. With the environment variable `PS2HOST_NEEDS_GRAPHICS_CARD` set, as in CI, they fail instead.
 
 ## Reports
 

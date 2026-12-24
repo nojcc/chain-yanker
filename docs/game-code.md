@@ -88,6 +88,29 @@ A flag in the game work turns the mixing off. Another one asks for a mode with h
 
 `Gp_draw_poly4` can also draw a shape in the world. That needs the camera, so the port only has the part for the screen.
 
+## Screen filters
+
+`classCFILTER_TAG_Filter_main` runs up to 13 passes over the finished picture, for example to blur or glow. The port has none of them yet, and [the library](../libps2host/README.md#graphics) lacks formats that they need: 16-bit pictures, opacity read as the numbers of a palette, and depth read as a picture.
+
+All but one of them read a picture that was drawn before in another format. At a resolution above 1 the library does that through a copy in the PS2's resolution, so what these passes add has no more detail than on the PS2:
+
+| Pass | Reads opacity as palette numbers | Reads 32-bit pixels as 16-bit, or the reverse | Reads depth |
+|---|---|---|---|
+| `func_00299DE0` | Yes | Yes | Yes |
+| `func_0029AC10` | Yes | Yes | |
+| `func_0029BAB8` | Yes | Yes | |
+| `cFILTER_remapChannels` | Yes | Yes | |
+| `func_002A1640` | Yes | Yes | |
+| `func_002A1BF8` | Yes | Yes | |
+| `func_0029DA70` | Yes | | |
+| `func_0029E2C0` | Yes | | |
+| `func_0029E8E0` | Yes | | |
+| `func_002A0C60` | Yes | | |
+| `func_002A10E8` | Yes | | |
+| `func_002A39A8` | Yes | | |
+
+`cFILTER_drawOverlayStrips` only draws a texture over the picture, so it keeps the full resolution. Nine of the passes in the table have no matching C code: `func_0029BAB8`, `func_0029DA70`, `func_0029E2C0`, `func_0029E8E0`, `func_002A0C60`, `func_002A10E8`, `func_002A1640`, `func_002A1BF8` and `func_002A39A8`. What is said of them comes from the formats in their instructions. Outside the filters, `func_002F1758` copies depth back to the processor.
+
 ## The title screen
 
 The game treats its title screen as a room, like a level. The code of a room is in a module that the game loads from the disc, `dll/debugoptimize/r020.rel` for this one, and the decompilation doesn't have it. `game/title.c` is written for the port and follows what the module does:
