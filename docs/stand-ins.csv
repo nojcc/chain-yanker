@@ -42,7 +42,7 @@ cri,0x00324AC8,ADXT_Finish,void ADXT_Finish(void),no,source files,port,no
 cri,0x00325638,func_00325638,void func_00325638(AdxmInitArg* arg),yes,header,port,no
 cri,0x00325818,ADXM_ShutdownThrd,void ADXM_ShutdownThrd(void),no,source files,port,no
 cri,0x00325DC0,Forward325C98_325DC0,int Forward325C98_325DC0(void* a0),no,source files,port,no
-cri,0x00325DD8,Forward33F690_325DD8,int Forward33F690_325DD8(int a0),no,source files,port,no
+cri,0x00325DD8,Forward33F690_325DD8,int Forward33F690_325DD8(int a0),no,source files,port,yes
 cri,0x00326020,func_00326020,void func_00326020(int v),no,source files,port,no
 cri,0x00326148,Obj3260_Tramp_00336E88_D148,"void Obj3260_Tramp_00336E88_D148(int a0, int a1)",no,source files,port,no
 cri,0x003261F0,Obj3260_Tramp_00337C00_D1F0,void Obj3260_Tramp_00337C00_D1F0(void),no,source files,port,no
@@ -54,7 +54,7 @@ cri,0x00329278,Obj3290_Tramp_003313F0_9278,void Obj3290_Tramp_003313F0_9278(int 
 cri,0x00329298,Obj3290_Tramp_003313E0_9298,int Obj3290_Tramp_003313E0_9298(void),no,source files,port,no
 cri,0x003292D8,ADX_InitHandlers,void ADX_InitHandlers(void* cfg),no,source files,port,no
 cri,0x0032BA30,ADXT_SetOutputMono,void ADXT_SetOutputMono(int a0),no,source files,port,no
-cri,0x0032BAF0,func_0032BAF0,void func_0032BAF0(const char* a0),no,source files,port,no
+cri,0x0032BAF0,func_0032BAF0,void func_0032BAF0(const char* a0),no,source files,port,yes
 cri,0x0032D1A0,ModuleStart_refCounted,void ModuleStart_refCounted(void),no,source files,port,no
 cri,0x0032D250,AIXP_Finish,void AIXP_Finish(void),no,source files,port,no
 cri,0x00342870,Forward3428A0_342870,"void* Forward3428A0_342870(void* a0, void* a1, int a2)",no,source files,port,no

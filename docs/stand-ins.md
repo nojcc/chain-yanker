@@ -2,7 +2,7 @@
 
 The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/bindings` has a stand-in for each, in one source file and one header per library. Game code calls them by their own names, and they adapt what it asks to [libps2host](../libps2host/README.md), which knows nothing of the game.
 
-The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
+The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. Two more CRI functions unscramble and play music. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
 
 [Game code](game-code.md) lists what's built into the program so far. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
@@ -155,7 +155,7 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | Memory card | `sceMcInit` and `sceMcEnd` return 0 (success). The others return -1: the request is refused, and `sceMcSync` has nothing to wait for. |
 | IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
 | Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. |
-| CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). The rest return 0: no handle and nothing playing. |
+| CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). So does [the player for music](#playing-music). The rest return 0: no handle and nothing playing. |
 | Sound layer above `Sde*` | 0: nothing is playing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
 | `Sde*` sound driver | Functions that add, change or look up a sound entry return -1 (failed). The rest return 0. |
 
@@ -197,6 +197,28 @@ The ADXF names come from the messages in the library and from what the functions
 A file that doesn't exist or can't be read is logged. After a failed read the status is 4, as on the PS2, and the game keeps waiting.
 
 The `sceCd*` functions and `sceOpen` still do nothing. In the game's own code, the first load a PS2 module or check the disc drive, and the second opens the PS2's text console.
+
+## Playing music
+
+`bindings/music.cpp` has CRI's player for music (ADXT). The game reaches most of it through its sound layer, so only the last two functions here are in the list of what the game calls.
+
+| Function | ADXT name | Does |
+|---|---|---|
+| `func_00329438`, `func_003297A8` | `ADXT_Create` | Makes a player for a number of channels, or for one. There are 16, as on the PS2 |
+| `ADXT_Destroy` | | Stops a player and frees it |
+| `func_0032BB48` | `ADXT_StartAfs` | Plays a file in a partition by its number |
+| `ADXT_Stop` | | Stops it |
+| `func_0032B300` | `ADXT_Pause` | Pauses it or lets it go on. A player can be paused before it starts |
+| `func_0032B188` | `ADXT_SetLpFlg` | Whether to repeat a file that has a loop |
+| `ADXT_SetOutVol` | | The volume, in tenths of a decibel below the file's own |
+| `ADXT_SetReloadTime` | | Nothing: the port decides when to read |
+| `GuardedCall_00329FD0_329F98` | `ADXT_GetStat` | 0 stopped, 1 starting, 3 playing, 5 finished, 6 failed |
+| `func_0032BAF0` | `ADXT_SetKeyString` | Works out what [unscrambles the files](sound.md#adx) |
+| `Forward33F690_325DD8` | `ADXMNG_CallMainServerFunctions` | Reads and decodes more of everything that plays |
+
+A handle is a number from 1. The game's code keeps it in 4 bytes, so it can't be a pointer.
+
+The PS2 reads and decodes in the background. The port does it in `Forward33F690_325DD8`, which the game calls once per frame, and stays up to 1.4 seconds ahead. [libps2host](../libps2host/README.md) plays the samples. A file has to be [ADX](sound.md#adx) with 48,000 samples a second. A file that can't be played is logged.
 
 ## Pad
 

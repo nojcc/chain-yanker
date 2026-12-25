@@ -6,6 +6,7 @@
 
 #include <SDL3/SDL_log.h>
 
+#include "bindings/music.h"
 #include "copy/files.h"
 
 /* The part of the library that reads files (ADXF). A partition is an AFS archive
@@ -52,7 +53,7 @@ static FileHandle* OpenHandle(const GameFile* file) {
     return NULL;
 }
 
-static int FindPartitionFile(int partition, int index, GameFile* file) {
+int Cri_FindPartitionFile(int partition, int index, GameFile* file) {
     if (partition >= 0 && partition < MAX_PARTITIONS && sPartitions[partition] != NULL &&
         Copy_FindArchiveFile(sPartitions[partition], index, file)) {
         return 1;
@@ -84,7 +85,7 @@ static int LoadPartition(int partition, const GameFile* file) {
  * The library keeps its table in a3. The port has its own, so it leaves a3 alone. */
 int func_00322A68(int a0, int a1, int a2, void* a3) {
     GameFile file;
-    return LoadPartition(a0, FindPartitionFile(a1, a2, &file) ? &file : NULL);
+    return LoadPartition(a0, Cri_FindPartitionFile(a1, a2, &file) ? &file : NULL);
 }
 
 /* ADXF_LoadPartitionNw: loads a partition from the file named a1. */
@@ -119,7 +120,7 @@ void* func_00323618(const char* a0, void* a1) {
 /* ADXF_OpenAfs: opens file idx of partition a0. */
 void* func_00323918(int a0, int idx) {
     GameFile file;
-    return FindPartitionFile(a0, idx, &file) ? OpenHandle(&file) : NULL;
+    return Cri_FindPartitionFile(a0, idx, &file) ? OpenHandle(&file) : NULL;
 }
 
 void ADXF_Close(void* a0) {
@@ -215,11 +216,6 @@ int Forward325C98_325DC0(void* a0) {
     return 0;
 }
 
-int Forward33F690_325DD8(int a0) {
-    STAND_IN(Forward33F690_325DD8, ARG(a0));
-    return 0;
-}
-
 void func_00326020(int v) {
     STAND_IN(func_00326020, ARG(v));
 }
@@ -264,10 +260,6 @@ void ADX_InitHandlers(void* cfg) {
 
 void ADXT_SetOutputMono(int a0) {
     STAND_IN(ADXT_SetOutputMono, ARG(a0));
-}
-
-void func_0032BAF0(const char* a0) {
-    STAND_IN(func_0032BAF0, ARG(a0));
 }
 
 void ModuleStart_refCounted(void) {

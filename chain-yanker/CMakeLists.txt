@@ -130,6 +130,7 @@ add_library(bindings STATIC
     bindings/graphics.cpp
     bindings/kernel.cpp
     bindings/memcard.c
+    bindings/music.cpp
     bindings/packets.cpp
     bindings/pad.cpp
     bindings/sde.c
@@ -251,6 +252,12 @@ if(BUILD_TESTING)
     target_link_libraries(game-pad-test PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
     add_test(NAME game-pad-test COMMAND game-pad-test)
     set_tests_properties(game-pad-test PROPERTIES TIMEOUT 30)
+
+    add_executable(music-test ../tests/music_test.cpp)
+    target_include_directories(music-test PRIVATE ../libps2host/src)
+    target_link_libraries(music-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME music-test COMMAND music-test)
+    set_tests_properties(music-test PROPERTIES TIMEOUT 30)
 
     add_executable(pad-test ../tests/pad_test.cpp)
     target_include_directories(pad-test PRIVATE ../libps2host/tests)

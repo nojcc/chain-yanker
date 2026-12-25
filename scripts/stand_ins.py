@@ -52,10 +52,13 @@ POINTERS = ROOT / "docs" / "pointers.csv"
 DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
 
 # Functions in the bindings that the game doesn't call itself.
-HELPERS = {"Ps2_AddMemory", "Ps2_Address", "Ps2_GsCsr", "Ps2_InstallFunctions", "Ps2_Pointer", "Ps2_RecordCall",
-           "Ps2_ResetGraphics", "Ps2_SendPackets", "Ps2_ShowDisplay", "Ps2_StopThreads", "Ps2_ThreadCount",
-           "Ps2_WriteRegister", "GetD003F8560_395388", "sceGsPutDispEnv", "sceGsPutDrawEnv", "sceGsSetDefDispEnv",
-           "sceVu0TransMatrix"}
+HELPERS = {"ADXT_Destroy", "ADXT_SetOutVol", "ADXT_SetReloadTime", "ADXT_Stop", "Adx_Decode", "Adx_MakeKey",
+           "Adx_ReadHeader", "Adx_Start", "Cri_FindPartitionFile", "GetD003F8560_395388",
+           "GuardedCall_00329FD0_329F98", "Ps2_AddMemory", "Ps2_Address", "Ps2_GsCsr", "Ps2_InstallFunctions",
+           "Ps2_Pointer", "Ps2_RecordCall", "Ps2_ResetGraphics", "Ps2_SendPackets", "Ps2_ShowDisplay",
+           "Ps2_StopThreads", "Ps2_ThreadCount", "Ps2_WriteRegister", "func_00329438", "func_003297A8",
+           "func_0032B188", "func_0032B300", "func_0032BB48", "sceGsPutDispEnv", "sceGsPutDrawEnv",
+           "sceGsSetDefDispEnv", "sceVu0TransMatrix"}
 KINDS = {"pointer", "IOP address", "integer", "struct"}
 CONFIDENCE = {"certain", "likely", "unsettled"}
 
