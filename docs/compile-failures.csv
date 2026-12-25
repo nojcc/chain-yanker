@@ -9,7 +9,7 @@ src/cod/00103760.c,6,1764,pointer-padding
 src/cod/00113f68.c,3,1436,pointer-padding
 src/cod/00114e28.c,6,3104,pointer-padding
 src/cod/001169d8.c,6,1016,pointer-padding
-src/cod/0011a820.c,6,1200,pointer-padding
+src/cod/0011a820.c,6,1200,pointer-cast pointer-padding
 src/cod/0011ecb0.c,5,5960,pointer-cast
 src/cod/001212d0.c,5,2124,pointer-cast
 src/cod/00122c48.c,5,1180,pointer-cast redeclared
@@ -72,6 +72,7 @@ src/cod/00168560.c,1,1160,pointer-padding
 src/cod/001689e8.c,1,208,pointer-padding
 src/cod/0016acd0.c,5,2224,pointer-padding
 src/cod/0016ee10.c,25,2420,pointer-cast
+src/cod/001710f0.c,6,440,pointer-cast
 src/cod/00172490.c,5,1092,pointer-padding
 src/cod/001793d0.c,6,984,pointer-padding
 src/cod/0017aad8.c,3,1024,pointer-padding
@@ -89,6 +90,7 @@ src/cod/00198000.cc,1,1964,pointer-cast
 src/cod/00198d40.cc,1,516,pointer-cast
 src/cod/0019d7e8.c,8,792,pointer-cast
 src/cod/0019ded0.c,7,748,pointer-cast
+src/cod/001a4430.c,6,1668,pointer-cast
 src/cod/001a4528.c,3,960,pointer-padding
 src/cod/001a4f38.c,3,392,pointer-cast
 src/cod/001a5208.c,3,1400,pointer-cast
@@ -212,6 +214,7 @@ src/cod/002cb778.c,5,560,pointer-cast
 src/cod/002cbba0.c,4,488,pointer-cast
 src/cod/002cc728.c,1,260,pointer-cast
 src/cod/002cd310.c,4,860,pointer-cast
+src/cod/002d3d88.c,1,876,pointer-cast
 src/cod/002dd480.c,6,748,pointer-cast
 src/cod/002e0d60.c,1,60,builtin
 src/cod/002e3458.c,10,396,pointer-cast

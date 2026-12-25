@@ -2,7 +2,7 @@
 
 Chain Yanker is a port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
 
-The game can't be played with it. The program opens a window, reads the keyboard and gamepads, and plays silence. It runs the game's own startup, main loop, task manager, file loading, pad, screen setup and layout code, and shows the logos, the title screen and its menu. It stops where a game would start, be loaded, or its options open. A second program lists and extracts the game's files. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
+The game can't be played with it. The program opens a window and runs the game's own code for the startup, the main loop, tasks, files, pads, the screen, layouts, movies, music and sound effects. It plays the first movie, and shows the logos, the title screen and its menu, with their sound. It stops where a game would start, be loaded, or its options open. A second program lists and extracts the game's files. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
 
 ## Supported platforms
 
@@ -25,7 +25,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 | `external/` | Third-party libraries, as git submodules, and `mpeg2/`, which builds one of them for the port |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |
 | `scripts/` | The measurement and listing scripts, and one that tests the port with run-time checks |
-| `tests/` | Tests for the scripts, the PS2 instructions, the vector math, the pads, and the game's code, on small made-up games |
+| `tests/` | Tests for the scripts, the PS2 instructions, the vector math, the pads, sound, movies, and the game's code, on small made-up games |
 | `docs/` | Build instructions and reports |
 
 ## Reports
@@ -34,6 +34,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - [VU0 and FPU instructions](docs/vu0.md): how the port replaces the decompilation's PS2 vector code, and where results can differ.
 - [Game code](docs/game-code.md): how the port builds code from the decompilation, which functions it builds, and what 8-byte pointers break.
 - [Images](docs/images.md): the format of the game's images.
+- [Movies](docs/movies.md): how the game plays its movies, their format, and how picture and sound stay together.
 - [Sound](docs/sound.md): the formats of the game's music and sound effects, and what replaces its sound driver.
 - [Platform calls](docs/platform-calls.md): the Sony, CRI and Capcom library functions the game calls, its hardware register accesses, VU1 microprograms and relocatable modules.
 - [PS2 stand-ins](docs/stand-ins.md): what the port has in place of those functions, which signatures are confirmed, and which values are pointers.

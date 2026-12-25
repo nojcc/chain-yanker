@@ -107,6 +107,16 @@ extern char D_0044D070;
 enum { VOLUME_COUNT = 128 };
 extern short D_003F2060[VOLUME_COUNT];
 
+/* func_002B5028: the paths of the movies. */
+extern char D_0044B290[GAME_TEXT_SIZE], D_0044B2A8[GAME_TEXT_SIZE], D_0044B2B8[GAME_TEXT_SIZE],
+    D_0044B2D0[GAME_TEXT_SIZE], D_0044B2E0[GAME_TEXT_SIZE], D_0044B2F0[GAME_TEXT_SIZE];
+
+/* func_002D3750: what it prints about a movie. */
+extern char D_0044D160[GAME_TEXT_SIZE], D_0044D170[GAME_TEXT_SIZE], D_0044D178[GAME_TEXT_SIZE];
+
+/* func_002D3D88: what an image starts with. */
+extern char D_0044D188[GAME_TEXT_SIZE];
+
 /* Reads all of them. Copy::OpenGame has to open the player's copy first. Returns 0,
  * after logging why, if the program doesn't have them where they should be. */
 int Game_LoadData(void);

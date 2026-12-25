@@ -171,7 +171,10 @@ add_library(game STATIC
     game/layout.h
     game/libc.c
     game/loop.c
+    game/movie.c
+    game/movie.h
     game/outside.c
+    game/packet.h
     game/pad.c
     game/sound.c
     game/sound.h
@@ -283,6 +286,16 @@ if(BUILD_TESTING)
     target_link_libraries(game-effects-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME game-effects-test COMMAND game-effects-test)
     set_tests_properties(game-effects-test PROPERTIES TIMEOUT 60)
+
+    add_executable(game-movie-test ../tests/game_movie_test.cpp)
+    target_include_directories(game-movie-test PRIVATE ../libps2host/src ../libps2host ../libps2host/tests
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(game-movie-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME game-movie-test COMMAND game-movie-test)
+    set_tests_properties(game-movie-test PROPERTIES TIMEOUT 120)
+    # Skipped without a graphics card that can do it.
+    add_test(NAME game-movie-test.card COMMAND game-movie-test same)
+    set_tests_properties(game-movie-test.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 
     add_executable(movies-test ../tests/movies_test.cpp)
     target_include_directories(movies-test PRIVATE ../libps2host/src ../libps2host/tests)

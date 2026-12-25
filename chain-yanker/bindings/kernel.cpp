@@ -76,8 +76,9 @@ void iFlushCache(int op) {
     STAND_IN(iFlushCache, ARG(op));
 }
 
+// Writes what the processor's cache has of this memory back, for the DMA controller to read.
+// Here, both see the same memory.
 void func_003B0640(void* start, void* end) {
-    STAND_IN(func_003B0640, ARG(start), ARG(end));
 }
 
 int EnableIntc(int cause) {

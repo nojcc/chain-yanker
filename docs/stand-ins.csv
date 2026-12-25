@@ -180,7 +180,7 @@ kernel,0x003AFCE0,WaitSema,int WaitSema(int id),no,source files,port,yes
 kernel,0x003AFF20,FlushCache,void FlushCache(int op),yes,header,port,no
 kernel,0x003AFF50,iFlushCache,void iFlushCache(int op),yes,header,port,no
 sif,0x003B0040,SifDmaStat,int SifDmaStat(unsigned int id),no,source files,port,no
-kernel,0x003B0640,func_003B0640,"void func_003B0640(void* start, void* end)",no,source files,port,no
+kernel,0x003B0640,func_003B0640,"void func_003B0640(void* start, void* end)",no,source files,port,yes
 kernel,0x003B0740,EnableIntc,int EnableIntc(int cause),no,source files,port,no
 kernel,0x003B0BA8,StartThread,"void StartThread(int a0, void* a1)",no,source files,port,yes
 kernel,0x003B1F28,scePrintf,"void scePrintf(const char* fmt, ...)",no,source files,port,no

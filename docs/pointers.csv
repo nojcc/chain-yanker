@@ -173,3 +173,5 @@ SeqNode,parent,integer,certain,yes,holds the PS2 address of the SeqLink that fun
 SeqLink,node,integer,certain,yes,holds the PS2 address of the SeqNode that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2
 cSnd,seEntry,pointer,certain,yes,holds the address of seTable; cSnd_GetSeData adds an index times the size of a cSeData to it
 cSnd,seTable,struct,certain,yes,cSnd_GetSeData gives an entry to cSeData_Release and cSeData_Update; those keep pointers to the bank and its heap in it
+cMovieTrack,handle,pointer,certain,yes,"holds what func_00343E28 returned to func_002D3D88, the address of the player, and goes to CRI's functions as that"
+cMovieAlloc,heap,pointer,certain,yes,func_002B5AF8 stores the heap that a block came from; FreeEntrySlot_2B5BB8 passes it to the heap's free function

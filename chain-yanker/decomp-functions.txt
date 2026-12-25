@@ -17,7 +17,7 @@ cod/00171a08.c cDvd_step
 cod/001810a0.c cDvd_pollJob
 cod/001aa478.c cDvd_takeFreeJob cDvd_startJobHeap
 cod/0014ea28.c func_00201228 cTaskManager_execute
-cod/001bd178.c func_00201788 cSndBgmNode_Unlink cSndSeVoice_Unlink
+cod/001bd178.c func_00201788 cSndBgmNode_Unlink cSndSeVoice_Unlink func_002B4F78
 cod/002011b0.c func_002011B0
 
 # cHeap, the memory allocator that the queue takes its buffers from.
@@ -50,7 +50,7 @@ cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D
 cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk cSndSeVoice_Link
 cod/00160e78.c func_002D5990
 cod/00138fc8.c cScenario_sleepFrames
-cod/001398d0.c InitSubBufferPool_2C3280
+cod/001398d0.c InitSubBufferPool_2C3280 FreeResourceNode_2D3710
 cod/00126770.c cDvd_CheckWaitFrame
 cod/002c2138.c ClearActorList_2C32C0
 
@@ -83,7 +83,7 @@ cod/001ecaf0.c cRoomSave_systemInit
 
 # The main loop.
 cod/0030b148.c func_0030B148
-cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0
+cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30
 cod/00133330.c func_0030F2B0 func_0014FE78
 cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
@@ -131,7 +131,7 @@ cod/00309c30.c Tim2CalcBufWidth
 # Debug text.
 cod/002e0f18.c func_002E0F18
 cod/002e0c80.c func_002E0C80
-cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk
+cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk func_002D42B0
 cod/002e0b18.c func_002E0B18
 cod/001fd6b8.c sp_char_ck
 cod/002e13d8.c Moji_size_set
@@ -167,7 +167,7 @@ cod/001365b8.c KeyRec_findSegment
 cod/002ac5b0.c func_002AC5B0
 cod/00150418.c Curve_sample
 cod/001fb7d8.c ESLib_ESHermite
-cod/001a4430.c ESLib_ESCatMullRom
+cod/001a4430.c ESLib_ESCatMullRom ResHolder_release
 
 # The sound manager (cSnd).
 cod/sound/cSnd.c cSnd_BgmEventSet cSnd_BgmEventStart cSnd_BgmEventFade cSnd_BgmEventStop cSnd_SeCall_2CB8A0 cSnd_SeFadeOut
@@ -184,8 +184,8 @@ cod/001f5a98.c cSndBgmNode_Run
 cod/002cd310.c cSndBgmNode_Update cSndBgmNode_Start
 cod/002cca78.c cSndBgmNode_FadeIn cSndBgmNode_FadeOut
 cod/0031c928.c func_0031C928
-cod/002b5bb8.c cSndBgmNode_Resume ClearFlagBits_373858
-cod/002af638.c cSndBgmNode_IsActive
+cod/002b5bb8.c cSndBgmNode_Resume ClearFlagBits_373858 FreeEntrySlot_2B5BB8
+cod/002af638.c cSndBgmNode_IsActive func_002B5AE8
 cod/002c9e78.c func_002C9E78
 cod/0028fe58.c cSnd_resetAll
 
@@ -199,7 +199,7 @@ cod/002cb778.c cSnd_SeIsLoaded cSndMemHeap_OpenSub
 cod/002cc4b8.c cSnd_GetSeData
 cod/002cd638.c cSndMemHeap_OpenMain
 cod/001b7de8.c cSndMemHeap_OpenRoot
-cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk
+cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk func_002B4FE8
 cod/001aad88.c cSndMemHeap_Free
 cod/002cb6e0.c cSndMemHeap_Close
 
@@ -241,3 +241,26 @@ cod/00373ff0.c func_00373FF0
 cod/00178980.c func_003740C8
 cod/00374170.c func_00374170
 cod/003741b0.c func_003741B0
+
+# Movies: cMovie, which starts and stops them, what it has for each one, and the memory
+# that it gets for CRI's player. A few more are in the files above.
+cod/001bfb80.c MoviePool_init
+cod/cMovie.c cMovie_Start
+cod/cmovie_stop.c cMovie_Stop
+cod/002b4ec8.c cMovie_GetStatus
+cod/0010d0e0.c cMovie_stopAllTracks
+cod/001a7ec0.c cMovie_isIdle cMovie_haltActive
+cod/0011a820.c cMovieTrack_start
+cod/001710f0.c cMovieTrack_stop
+cod/002b4f38.c func_002B4F38
+cod/002b4f98.c func_002B4F98
+cod/002b48a0.c func_002B48A0
+cod/001dece0.c func_002B5AF8
+cod/002b48c8.c func_002B48C8
+cod/002b48f0.c func_002B48F0
+cod/002b4bc0.c func_002B4BC0
+cod/002d36e8.c func_002D36E8
+cod/002d4210.c func_002D4210
+cod/002d42e0.c func_002D42E0
+cod/002d4248.c func_002D4248
+cod/002d3d88.c func_002D3D88

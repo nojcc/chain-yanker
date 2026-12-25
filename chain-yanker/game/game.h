@@ -17,6 +17,11 @@ void Game_RunFrame(void);
 /* Shows the debug text that the game prints, which the original never does. */
 void Game_ShowDebugText(int isShown);
 
+/* Plays another of the game's movies at the start: a number from docs/movies.md, where 1 is the
+ * one that belongs there. Call it before Game_Start. */
+enum { GAME_MOVIE_COUNT = 6 };
+void Game_ChooseMovie(int number);
+
 /* Fades the screen to black and back, over and over, on a coloured background. */
 void Game_RepeatFades(int repeats);
 

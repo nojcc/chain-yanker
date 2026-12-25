@@ -73,6 +73,8 @@ def make_program():
                            (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44CE28, "x"), (0x44CE30, "y"),
                            (0x44CF68, "%s"), (0x44CFB8, "NSE"), (0x44D010, "%s%d"), (0x44D018, "%s%d"), (0x44D078, "t%d"), (0x44D088, "p%d"),
                            (0x44D0B0, "a%d"), (0x44D0C0, "s%d"), (0x44D0D8, "%s"),
+                           *((a, "film/x") for a in (0x44B290, 0x44B2A8, 0x44B2B8, 0x44B2D0, 0x44B2E0, 0x44B2F0)),
+                           *((a, "film") for a in (0x44D160, 0x44D170, 0x44D178, 0x44D188)),
                            *((a, "lay/%s") for a in (0x44AF80, 0x44AF90, 0x44AFA8, 0x44AFC0, 0x44AFD8, 0x44AFF0,
                                                      0x44B008))):
         items[address] = value.encode() + b"\0"

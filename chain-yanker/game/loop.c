@@ -12,6 +12,7 @@
 #include "game/draw.h"
 #include "game/fade.h"
 #include "game/file_table.h"
+#include "game/movie.h"
 #include "game/outside.h"
 #include "game/pad.h"
 #include "game/sound.h"
@@ -50,7 +51,6 @@ volatile unsigned int D_00753D80; /* vertical blanks since the last frame */
 int D_00753D84;                   /* not 0 while the packet D_00752D80 waits to be sent */
 
 int D_003C3CCC; /* 0x40, or 0x50 in PAL mode */
-int D_003C3CD4; /* set when a movie starts */
 int D_00752D3C;
 
 void func_0030B298(void);
@@ -73,6 +73,7 @@ void __do_global_ctors(void) {
     InitSlotTable_1FF800(&D_00580D40);
     func_002D50C0(&D_003C2F84->task);
     func_0030E568(1, 0xFFFF);
+    func_002B5028(1, 0xFFFF);
 }
 
 /* A random number from 0 to 1. */
@@ -102,13 +103,18 @@ void func_0030B090(void) {
 }
 
 /* Stops everything for a restart. The PS2's version also stops the parts of the
- * game that the port doesn't have: effects on the picture, movies, the memory card's module,
- * events and effects. */
+ * game that the port doesn't have: effects on the picture, the memory card's module, events and
+ * effects. */
 void func_0030B420(void) {
     GameWork* work = &D_007474A0;
     sceGsSyncV(0);
     sceGsSyncV(0);
     cTaskPool_killAll(&D_00752C00);
+    cMovie_stopAllTracks(&D_005E79D0);
+    while (!cMovie_isIdle(&D_005E79D0)) {
+        sceGsSyncV(0);
+    }
+    func_002B4A30(&D_005E79D0);
     work->flags &= ~(0x2000000 | 0x8000000 | 0x80 | 0x8 | 0x2);
     classFADE_kill(&D_00747470);
     func_002CA040(&D_005FEE00);
@@ -117,6 +123,7 @@ void func_0030B420(void) {
     sceGsSyncV(0);
     func_002C9F58(&D_005FEE00);
     cDvd_init(&D_00583F20);
+    MoviePool_init(&D_005E79D0);
     ClearActorList_2C32C0(D_003C2F84);
     func_0030ECF8(1);
     D_00753D80 = 0;
@@ -139,6 +146,7 @@ int Game_Start(void) {
     }
     Game_AddPacketMemory();
     func_0031DB50();
+    Game_PlaceChosenMovie();
     func_0030B298();
     if (D_00580D40.root == NULL) {
         return 0;
@@ -212,9 +220,13 @@ void Game_RunFrame(void) {
     func_00307388(&D_00747470);
     cDvd_step(&D_00583F20);
     cSnd_update(&D_005FEE00);
-    func_002B4BC0(&D_005E79D0);
+    func_002B4BC0((unsigned char*)&D_005E79D0);
 }
 
 void Game_Stop(void) {
     Ps2_StopThreads();
+    if (D_005E79D0.track != NULL) {
+        cMovie_stopAllTracks(&D_005E79D0);
+        cMovie_isIdle(&D_005E79D0); /* lets go of the ones that were just stopped */
+    }
 }

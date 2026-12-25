@@ -43,6 +43,10 @@ void cDvd_cancelAll(struct cDvd* self);
 void func_002011B0(struct cDvd* self); /* step the queue until it's idle */
 void func_00201250(struct cDvd* self);
 
+/* game/movie.h explains it. */
+struct cMovieTrack;
+int func_002D3C78(struct cMovieTrack* track, const char** clip);
+
 int KeyRec_findSegment(void* owner, short key, int n, struct KeyRec* rec);
 
 #ifdef __cplusplus

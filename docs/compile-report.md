@@ -7,8 +7,8 @@ Matched C and C++ that compiles for 64-bit ARM macOS:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 1,644,248 / 1,967,136 (83.59%) | 7,663 / 9,498 (80.68%) | 3,750 / 4,098 (91.51%) |
-| With the decompilation's own `godhand/PadRec.h`, `godhand/cDvd.h`, `godhand/cIDBase.h`, `godhand/cIDManager.h`, `godhand/cSnd.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/seqNode.h`, `godhand/sndStream.h`, `godhand/tim2.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
+| **Compiles** | 1,641,264 / 1,967,136 (83.43%) | 7,650 / 9,498 (80.54%) | 3,747 / 4,098 (91.43%) |
+| With the decompilation's own `godhand/PadRec.h`, `godhand/cDvd.h`, `godhand/cIDBase.h`, `godhand/cIDManager.h`, `godhand/cMovie.h`, `godhand/cSnd.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/seqNode.h`, `godhand/sndStream.h`, `godhand/tim2.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 
@@ -16,11 +16,11 @@ Of the code that compiles:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| Uses a struct with the wrong layout on 64-bit | 1,324,832 / 1,644,248 (80.57%) | 5,226 / 7,663 (68.20%) | 2,240 / 3,750 (59.73%) |
-| - of which the decompilation's own checks catch | 1,122,968 / 1,644,248 (68.30%) | 4,115 / 7,663 (53.70%) | 1,582 / 3,750 (42.19%) |
-| Casts between pointers and 32-bit integers | 800,796 / 1,644,248 (48.70%) | 2,692 / 7,663 (35.13%) | 899 / 3,750 (23.97%) |
-| Calls a function that isn't declared | 336,860 / 1,644,248 (20.49%) | 2,167 / 7,663 (28.28%) | 508 / 3,750 (13.55%) |
-| None of these problems found | 177,536 / 1,644,248 (10.80%) | 1,575 / 7,663 (20.55%) | 1,177 / 3,750 (31.39%) |
+| Uses a struct with the wrong layout on 64-bit | 1,321,848 / 1,641,264 (80.54%) | 5,213 / 7,650 (68.14%) | 2,237 / 3,747 (59.70%) |
+| - of which the decompilation's own checks catch | 1,119,004 / 1,641,264 (68.18%) | 4,093 / 7,650 (53.50%) | 1,570 / 3,747 (41.90%) |
+| Casts between pointers and 32-bit integers | 799,424 / 1,641,264 (48.71%) | 2,684 / 7,650 (35.08%) | 896 / 3,747 (23.91%) |
+| Calls a function that isn't declared | 334,752 / 1,641,264 (20.40%) | 2,155 / 7,650 (28.17%) | 506 / 3,747 (13.50%) |
+| None of these problems found | 177,536 / 1,641,264 (10.82%) | 1,575 / 7,650 (20.59%) | 1,177 / 3,747 (31.41%) |
 
 Decompilation commit `3d4c70b2143b`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64-apple-macos13.0`.
 <!-- end result -->
@@ -52,7 +52,7 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 ## Why files fail
 
 <!-- begin causes -->
-348 files don't compile. They hold 1,835 matched functions (322,888 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+351 files don't compile. They hold 1,848 matched functions (325,872 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
@@ -69,9 +69,9 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 | Inline assembly: EE kernel system calls | 3 | 16 | 684 | 3 | 684 |
 | Inline assembly: other MIPS instructions and registers | 24 | 47 | 12,768 | 23 | 11,980 |
 | 128-bit vector types | 0 | 0 | 0 | 0 | 0 |
-| **32-bit assumptions** | 288 | 1,666 | 296,144 | 277 | 273,764 |
-| Struct padding that goes negative when pointers grow | 143 | 854 | 123,588 | 135 | 109,776 |
-| Pointers and integers converted into each other | 134 | 824 | 176,416 | 119 | 158,360 |
+| **32-bit assumptions** | 291 | 1,679 | 299,128 | 280 | 276,748 |
+| Struct padding that goes negative when pointers grow | 143 | 854 | 123,588 | 134 | 108,576 |
+| Pointers and integers converted into each other | 138 | 843 | 180,600 | 122 | 161,344 |
 | `size_t` assumed to be `unsigned int` | 17 | 17 | 884 | 17 | 884 |
 | **PS2 SDK and middleware headers** | 0 | 0 | 0 | 0 | 0 |
 | **Anything else** | 0 | 0 | 0 | 0 | 0 |
