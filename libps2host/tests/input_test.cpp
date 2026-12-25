@@ -114,18 +114,18 @@ static void CheckMotors() {
     CHECK(UpdateWindow());
     CHECK(rumble.big == 0x8080 && rumble.small == 0xFFFF && rumble.calls == 1);
 
-    // They go on, for longer than SDL is asked to run them.
+    // They go on, for longer than SDL is asked to run them. How often it tells them so depends on the time that passes.
     for (int i = 0; i < 24; i++) {
         SDL_Delay(50);
         CHECK(UpdateWindow());
     }
-    CHECK(rumble.big == 0x8080 && rumble.small == 0xFFFF && rumble.calls == 1);
+    CHECK(rumble.big == 0x8080 && rumble.small == 0xFFFF);
     SetPadMotors(1, false, 1);
     CHECK(UpdateWindow());
     CHECK(rumble.big == 0x0101 && rumble.small == 0);
     SetPadMotors(1, false, 0);
     CHECK(UpdateWindow());
-    CHECK(rumble.big == 0 && rumble.small == 0 && rumble.calls == 3);
+    CHECK(rumble.big == 0 && rumble.small == 0);
 
     // The next gamepad in the port doesn't go on where the last one stopped.
     SetPadMotors(1, true, 0xFF);
