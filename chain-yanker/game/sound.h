@@ -89,7 +89,8 @@ void cSndMemHeap_Close(cSndMemHeap* heap);
 cSndMemBlk* cSndMemHeap_FindFitBlk(cSndMemHeap* heap, unsigned int size);
 cSndMemBlk* cSndMemHeap_FindUnusedBlk(cSndMemHeap* heap);
 
-/* An effect that plays or is about to */
+/* Effects. cSnd_SeCall_2CB8A0 (godhand/cSnd.h) plays one, and cSnd_SeFadeOut stops it. */
+int cSnd_SeFadeOut(cSnd* self, int id, short frames);
 cSndSeVoice* cSnd_GetVoice(cSnd* self, int index);
 void cSnd_SeVoiceCallAll(cSnd* self, int bank,
                          int mode); /* forget a bank's; in mode 1 only those that haven't started */
@@ -97,6 +98,33 @@ void cSndSeVoice_Init(cSndSeVoice* voice);
 int cSndSeVoice_IsActive(cSndSeVoice* voice);
 void cSndSeVoice_Release(cSndSeVoice* voice, short bank, int mode);
 void cSndSeVoice_Unlink(cSndSeVoice* voice);
+void cSndSeVoice_Link(cSndSeVoice* voice);
+void cSndSeVoice_Update(cSndSeVoice* voice);
+int cSndSeVoice_Play(cSndSeVoice* voice, SndEntryParam* effect);
+int func_002CEA00(cSndSeVoice* voice, SndEntryParam* effect); /* make it follow what it depends on */
+void cSndSeVoice_Stop(cSndSeVoice* voice);
+int cSndSeVoice_StartAtOrigin(cSndSeVoice* voice, short bank, short number, short volume, short pan, int flags,
+                              int delay);
+cSndSeVoice* cSnd_AllocVoice(cSnd* self);
+void cSnd_flushPendingSe(cSnd* self); /* step them all */
+
+/* Gives an effect its number, its flags and a sound ID, and puts it in the list of those that
+ * play. Returns the ID, or 0 if it isn't to be played now. */
+int cSndSeVoice_Setup(cSndSeVoice* voice, short bank, short number, int flags, int delay);
+
+/* Gets the effect's entry from its bank. Returns -1 if there's none. */
+int cSnd_SeCheckParam(void* voice, short bank, short number, void* effect);
+short func_002CF258(void* voice, short* effect); /* the entry's volume */
+short func_002CF298(short* voice);               /* the volume that it plays at */
+
+/* What was played last. func_002CBD10 returns 1 if the effect is among it, unless count others
+ * from first to last have been played since. object is 0 for any. */
+void cSnd_SeRecentPush(cSnd* self, int bank, int number, int object);
+int func_002CBD10(void* self, short bank, short number, int object, short first, short last, int count);
+
+/* Finds the same effect among those that play. In mode 2 it's one that began no more than this
+ * many frames ago. */
+void* func_002CBF78(void* self, void* except, short bank, short number, int mode, int frames);
 
 /* A node: one piece that plays or is ready to */
 cSndBgmNode* func_002D2DB0(cSnd* self, int index);

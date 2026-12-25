@@ -34,7 +34,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - [VU0 and FPU instructions](docs/vu0.md): how the port replaces the decompilation's PS2 vector code, and where results can differ.
 - [Game code](docs/game-code.md): how the port builds code from the decompilation, which functions it builds, and what 8-byte pointers break.
 - [Images](docs/images.md): the format of the game's images.
-- [Sound](docs/sound.md): the format of the game's music.
+- [Sound](docs/sound.md): the formats of the game's music and sound effects, and what replaces its sound driver.
 - [Platform calls](docs/platform-calls.md): the Sony, CRI and Capcom library functions the game calls, its hardware register accesses, VU1 microprograms and relocatable modules.
 - [PS2 stand-ins](docs/stand-ins.md): what the port has in place of those functions, which signatures are confirmed, and which values are pointers.
 

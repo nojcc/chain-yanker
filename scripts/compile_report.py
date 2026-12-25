@@ -140,7 +140,7 @@ def classify(text, block):
     if "takes type size_t" in text or "non-allocating placement new" in text:
         return "size-type"
     if ("-Wint-conversion" in text or "cast from pointer to smaller" in text
-            or re.search(r"cannot initialize .* with an rvalue of type 'int'", text)):
+            or re.search(r"cannot initialize .* with an rvalue of type 'int'|member reference type 'int' is not a pointer", text)):
         return "pointer-cast"
     if "__builtin_" in text or "va_list" in text or re.search(r"\bva_start\b", block):
         return "builtin"

@@ -2106,6 +2106,144 @@
       "why": "The file calls this without declaring it.",
       "from": "#include \"godhand/cSnd.h\"",
       "to": "#include \"godhand/cSnd.h\"\ncSndMemBlk *cSndMemHeap_FindBlk(cSndMemHeap *heap, int addr);"
+    },
+    {
+      "file": "cod/sound/cSnd.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void *cSnd_AllocVoice(void *a0);\nextern int cSndSeVoice_StartAtOrigin(void *p, short a1, int a2, int a3, int a4, int a5, int a6);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cbd10.c",
+      "why": "Declares the struct that the offset below is in.",
+      "from": "typedef struct {\n    short id; /* 0x00 */",
+      "to": "#include <stddef.h>\n#include \"godhand/cSnd.h\"\ntypedef struct {\n    short id; /* 0x00 */"
+    },
+    {
+      "file": "cod/002cbd10.c",
+      "why": "The field is further on with 8-byte pointers.",
+      "from": "    char pad0[0x160];\n",
+      "to": "    char pad0[offsetof(cSnd, recent)];\n"
+    },
+    {
+      "file": "cod/002cbf78.c",
+      "why": "The field is further on with 8-byte pointers.",
+      "from": "typedef struct PriNode {\n    int unk0;\n    struct PriNode *next;",
+      "to": "#include <stddef.h>\n#include \"godhand/cSnd.h\"\ntypedef struct PriNode {\n    struct PriNode *prev;\n    struct PriNode *next;"
+    },
+    {
+      "file": "cod/002cbf78.c",
+      "why": "The field is further on with 8-byte pointers.",
+      "from": "    char pad[0x1C];\n",
+      "to": "    char pad[offsetof(cSnd, voiceHead)];\n"
+    },
+    {
+      "file": "cod/0011a8f8.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/0011a8f8.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void *cSnd_GetSeData(void *a0, int a1);\nextern int cSeData_IsAlive(void *p);\nextern void cSndSeVoice_Unlink(void *a0);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0011a8f8.c",
+      "why": "The port's struct for a bank is cSeData.",
+      "from": "    cSndSeEntry *entry;\n",
+      "to": "    cSeData *entry;\n"
+    },
+    {
+      "file": "cod/0011a8f8.c",
+      "why": "This word of the game work has a symbol of its own.",
+      "from": "*(unsigned int *)((char *)&D_00747A84 - 0xC)",
+      "to": "D_00747A78"
+    },
+    {
+      "file": "cod/0011a8f8.c",
+      "why": "The field is further on with 8-byte pointers.",
+      "from": "*(float *)((char *)voice->obj + 0x5A8)",
+      "to": "((cOmBase *)voice->obj)->speedRate"
+    },
+    {
+      "file": "cod/002cf218.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern float GetSequenceBlendWeight_373938(cSndBgmNode *, int);\nextern void UpdateSequenceNodeWeighted_373560(cSndBgmNode *, int, float);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cf218.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cf218.c",
+      "why": "The last parameter is a pointer.",
+      "from": "int cSnd_SeCheckParam(void *self, short a, short b, int c)",
+      "to": "int cSnd_SeCheckParam(void *self, short a, short b, void *c)"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "short func_002CF258(int a0, short *obj)",
+      "to": "short func_002CF258(void *a0, short *obj)"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The function takes no argument.",
+      "from": "SdeSystemOutModeGet(a0)",
+      "to": "SdeSystemOutModeGet()"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The function takes no argument.",
+      "from": "SdeSystemOutModeGet((int)obj)",
+      "to": "SdeSystemOutModeGet()"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The field is further on with 8-byte pointers.",
+      "from": "obj[0x17];",
+      "to": "((cSndSeVoice *)(void *)obj)->curVolR;"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The field is further on with 8-byte pointers.",
+      "from": "obj[0x16];",
+      "to": "((cSndSeVoice *)(void *)obj)->curVolL;"
+    },
+    {
+      "file": "cod/0014a338.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void func_00375050(void *, int);\nextern void cSndSeVoice_Unlink(void *);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002ce588.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cea00.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/0014a338.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002ca5d8.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
     }
   ]
 }

@@ -210,6 +210,8 @@ src/cod/002c5bd8.c,2,1392,pointer-cast
 src/cod/002c8b68.c,1,400,pointer-cast
 src/cod/002cb778.c,5,560,pointer-cast
 src/cod/002cbba0.c,4,488,pointer-cast
+src/cod/002cc728.c,1,260,pointer-cast
+src/cod/002cd310.c,4,860,pointer-cast
 src/cod/002dd480.c,6,748,pointer-cast
 src/cod/002e0d60.c,1,60,builtin
 src/cod/002e3458.c,10,396,pointer-cast
@@ -280,10 +282,15 @@ src/cod/0034af70.c,1,108,pointer-cast
 src/cod/0034b588.c,1,140,pointer-cast
 src/cod/0034ff98.c,2,324,pointer-cast
 src/cod/0035d0.c,44,1172,pointer-cast
+src/cod/00373ba8.c,1,412,pointer-cast
+src/cod/00374210.c,1,260,pointer-cast
 src/cod/003749d8.c,13,2236,pointer-cast redeclared
 src/cod/00375050.c,1,140,pointer-cast
 src/cod/00375ef8.c,12,1536,pointer-cast redeclared
 src/cod/00376e38.c,5,692,redeclared
+src/cod/0037bf10.c,1,588,pointer-cast
+src/cod/0037c330.c,3,396,pointer-cast
+src/cod/0037d760.c,4,712,pointer-cast
 src/cod/0038adc8.cc,1,184,builtin
 src/cod/0038af78.cc,1,56,builtin
 src/cod/00394290.c,3,472,builtin

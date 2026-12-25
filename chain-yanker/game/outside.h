@@ -21,8 +21,6 @@ struct cVec;
 void func_002B4A50(void* movie);
 void func_002B4BC0(void* movie);
 void func_002BDBD0(void* vibration);
-int cSnd_SeCall_2CB8A0(struct cSnd* sound, int bank, short number, short key, short volume, unsigned int id,
-                       int arg);
 int cSeData_PrepareDecode(struct cSeData* d);
 void cCoreSave_gameInit(struct cCoreSave* save);
 void cSaveLoad_openLoad(void* card);

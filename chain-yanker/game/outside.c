@@ -49,9 +49,23 @@ NOTHING(func_0030D1F8, (void))         /* start timer 0 */
 /* Pads */
 NOTHING(func_002BDBD0, (void* vibration)) /* play a vibration sequence */
 
-/* Sound effects */
-ZERO(cSnd_SeCall_2CB8A0,
-     (struct cSnd * sound, int bank, short number, short key, short volume, unsigned int id, int arg))
+/* Sound effects at a place in the world: whether something is in the way, whether it's in a
+ * part of the level with its own sound, and how far and in which direction it is */
+char D_00747B20[1];
+ZERO(func_00308DA8, (void* unused, struct cVec* from, struct cVec* to))
+ZERO(cSndSeVoice_ckHitSet, (struct cSnd * sound, float* place))
+void cSnd_CalcListenerPanDist(void* voice, struct cVec* place, short* distance, short* angle) {
+    const short ahead = 90;
+    (void)voice;
+    (void)place;
+    LEFT_OUT(cSnd_CalcListenerPanDist);
+    if (distance != NULL) {
+        *distance = 0;
+    }
+    if (angle != NULL) {
+        *angle = ahead;
+    }
+}
 
 /* The effects of a bank that CRI's library plays: 0 if it doesn't load them */
 ZERO(cSeData_PrepareDecode, (struct cSeData * d))

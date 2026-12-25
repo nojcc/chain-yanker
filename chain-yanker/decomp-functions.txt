@@ -47,7 +47,7 @@ cod/00124e68.c cTaskWork_sleep
 cod/system/cTaskWork.c cTaskWork_exit
 cod/0013da98.c TaskFnWork_runAndExit
 cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D5958
-cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk
+cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk cSndSeVoice_Link
 cod/00160e78.c func_002D5990
 cod/00138fc8.c cScenario_sleepFrames
 cod/001398d0.c InitSubBufferPool_2C3280
@@ -170,10 +170,10 @@ cod/001fb7d8.c ESLib_ESHermite
 cod/001a4430.c ESLib_ESCatMullRom
 
 # The sound manager (cSnd).
-cod/sound/cSnd.c cSnd_BgmEventSet cSnd_BgmEventStart cSnd_BgmEventFade cSnd_BgmEventStop
+cod/sound/cSnd.c cSnd_BgmEventSet cSnd_BgmEventStart cSnd_BgmEventFade cSnd_BgmEventStop cSnd_SeCall_2CB8A0 cSnd_SeFadeOut
 cod/002cf760.c cBgmData_Reset cBgmData_UpdateLoad cSeData_ResolveBank
 cod/002d0128.c cBgmData_LoadNumbered
-cod/002cf258.c cBgmData_IsEmpty cBgmData_IsReady cBgmData_IsReadDone cBgmData_HasLoadBits cBgmData_AddLoadBits cBgmData_Relocate cBgmData_GetHeadPtr cSnd_GetBgmAttr cSeData_IsAlive cSeData_IsFailed cSeData_SetFailed cSeData_IsReadDone cSeData_IsBankIdle cSeData_HasLoadBits cSeData_AddLoadBits cSeData_HeapAlloc cSeData_HeapFree cSeData_AllocSysMem cSeData_RegisterBank cSeData_LoadNumbered
+cod/002cf258.c cBgmData_IsEmpty cBgmData_IsReady cBgmData_IsReadDone cBgmData_HasLoadBits cBgmData_AddLoadBits cBgmData_Relocate cBgmData_GetHeadPtr cSnd_GetBgmAttr cSeData_IsAlive cSeData_IsFailed cSeData_SetFailed cSeData_IsReadDone cSeData_IsBankIdle cSeData_HasLoadBits cSeData_AddLoadBits cSeData_HeapAlloc cSeData_HeapFree cSeData_AllocSysMem cSeData_RegisterBank cSeData_LoadNumbered func_002CF258 func_002CF298
 cod/002d0220.c cBgmData_PrepareDecode
 cod/002d14f8.c cSnd_AllocBgmNode
 cod/0013eba0.c cSnd_BgmNodeSet
@@ -204,8 +204,17 @@ cod/001aad88.c cSndMemHeap_Free
 cod/002cb6e0.c cSndMemHeap_Close
 
 # Sound effects that play.
-cod/002cbba0.c cSnd_SeVoiceCallAll
-cod/002cb5b8.c cSndSeVoice_Release
+cod/002cbba0.c cSnd_SeVoiceCallAll cSnd_AllocVoice
+cod/002cb5b8.c cSndSeVoice_Release cSndSeVoice_StartAtOrigin
+cod/002ca5d8.c cSnd_flushPendingSe
+cod/0011a8f8.c cSndSeVoice_Update
+cod/002ce588.c cSndSeVoice_Play
+cod/002cea00.c func_002CEA00
+cod/002cf218.c cSnd_SeCheckParam
+cod/002cbdc0.c cSnd_SeRecentPush
+cod/002cbd10.c func_002CBD10
+cod/002cbf78.c func_002CBF78
+cod/0014a338.c cSndSeVoice_Stop
 cod/002cda38.c cSndSeVoice_IsActive
 cod/002cc4c8.c cSnd_GetVoice
 

@@ -1,5 +1,6 @@
 // Loads made-up banks of sound effects with the game's sound manager, and plays from them. The
 // sounds are flat, so that how loud each side is shows which one plays.
+#include <algorithm>
 #include <cstdlib>
 #include <iterator>
 #include <string>
@@ -149,6 +150,92 @@ static void TestReplace() {
     Run(4);
 }
 
+static int Call(int bank, int number, int volume = -1, int flags = 0, int delay = 0) {
+    return cSnd_SeCall_2CB8A0(&D_005FEE00, bank, static_cast<short>(number), static_cast<short>(volume), -1,
+                              static_cast<unsigned>(flags), delay);
+}
+
+// An effect with a pause keeps its place until that has passed.
+static void StopAll() {
+    func_00375050(0, 0);
+    Run(12);
+    CHECK(D_005FEE00.voiceHead == nullptr && SdeIssEndCheck() == 0);
+}
+
+// The game's own way to play an effect.
+static void TestCall() {
+    CHECK(Call(1, 0) == 0 && Call(BANK_FIRST, 100) == 0); // no such bank, and no such effect
+    CHECK(D_005FEE00.voiceHead == nullptr);
+    const int id = Call(BANK_FIRST, 0);
+    CHECK(id != 0 && D_005FEE00.voiceHead->handle == id);
+    CHECK(IsNear(Run(1), Loud(1)) && IsNear(Run(10), Loud(1)));
+    CHECK(cSnd_SeFadeOut(&D_005FEE00, id, 0) == 0);
+    CHECK(Run(1) == 0);
+    Run(4);
+    CHECK(D_005FEE00.voiceHead == nullptr && cSnd_SeFadeOut(&D_005FEE00, 0, 0) == -1);
+
+    // One that ends by itself: 100 blocks are less than 2 frames.
+    CHECK(Call(BANK_FIRST, 2) != 0 && IsNear(Run(1), Loud(6)));
+    CHECK(Run(5) == 0 && D_005FEE00.voiceHead == nullptr);
+
+    // With a volume, and with a wait of 3 frames.
+    CHECK(Call(BANK_FIRST, 1, 64) != 0 && IsNear(Run(1), Loud(2) * 64 / 127));
+    StopAll();
+    CHECK(Call(BANK_FIRST, 1, -1, 0, 3) != 0 && Run(3) == 0 && IsNear(Run(1), Loud(2)));
+    StopAll();
+
+    // Some numbers of the first bank are the third's.
+    CHECK(Call(BANK_FIRST, 200) != 0 && IsNear(Run(1), Loud(3)));
+    StopAll();
+    CHECK(Call(BANK_FIRST, 233) == 0);
+
+    // The list of effects to stop, which a level fills in
+    D_005FEE00.seStop[3] = Call(BANK_FIRST, 0);
+    CHECK(IsNear(Run(1), Loud(1)) && D_005FEE00.seStop[3] == 0);
+    Run(10);
+    CHECK(D_005FEE00.voiceHead == nullptr);
+}
+
+// The same effect waits a while before it plays again.
+static void TestPause() {
+    const int id = Call(BANK_FIRST, 3);
+    CHECK(id != 0 && Call(BANK_FIRST, 3) == 0);
+    CHECK(IsNear(Run(4), Loud(1)) && Call(BANK_FIRST, 3) == 0);
+    Run(8);
+    CHECK(Call(BANK_FIRST, 3) != 0 && IsNear(Run(1), 2 * Loud(1)));
+    StopAll();
+}
+
+// An effect with others that can take its place: none of the 4 plays again before 2 others have.
+static void TestChoices() {
+    std::vector<int> played;
+    for (int i = 0; i < 40; i++) {
+        CHECK(Call(BANK_FIRST, 4) != 0);
+        played.push_back(D_005FEE00.voiceHead->key1);
+        CHECK(played.back() >= 4 && played.back() <= 7);
+        for (size_t j = played.size() - 1; j-- > 0 && played.size() - j <= 3;) {
+            CHECK(played[j] != played.back());
+        }
+        Run(1);
+        StopAll();
+    }
+    for (int number = 4; number <= 7; number++) {
+        CHECK(std::count(played.begin(), played.end(), number) >= 5);
+    }
+}
+
+// All 64 places are taken, and then a bank is let go: its effects are forgotten.
+static void TestPlaces() {
+    for (int i = 0; i < CSND_VOICE_NUM; i++) {
+        CHECK(Call(BANK_FIRST, 0, -1, 0, 100) != 0);
+    }
+    CHECK(Call(BANK_FIRST, 0) == 0);
+    cSnd_SeVoiceCallAll(&D_005FEE00, BANK_THIRD, 0);
+    CHECK(D_005FEE00.voiceHead != nullptr);
+    cSnd_SeVoiceCallAll(&D_005FEE00, BANK_FIRST, 1);
+    CHECK(D_005FEE00.voiceHead == nullptr && Run(2) == 0);
+}
+
 // The sound processor's memory: blocks in a row, and gaps that are used again.
 static void TestMemory() {
     static cSndMemHeap heap, part;
@@ -181,12 +268,21 @@ int main(int, char**) {
     D_003C118C = 32;
     Ps2Host::SkipWaits(true);
     MakeFolder();
-    const Bytes first = MakeBank(7, {{0, 0, 0}, {1, 1, 1}}, {{1, 1, true}, {2, 1, true}});
+    // The fourth has a pause of 10 frames, and the fifth can be any of the last four.
+    std::vector<Effect> effects = {{0, 0, 0}, {1, 1, 1}, {2, 2, 2}, {0, 4, 5},
+                                   {0, 6, 6}, {0, 6, 6}, {0, 6, 6}, {0, 6, 6}};
+    effects[3].options = {0, 0, 10};
+    effects[4].options = {0, 3, 0, 1};
+    const Bytes first = MakeBank(7, effects, {{1, 1, true}, {2, 1, true}, {6, 100}});
     const Bytes third = MakeBank(8, {{0, 0, 3}}, {{3, 100, true}});
     const Bytes room = MakeBank(9, {{0, 24, 25}}, {{-4, 3, true}});
     const Bytes anyRoom = MakeBank(10, {{0, 24, 25}}, {{5, 200, true}});
     OpenGame({{kFirst, first}, {kThird, third}, {kRoom, room}, {kAnyRoom, anyRoom}});
     TestBanks();
+    TestCall();
+    TestPause();
+    TestChoices();
+    TestPlaces();
     TestReplace();
     TestMemory();
     TestRestart();

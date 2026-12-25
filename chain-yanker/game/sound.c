@@ -95,6 +95,8 @@ void func_002C9D20(cSnd* self) {
  * library. */
 void func_002CA040(cSnd* self) {
     const int maximum = 10;
+    cSndSeVoice* voice;
+    cSndSeVoice* next;
     cSndBgmNode* node;
     int i;
     for (node = self->bgmHead; node != NULL; node = node->next) {
@@ -102,6 +104,10 @@ void func_002CA040(cSnd* self) {
     }
     self->flagsAC = 0;
     self->flagsB0 = 0;
+    for (voice = self->voiceHead; voice != NULL; voice = next) {
+        next = voice->next;
+        cSndSeVoice_Stop(voice);
+    }
     func_00375050(0, 0);
     for (i = 0; i < maximum && SdeIssEndCheck() == 1; i++) {
         cSnd_update(self);
@@ -163,10 +169,12 @@ static void StepMusic(cSnd* self) {
 }
 
 void cSnd_update(cSnd* self) {
+    const short fade = 5;
     int i;
     StepVolumes(self);
     StepMusic(self);
     Forward33F690_325DD8(0);
+    cSnd_flushPendingSe(self);
     func_00375380();
     func_00375500();
     for (i = 0; i < CSND_SE_ENTRY_NUM; i++) {
@@ -174,6 +182,10 @@ void cSnd_update(cSnd* self) {
     }
     for (i = 0; i < BGM_DATA_NUM; i++) {
         cBgmData_UpdateLoad(cSnd_GetBgmData(self, i));
+    }
+    for (i = 0; i < CSND_SE_STOP_NUM; i++) {
+        cSnd_SeFadeOut(self, self->seStop[i], fade);
+        self->seStop[i] = 0;
     }
 }
 

@@ -173,6 +173,7 @@ add_library(game STATIC
     game/sound.c
     game/sound.h
     game/sound_banks.c
+    game/sound_effects.c
     game/tables.c
     game/text.c
     game/text.h

@@ -7,8 +7,8 @@ Matched C and C++ that compiles for 64-bit ARM macOS:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 1,647,736 / 1,967,136 (83.76%) | 7,678 / 9,498 (80.84%) | 3,757 / 4,098 (91.68%) |
-| With the decompilation's own `godhand/PadRec.h`, `godhand/cDvd.h`, `godhand/cIDBase.h`, `godhand/cIDManager.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/tim2.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
+| **Compiles** | 1,644,248 / 1,967,136 (83.59%) | 7,663 / 9,498 (80.68%) | 3,750 / 4,098 (91.51%) |
+| With the decompilation's own `godhand/PadRec.h`, `godhand/cDvd.h`, `godhand/cIDBase.h`, `godhand/cIDManager.h`, `godhand/cSnd.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/seqNode.h`, `godhand/sndStream.h`, `godhand/tim2.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 
@@ -16,11 +16,11 @@ Of the code that compiles:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| Uses a struct with the wrong layout on 64-bit | 1,328,320 / 1,647,736 (80.61%) | 5,241 / 7,678 (68.26%) | 2,247 / 3,757 (59.81%) |
-| - of which the decompilation's own checks catch | 1,124,760 / 1,647,736 (68.26%) | 4,122 / 7,678 (53.69%) | 1,586 / 3,757 (42.21%) |
-| Casts between pointers and 32-bit integers | 802,176 / 1,647,736 (48.68%) | 2,698 / 7,678 (35.14%) | 902 / 3,757 (24.01%) |
-| Calls a function that isn't declared | 337,980 / 1,647,736 (20.51%) | 2,172 / 7,678 (28.29%) | 510 / 3,757 (13.57%) |
-| None of these problems found | 177,536 / 1,647,736 (10.77%) | 1,575 / 7,678 (20.51%) | 1,177 / 3,757 (31.33%) |
+| Uses a struct with the wrong layout on 64-bit | 1,324,832 / 1,644,248 (80.57%) | 5,226 / 7,663 (68.20%) | 2,240 / 3,750 (59.73%) |
+| - of which the decompilation's own checks catch | 1,122,968 / 1,644,248 (68.30%) | 4,115 / 7,663 (53.70%) | 1,582 / 3,750 (42.19%) |
+| Casts between pointers and 32-bit integers | 800,796 / 1,644,248 (48.70%) | 2,692 / 7,663 (35.13%) | 899 / 3,750 (23.97%) |
+| Calls a function that isn't declared | 336,860 / 1,644,248 (20.49%) | 2,167 / 7,663 (28.28%) | 508 / 3,750 (13.55%) |
+| None of these problems found | 177,536 / 1,644,248 (10.80%) | 1,575 / 7,663 (20.55%) | 1,177 / 3,750 (31.39%) |
 
 Decompilation commit `3d4c70b2143b`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64-apple-macos13.0`.
 <!-- end result -->
@@ -52,7 +52,7 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 ## Why files fail
 
 <!-- begin causes -->
-341 files don't compile. They hold 1,820 matched functions (319,400 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+348 files don't compile. They hold 1,835 matched functions (322,888 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
@@ -69,9 +69,9 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 | Inline assembly: EE kernel system calls | 3 | 16 | 684 | 3 | 684 |
 | Inline assembly: other MIPS instructions and registers | 24 | 47 | 12,768 | 23 | 11,980 |
 | 128-bit vector types | 0 | 0 | 0 | 0 | 0 |
-| **32-bit assumptions** | 281 | 1,651 | 292,656 | 270 | 270,276 |
+| **32-bit assumptions** | 288 | 1,666 | 296,144 | 277 | 273,764 |
 | Struct padding that goes negative when pointers grow | 143 | 854 | 123,588 | 135 | 109,776 |
-| Pointers and integers converted into each other | 127 | 809 | 172,928 | 112 | 154,872 |
+| Pointers and integers converted into each other | 134 | 824 | 176,416 | 119 | 158,360 |
 | `size_t` assumed to be `unsigned int` | 17 | 17 | 884 | 17 | 884 |
 | **PS2 SDK and middleware headers** | 0 | 0 | 0 | 0 | 0 |
 | **Anything else** | 0 | 0 | 0 | 0 | 0 |
