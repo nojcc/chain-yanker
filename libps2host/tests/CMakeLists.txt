@@ -13,10 +13,11 @@ endfunction()
 add_cases(os_test order semaphores sleep stop)
 add_cases(time_test rate pal late skip)
 add_cases(video_test none scale shrink opacity save quit shape)
-add_cases(graphics_test memory sprite depth texture palette alpha short-depth blend triangle shading fog lines addresses
-          chain gif image broken display smooth textured-triangle)
+add_cases(graphics_test memory formats addresses broken display sprite depth short-depth short-colour marks alpha blend
+          triangle shading fog lines texture texture-formats upper-bits region own-texture palette smooth
+          textured-triangle chain image gif)
 
-# The same on a graphics card, in several resolutions. These are skipped where there is none that can do it.
+# Cases that need a graphics card. These are skipped where there is none that can do it.
 function(add_graphics_card_cases program)
     foreach(case IN LISTS ARGN)
         string(REPLACE " " "." name "${case}")
@@ -26,14 +27,11 @@ function(add_graphics_card_cases program)
     endforeach()
 endfunction()
 
-foreach(resolution 1 2 3 4)
-    foreach(case sprite depth texture palette alpha short-depth blend triangle shading fog lines chain gif image smooth
-                 textured-triangle)
-        add_graphics_card_cases(graphics_test "${case} ${resolution}")
-    endforeach()
-endforeach()
+# Everything that draws, in several resolutions.
+add_graphics_card_cases(graphics_test "all 1" "all 2" "all 3" "all 4")
 add_cases(graphics_card_test)
-add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy other-formats memory many window)
+add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy opacity other-formats
+                        memory many window)
 
 add_cases(vector_unit_test arithmetic numbers conversions integers memory jumps timing flags pairs functions random end
           chip)

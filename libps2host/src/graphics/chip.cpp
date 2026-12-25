@@ -1,6 +1,7 @@
 #include "graphics/chip.h"
 
 #include <algorithm>
+#include <bit>
 #include <climits>
 #include <cmath>
 #include <cstring>
@@ -43,7 +44,9 @@ std::uint32_t palette[256];
 // The image being copied to video memory.
 Buffer target;
 int imageX, imageY, imageWidth, imageHeight;
-int imagePosition; // pixels so far
+int imagePosition;       // pixels so far
+std::uint32_t imageRest; // the bits of a pixel that the last 64 bits had a part of
+int imageRestBits;
 
 std::uint32_t Bits(std::uint64_t value, int first, int count) {
     return static_cast<std::uint32_t>(value >> first & ((1ull << count) - 1));
@@ -61,8 +64,8 @@ float AsFloat(std::uint32_t bits) {
 
 // Entry i of a palette of 256 is in a 16 by 16 image that has bits 3 and 4 of the number trading places.
 void LoadPalette(std::uint64_t tex0) {
-    const int format = Field(tex0, 20, 6);
-    if ((format != kIndexed8 && format != kIndexed4) || Bits(tex0, 61, 3) == 0) {
+    const int bits = PixelBits(Field(tex0, 20, 6));
+    if ((bits != 8 && bits != 4) || Bits(tex0, 61, 3) == 0) {
         return;
     }
     if (Field(tex0, 51, 4) != kColour32 || Bits(tex0, 55, 1) != 0) {
@@ -71,8 +74,8 @@ void LoadPalette(std::uint64_t tex0) {
     }
     const Buffer buffer = {Field(tex0, 37, 14), 1, kColour32};
     const int first = Field(tex0, 56, 5) * 16;
-    const int count = format == kIndexed8 ? 256 : 16;
-    GetRenderer().BeforeRead(buffer, {0, 0, 16, format == kIndexed8 ? 16 : 2});
+    const int count = 1 << bits;
+    GetRenderer().BeforeRead(buffer, {0, 0, 16, bits == 8 ? 16 : 2});
     for (int i = 0; i < count; i++) {
         const int x = (i & 7) | (i >> 1 & 8);
         const int y = (i >> 3 & 1) | (i >> 4 & 14);
@@ -97,6 +100,20 @@ void PrepareSmoothing(Shape& shape, std::uint64_t tex1) {
     shape.flags |= (isSmoothNear ? SHAPE_SMOOTH_NEAR : 0) | (isSmoothFar ? SHAPE_SMOOTH_FAR : 0);
 }
 
+// CLAMP chooses what the places outside of a texture stand for, by itself in each direction: the texture repeats, its
+// last pixels go on, those of a part of it do, or the part repeats.
+void PrepareWrapping(Shape& shape, std::uint64_t clamp) {
+    const auto choose = [&](std::uint32_t mode, int low, int high, std::uint32_t sizeLog, std::uint32_t clampFlag,
+                            int (&wrap)[2]) {
+        const int last = (1 << sizeLog) - 1;
+        wrap[0] = mode == 0 ? last : mode == 1 ? 0 : low;
+        wrap[1] = mode == 0 ? 0 : mode == 1 ? last : high;
+        shape.flags |= mode == 1 || mode == 2 ? clampFlag : 0;
+    };
+    choose(Bits(clamp, 0, 2), Field(clamp, 4, 10), Field(clamp, 14, 10), shape.widthLog, SHAPE_CLAMP_U, shape.wrapU);
+    choose(Bits(clamp, 2, 2), Field(clamp, 24, 10), Field(clamp, 34, 10), shape.heightLog, SHAPE_CLAMP_V, shape.wrapV);
+}
+
 // Reads the registers. Returns false if they ask for something that can't be drawn.
 bool Prepare(Drawing& drawing) {
     const std::uint64_t prim = registers[kPrim];
@@ -118,48 +135,42 @@ bool Prepare(Drawing& drawing) {
     shape.flags = (keepsDepth ? SHAPE_KEEPS_DEPTH : 0) | (Bits(prim, 6, 1) != 0 ? SHAPE_BLENDS : 0) |
                   (Bits(registers[kPabe], 0, 1) != 0 ? SHAPE_BLENDS_MARKED : 0) |
                   (Bits(registers[kColClamp], 0, 1) != 0 ? SHAPE_CLAMPS_COLOURS : 0) |
-                  (drawing.depth.format == kDepth16S ? SHAPE_SHORT_DEPTH : 0) |
+                  (Bits(registers[kFba + context], 0, 1) != 0 ? SHAPE_OPAQUE : 0) |
                   (Bits(prim, 5, 1) != 0 ? SHAPE_FOGGED : 0);
     shape.fogColour = Bits(registers[kFogCol], 0, 24);
 
-    if (drawing.frame.format != kColour32) {
-        LogUnsupported("drawing into a buffer that isn't 32-bit");
+    const int frameBits = PixelBits(drawing.frame.format), depthBits = PixelBits(drawing.depth.format);
+    if (frameBits < 16 || (depthBits == 0 && drawing.usesDepth)) {
+        LogUnsupported("a buffer to draw in or a depth buffer in a format that isn't meant for it");
         return false;
     }
-    if (drawing.depth.format != kDepth32 && drawing.depth.format != kDepth16S && drawing.usesDepth) {
-        LogUnsupported("a depth buffer in this format");
-        return false;
-    }
+    shape.flags |= frameBits == 16 ? SHAPE_COLOUR_16 : frameBits == 24 ? SHAPE_COLOUR_24 : 0;
+    shape.mostDepth = depthBits == 0 ? 0 : 0xFFFFFFFF >> (32 - depthBits);
     if (isTextured) {
         drawing.texture = {Field(tex0, 0, 14), Field(tex0, 14, 6), Field(tex0, 20, 6)};
-        const int format = drawing.texture.format;
-        if (!IsSupported(format) || format == kDepth32 || format == kDepth16S) {
-            LogUnsupported("a texture that isn't 32-bit, 8-bit or 4-bit");
+        const int bits = PixelBits(drawing.texture.format);
+        if (bits == 0) {
+            LogUnsupported("a texture in a format that there isn't");
             return false;
         }
         if (Bits(tex0, 35, 2) > 1) {
             LogUnsupported("a highlight on a texture");
         }
-        if (Bits(clamp, 0, 2) > 1 || Bits(clamp, 2, 2) > 1) {
-            LogUnsupported("a texture that repeats in part");
-        }
         shape.widthLog = std::min(Bits(tex0, 26, 4), 10u);
         shape.heightLog = std::min(Bits(tex0, 30, 4), 10u);
         shape.flags |= SHAPE_TEXTURED | (Bits(tex0, 34, 1) != 0 ? SHAPE_TEXTURE_ALPHA : 0) |
-                       (Bits(tex0, 35, 2) == 1 ? SHAPE_DECAL : 0) | (Bits(clamp, 0, 2) != 0 ? SHAPE_CLAMP_U : 0) |
-                       (Bits(clamp, 2, 2) != 0 ? SHAPE_CLAMP_V : 0);
-        drawing.firstColour = format == kIndexed4 ? Field(tex0, 56, 5) * 16 : 0;
+                       (Bits(tex0, 35, 2) == 1 ? SHAPE_DECAL : 0);
+        PrepareWrapping(shape, clamp);
+        drawing.firstColour = bits == 4 ? Field(tex0, 56, 5) * 16 : 0;
         drawing.palette = palette;
+        const std::uint64_t texa = registers[kTexa];
+        drawing.opacityClear = Bits(texa, 0, 8);
+        drawing.opacitySet = Bits(texa, 32, 8);
+        drawing.hidesBlack = Bits(texa, 15, 1) != 0;
         PrepareSmoothing(shape, registers[kTex1 + context]);
     }
     if (Bits(prim, 7, 1) != 0) {
         LogUnsupported("smoothing the edges of a shape");
-    }
-    if (Bits(registers[kFba + context], 0, 1) != 0) {
-        LogUnsupported("marking what is drawn as opaque");
-    }
-    if (Bits(shape.test, 14, 1) != 0) {
-        LogUnsupported("the test of the opacity already in the picture");
     }
     return true;
 }
@@ -190,19 +201,31 @@ bool Place(Shape& shape, const Vertex* const* corners, int count) {
 }
 
 // Which pixels a texture is read from in one direction, between two places in it.
-void FindUsed(double from, double to, std::uint32_t sizeLog, bool clamps, int& first, int& end) {
-    const int size = 1 << sizeLog;
+void FindUsed(double from, double to, const int (&wrap)[2], bool clamps, int& first, int& end) {
     // One more on each side, for smoothing.
     const double low = std::floor(std::min(from, to)) - 1, high = std::floor(std::max(from, to)) + 2;
-    first = 0;
-    end = size;
     if (clamps) {
-        first = static_cast<int>(std::clamp(low, 0.0, size - 1.0));
-        end = static_cast<int>(std::clamp(high, first + 1.0, static_cast<double>(size)));
-    } else if (low >= 0 && high <= size) {
+        // If the first place is after the last one, every place stands for one of the two.
+        const bool isTurned = wrap[0] > wrap[1];
+        const double lowest = std::min(wrap[0], wrap[1]), highest = std::max(wrap[0], wrap[1]);
+        first = static_cast<int>(isTurned ? lowest : std::clamp(low, lowest, highest));
+        end = static_cast<int>(isTurned ? highest + 1 : std::clamp(high, first + 1.0, highest + 1));
+        return;
+    }
+    first = wrap[1];
+    end = (wrap[0] | wrap[1]) + 1;
+    // The whole texture repeats, but not in between.
+    if (first == 0 && std::has_single_bit(static_cast<unsigned int>(end)) && low >= 0 && high <= end) {
         first = static_cast<int>(low);
         end = static_cast<int>(high);
     }
+}
+
+// The same in both directions.
+void FindUsed(Drawing& drawing, double u0, double u1, double v0, double v1) {
+    const Shape& shape = drawing.shape;
+    FindUsed(u0, u1, shape.wrapU, (shape.flags & SHAPE_CLAMP_U) != 0, drawing.used.left, drawing.used.right);
+    FindUsed(v0, v1, shape.wrapV, (shape.flags & SHAPE_CLAMP_V) != 0, drawing.used.top, drawing.used.bottom);
 }
 
 // Whether a place in a texture is one that a program could mean.
@@ -246,8 +269,7 @@ void DrawSprite(const Vertex& a, const Vertex& b) {
         shape.t = static_cast<float>(v0);
         shape.sAcross = static_cast<float>((u1 - u0) / (b.x - a.x));
         shape.tDown = static_cast<float>((v1 - v0) / (b.y - a.y));
-        FindUsed(u0, u1, shape.widthLog, (shape.flags & SHAPE_CLAMP_U) != 0, drawing.used.left, drawing.used.right);
-        FindUsed(v0, v1, shape.heightLog, (shape.flags & SHAPE_CLAMP_V) != 0, drawing.used.top, drawing.used.bottom);
+        FindUsed(drawing, u0, u1, v0, v1);
     }
     GetRenderer().Draw(drawing);
 }
@@ -325,13 +347,8 @@ void DrawTriangle(const Vertex& a, const Vertex& b, const Vertex& c) {
             v[0] = std::min(v[0], atV);
             v[1] = std::max(v[1], atV);
         }
-        drawing.used = {0, 0, 1 << shape.widthLog, 1 << shape.heightLog};
-        if (isKnown) {
-            FindUsed(u[0], u[1], shape.widthLog, (shape.flags & SHAPE_CLAMP_U) != 0, drawing.used.left,
-                     drawing.used.right);
-            FindUsed(v[0], v[1], shape.heightLog, (shape.flags & SHAPE_CLAMP_V) != 0, drawing.used.top,
-                     drawing.used.bottom);
-        }
+        const double far = 1 << 20;
+        isKnown ? FindUsed(drawing, u[0], u[1], v[0], v[1]) : FindUsed(drawing, -far, far, -far, far);
     }
     GetRenderer().Draw(drawing);
 }
@@ -430,8 +447,8 @@ void StartImage() {
     }
     const std::uint64_t buffer = registers[kBitBltBuf];
     target = {Field(buffer, 32, 14), Field(buffer, 48, 6), Field(buffer, 56, 6)};
-    if (!IsSupported(target.format)) {
-        LogUnsupported("copying an image that isn't 32-bit, 8-bit or 4-bit");
+    if (PixelBits(target.format) == 0) {
+        LogUnsupported("copying an image in a format that there isn't");
         return;
     }
     imageX = Field(registers[kTrxPos], 32, 11);
@@ -439,6 +456,8 @@ void StartImage() {
     imageWidth = Field(registers[kTrxReg], 0, 12);
     imageHeight = Field(registers[kTrxReg], 32, 12);
     imagePosition = 0;
+    imageRest = 0;
+    imageRestBits = 0;
     // An image that goes over the edge comes back in on the other side.
     const bool isInside = imageX + imageWidth <= 2048 && imageY + imageHeight <= 2048;
     GetRenderer().BeforeWrite(target, isInside ? Area{imageX, imageY, imageX + imageWidth, imageY + imageHeight}
@@ -458,12 +477,27 @@ void WriteImage(std::uint64_t data) {
     if (imageWidth == 0) {
         return;
     }
-    const int bits = target.format == kIndexed4 ? 4 : target.format == kIndexed8 ? 8 : 32;
-    for (int shift = 0; shift < 64 && imagePosition < imageWidth * imageHeight; shift += bits) {
+    const int bits = PixelBits(target.format);
+    int taken = 0;
+    while (imagePosition < imageWidth * imageHeight) {
+        // Pixels of 24 bits don't end where the 64 bits do.
+        const int missing = bits - imageRestBits;
+        if (taken + missing > 64) {
+            imageRest |= Bits(data, taken, 64 - taken) << imageRestBits;
+            imageRestBits += 64 - taken;
+            return;
+        }
+        const std::uint32_t value = imageRest | Bits(data, taken, missing) << imageRestBits;
+        taken += missing;
+        imageRest = 0;
+        imageRestBits = 0;
         const int x = (imageX + imagePosition % imageWidth) % 2048;
         const int y = (imageY + imagePosition / imageWidth) % 2048;
-        WritePixel(target, x, y, Bits(data, shift, bits));
+        WritePixel(target, x, y, value);
         imagePosition++;
+        if (taken == 64) {
+            return;
+        }
     }
 }
 

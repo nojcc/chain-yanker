@@ -24,6 +24,7 @@ enum Register {
     kXyOffset = 0x18,
     kPrModeCont = 0x1A,
     kPrMode = 0x1B,
+    kTexa = 0x3B,
     kFogCol = 0x3D,
     kScissor = 0x40,
     kAlpha = 0x42,

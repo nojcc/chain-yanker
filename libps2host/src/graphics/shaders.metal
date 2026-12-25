@@ -20,7 +20,7 @@ vertex Corner PlaceCorner(uint number [[vertex_id]], constant Settings& settings
     const device Shape& shape = shapes[number / 6];
     const uint corner = number % 6;
     float2 place;
-    if ((shape.flags & SHAPE_SPRITE) != 0) {
+    if ((shape.flags & (SHAPE_SPRITE | SHAPE_TESTS_EDGES)) != 0) {
         const uint i = corner > 2 ? corner - 2 : corner;
         place = float2((i & 1) != 0 ? shape.right : shape.left, i > 1 ? shape.bottom : shape.top);
     } else {
@@ -48,17 +48,18 @@ static uint4 UnpackColour(uint colour) {
     return uint4(colour, colour >> 8, colour >> 16, colour >> 24) & 0xFF;
 }
 
-static int WrapPlace(int value, int size, bool clamps) {
-    if (clamps) {
-        return clamp(value, 0, size - 1);
-    }
-    const int left = value % size;
-    return left < 0 ? left + size : left;
-}
-
 // How many of the renderer's pixels there are for a number of the console's.
 static int ScaleSize(int size, uint scale) {
     return (size * int(scale) + SCALE_ONE - 1) / SCALE_ONE;
+}
+
+// The same as Wrap for a picture that has more pixels, of which all repeat.
+static int WrapScaled(int place, int first, int second, bool clamps, uint scale) {
+    if (clamps) {
+        return Wrap(place, ScaleSize(first, scale), ScaleSize(second + 1, scale) - 1, true);
+    }
+    const int size = ScaleSize(first + 1, scale), left = place % size;
+    return left < 0 ? left + size : left;
 }
 
 struct CardTexels {
@@ -69,12 +70,15 @@ struct CardTexels {
     uint Read(PIXEL_SHAPE shape, int u, int v) const {
         const bool clampsU = (shape.flags & SHAPE_CLAMP_U) != 0, clampsV = (shape.flags & SHAPE_CLAMP_V) != 0;
         if (shape.isPicture != 0) {
-            u = WrapPlace(u, ScaleSize(1 << shape.widthLog, scale.across), clampsU);
-            v = WrapPlace(v, ScaleSize(1 << shape.heightLog, scale.down), clampsV);
-            return PackColour(picture.read(min(uint2(uint(u), uint(v)), uint2(picture.get_width(), picture.get_height()) - 1)));
+            u = WrapScaled(u, shape.wrapU[0], shape.wrapU[1], clampsU, scale.across);
+            v = WrapScaled(v, shape.wrapV[0], shape.wrapV[1], clampsV, scale.down);
+            const uint2 size = uint2(picture.get_width(), picture.get_height());
+            const uint4 parts = picture.read(min(uint2(uint(u), uint(v)), size - 1));
+            return shape.indexMask != 0 ? texels[shape.texels + (parts.w >> shape.indexShift & shape.indexMask)]
+                                        : PackColour(parts);
         }
-        u = WrapPlace(u, 1 << shape.widthLog, clampsU) - shape.texelsLeft;
-        v = WrapPlace(v, 1 << shape.heightLog, clampsV) - shape.texelsTop;
+        u = Wrap(u, shape.wrapU[0], shape.wrapU[1], clampsU) - shape.texelsLeft;
+        v = Wrap(v, shape.wrapV[0], shape.wrapV[1], clampsV) - shape.texelsTop;
         u = clamp(u, 0, shape.texelsWidth - 1);
         v = clamp(v, 0, shape.texelsHeight - 1);
         return texels[shape.texels + uint(v * shape.texelsWidth + u)];
@@ -101,6 +105,9 @@ static Pixel DrawOne(Corner in, constant Settings& settings, const device Shape*
     const device Shape& shape = shapes[in.shape];
     const int x = int(in.position.x), y = int(in.position.y);
     if (x < shape.left || x >= shape.right || y < shape.top || y >= shape.bottom) {
+        return before;
+    }
+    if ((shape.flags & SHAPE_TESTS_EDGES) != 0 && !IsInside(shape, settings.scale, x, y)) {
         return before;
     }
     return DrawPixel(shape, settings.scale, CardTexels{texels, picture, settings.scale}, x, y, before);

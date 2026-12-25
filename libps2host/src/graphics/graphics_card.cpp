@@ -10,6 +10,7 @@
 #include "graphics/graphics_card.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <deque>
@@ -34,32 +35,13 @@ constexpr const char* kShaderStart = "#include <metal_stdlib>\n"
                                      "#pragma METAL fp contract(off)\n"
                                      "#define PIXEL_CODE static inline\n"
                                      "#define PIXEL_SHAPE const device Shape&\n"
-                                     "using metal::floor;\n";
+                                     "using metal::floor;\n"
+                                     "using wide = long;\n";
 
-constexpr int kPages = 512;
-constexpr int kBlocksInPage = 32;
 constexpr int kRowsAtFirst = 512, kMostRows = 2048;
 constexpr uint kMostShapes = 16384;
 constexpr uint kMostTexels = 16 * 1024 * 1024;   // on the card
 constexpr uint kMostNewTexels = 4 * 1024 * 1024; // between two times that work is sent to it
-
-// How many pixels a page has.
-struct PageSize {
-    int width, height;
-};
-
-PageSize SizeOfPage(int format) {
-    switch (format) {
-    case kIndexed8:
-        return {128, 64};
-    case kIndexed4:
-        return {128, 128};
-    case kDepth16S:
-        return {64, 64};
-    default:
-        return {64, 32};
-    }
-}
 
 struct Settings {
     Scale scale;
@@ -70,6 +52,7 @@ struct Settings {
 // A picture or a depth buffer on the card.
 struct Target {
     Buffer buffer;
+    bool isDepth;
     int rows; // of the console's pixels
     SDL_GPUTexture* texture;
 };
@@ -90,7 +73,7 @@ struct Batch {
 };
 
 struct TextureKey {
-    std::uint64_t contents, palette;
+    std::uint64_t contents, colours; // the second one is about what turns pixels into colours
     int address, width, format, left, top, right, bottom;
     bool operator==(const TextureKey&) const = default;
 };
@@ -102,7 +85,7 @@ std::uint64_t Mix(std::uint64_t hash, std::uint64_t value) {
 
 struct HashKey {
     std::size_t operator()(const TextureKey& key) const {
-        std::uint64_t hash = Mix(key.contents, key.palette);
+        std::uint64_t hash = Mix(key.contents, key.colours);
         for (const int part : {key.address, key.width, key.format, key.left, key.top, key.right, key.bottom}) {
             hash = Mix(hash, static_cast<std::uint64_t>(part));
         }
@@ -165,14 +148,14 @@ class GraphicsCardRenderer : public Renderer {
         return FirstPixel(height * 16, scale.down);
     }
 
-    template <typename Function> void ForEachPage(const Buffer& buffer, const Area& area, const Function& function);
-    int FindTarget(const Buffer& buffer) const;
-    int UseTarget(const Buffer& buffer, int rows);
+    int FindTarget(const Buffer& buffer, bool isDepth) const;
+    int UseTarget(const Buffer& buffer, bool isDepth, int rows);
     bool GrowTarget(int number, int rows);
     void LoadPages(int number, const Area& area);
     void MarkDrawn(int number, const Area& area);
     void SaveTarget(int number);
     bool UsePicture(Drawing& drawing, int frame, int& picture);
+    uint UsePalette(const Drawing& drawing, int count);
     void UseTexture(Drawing& drawing);
     uint AddTexels(uint count);
     void AddShape(const Shape& shape, Batch::Kind kind, int colour, int depth, int picture);
@@ -320,29 +303,11 @@ GraphicsCardRenderer::~GraphicsCardRenderer() {
     SDL_ReleaseGPUTransferBuffer(device, texelUpload);
 }
 
-// Calls a function for each page that a part of a buffer is in, with where its top left pixel is in the buffer.
-template <typename Function>
-void GraphicsCardRenderer::ForEachPage(const Buffer& buffer, const Area& area, const Function& function) {
-    if (area.left >= area.right || area.top >= area.bottom) {
-        return;
-    }
-    const PageSize size = SizeOfPage(buffer.format);
-    const int perRow = buffer.width * 64 / size.width;
-    for (int row = area.top / size.height; row <= (area.bottom - 1) / size.height; row++) {
-        for (int column = area.left / size.width; column <= (area.right - 1) / size.width; column++) {
-            const int number = buffer.address / kBlocksInPage + row * perRow + column;
-            function(pages[number % kPages], column * size.width, row * size.height);
-            if (buffer.address % kBlocksInPage != 0) {
-                function(pages[(number + 1) % kPages], column * size.width, row * size.height);
-            }
-        }
-    }
-}
-
-int GraphicsCardRenderer::FindTarget(const Buffer& buffer) const {
+int GraphicsCardRenderer::FindTarget(const Buffer& buffer, bool isDepth) const {
     for (std::size_t i = 0; i < targets.size(); i++) {
         const Buffer& other = targets[i].buffer;
-        if (other.address == buffer.address && other.width == buffer.width && other.format == buffer.format) {
+        if (other.address == buffer.address && other.width == buffer.width && other.format == buffer.format &&
+            targets[i].isDepth == isDepth) {
             return static_cast<int>(i);
         }
     }
@@ -350,11 +315,11 @@ int GraphicsCardRenderer::FindTarget(const Buffer& buffer) const {
 }
 
 // Finds or makes the target for a buffer, with at least this many rows. Returns -1, after logging why, if that fails.
-int GraphicsCardRenderer::UseTarget(const Buffer& buffer, int rows) {
-    int number = FindTarget(buffer);
+int GraphicsCardRenderer::UseTarget(const Buffer& buffer, bool isDepth, int rows) {
+    int number = FindTarget(buffer, isDepth);
     if (number < 0) {
         number = static_cast<int>(targets.size());
-        targets.push_back({buffer, 0, nullptr});
+        targets.push_back({buffer, isDepth, 0, nullptr});
     }
     return GrowTarget(number, rows) ? number : -1;
 }
@@ -376,8 +341,7 @@ bool GraphicsCardRenderer::GrowTarget(int number, int rows) {
     Target& target = targets[static_cast<std::size_t>(number)];
     SDL_ReleaseGPUTexture(device, target.texture);
     target.rows = 0;
-    target.texture = MakeTexture(target.buffer.format == kColour32 ? SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UINT
-                                                                   : SDL_GPU_TEXTUREFORMAT_R32_UINT,
+    target.texture = MakeTexture(target.isDepth ? SDL_GPU_TEXTUREFORMAT_R32_UINT : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UINT,
                                  SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_GRAPHICS_STORAGE_READ,
                                  PixelsAcross(target.buffer.width * 64), PixelsDown(newRows));
     if (!target.texture) {
@@ -390,9 +354,11 @@ bool GraphicsCardRenderer::GrowTarget(int number, int rows) {
 // Brings part of a target up to date.
 void GraphicsCardRenderer::LoadPages(int number, const Area& area) {
     const Buffer buffer = targets[static_cast<std::size_t>(number)].buffer;
+    const bool isDepth = targets[static_cast<std::size_t>(number)].isDepth;
     const PageSize size = SizeOfPage(buffer.format);
     const uint count = static_cast<uint>(size.width * size.height);
-    ForEachPage(buffer, area, [&](Page& page, int left, int top) {
+    ForEachPage(buffer, area, [&](int at, int left, int top) {
+        Page& page = pages[at];
         if (page.target == number) {
             return;
         }
@@ -413,19 +379,18 @@ void GraphicsCardRenderer::LoadPages(int number, const Area& area) {
         uint* to = &newTexels[newTexels.size() - count];
         for (int y = 0; y < size.height; y++) {
             for (int x = 0; x < size.width; x++) {
-                *to++ = ReadPixel(buffer, left + x, top + y);
+                *to++ = isDepth ? ReadPixel(buffer, left + x, top + y) : ReadColour(buffer, left + x, top + y);
             }
         }
-        const bool isColour = buffer.format == kColour32;
-        AddShape(shape, Batch::kLoad, isColour ? number : -1, isColour ? -1 : number, -1);
+        AddShape(shape, Batch::kLoad, isDepth ? -1 : number, isDepth ? number : -1, -1);
         page.target = number;
     });
 }
 
 void GraphicsCardRenderer::MarkDrawn(int number, const Area& area) {
-    ForEachPage(targets[static_cast<std::size_t>(number)].buffer, area, [&](Page& page, int, int) {
-        page.target = number;
-        page.isInMemory = page.isHashed = false;
+    ForEachPage(targets[static_cast<std::size_t>(number)].buffer, area, [&](int at, int, int) {
+        pages[at].target = number;
+        pages[at].isInMemory = pages[at].isHashed = false;
     });
 }
 
@@ -440,9 +405,8 @@ void GraphicsCardRenderer::SaveTarget(int number) {
     const Area all = {0, 0, target.buffer.width * 64,
                       std::min(target.rows, kPages / target.buffer.width * size.height)};
     int rows = 0;
-    ForEachPage(target.buffer, all, [&](const Page& page, int, int top) {
-        rows = isNeeded(page) ? std::max(rows, top + size.height) : rows;
-    });
+    ForEachPage(target.buffer, all,
+                [&](int at, int, int top) { rows = isNeeded(pages[at]) ? std::max(rows, top + size.height) : rows; });
 
     SDL_GPUTexture* small =
         MakeTexture(SDL_GPU_TEXTUREFORMAT_R32_UINT, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, all.right, rows);
@@ -453,7 +417,7 @@ void GraphicsCardRenderer::SaveTarget(int number) {
     SDL_GPUCommandBuffer* commands = small && download ? Upload() : nullptr;
     if (commands) {
         DrawBatches(commands);
-        const Pipeline pipeline = target.buffer.format == kColour32 ? kSaveColour : kSaveDepth;
+        const Pipeline pipeline = target.isDepth ? kSaveDepth : kSaveColour;
         ReadPicture(commands, pipeline, number, small,
                     {scale, static_cast<uint>(all.right), static_cast<uint>(rows), 0, 0});
 
@@ -474,13 +438,14 @@ void GraphicsCardRenderer::SaveTarget(int number) {
         }
         if (data) {
             const uint* pixels = static_cast<const uint*>(data);
-            ForEachPage(target.buffer, {0, 0, all.right, rows}, [&](const Page& page, int left, int top) {
-                if (!isNeeded(page)) {
+            const auto write = target.isDepth ? WritePixel : WriteColour;
+            ForEachPage(target.buffer, {0, 0, all.right, rows}, [&](int at, int left, int top) {
+                if (!isNeeded(pages[at])) {
                     return;
                 }
                 for (int y = top; y < top + size.height; y++) {
                     for (int x = left; x < left + size.width; x++) {
-                        WritePixel(target.buffer, x, y, pixels[y * all.right + x]);
+                        write(target.buffer, x, y, pixels[y * all.right + x]);
                     }
                 }
             });
@@ -498,18 +463,18 @@ void GraphicsCardRenderer::SaveTarget(int number) {
 }
 
 void GraphicsCardRenderer::BeforeRead(const Buffer& buffer, const Area& area) {
-    ForEachPage(buffer, area, [&](const Page& page, int, int) {
-        if (!page.isInMemory) {
-            SaveTarget(page.target);
+    ForEachPage(buffer, area, [&](int at, int, int) {
+        if (!pages[at].isInMemory) {
+            SaveTarget(pages[at].target);
         }
     });
 }
 
 void GraphicsCardRenderer::BeforeWrite(const Buffer& buffer, const Area& area) {
     BeforeRead(buffer, area);
-    ForEachPage(buffer, area, [&](Page& page, int, int) {
-        page.target = -1;
-        page.isHashed = false;
+    ForEachPage(buffer, area, [&](int at, int, int) {
+        pages[at].target = -1;
+        pages[at].isHashed = false;
     });
 }
 
@@ -543,15 +508,27 @@ void GraphicsCardRenderer::AddShape(const Shape& shape, Batch::Kind kind, int co
     batches.back().count++;
 }
 
-// Uses what was drawn as the texture, if it's there in the same form. Returns false if it isn't.
+// Uses what was drawn as the texture, if it's there in the same form, or if the texture is its opacity as the numbers
+// of a palette. Returns false if it isn't there.
 bool GraphicsCardRenderer::UsePicture(Drawing& drawing, int frame, int& picture) {
-    const Buffer& buffer = drawing.texture;
-    const int number = buffer.format == kColour32 ? FindTarget(buffer) : -1;
+    const Buffer buffer = {drawing.texture.address, drawing.texture.width, kColour32};
+    const int format = drawing.texture.format;
+    const bool isIndexed = format == kIndexed8H || format == kIndexed4HL || format == kIndexed4HH;
+    // Only whole textures can repeat in a picture that has more pixels.
+    const auto canWrap = [](const int (&wrap)[2], bool clamps) {
+        return clamps || (wrap[1] == 0 && std::has_single_bit(static_cast<uint>(wrap[0]) + 1));
+    };
+    if ((format != kColour32 && !isIndexed) ||
+        !canWrap(drawing.shape.wrapU, (drawing.shape.flags & SHAPE_CLAMP_U) != 0) ||
+        !canWrap(drawing.shape.wrapV, (drawing.shape.flags & SHAPE_CLAMP_V) != 0)) {
+        return false;
+    }
+    const int number = FindTarget(buffer, false);
     if (number < 0 || number == frame || drawing.used.right > buffer.width * 64 || drawing.used.bottom > kMostRows) {
         return false;
     }
     bool isThere = false;
-    ForEachPage(buffer, drawing.used, [&](const Page& page, int, int) { isThere = isThere || page.target == number; });
+    ForEachPage(buffer, drawing.used, [&](int at, int, int) { isThere = isThere || pages[at].target == number; });
     if (!isThere || !GrowTarget(number, drawing.used.bottom)) {
         return false;
     }
@@ -560,6 +537,11 @@ bool GraphicsCardRenderer::UsePicture(Drawing& drawing, int frame, int& picture)
 
     Shape& shape = drawing.shape;
     shape.isPicture = 1;
+    if (isIndexed) {
+        shape.indexShift = format == kIndexed4HH ? 4 : 0;
+        shape.indexMask = format == kIndexed8H ? 0xFF : 0xF;
+        shape.texels = UsePalette(drawing, static_cast<int>(shape.indexMask) + 1);
+    }
     // The place that the console's pixels have in the texture's pixels, if every one of them has the same.
     const auto findPart = [&](float start, int from, float step) {
         const double place = start - static_cast<double>(from) * step;
@@ -571,32 +553,54 @@ bool GraphicsCardRenderer::UsePicture(Drawing& drawing, int frame, int& picture)
     return true;
 }
 
+// Puts the colours of a palette on the card, unless they're there already, and returns where they are.
+uint GraphicsCardRenderer::UsePalette(const Drawing& drawing, int count) {
+    uint colours[256];
+    for (int i = 0; i < count; i++) {
+        colours[i] = drawing.palette[(drawing.firstColour + i) & 0xFF];
+    }
+    const std::size_t size = static_cast<std::size_t>(count);
+    const TextureKey key = {0, HashBytes(colours, size * 4), -1, 0, 0, 0, 0, 0, 0};
+    const auto found = textures.find(key);
+    if (found != textures.end()) {
+        return found->second;
+    }
+    const uint place = AddTexels(static_cast<uint>(count));
+    textures.emplace(key, place);
+    std::copy(colours, colours + count, newTexels.end() - count);
+    return place;
+}
+
 // Puts the texture on the card, unless it's there already.
 void GraphicsCardRenderer::UseTexture(Drawing& drawing) {
     Shape& shape = drawing.shape;
     const Buffer& buffer = drawing.texture;
     // Whole pages, because parts of the same texture are often drawn one after the other.
     const PageSize size = SizeOfPage(buffer.format);
-    const Area area = {
-        drawing.used.left / size.width * size.width, drawing.used.top / size.height * size.height,
-        std::min((drawing.used.right + size.width - 1) / size.width * size.width, 1 << shape.widthLog),
-        std::min((drawing.used.bottom + size.height - 1) / size.height * size.height, 1 << shape.heightLog)};
+    const Area area = {drawing.used.left / size.width * size.width, drawing.used.top / size.height * size.height,
+                       std::min((drawing.used.right + size.width - 1) / size.width * size.width,
+                                std::max(drawing.used.right, 1 << shape.widthLog)),
+                       std::min((drawing.used.bottom + size.height - 1) / size.height * size.height,
+                                std::max(drawing.used.bottom, 1 << shape.heightLog))};
     BeforeRead(buffer, area);
     TextureKey key = {0, 0, buffer.address, buffer.width, buffer.format, area.left, area.top, area.right, area.bottom};
-    ForEachPage(buffer, area, [&](Page& page, int, int) {
-        if (!page.isHashed) {
-            page.hash = HashBytes(&videoMemory[static_cast<std::size_t>(&page - pages) * 8192], 8192);
-            page.isHashed = true;
+    ForEachPage(buffer, area, [&](int at, int, int) {
+        if (!pages[at].isHashed) {
+            pages[at].hash = HashBytes(&videoMemory[static_cast<std::size_t>(at) * 8192], 8192);
+            pages[at].isHashed = true;
         }
-        key.contents = Mix(key.contents, page.hash);
+        key.contents = Mix(key.contents, pages[at].hash);
     });
-    uint palette[256];
-    if (buffer.format != kColour32) {
-        const int colours = buffer.format == kIndexed4 ? 16 : 256;
-        for (int i = 0; i < colours; i++) {
-            palette[i] = drawing.palette[(drawing.firstColour + i) & 0xFF];
+    const int bits = PixelBits(buffer.format);
+    if (bits <= 8) {
+        uint colours[256];
+        const int count = 1 << bits;
+        for (int i = 0; i < count; i++) {
+            colours[i] = drawing.palette[(drawing.firstColour + i) & 0xFF];
         }
-        key.palette = HashBytes(palette, static_cast<std::size_t>(colours) * 4);
+        key.colours = HashBytes(colours, static_cast<std::size_t>(count) * 4);
+    } else if (bits < 32) {
+        key.colours = drawing.opacityClear | drawing.opacitySet << 8 | (drawing.hidesBlack ? 1u << 16 : 0);
     }
     shape.texelsLeft = area.left;
     shape.texelsTop = area.top;
@@ -613,8 +617,7 @@ void GraphicsCardRenderer::UseTexture(Drawing& drawing) {
     uint* to = &newTexels[newTexels.size() - count];
     for (int y = area.top; y < area.bottom; y++) {
         for (int x = area.left; x < area.right; x++) {
-            const uint value = ReadPixel(buffer, x, y);
-            *to++ = buffer.format == kColour32 ? value : palette[value];
+            *to++ = ReadTexel(drawing, x, y);
         }
     }
 }
@@ -627,7 +630,7 @@ void GraphicsCardRenderer::Draw(const Drawing& original) {
         return;
     }
     // Past the right edge, or the end of memory, the console goes on in other pages.
-    const int mostRows = std::min(kMostRows, (kPages + width - 1) / width * 32);
+    const int mostRows = std::min(kMostRows, (kPages + width - 1) / width * SizeOfPage(drawing.frame.format).height);
     const int right = std::min(shape.right, PixelsAcross(width * 64)),
               bottom = std::min(shape.bottom, PixelsDown(mostRows));
     if (right != shape.right || bottom != shape.bottom) {
@@ -649,8 +652,8 @@ void GraphicsCardRenderer::Draw(const Drawing& original) {
     if (shapes.size() + 3 * kPages + 1 > kMostShapes) {
         Send();
     }
-    const int colour = UseTarget(drawing.frame, area.bottom);
-    int depth = drawing.usesDepth ? UseTarget(drawing.depth, area.bottom) : -1;
+    const int colour = UseTarget(drawing.frame, false, area.bottom);
+    int depth = drawing.usesDepth ? UseTarget(drawing.depth, true, area.bottom) : -1;
     if (colour < 0 || (drawing.usesDepth && depth < 0)) {
         return;
     }
@@ -665,6 +668,12 @@ void GraphicsCardRenderer::Draw(const Drawing& original) {
     LoadPages(colour, area);
     if (depth >= 0) {
         LoadPages(depth, area);
+    }
+    // The card cuts off what is outside of the target, and rounds where the cut is.
+    const int farX = (width * 64 - 1) * 16, farY = (targets[static_cast<std::size_t>(colour)].rows - 1) * 16;
+    for (int i = 0; i < 3 && (shape.flags & SHAPE_SPRITE) == 0; i++) {
+        const bool isOutside = shape.x[i] < 0 || shape.x[i] > farX || shape.y[i] < 0 || shape.y[i] > farY;
+        shape.flags |= isOutside ? SHAPE_TESTS_EDGES : 0;
     }
     int picture = -1;
     if ((shape.flags & SHAPE_TEXTURED) != 0 && !UsePicture(drawing, colour, picture)) {
@@ -816,10 +825,10 @@ bool GraphicsCardRenderer::ShowTarget(int number, const Area& area) {
 }
 
 void GraphicsCardRenderer::Show(const Buffer& buffer, const Area& area) {
-    const int number = FindTarget(buffer);
+    const int number = FindTarget(buffer, false);
     bool isThere = false;
     if (number >= 0 && area.right <= buffer.width * 64 && area.bottom <= kMostRows) {
-        ForEachPage(buffer, area, [&](const Page& page, int, int) { isThere = isThere || page.target == number; });
+        ForEachPage(buffer, area, [&](int at, int, int) { isThere = isThere || pages[at].target == number; });
     }
     if (isThere && GrowTarget(number, area.bottom)) {
         LoadPages(number, area);

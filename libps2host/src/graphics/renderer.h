@@ -8,26 +8,15 @@
 
 #include "graphics/memory.h"
 
-// For what is done for every pixel. The compiler can only leave out the parts that a shape doesn't use, and choose once
-// for the whole shape, if there are no calls in between.
-#ifdef _MSC_VER
-#define PIXEL_CODE __forceinline
-#else
-#define PIXEL_CODE __attribute__((always_inline)) inline
-#endif
 #define PIXEL_SHAPE const Shape&
 
 namespace Ps2Host {
 
 using uint = std::uint32_t;
+using wide = std::int64_t;
 using std::floor;
 
 #include "graphics/pixel.h"
-
-// A part of a buffer, in its pixels. The right and the bottom are the first ones outside.
-struct Area {
-    int left, top, right, bottom;
-};
 
 // A shape, and the memory it's drawn with.
 struct Drawing {
@@ -37,7 +26,26 @@ struct Drawing {
     Area used;           // the part of the texture that it can read
     int firstColour;     // the number in the palette of a 4-bit texture's first colour
     const uint* palette; // 256 colours, which may change after the call
+    // The opacity of a texture that has none, or one bit for it: if the bit is clear, and if it's set. Black without
+    // the bit can be transparent instead.
+    uint opacityClear, opacitySet;
+    bool hidesBlack;
 };
+
+// The 32-bit colour that a pixel of the texture is.
+inline uint ReadTexel(const Drawing& drawing, int x, int y) {
+    const uint value = ReadPixel(drawing.texture, x, y);
+    const int bits = PixelBits(drawing.texture.format);
+    if (bits <= 8) {
+        return drawing.palette[(value + static_cast<uint>(drawing.firstColour)) & 0xFF];
+    }
+    if (bits == 32) {
+        return value;
+    }
+    const bool isSet = bits == 16 && (value & 0x8000) != 0;
+    const uint opacity = isSet ? drawing.opacitySet : value == 0 && drawing.hidesBlack ? 0 : drawing.opacityClear;
+    return (bits == 16 ? Widen(value) : value) | opacity << 24;
+}
 
 // The first of the renderer's pixels at or after a place in sixteenths of the console's.
 inline int FirstPixel(int place, uint scale) {

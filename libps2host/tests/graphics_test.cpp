@@ -73,10 +73,10 @@ static void TestMemory() {
     const struct {
         int format, width, height;
         std::uint32_t mask;
-    } pages[] = {{kColour32, 64, 32, ~0u},
-                 {kDepth32, 64, 32, ~0u},
-                 {kIndexed8, 128, 64, 0xFF},
-                 {kIndexed4, 128, 128, 0xF},
+    } pages[] = {{kColour32, 64, 32, ~0u},     {kColour24, 64, 32, 0xFFFFFF}, {kColour16, 64, 64, 0xFFFF},
+                 {kColour16S, 64, 64, 0xFFFF}, {kIndexed8, 128, 64, 0xFF},    {kIndexed4, 128, 128, 0xF},
+                 {kIndexed8H, 64, 32, 0xFF},   {kIndexed4HL, 64, 32, 0xF},    {kIndexed4HH, 64, 32, 0xF},
+                 {kDepth32, 64, 32, ~0u},      {kDepth24, 64, 32, 0xFFFFFF},  {kDepth16, 64, 64, 0xFFFF},
                  {kDepth16S, 64, 64, 0xFFFF}};
     for (const auto& page : pages) {
         ClearVideoMemory();
@@ -119,6 +119,48 @@ static void TestMemory() {
     WritePixel(depth, 1, 0, 0x5678);
     WritePixel(depth, 8, 0, 0x9ABC);
     CHECK(ReadPixel({0, 1, kColour32}, 32, 16) == 0x9ABC1234 && ReadPixel({0, 1, kColour32}, 33, 16) == 0x5678);
+}
+
+static void TestFormats() {
+    ClearVideoMemory();
+    const Buffer words = {0, 1, kColour32};
+    // Formats with fewer bits in the same place leave the others as they are.
+    WritePixel(words, 5, 3, 0x44332211);
+    CHECK(ReadPixel({0, 1, kColour24}, 5, 3) == 0x332211 && ReadPixel({0, 1, kIndexed8H}, 5, 3) == 0x44);
+    WritePixel({0, 1, kColour24}, 5, 3, 0xFFAABBCC);
+    WritePixel({0, 1, kIndexed4HL}, 5, 3, 0x5);
+    WritePixel({0, 1, kIndexed4HH}, 5, 3, 0x6);
+    CHECK(ReadPixel(words, 5, 3) == 0x65AABBCC);
+    WritePixel({0, 1, kIndexed8H}, 5, 3, 0x12);
+    CHECK(ReadPixel(words, 5, 3) == 0x12AABBCC);
+
+    // The first 16 pixels of 16 bits are the halves of the first 8 words of a row: the lower ones, then the upper ones.
+    // That is what programs use to move opacity and colours around. The second block is to the right in 32 bits, and
+    // below in 16.
+    for (const int format : {kColour16, kColour16S}) {
+        const Buffer halves = {0, 1, format};
+        WritePixel(words, 0, 0, 0x44332211);
+        WritePixel(words, 7, 1, 0x88776655);
+        WritePixel(words, 8, 0, 0x9999);
+        CHECK(ReadPixel(halves, 0, 0) == 0x2211 && ReadPixel(halves, 8, 0) == 0x4433);
+        CHECK(ReadPixel(halves, 7, 1) == 0x6655 && ReadPixel(halves, 15, 1) == 0x8877);
+        CHECK(ReadPixel(halves, 0, 8) == 0x9999);
+    }
+    // The third block is below in 32 bits. It's to the right in both kinds of 16 bits, and the 16th is in other places.
+    WritePixel(words, 0, 8, 0x1111);
+    WritePixel(words, 32, 0, 0x2222);
+    CHECK(ReadPixel({0, 1, kColour16}, 16, 0) == 0x1111 && ReadPixel({0, 1, kColour16S}, 16, 0) == 0x1111);
+    CHECK(ReadPixel({0, 1, kColour16}, 0, 32) == 0x2222 && ReadPixel({0, 1, kColour16S}, 32, 0) == 0x2222);
+    // Depth has its blocks in another order: the first one is the 24th.
+    WritePixel({0, 1, kDepth24}, 0, 0, 0x123456);
+    CHECK(ReadPixel(words, 32, 16) == 0x123456 && ReadPixel({0, 1, kDepth16}, 0, 0) == 0x3456);
+
+    // Of 8 bits, 16-bit pixels have the highest 5, or the highest one of the opacity.
+    const Buffer picture = {64, 1, kColour16};
+    WriteColour(picture, 0, 0, 0x80FF1008);
+    CHECK(ReadPixel(picture, 0, 0) == (0x8000 | 31 << 10 | 2 << 5 | 1) && ReadColour(picture, 0, 0) == 0x80F81008);
+    WriteColour(picture, 0, 0, 0x7F070707);
+    CHECK(ReadPixel(picture, 0, 0) == 0 && ReadColour({0, 1, kColour24}, 5, 3) == 0x80AABBCC);
 }
 
 static void TestSprite() {
@@ -169,17 +211,20 @@ static void TestDepth() {
     CHECK(PixelAt(0, 0) == 5);
 }
 
-// A depth buffer of 16 bits holds nothing further away than 0xFFFF.
+// A depth buffer of 16 bits holds nothing nearer than 0xFFFF, and one of 24 bits nothing nearer than 0xFFFFFF.
 static void TestShortDepth() {
-    Start(1 << 16 | 2 << 17);
-    WriteRegister(kZbuf, 2 | 0xAull << 24);
-    const Buffer depth = {64, 1, kDepth16S};
-    Rectangle(1, 0, 0, 2, 1, 0xFFFF);
-    Rectangle(2, 1, 0, 3, 1, 0x12345);
-    CHECK(PixelAt(0, 0) == 1 && PixelAt(1, 0) == 2 && PixelAt(2, 0) == 2);
-    CHECK(Read(depth, 0, 0) == 0xFFFF && Read(depth, 2, 0) == 0xFFFF);
-    Rectangle(3, 0, 0, 3, 1, 0xFFFE);
-    CHECK(PixelAt(0, 0) == 1 && PixelAt(2, 0) == 2);
+    for (const int format : {kDepth16, kDepth16S, kDepth24}) {
+        const std::uint32_t most = format == kDepth24 ? 0xFFFFFF : 0xFFFF;
+        Start(1 << 16 | 2 << 17);
+        WriteRegister(kZbuf, 2 | static_cast<U64>(format & 0xF) << 24);
+        const Buffer depth = {64, 1, format};
+        Rectangle(1, 0, 0, 2, 1, most);
+        Rectangle(2, 1, 0, 3, 1, 0x1234567);
+        CHECK(PixelAt(0, 0) == 1 && PixelAt(1, 0) == 2 && PixelAt(2, 0) == 2);
+        CHECK(Read(depth, 0, 0) == most && Read(depth, 2, 0) == most);
+        Rectangle(3, 0, 0, 3, 1, most - 1);
+        CHECK(PixelAt(0, 0) == 1 && PixelAt(2, 0) == 2);
+    }
 }
 
 static std::uint32_t Rgba(std::uint32_t r, std::uint32_t g, std::uint32_t b, std::uint32_t a) {
@@ -229,6 +274,61 @@ static void TestBlend() {
     WriteRegister(kXyz2, At(0, 0));
     WriteRegister(kXyz2, At(1, 1));
     CHECK(PixelAt(0, 0) == Rgba(101, 50, 203, 7));
+}
+
+// Pictures with fewer than 32 bits a pixel.
+static void TestShortColour() {
+    Start();
+    const Buffer picture = {0, 1, kColour16};
+    WriteRegister(kFrame, 1ull << 16 | static_cast<U64>(kColour16) << 24);
+    Rectangle(Rgba(0xFF, 0x47, 0x10, 0x80), 0, 0, 2, 1);
+    CHECK(Read(picture, 0, 0) == (0x8000 | 2 << 10 | 8 << 5 | 31) && Read(picture, 2, 0) == 0);
+    // What was cut off isn't there when something is mixed with it: half of 0x40 and 0x20 is 0x30.
+    WriteRegister(kAlpha, 0x44);
+    WriteRegister(kPrim, 6 | 1 << 6);
+    WriteRegister(kRgbaq, Rgba(0xFF, 0x20, 0x10, 0x40));
+    WriteRegister(kXyz2, At(0, 0));
+    WriteRegister(kXyz2, At(1, 1));
+    CHECK(Read(picture, 0, 0) == (2 << 10 | 6 << 5 | 31));
+    // The mask is for 32-bit colours: this one leaves blue, the highest 2 bits of green and the opacity to change.
+    WriteRegister(kFrame, 1ull << 16 | static_cast<U64>(kColour16) << 24 | 0x3FFFull << 32);
+    Rectangle(Rgba(0, 0xF8, 0xF8, 0x80), 1, 0, 2, 1);
+    CHECK(Read(picture, 1, 0) == (0x8000 | 31 << 10 | (24 | 0) << 5 | 31));
+
+    // 24 bits leave the highest 8 of memory, and count as opaque.
+    Start();
+    Rectangle(0x12000000, 0, 0, 2, 1);
+    WriteRegister(kFrame, 1ull << 16 | static_cast<U64>(kColour24) << 24);
+    Rectangle(Rgba(100, 50, 200, 0xFF), 0, 0, 2, 1);
+    CHECK(PixelAt(0, 0) == Rgba(100, 50, 200, 0x12));
+    WriteRegister(kAlpha, 0x54); // the opacity in the picture
+    WriteRegister(kPrim, 6 | 1 << 6);
+    WriteRegister(kRgbaq, Rgba(1, 2, 3, 0));
+    WriteRegister(kXyz2, At(0, 0));
+    WriteRegister(kXyz2, At(1, 1));
+    CHECK(PixelAt(0, 0) == Rgba(1, 2, 3, 0x12));
+}
+
+// The highest bit of the opacity in the picture can decide what is drawn, and can always be set.
+static void TestMarks() {
+    Start();
+    Rectangle(0x80000000, 0, 0, 1, 1);
+    Rectangle(0x7F000000, 1, 0, 2, 1);
+    WriteRegister(kTest, kNoTest | 1 << 14 | 1 << 15); // only where it's set
+    Rectangle(0x80000001, 0, 0, 2, 1, 5);
+    CHECK(PixelAt(0, 0) == 0x80000001 && PixelAt(1, 0) == 0x7F000000);
+    CHECK(Read(kDepth, 0, 0) == 5 && Read(kDepth, 1, 0) == 0);
+    WriteRegister(kTest, kNoTest | 1 << 14); // only where it's clear
+    Rectangle(2, 0, 0, 2, 1);
+    CHECK(PixelAt(0, 0) == 0x80000001 && PixelAt(1, 0) == 2);
+    // Every pixel passes in 24 bits.
+    WriteRegister(kFrame, 1ull << 16 | static_cast<U64>(kColour24) << 24);
+    Rectangle(3, 0, 0, 1, 1);
+    CHECK(PixelAt(0, 0) == 0x80000003);
+    Start();
+    WriteRegister(kFba, 1);
+    Rectangle(0x01000004, 0, 0, 1, 1);
+    CHECK(PixelAt(0, 0) == 0x81000004);
 }
 
 static void DrawCorners(int shape, std::uint32_t colour, const std::vector<U64>& corners) {
@@ -494,6 +594,68 @@ static void TestTexture() {
     CHECK(PixelAt(1, 5) == Colour(15));
 }
 
+// Copies an image to unit 0x100, whose rows are 128 pixels apart.
+static void CopyImage(int format, int width, int height, const std::vector<U64>& data) {
+    WriteRegister(kBitBltBuf, 0x100ull << 32 | 2ull << 48 | static_cast<U64>(format) << 56);
+    WriteRegister(kTrxPos, 0);
+    WriteRegister(kTrxReg, static_cast<U64>(width) | static_cast<U64>(height) << 32);
+    WriteRegister(kTrxDir, 0);
+    for (const U64 each : data) {
+        WriteRegister(kHwReg, each);
+    }
+}
+
+// Textures with less than 32 bits a pixel, but no palette.
+static void TestTextureFormats() {
+    // What opacity they get: 0x20 without the bit for it, 0x60 with it, and none for black if that is asked for.
+    const U64 opacity = 0x20 | 0x60ull << 32, transparent = opacity | 1 << 15;
+    for (const int format : {kColour16, kColour16S, kDepth16, kDepth16S}) {
+        Start();
+        CopyImage(format, 4, 1, {0x8000'0000'FC1F'03E0});
+        WriteRegister(kTex0, Texture(format, 1));
+        for (const U64 texa : {opacity, transparent}) {
+            WriteRegister(kTexa, texa);
+            Textured(0, 0, 4, 1, 0, Floats(4.0f / 16, 1.0f / 16), 0);
+            CHECK(PixelAt(0, 0) == 0x2000F800 && PixelAt(1, 0) == 0x60F800F8);
+            CHECK(PixelAt(2, 0) == (texa == opacity ? 0x20000000 : 0) && PixelAt(3, 0) == 0x60000000);
+        }
+    }
+    for (const int format : {kColour24, kDepth24}) {
+        Start();
+        // Pixels of 3 bytes don't end where the 8 bytes do. The next row starts right after the last one.
+        CopyImage(format, 3, 2, {0x3222'1211'1002'0100, 0x4544'4342'4100'0000, 0x5352});
+        WriteRegister(kTexa, transparent);
+        WriteRegister(kTex0, Texture(format, 1));
+        Textured(0, 0, 3, 2, 0, Floats(3.0f / 16, 2.0f / 16), 0);
+        CHECK(PixelAt(0, 0) == 0x20020100 && PixelAt(1, 0) == 0x20121110 && PixelAt(2, 0) == 0x20003222);
+        CHECK(PixelAt(0, 1) == 0x20410000 && PixelAt(1, 1) == 0x20444342 && PixelAt(2, 1) == 0x20535245);
+    }
+}
+
+// The numbers of a palette in the highest bits of 32-bit pixels, below which is something else.
+static void TestUpperBits() {
+    Start();
+    CopyTexture(kIndexed8, 0, 0, {}); // only the palette
+    for (int x = 0; x < 4; x++) {
+        Write({0x100, 2, kColour32}, x, 0, 0x34ABCDEF);
+    }
+    CopyImage(kIndexed8H, 2, 1, {0xFF07});
+    CopyImage(kIndexed4HL, 1, 1, {0xE});
+    CHECK(Read({0x100, 2, kColour32}, 0, 0) == 0x0EABCDEF && Read({0x100, 2, kColour32}, 1, 0) == 0xFFABCDEF);
+    CopyImage(kIndexed4HH, 1, 1, {0x9});
+    const struct {
+        int format;
+        std::uint32_t expected[3];
+    } textures[] = {{kIndexed8H, {0x9E, 0xFF, 0x34}}, {kIndexed4HL, {0xE, 0xF, 4}}, {kIndexed4HH, {9, 0xF, 3}}};
+    for (const auto& texture : textures) {
+        WriteRegister(kTex0, Texture(texture.format, 1));
+        Textured(0, 0, 4, 1, 0, Floats(4.0f / 16, 1.0f / 16), 0);
+        for (int x = 0; x < 3; x++) {
+            CHECK(PixelAt(x, 0) == Colour(texture.expected[x]));
+        }
+    }
+}
+
 // A 32-bit texture of 16 by 16 in which red goes up by 16 for each column, and green for each row.
 static void SlopeTexture() {
     for (int y = 0; y < 16; y++) {
@@ -502,6 +664,63 @@ static void SlopeTexture() {
         }
     }
     WriteRegister(kTex0, Texture(kColour32));
+}
+
+// Only a part of a texture can repeat, or have ends that go on.
+static void TestRegion() {
+    Start();
+    SlopeTexture();
+    const auto row = [](U64 clamp) {
+        WriteRegister(kClamp, clamp);
+        Textured(0, 0, 16, 1, Floats(0, 4.0f / 16), Floats(1, 5.0f / 16), 0x80808080);
+        std::vector<int> columns;
+        for (int x = 0; x < 16; x++) {
+            columns.push_back(static_cast<int>(PixelAt(x, 0) >> 4 & 0xF));
+        }
+        return columns;
+    };
+    // From 3 to 9, then the lowest 2 bits after 8.
+    CHECK(row(2 | 3 << 4 | 9 << 14) == (std::vector{3, 3, 3, 3, 4, 5, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9}));
+    CHECK(row(3 | 3 << 4 | 8 << 14) == (std::vector{8, 9, 10, 11, 8, 9, 10, 11, 8, 9, 10, 11, 8, 9, 10, 11}));
+    // The other direction: row 4 becomes 7, and then 12.
+    row(2 << 2 | 7ull << 24 | 9ull << 34);
+    CHECK((PixelAt(0, 0) >> 12 & 0xF) == 7);
+    row(3 << 2 | 7ull << 24 | 8ull << 34);
+    CHECK((PixelAt(0, 0) >> 12 & 0xF) == 12);
+    // A part can be larger than the size says.
+    Write({0x100, 2, kColour32}, 20, 4, 0x800040B0);
+    WriteRegister(kClamp, 2 | 20 << 4 | 20 << 14);
+    Textured(0, 0, 1, 1, Floats(0, 4.0f / 16), Floats(1.0f / 16, 5.0f / 16), 0x80808080);
+    CHECK(PixelAt(0, 0) == 0x800040B0);
+}
+
+// A shape that draws over its own texture gets it as it was before.
+static void TestOwnTexture() {
+    Start();
+    for (int x = 0; x < 8; x++) {
+        Rectangle(static_cast<std::uint32_t>(x + 1), x, 0, x + 1, 1);
+    }
+    const auto move = [](int format, int from, int to, int width) {
+        WriteRegister(kTex0,
+                      1ull << 14 | static_cast<U64>(format) << 20 | 6ull << 26 | 6ull << 30 | 1ull << 34 | 1ull << 35);
+        WriteRegister(kPrim, 6 | 1 << 4 | 1 << 8);
+        WriteRegister(kUv, static_cast<U64>(from * 16));
+        WriteRegister(kXyz2, At(to, 0));
+        WriteRegister(kUv, static_cast<U64>((from + width) * 16) | 16 << 16);
+        WriteRegister(kXyz2, At(to + width, 1));
+    };
+    move(kColour32, 0, 1, 7);
+    for (int x = 1; x < 8; x++) {
+        CHECK(PixelAt(x, 0) == static_cast<std::uint32_t>(x));
+    }
+    // In 16 bits, 8 pixels to the right are the upper halves of the same 8 words. With only the highest 8 bits of each
+    // half left to change, green becomes the opacity.
+    Start();
+    Rectangle(Rgba(0x11, 0xA7, 0x33, 0x44), 0, 0, 8, 1);
+    WriteRegister(kFrame, 1ull << 16 | static_cast<U64>(kColour16) << 24 | 0x3FFFull << 32);
+    WriteRegister(kTexa, 0x80ull << 32);
+    move(kColour16, 0, 8, 8);
+    CHECK(PixelAt(0, 0) == Rgba(0x11, 0xA7, 0x33, 0xA7) && PixelAt(7, 0) == PixelAt(0, 0));
 }
 
 static void TestSmooth() {
@@ -793,43 +1012,69 @@ static void TestDisplay() {
     ShowDisplay();
     CheckWindow({{{460, 340}, 0xFF0000}, {{500, 380}, 0xFF00}});
 
+    // 16 bits a pixel.
+    Start();
+    WriteRegister(kFrame, 1ull << 16 | static_cast<U64>(kColour16S) << 24);
+    Rectangle(Rgba(0xFF, 0x47, 0, 0), 0, 0, 64, 64);
+    WriteDisplayRegister(kPmode, 2);
+    WriteDisplayRegister(kDispFb2, 1 << 9 | static_cast<U64>(kColour16S) << 15);
+    WriteDisplayRegister(kDisplay2, square);
+    ShowDisplay();
+    CheckWindow({{{5, 5}, 0xF84000}, {{955, 715}, 0xF84000}});
+
     ResetGraphics();
     ShowDisplay();
     CheckWindow({{{5, 5}, 0}});
     CloseWindow();
 }
 
+// The cases that draw. "all" and a resolution runs them on a graphics card.
+static const TestCase drawing[] = {{"sprite", TestSprite},
+                                   {"depth", TestDepth},
+                                   {"short-depth", TestShortDepth},
+                                   {"short-colour", TestShortColour},
+                                   {"marks", TestMarks},
+                                   {"alpha", TestAlphaTest},
+                                   {"blend", TestBlend},
+                                   {"triangle", TestTriangle},
+                                   {"shading", TestShading},
+                                   {"fog", TestFog},
+                                   {"lines", TestLines},
+                                   {"texture", TestTexture},
+                                   {"texture-formats", TestTextureFormats},
+                                   {"upper-bits", TestUpperBits},
+                                   {"region", TestRegion},
+                                   {"own-texture", TestOwnTexture},
+                                   {"palette", TestPalette},
+                                   {"smooth", TestSmooth},
+                                   {"textured-triangle", TestTexturedTriangle},
+                                   {"chain", TestChain},
+                                   {"image", TestImagePacket},
+                                   {"gif", TestGif}};
+
 int main(int argc, char** argv) {
-    const TestCase cases[] = {{"memory", TestMemory},
-                              {"sprite", TestSprite},
-                              {"depth", TestDepth},
-                              {"short-depth", TestShortDepth},
-                              {"blend", TestBlend},
-                              {"triangle", TestTriangle},
-                              {"shading", TestShading},
-                              {"fog", TestFog},
-                              {"lines", TestLines},
-                              {"texture", TestTexture},
-                              {"palette", TestPalette},
-                              {"alpha", TestAlphaTest},
-                              {"addresses", TestAddresses},
-                              {"chain", TestChain},
-                              {"image", TestImagePacket},
-                              {"broken", TestBroken},
-                              {"gif", TestGif},
-                              {"display", TestDisplay},
-                              {"smooth", TestSmooth},
-                              {"textured-triangle", TestTexturedTriangle}};
-    SDL_GPUDevice* device = nullptr;
-    if (argc == 3) {
-        device = OpenTestDevice();
+    if (argc == 3 && std::strcmp(argv[1], "all") == 0) {
+        SDL_GPUDevice* device = OpenTestDevice();
         const auto scale = static_cast<std::uint32_t>(std::atoi(argv[2])) * SCALE_ONE;
         SetRenderer(MakeGraphicsCardRenderer(device, {scale, scale}));
         CHECK(GetRenderer().GetScale().across == scale);
-        argc--;
+        for (const TestCase& test : drawing) {
+            test.run();
+        }
+        SetRenderer(nullptr);
+        SDL_DestroyGPUDevice(device);
+        return 0;
     }
-    const int result = RunCase(cases, argc, argv);
-    SetRenderer(nullptr);
-    SDL_DestroyGPUDevice(device);
-    return result;
+    for (const TestCase& test : drawing) {
+        if (argc == 2 && std::strcmp(argv[1], test.name) == 0) {
+            test.run();
+            return 0;
+        }
+    }
+    const TestCase cases[] = {{"memory", TestMemory},
+                              {"formats", TestFormats},
+                              {"addresses", TestAddresses},
+                              {"broken", TestBroken},
+                              {"display", TestDisplay}};
+    return RunCase(cases, argc, argv);
 }

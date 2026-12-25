@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <initializer_list>
 #include <random>
 #include <string>
 #include <vector>
@@ -49,6 +50,7 @@ static void Start(int frame = kPicture) {
     WriteRegister(kPabe, 0);
     WriteRegister(kTex1, 0);
     WriteRegister(kClamp, 0);
+    WriteRegister(kFba, 0);
 }
 
 static U64 At(int x, int y, U64 z = 0) {
@@ -80,55 +82,75 @@ static void Fill(std::mt19937& random, int page, int rows) {
     }
 }
 
-// Shapes of every kind, with every setting that the chip's other registers have.
+// Shapes of every kind, with every setting that the chip's other registers have. Pictures can be read as textures too,
+// and in other formats than they were drawn in.
 static void DrawScene(std::mt19937& random, int shapes, bool readsPictures) {
     const auto pick = [&](int count) { return static_cast<int>(random() % static_cast<unsigned int>(count)); };
+    const auto choose = [&](std::initializer_list<int> values) {
+        return values.begin()[pick(static_cast<int>(values.size()))];
+    };
     for (int i = 0; i < shapes; i++) {
         if (i % 50 == 25) {
             Fill(random, kTextures + pick(2) * 16, 32);
         }
         const bool usesOther = pick(4) == 0;
-        Start(usesOther ? kOther : kPicture);
-        WriteRegister(kZbuf, static_cast<U64>(kDepthStart) | 0xAull << 24 | static_cast<U64>(pick(3) == 0) << 32);
+        const int frame = usesOther ? kOther : kPicture;
+        Start(frame);
+        const int format = choose({kColour32, kColour32, kColour32, kColour32, kColour24, kColour16, kColour16S});
+        const int depthFormat = choose({kDepth16S, kDepth16S, kDepth16S, kDepth16, kDepth24, kDepth32});
+        WriteRegister(kZbuf, static_cast<U64>(kDepthStart) | static_cast<U64>(depthFormat & 0xF) << 24 |
+                                 static_cast<U64>(pick(3) == 0) << 32);
         const U64 depthTest = static_cast<U64>(1 + pick(3)) << 17;
         const U64 opacityTest = pick(3) == 0 ? 1 | static_cast<U64>(pick(8)) << 1 | static_cast<U64>(pick(256)) << 4 |
                                                    static_cast<U64>(pick(4)) << 12
                                              : 0;
-        WriteRegister(kTest, 1 << 16 | depthTest | opacityTest);
+        const U64 markTest = pick(6) == 0 ? static_cast<U64>(1 | pick(2) << 1) << 14 : 0;
+        WriteRegister(kTest, 1 << 16 | depthTest | opacityTest | markTest);
         if (pick(4) == 0) {
             const int left = pick(kWidth - 32), top = pick(kHeight - 32);
             WriteRegister(kScissor, static_cast<U64>(left) | static_cast<U64>(left + 31) << 16 |
                                         static_cast<U64>(top) << 32 | static_cast<U64>(top + 31) << 48);
         }
-        if (pick(5) == 0) {
-            WriteRegister(kFrame, static_cast<U64>(usesOther ? kOther : kPicture) |
-                                      static_cast<U64>(kWidthUnits) << 16 | static_cast<U64>(random()) << 32);
-        }
+        WriteRegister(kFrame, static_cast<U64>(frame) | static_cast<U64>(kWidthUnits) << 16 |
+                                  static_cast<U64>(format) << 24 |
+                                  (pick(5) == 0 ? static_cast<U64>(random()) << 32 : 0));
+        WriteRegister(kFba, static_cast<U64>(pick(6) == 0));
         WriteRegister(kAlpha, static_cast<U64>(pick(3) | pick(3) << 2 | pick(3) << 4 | pick(3) << 6) |
                                   static_cast<U64>(pick(256)) << 32);
         WriteRegister(kColClamp, static_cast<U64>(pick(4) != 0));
         WriteRegister(kPabe, static_cast<U64>(pick(6) == 0));
         WriteRegister(kTex1, static_cast<U64>(pick(2) << 5 | pick(2) << 6 | pick(2)) | static_cast<U64>(pick(64))
                                                                                            << 32);
-        WriteRegister(kClamp, static_cast<U64>(pick(2) | pick(2) << 2));
-
+        WriteRegister(kTexa, static_cast<U64>(pick(256) | pick(2) << 15) | static_cast<U64>(pick(256)) << 32);
+        // Repeating or not, for the whole texture or a part of it. The numbers of a part are any.
+        U64 clamp = static_cast<U64>(pick(4) == 0 ? pick(4) : pick(2)) |
+                    static_cast<U64>(pick(4) == 0 ? pick(4) : pick(2)) << 2;
+        for (const int first : {4, 14, 24, 34}) {
+            clamp |= static_cast<U64>(pick(128)) << first;
+        }
+        WriteRegister(kClamp, clamp);
         WriteRegister(kFogCol, random());
 
-        const int kinds[] = {6, 6, 6, 3, 3, 3, 1, 0}; // sprites, triangles, lines and points
-        const int kind = kinds[pick(8)];
+        const int kind = choose({6, 6, 6, 3, 3, 3, 1, 0}); // sprites, triangles, lines and points
         const bool isTextured = pick(3) != 0, usesPixels = pick(2) == 0;
         if (isTextured) {
-            const int formats[] = {kColour32, kIndexed8, kIndexed4};
-            const int format = formats[pick(3)];
-            const int sizeLog = format == kColour32 ? 5 : 7;
-            const bool readsPicture = readsPictures && format == kColour32 && pick(2) == 0;
-            const int start = readsPicture ? (usesOther ? kPicture : kOther) : kTextures + pick(2) * 16;
-            WriteRegister(kTex0,
-                          static_cast<U64>(start * 32) | static_cast<U64>(kWidthUnits) << 14 |
-                              static_cast<U64>(format) << 20 | static_cast<U64>(readsPicture ? 8 : sizeLog) << 26 |
-                              static_cast<U64>(readsPicture ? 7 : sizeLog) << 30 | static_cast<U64>(pick(2)) << 34 |
-                              static_cast<U64>(pick(2)) << 35 | static_cast<U64>(kPalettes * 32) << 37 |
-                              static_cast<U64>(format == kIndexed4 ? pick(16) : 0) << 56 | 1ull << 61);
+            const int textureFormat = pick(2) == 0 ? choose({kColour32, kIndexed8, kIndexed4})
+                                                   : choose({kColour24, kColour16, kColour16S, kIndexed8H, kIndexed4HL,
+                                                             kIndexed4HH, kDepth32, kDepth24, kDepth16, kDepth16S});
+            const int bits = PixelBits(textureFormat);
+            const bool readsPicture = readsPictures && pick(2) == 0;
+            // The size of 32 rows of memory, so that shapes read all of what changes.
+            const int widthLog = readsPicture                                  ? 8
+                                 : bits <= 8 && FirstBitOf(textureFormat) == 0 ? 7
+                                 : bits == 16                                  ? 6
+                                                                               : 5;
+            const int heightLog = readsPicture ? 7 : widthLog;
+            const int start = readsPicture ? choose({kPicture, kOther, kDepthStart}) : kTextures + pick(2) * 16;
+            WriteRegister(kTex0, static_cast<U64>(start * 32) | static_cast<U64>(kWidthUnits) << 14 |
+                                     static_cast<U64>(textureFormat) << 20 | static_cast<U64>(widthLog) << 26 |
+                                     static_cast<U64>(heightLog) << 30 | static_cast<U64>(pick(2)) << 34 |
+                                     static_cast<U64>(pick(2)) << 35 | static_cast<U64>(kPalettes * 32) << 37 |
+                                     static_cast<U64>(bits == 4 ? pick(16) : 0) << 56 | 1ull << 61);
         }
         const int others = pick(2) << 3 | (pick(3) == 0) << 5 | pick(2) << 6; // shading, fog and blending
         WriteRegister(kPrim, static_cast<U64>(kind | (isTextured ? 1 << 4 : 0) | others | (usesPixels ? 1 << 8 : 0)));
@@ -264,7 +286,7 @@ static void DrawLines(int page) {
     Start(page);
     for (int i = 0; i < 40; i++) {
         WriteRegister(kPrim, 3);
-        WriteRegister(kRgbaq, 0x80000000u + static_cast<std::uint32_t>(i) * 5 + 1);
+        WriteRegister(kRgbaq, 0x80000000u + static_cast<std::uint32_t>(i) * 0x03000005 + 1);
         WriteRegister(kXyz2, At(i * 90, 0));
         WriteRegister(kXyz2, At(i * 90 + 9, 0));
         WriteRegister(kXyz2, At(i * 90 + 200, kHeight * 16));
@@ -285,6 +307,38 @@ static void TestCopy() {
                 CHECK(Reveal(kPicture, i % 4, i / 4) == Reveal(kOther, i % 4, i / 4));
             }
             CHECK(Reveal(kPicture, 0, 0) == first);
+        }
+    }
+}
+
+// A drawn picture has all of its pixels as well when its opacity is the numbers of a palette.
+static void TestOpacity() {
+    UseCard(48, 48);
+    ResetGraphics();
+    Start();
+    std::mt19937 random(7);
+    Fill(random, kPalettes, 32);
+    DrawLines(kOther);
+    const auto colourOf = [](std::uint32_t number) {
+        const int n = static_cast<int>(number);
+        return ReadPixel({kPalettes * 32, 1, kColour32}, (n & 7) | (n >> 1 & 8), (n >> 3 & 1) | (n >> 4 & 0xE));
+    };
+    for (const int format : {kIndexed8H, kIndexed4HL, kIndexed4HH}) {
+        Start();
+        WriteRegister(kZbuf, 1ull << 32);
+        WriteRegister(kTex0, Texture(kOther, format));
+        Cover(6, 0, 0);
+        for (int i = 0; i < 16; i++) {
+            const auto drawn = Reveal(kOther, i % 4, i / 4), result = Reveal(kPicture, i % 4, i / 4);
+            bool isRight = true;
+            for (std::size_t j = 0; j < drawn.size(); j++) {
+                const std::uint32_t opacity = drawn[j] >> 24;
+                const std::uint32_t number = format == kIndexed8H    ? opacity
+                                             : format == kIndexed4HL ? opacity & 0xF
+                                                                     : opacity >> 4;
+                isRight = isRight && result[j] == colourOf(number);
+            }
+            CHECK(isRight);
         }
     }
 }
@@ -441,8 +495,9 @@ int main(int argc, char** argv) {
     if (argc == 3 && std::strcmp(argv[1], "same") == 0) {
         TestSame(std::atoi(argv[2]));
     } else {
-        const TestCase cases[] = {{"wide", TestWide},     {"copy", TestCopy}, {"other-formats", TestOtherFormats},
-                                  {"memory", TestMemory}, {"many", TestMany}, {"window", TestWindow}};
+        const TestCase cases[] = {
+            {"wide", TestWide},     {"copy", TestCopy}, {"opacity", TestOpacity}, {"other-formats", TestOtherFormats},
+            {"memory", TestMemory}, {"many", TestMany}, {"window", TestWindow}};
         const int result = RunCase(cases, argc, argv);
         if (result != 0) {
             return result;

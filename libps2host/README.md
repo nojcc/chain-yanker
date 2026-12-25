@@ -22,12 +22,12 @@ The library doesn't declare any PS2 function. A program gives it a table of the 
 
 | | Supported | Not yet |
 |---|---|---|
-| Copying images | To video memory, in 32, 8 and 4 bits a pixel | From it or inside it, and other formats |
+| Copying images | To video memory, in every format | From it or inside it |
 | Shapes | Points, lines, triangles and sprites, with strips and fans, textured or not. One colour, or one for each corner. Fog | Smoothed edges |
-| Textures | 32, 8 and 4 bits a pixel, with 32-bit palettes. Modulated or as they are, repeating or not, smoothed or not | Mipmaps, highlights |
-| Pixels | The tests of opacity and depth, the area to draw in, the mask of bits to keep, blending | Dithering, the test of the opacity in the picture |
-| Buffers | 32-bit colour, 32-bit depth and one kind of 16-bit depth | Other formats |
-| Display | One picture, in 32 or 24 bits | Two on top of each other, and other formats |
+| Textures | In every format, with 32-bit palettes. Modulated or as they are, repeating or not, whole or in part, smoothed or not | Mipmaps, highlights, 16-bit palettes |
+| Pixels | The tests of depth and of both opacities, the area to draw in, the mask of bits to keep, blending | Dithering |
+| Buffers | Colour and depth in 32, 24 and both kinds of 16 bits | |
+| Display | One picture | Two on top of each other |
 | Vector unit 1 | Unpacking data into its memory, and running programs, which can send packets | Instructions about the status flags |
 
 Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console. Public documentation doesn't say which pixels a line covers, or how a colour between two corners is rounded, so those may differ by a pixel or a level.
@@ -53,9 +53,9 @@ As on the console, results are cut off instead of rounded, and there are no infi
 
 Packets use the console's coordinates whatever the settings are. What a pixel's colour is comes from one file, `src/graphics/pixel.h`, which is compiled both as C++ and as the shader. The shader reads the pixel that is already there, so it does all of the console's blending itself, and the arithmetic is the same: at the console's resolution both draw the same bytes. At a higher one, a pixel at the console's own place still has the same colour, unless its texture is a picture that was itself drawn with more pixels.
 
-Video memory is always in the console's format and resolution. The graphics card has its own copy of each buffer that it draws to, and the library keeps track of which of the two is newer for each 8 KB page. When a drawn buffer is used as a texture of the same format, its extra pixels are used too. Otherwise the buffer is copied to video memory in the console's resolution first, and what is then drawn from it has no more detail than on the console. That happens when a program:
+Video memory is always in the console's format and resolution. The graphics card has its own copy of each buffer that it draws to, and the library keeps track of which of the two is newer for each 8 KB page. When a drawn buffer is used as a texture, its extra pixels are used too if both are in 32 bits, or if the texture is its opacity as the numbers of a palette. Otherwise the buffer is copied to video memory in the console's resolution first, and what is then drawn from it has no more detail than on the console. That happens when a program:
 
-- reads a drawn buffer in another format, for example its opacity as the numbers of a palette, or depth as colour
+- reads a drawn buffer in any other format, for example the halves of its pixels as 16-bit ones, or depth as colour
 - draws to a buffer that it reads at the same time
 - draws to memory in one format that was drawn to in another
 - reads the memory itself
