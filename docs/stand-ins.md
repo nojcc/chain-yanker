@@ -265,6 +265,8 @@ The other 10 still do nothing. They play a movie in a loop, change its brightnes
 
 A pad starts in digital mode. The game switches it to analog mode, then turns pressure on, and it reads all 12 pressure values. Each request finishes at once.
 
-Keyboards and most gamepads don't measure pressure, so a held button reads as `0xFF`. L2 and R2 follow a gamepad's analog triggers. Vibration does nothing yet.
+Keyboards and most gamepads don't measure pressure, so a held button reads as `0xFF`. L2 and R2 follow a gamepad's analog triggers.
+
+`scePadSetActAlign` says which byte of `scePadSetActDirect` is for which motor, and the gamepad vibrates with them if it can. The small motor is either on or off, and the big one has 255 speeds.
 
 [BUILDING.md](BUILDING.md#controls) lists the controls.

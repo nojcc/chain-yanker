@@ -1,5 +1,5 @@
-// The state of two DualShock 2 pads, from the host's keyboard and gamepads. UpdateWindow collects what they do; the
-// functions here may be called on any thread, except OpenInput and CloseInput.
+// The state of two DualShock 2 pads, from the host's keyboard and gamepads. UpdateWindow collects what they do and
+// drives their motors; the functions here may be called on any thread, except OpenInput and CloseInput.
 #ifndef PS2HOST_INPUT_H
 #define PS2HOST_INPUT_H
 
@@ -68,6 +68,10 @@ bool IsPadConnected(int port);
 // Reads a port's pad. A button that was pressed and let go since the last call counts as held in this one, so no press
 // is lost. Returns false, with nothing held, if the port has no pad.
 bool ReadPad(int port, PadState* state);
+
+// Sets a pad's two motors, which go on until they're set again or the gamepad is unplugged. The small one is on or off,
+// and the big one has a strength up to 0xFF. A keyboard, or a gamepad without motors, does nothing.
+void SetPadMotors(int port, bool isSmallOn, unsigned char big);
 
 } // namespace Ps2Host
 

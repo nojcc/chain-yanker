@@ -1,4 +1,4 @@
-// Shows both pads and plays a tone while cross is held, to check the library by hand. It uses nothing but the library.
+// Shows both pads, runs their motors and plays a tone, to check the library by hand. It uses nothing but the library.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -80,6 +80,7 @@ PadState DrawPad(int port, int top) {
     }
     DrawStick(104, top + 65, pad.leftX, pad.leftY);
     DrawStick(180, top + 65, pad.rightX, pad.rightY);
+    SetPadMotors(port, (pad.buttons & kPadL1) != 0, pad.pressure[kPressureL2]);
     return pad;
 }
 
