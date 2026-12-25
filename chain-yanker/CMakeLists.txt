@@ -124,6 +124,7 @@ add_custom_command(OUTPUT "${FUNCTION_TABLE_DIR}/function_table.inc"
     DEPENDS "${PROJECT_SOURCE_DIR}/docs/stand-ins.csv" "${PROJECT_SOURCE_DIR}/scripts/stand_ins.py"
     VERBATIM)
 add_library(bindings STATIC
+    bindings/adx.c
     bindings/cri.c
     bindings/files.c
     bindings/graphics.cpp
@@ -219,6 +220,11 @@ if(BUILD_TESTING)
         "${PROJECT_SOURCE_DIR}/tests/programs_test.py"
         "$<TARGET_FILE:chain-yanker>" "$<TARGET_FILE:chain-yanker-files>")
     set_tests_properties(programs-test PROPERTIES TIMEOUT 60)
+
+    add_executable(adx-test ../tests/adx_test.cpp)
+    target_link_libraries(adx-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME adx-test COMMAND adx-test)
+    set_tests_properties(adx-test PROPERTIES TIMEOUT 30)
 
     add_executable(files-test ../tests/files_test.cpp)
     target_link_libraries(files-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
