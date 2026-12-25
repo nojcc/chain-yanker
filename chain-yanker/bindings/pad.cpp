@@ -18,10 +18,15 @@ enum { MODE_COUNT = 2, MODE_ANALOG = 1 };
 /* Bytes scePadRead fills in. */
 enum { READ_LENGTH = 32 };
 
+/* The motors by their numbers, and how many bytes scePadSetActDirect takes for them. */
+enum { SMALL_MOTOR = 0, BIG_MOTOR = 1, MOTOR_BYTES = 6 };
+
 static struct {
     int open;
     int mode; /* index into kModes */
     int pressure;
+    int hasMotors;                    /* whether the next line is set */
+    unsigned char motor[MOTOR_BYTES]; /* what each byte is for. Other numbers are for none */
 } sPorts[kPadPorts];
 
 static int IsOpen(int port, int slot) {
@@ -36,6 +41,7 @@ static int IsConnected(int port, int slot) {
     if (!IsPadConnected(port)) {
         sPorts[port].mode = 0;
         sPorts[port].pressure = 0;
+        sPorts[port].hasMotors = 0;
         return 0;
     }
     return 1;
@@ -120,15 +126,30 @@ int scePadSetMainMode(int port, int slot, int offs, int lock) {
     return 1;
 }
 
-/* Vibration isn't connected to the gamepad. */
+/* Only the lowest bit counts for the small motor, which can't go slower. */
 int scePadSetActDirect(int port, int slot, const unsigned char* data) {
-    STAND_IN(scePadSetActDirect, ARG(port), ARG(slot), ARG(data));
-    return IsConnected(port, slot);
+    int i, small = 0, big = 0;
+    if (!IsConnected(port, slot)) {
+        return 0;
+    }
+    for (i = 0; sPorts[port].hasMotors && i < MOTOR_BYTES; i++) {
+        if (sPorts[port].motor[i] == SMALL_MOTOR) {
+            small = data[i] & 1;
+        } else if (sPorts[port].motor[i] == BIG_MOTOR) {
+            big = data[i];
+        }
+    }
+    SetPadMotors(port, small != 0, (unsigned char)big);
+    return 1;
 }
 
 int scePadSetActAlign(int port, int slot, const unsigned char* align) {
-    STAND_IN(scePadSetActAlign, ARG(port), ARG(slot), ARG(align));
-    return IsConnected(port, slot);
+    if (!IsConnected(port, slot)) {
+        return 0;
+    }
+    memcpy(sPorts[port].motor, align, MOTOR_BYTES);
+    sPorts[port].hasMotors = 1;
+    return 1;
 }
 
 int scePadInfoPressMode(int port, int slot) {

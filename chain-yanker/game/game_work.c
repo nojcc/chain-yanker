@@ -10,6 +10,10 @@ int* Game_Frame(void) {
     return &D_007474A0.frame;
 }
 
+int* Game_FrameShift(void) {
+    return &D_007474A0.frameShift;
+}
+
 int* Game_Language(void) {
     return &D_007474A0.language;
 }

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "game/decomp.h"
+#include "game/vibration.h"
 #include "godhand/cCamera.h"
 #include "godhand/gameWork.h"
 
@@ -18,6 +19,8 @@ _Static_assert(offsetof(PadInput, repeat) == 0x18 && offsetof(PadInput, rawStick
 /* The PS2 needs these on a multiple of 64 bytes, but the port only of a word. More
  * than 32 would keep the run-time checks from guarding them. */
 _Alignas(16) unsigned char D_005E8140[PAD_WORK_SIZE];
+
+PadVibSeq D_005E80E0;
 
 /* The current camera, or NULL while there is none. */
 struct cCamera* D_005CAFF0;

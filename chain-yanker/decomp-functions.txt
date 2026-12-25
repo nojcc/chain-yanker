@@ -89,7 +89,7 @@ cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
 
 # The pads: open them, read them each frame, and turn what they send into the
-# buttons that the game asks for. Vibration counts down, but nothing starts it.
+# buttons that the game asks for. Then vibration: a moment of it, and sequences.
 cod/0031a718.c func_0031A718
 cod/002be200.c func_002BE200
 cod/0031a808.c func_0031A808
@@ -103,6 +103,14 @@ cod/0031bb80.c func_0031BB80
 cod/001f6b78.c func_0031BC98
 cod/0031bd78.c func_0031BD78
 cod/00156488.c classPAD_WORK_Pad_act_all_stop
+cod/001d0090.c classPAD_WORK_Pad_act_set
+cod/0012c348.c func_0012C348
+cod/001710f0.c cPadVib_init cMovieTrack_stop
+cod/001fa6f8.c cPadVib_stopSeq
+cod/0028b148.c func_002BDBD0
+cod/002bdc00.c func_002BDC00
+cod/002bdde0.c func_002BDEE8 func_002BDDE0
+cod/002bdf30.c func_002BDF30
 
 # The lists of packets for the graphics chip, and the memory the packets are made in.
 cod/001e4010.c func_0031A0E8
@@ -125,7 +133,7 @@ cod/00147728.c MtxInitRotVec
 cod/0015e0a0.c func_0015E0A0 func_0015E2E0
 cod/0015e708.c func_0015E708
 cod/0015ddf8.c func_0015DDF8
-cod/00151630.c func_00151630
+cod/00151630.c func_00151630 cPadVib_setSeq
 cod/00309c30.c Tim2CalcBufWidth
 
 # Debug text.
@@ -141,7 +149,7 @@ cod/0012e990.c func_00150AA8
 # and draws the pictures of a layout.
 cod/00284a90.c cIDManager_systemInit
 cod/00150830.c func_002ACCD8
-cod/002acd78.c func_002ACD78
+cod/002acd78.c func_002ACD78 func_002BDD90
 cod/002ace48.c cIDManager_allocBufRun
 cod/id/cIDManager.c cIDManager_setIDData
 cod/002acfa8.c cIDManager_getLocalFileName
@@ -251,7 +259,6 @@ cod/002b4ec8.c cMovie_GetStatus
 cod/0010d0e0.c cMovie_stopAllTracks
 cod/001a7ec0.c cMovie_isIdle cMovie_haltActive
 cod/0011a820.c cMovieTrack_start
-cod/001710f0.c cMovieTrack_stop
 cod/002b4f38.c func_002B4F38
 cod/002b4f98.c func_002B4F98
 cod/002b48a0.c func_002B48A0

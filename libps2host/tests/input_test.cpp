@@ -100,6 +100,53 @@ static void TestDescribe() {
     CHECK(Describe(pad) == "start, cross 200, left stick 0 128, right stick 128 255");
 }
 
+static void CheckMotors() {
+    Rumble rumble = {};
+    Open();
+    SDL_Joystick* first = AttachGamepad();
+    SDL_Joystick* second = AttachGamepad(&rumble);
+    CHECK(UpdateWindow());
+    CHECK(rumble.calls == 0);
+    SetPadMotors(1, true, 0x80);
+    SetPadMotors(0, true, 0xFF); // it has none
+    SetPadMotors(2, true, 0xFF);
+    SetPadMotors(-1, true, 0xFF);
+    CHECK(UpdateWindow());
+    CHECK(rumble.big == 0x8080 && rumble.small == 0xFFFF && rumble.calls == 1);
+
+    // They go on, for longer than SDL is asked to run them. How often it tells them so depends on the time that passes.
+    for (int i = 0; i < 24; i++) {
+        SDL_Delay(50);
+        CHECK(UpdateWindow());
+    }
+    CHECK(rumble.big == 0x8080 && rumble.small == 0xFFFF);
+    SetPadMotors(1, false, 1);
+    CHECK(UpdateWindow());
+    CHECK(rumble.big == 0x0101 && rumble.small == 0);
+    SetPadMotors(1, false, 0);
+    CHECK(UpdateWindow());
+    CHECK(rumble.big == 0 && rumble.small == 0);
+
+    // The next gamepad in the port doesn't go on where the last one stopped.
+    SetPadMotors(1, true, 0xFF);
+    Detach(second);
+    CHECK(UpdateWindow());
+    rumble = {};
+    second = AttachGamepad(&rumble);
+    CHECK(UpdateWindow());
+    CHECK(rumble.calls == 0);
+
+    // They stop with the program.
+    SetPadMotors(1, true, 0xFF);
+    CHECK(UpdateWindow());
+    CHECK(rumble.big == 0xFFFF);
+    CloseInput();
+    CHECK(rumble.big == 0 && rumble.small == 0);
+    Detach(first);
+    Detach(second);
+    CloseWindow();
+}
+
 static void TestGamepad() {
     PadState pad;
     Open();
@@ -129,6 +176,7 @@ static void TestGamepad() {
     Detach(first);
     CloseInput();
     CloseWindow();
+    CheckMotors();
 }
 
 // A press that ends before the next read still counts, once.

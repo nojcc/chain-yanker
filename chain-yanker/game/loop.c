@@ -17,6 +17,7 @@
 #include "game/pad.h"
 #include "game/sound.h"
 #include "game/text.h"
+#include "game/vibration.h"
 #include "godhand/cDvd.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"

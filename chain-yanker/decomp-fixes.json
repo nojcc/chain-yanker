@@ -542,6 +542,126 @@
       "to": "*(unsigned char *)(D_00755840 + (D_00755800 << 5) + i)"
     },
     {
+      "file": "cod/001710f0.c",
+      "why": "Declares the struct, whose pointers grow, and the functions once.",
+      "from": "typedef struct cPadVib {\n    int table;       /* 0x00 address of the vibration table */\n    int seq;         /* 0x04 running sequence id */\n    int unk008[2];\n    unsigned flags;  /* 0x10 */\n} cPadVib;",
+      "to": "#include \"game/vibration.h\"\ntypedef PadVibSeq cPadVib;"
+    },
+    {
+      "file": "cod/001710f0.c",
+      "why": "The system file is a field of the game work, a pointer.",
+      "from": "extern VibHead *D_007479F4;",
+      "to": "#include \"godhand/gameWork.h\""
+    },
+    {
+      "file": "cod/001710f0.c",
+      "why": "The system file is a field of the game work, a pointer.",
+      "from": "    self->table = D_007479F4->tableOff + (int)D_007479F4;",
+      "to": "    self->table = (unsigned char *)D_007474A0.sysData + ((VibHead *)D_007474A0.sysData)->tableOff;"
+    },
+    {
+      "file": "cod/001710f0.c",
+      "why": "Declares the struct, whose pointers grow, and the functions once.",
+      "from": "    self->flags |= 1;",
+      "to": "    self->ready |= 1;"
+    },
+    {
+      "file": "cod/00151630.c",
+      "why": "Declares the struct, whose pointers grow, and the functions once.",
+      "from": "#include \"godhand/cRoomSave.h\"",
+      "to": "#include \"godhand/cRoomSave.h\"\n#include \"game/vibration.h\""
+    },
+    {
+      "file": "cod/00151630.c",
+      "why": "Uses the fields at their PS2 offsets, after pointers.",
+      "from": "void cPadVib_setSeq(char *self, int seq, int a2, float f)\n{\n    char *base;\n    char *p;\n    char *q;\n    unsigned int n0;\n\n    base = *(char **)self;\n    q = base + 4;\n    n0 = *(unsigned short *)base;\n    p = q + seq * 4;\n    *(char **)(self + 4) = p;\n    q += n0 * 4;\n    q += *(unsigned short *)(p + 2) * 4;\n    *(char **)(self + 8) = q;\n    q += *(unsigned char *)p * 4;\n    *(int *)(self + 0x14) = seq;\n    *(int *)(self + 0x18) = a2;\n    *(float *)(self + 0x1C) = f;\n    *(char **)(self + 0xC) = q;\n    *(int *)(self + 0x20) = 0;\n    *(int *)(self + 0x24) = 0;\n}",
+      "to": "void cPadVib_setSeq(PadVibSeq *self, int seq, int a2, float f)\n{\n    unsigned char *q = self->table + 4;\n    unsigned char *p = q + seq * 4;\n\n    self->motor = p;\n    q += *(unsigned short *)self->table * 4;\n    q += *(unsigned short *)(p + 2) * 4;\n    self->seqA = q;\n    self->seqB = q + p[0] * 4;\n    self->number = seq;\n    self->flags = a2;\n    self->speed = f;\n    self->time = 0;\n    self->accum = 0;\n}"
+    },
+    {
+      "file": "cod/001fa6f8.c",
+      "why": "Declares the struct, whose pointers grow, and the functions once.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/vibration.h\""
+    },
+    {
+      "file": "cod/001fa6f8.c",
+      "why": "Uses the fields at their PS2 offsets, after pointers.",
+      "from": "void cPadVib_stopSeq(char *a0) {\n    *(int *)(a0 + 0x4) = 0;\n}",
+      "to": "void cPadVib_stopSeq(PadVibSeq *a0) {\n    a0->motor = 0;\n}"
+    },
+    {
+      "file": "cod/0028b148.c",
+      "why": "Declares the struct, whose pointers grow, and the functions once.",
+      "from": "#include \"godhand/cScenario.h\"",
+      "to": "#include \"godhand/cScenario.h\"\n#include \"game/vibration.h\""
+    },
+    {
+      "file": "cod/0028b148.c",
+      "why": "Uses the fields at their PS2 offsets, after pointers.",
+      "from": "void func_002BDBD0(int *a0) {\n    unsigned char x = *(unsigned char *)((char *)a0 + 0x10);",
+      "to": "void func_002BDBD0(PadVibSeq *a0) {\n    unsigned char x = a0->ready;"
+    },
+    {
+      "file": "cod/0028b148.c",
+      "why": "Leaves out the argument, which is still in its register on the PS2.",
+      "from": "        func_002BDC00();",
+      "to": "        func_002BDC00(a0);"
+    },
+    {
+      "file": "cod/002acd78.c",
+      "why": "Declares the struct, whose pointers grow, and the functions once.",
+      "from": "#include \"godhand/cIDManager.h\"",
+      "to": "#include \"godhand/cIDManager.h\"\n#include \"game/vibration.h\""
+    },
+    {
+      "file": "cod/002acd78.c",
+      "why": "Uses the fields at their PS2 offsets, after pointers.",
+      "from": "int func_002BDD90(char *a0) {\n    unsigned char *q = *(unsigned char **)(a0 + 4);",
+      "to": "int func_002BDD90(PadVibSeq *a0) {\n    unsigned char *q = a0->motor;"
+    },
+    {
+      "file": "cod/002acd78.c",
+      "why": "Uses the fields at their PS2 offsets, after pointers.",
+      "from": "        char *t = *(char **)(a0 + 8);",
+      "to": "        char *t = (char *)a0->seqA;"
+    },
+    {
+      "file": "cod/002acd78.c",
+      "why": "Uses the fields at their PS2 offsets, after pointers.",
+      "from": "        t = *(char **)(a0 + 0xC);",
+      "to": "        t = (char *)a0->seqB;"
+    },
+    {
+      "file": "cod/002bdc00.c",
+      "why": "Declares the struct, whose pointers grow, and the functions once.",
+      "from": "typedef struct {\n    int active;\n    unsigned char *motor;\n    void *seqA;\n    void *seqB;\n    char pad10[0x18 - 0x10];\n    unsigned int flags;\n    float speed;\n    float time;\n    unsigned int accum;\n} PadVibSeq;",
+      "to": "#include \"game/vibration.h\""
+    },
+    {
+      "file": "cod/002bdc00.c",
+      "why": "The first field is a pointer, the table.",
+      "from": "self->active == 0",
+      "to": "self->table == 0"
+    },
+    {
+      "file": "cod/002bdde0.c",
+      "why": "The third argument is a number.",
+      "from": "extern void *func_002BDF30(void *a0, void *a1, void *a2, float f);",
+      "to": "extern void *func_002BDF30(void *a0, void *a1, int a2, float f);"
+    },
+    {
+      "file": "cod/002bdde0.c",
+      "why": "The third argument is a number.",
+      "from": "int func_002BDDE0(void *a0, void *a1, void *a2, float t) {",
+      "to": "int func_002BDDE0(void *a0, void *a1, int a2, float t) {"
+    },
+    {
+      "file": "cod/002bdde0.c",
+      "why": "Passes a pointer that isn't used as an int.",
+      "from": "    p = func_002BDEE8((int)a0, (char *)a1, (int)a2, t);",
+      "to": "    p = func_002BDEE8(0, (char *)a1, a2, t);"
+    },
+    {
       "file": "cod/0031a300.c",
       "why": "A slot holds an address that packets use, not a pointer.",
       "from": "int i, int base)",

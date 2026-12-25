@@ -16,6 +16,13 @@ static PadState sPads[kPadPorts];
 // Buttons that went down since the pad was last read.
 static PadState sPressed[kPadPorts] = {EmptyPad(), EmptyPad()};
 
+// How strong each motor should be, as SDL counts it.
+struct Motors {
+    Uint16 big;
+    Uint16 small;
+};
+static Motors sMotors[kPadPorts];
+
 static bool sLog;
 static PadState sLogged[kPadPorts];
 
@@ -25,6 +32,7 @@ static void SetPad(int port, bool connected, const PadState& state) {
     sPads[port] = state;
     if (!connected) {
         sPressed[port] = EmptyPad();
+        sMotors[port] = {};
     }
     SDL_UnlockSpinlock(&sLock);
 }
@@ -90,6 +98,7 @@ void HandleInputEvent(const SDL_Event& event) {
             if (sGamepads[port] != nullptr && SDL_GetGamepadID(sGamepads[port]) == event.gdevice.which) {
                 SDL_CloseGamepad(sGamepads[port]);
                 sGamepads[port] = nullptr;
+                SetPadMotors(port, false, 0);
                 if (sLog) {
                     SDL_Log("Pad %d: gamepad disconnected", port + 1);
                 }
@@ -112,6 +121,20 @@ void HandleInputEvent(const SDL_Event& event) {
     }
 }
 
+// SDL runs the motors for a time, so this asks for them again on every update.
+static void DriveMotors(int port) {
+    constexpr Uint32 kTime = 1000; // in milliseconds
+    static Motors sent[kPadPorts];
+    SDL_LockSpinlock(&sLock);
+    const Motors motors = sMotors[port];
+    SDL_UnlockSpinlock(&sLock);
+    const bool isOn = motors.big != 0 || motors.small != 0;
+    if (sGamepads[port] != nullptr && (isOn || sent[port].big != 0 || sent[port].small != 0)) {
+        SDL_RumbleGamepad(sGamepads[port], motors.big, motors.small, kTime);
+    }
+    sent[port] = motors;
+}
+
 // The keyboard always drives the first port, so that port always has a pad.
 void UpdateInput() {
     for (int port = 0; port < kPadPorts; port++) {
@@ -120,6 +143,7 @@ void UpdateInput() {
             pad = Merge(FromKeyboard(SDL_GetKeyboardState(nullptr)), pad);
         }
         SetPad(port, port == 0 || sGamepads[port] != nullptr, pad);
+        DriveMotors(port);
         if (sLog) {
             LogPad(port, pad);
         }
@@ -128,6 +152,9 @@ void UpdateInput() {
 
 void CloseInput() {
     for (int port = 0; port < kPadPorts; port++) {
+        if (sGamepads[port] != nullptr) {
+            SDL_RumbleGamepad(sGamepads[port], 0, 0, 0);
+        }
         SDL_CloseGamepad(sGamepads[port]);
         sGamepads[port] = nullptr;
         SetPad(port, false, EmptyPad());
@@ -157,6 +184,15 @@ bool ReadPad(int port, PadState* state) {
     sPressed[port] = EmptyPad();
     SDL_UnlockSpinlock(&sLock);
     return connected;
+}
+
+void SetPadMotors(int port, bool isSmallOn, unsigned char big) {
+    if (port < 0 || port >= kPadPorts) {
+        return;
+    }
+    SDL_LockSpinlock(&sLock);
+    sMotors[port] = {static_cast<Uint16>(big * 0x101), static_cast<Uint16>(isSmallOn ? 0xFFFF : 0)};
+    SDL_UnlockSpinlock(&sLock);
 }
 
 } // namespace Ps2Host

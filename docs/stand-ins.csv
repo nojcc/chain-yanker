@@ -152,8 +152,8 @@ pad,0x00397D98,scePadGetState,"int scePadGetState(int port, int slot)",yes,heade
 pad,0x00397ED0,scePadGetReqState,"int scePadGetReqState(int port, int slot)",yes,header,port,yes
 pad,0x00397F38,scePadInfoMode,"int scePadInfoMode(int port, int slot, int term, int offs)",yes,header,port,yes
 pad,0x00398070,scePadSetMainMode,"int scePadSetMainMode(int port, int slot, int offs, int lock)",yes,header,port,yes
-pad,0x00398128,scePadSetActDirect,"int scePadSetActDirect(int port, int slot, const unsigned char* data)",yes,header,port,no
-pad,0x003981F0,scePadSetActAlign,"int scePadSetActAlign(int port, int slot, const unsigned char* align)",yes,header,port,no
+pad,0x00398128,scePadSetActDirect,"int scePadSetActDirect(int port, int slot, const unsigned char* data)",yes,header,port,yes
+pad,0x003981F0,scePadSetActAlign,"int scePadSetActAlign(int port, int slot, const unsigned char* align)",yes,header,port,yes
 pad,0x00398378,scePadInfoPressMode,"int scePadInfoPressMode(int port, int slot)",yes,header,port,yes
 pad,0x003983F8,scePadEnterPressMode,"int scePadEnterPressMode(int port, int slot)",yes,header,port,yes
 files,0x00398B90,sceCdSearchFile,"int sceCdSearchFile(void* a0, const char* a1)",no,source files,port,no

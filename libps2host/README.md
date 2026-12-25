@@ -90,7 +90,7 @@ ctest --test-dir build
 
 ## The sample program
 
-`ps2host_sample` shows both pads, with a bar for how hard each button is pressed. It plays a tone while cross is held on the first one.
+`ps2host_sample` shows both pads, with a bar for how hard each button is pressed. It plays a tone while cross is held on the first one. L1 turns on a gamepad's small motor, and L2 its big one, as strong as it's pressed.
 
 ```bash
 build/sample/ps2host_sample

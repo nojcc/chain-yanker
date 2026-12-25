@@ -4,7 +4,7 @@
 
 #include <SDL3/SDL_log.h>
 
-Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E80E0, D_005E8640;
+Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E8640;
 Outside* D_003C2558;
 
 /* Logs a function's name the first time it's called. */
@@ -45,9 +45,6 @@ NOTHING(FileLoader_readWholeFile, (void* loader)) /* read the module archive */
 ZERO(func_002BE240, (void* loader, char* path, int size, int data))
 NOTHING(func_002BE4E8, (void* loader)) /* free the archive */
 NOTHING(func_0030D1F8, (void))         /* start timer 0 */
-
-/* Pads */
-NOTHING(func_002BDBD0, (void* vibration)) /* play a vibration sequence */
 
 /* Sound effects at a place in the world: whether something is in the way, whether it's in a
  * part of the level with its own sound, and how far and in which direction it is */
