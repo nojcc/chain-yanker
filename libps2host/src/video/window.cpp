@@ -158,6 +158,10 @@ bool OpenWindow(const char* title) {
     if (!renderer) {
         return LogFailure("Can't draw in the window");
     }
+    // Otherwise the display can change pictures halfway down.
+    if (!isHeadless && !SDL_SetRenderVSync(renderer, 1)) {
+        LogFailure("Can't wait for the display");
+    }
     isDrawingNeeded = true;
     return true;
 }
