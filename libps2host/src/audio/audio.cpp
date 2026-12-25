@@ -2,6 +2,8 @@
 
 #include <SDL3/SDL.h>
 
+#include "audio/streams.h"
+
 namespace Ps2Host {
 namespace {
 
@@ -19,6 +21,7 @@ void SDLCALL Fill(void*, SDL_AudioStream* output, int needed, int) {
             source(samples, sourceArgument);
         }
         SDL_UnlockMutex(sourceLock);
+        MixSoundStreams(samples);
         if (!SDL_PutAudioStreamData(output, samples, sizeof(samples))) {
             return;
         }

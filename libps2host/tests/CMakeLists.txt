@@ -35,7 +35,7 @@ add_cases(graphics_card_test)
 add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy other-formats memory many window)
 
 add_cases(input_test keyboard merge describe gamepad taps log)
-add_cases(audio_test blocks replace)
+add_cases(audio_test blocks replace streams mix volume device)
 add_cases(record_test table calls summary strict)
 set_tests_properties(record_test.summary PROPERTIES
     PASS_REGULAR_EXPRESSION "2  0x00000200  video       Second \\(0x7\\).*1  0x00000000  +Unknown \\(\\)")

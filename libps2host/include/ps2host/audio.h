@@ -22,6 +22,33 @@ void CloseSound();
 // this itself.
 void SetSoundSource(SoundSource source, void* argument);
 
+// A stream plays samples that a program writes ahead of time, for example from a file. All streams and the source play
+// together, and what is too loud for 16 bits is cut off. Any thread but the source's can call these.
+struct SoundStream;
+
+// Makes a stream with 1 or 2 channels that holds up to this many samples a channel. It plays kSoundRate of them a
+// second. Returns null if the arguments are out of range. One channel plays on both sides, two on one side each.
+SoundStream* OpenSoundStream(int channels, int length);
+
+// Stops a stream at once and frees it.
+void CloseSoundStream(SoundStream* stream);
+
+// Adds samples, a value for each channel at a time. Returns how many fit. When a stream runs out, it's silent until
+// there are more.
+int WriteSoundStream(SoundStream* stream, const short* samples, int count);
+
+// How many samples wait to be played. Without an open device, that never goes down.
+int GetSoundStreamLength(SoundStream* stream);
+
+// Removes the samples that wait.
+void ClearSoundStream(SoundStream* stream);
+
+// A paused stream is silent and keeps its samples.
+void PauseSoundStream(SoundStream* stream, bool isPaused);
+
+// Sets how loud a channel is on each side, from 0 to 1.
+void SetSoundStreamVolume(SoundStream* stream, int channel, float left, float right);
+
 } // namespace Ps2Host
 
 #endif

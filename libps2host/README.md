@@ -9,7 +9,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture. The settings of the renderer |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
 | `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
-| `ps2host/audio.h` | Sound output, in blocks |
+| `ps2host/audio.h` | Sound output, from a function that makes blocks and from streams of samples that a program writes ahead |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
 The public headers use only the compiler's own types and include no system header, so they can be used next to code that declares its own.
