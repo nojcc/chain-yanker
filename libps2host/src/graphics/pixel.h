@@ -29,6 +29,8 @@ struct Scale {
 #define SHAPE_CLAMPS_COLOURS 0x800u
 #define SHAPE_KEEPS_DEPTH 0x1000u
 #define SHAPE_SHORT_DEPTH 0x2000u // 16 bits
+#define SHAPE_SHADED 0x4000u      // the colour changes evenly from corner to corner
+#define SHAPE_FOGGED 0x8000u
 
 // A shape, with what it's drawn with. Every member has 4 bytes, so that it's the same in every language.
 struct Shape {
@@ -45,7 +47,11 @@ struct Shape {
     float q, qAcross, qDown;
     float nearFrom; // the lowest Q at which a texture counts as larger than it is
     uint flags;
-    uint colour;
+    // The colour, and how much of it fog leaves, from 0 to 0xFF. If they change they're the first corner's, and the
+    // rest is how much more there is of each part to the right and down, with the fog as the fifth.
+    uint colour, fog;
+    float partsAcross[5], partsDown[5];
+    uint fogColour;
     uint test, alpha, fixedAlpha; // the registers TEST and ALPHA, whose number is by itself
     uint mask;                    // bits of the picture that stay as they are
     uint widthLog, heightLog;     // the size of the texture
@@ -85,6 +91,27 @@ template <typename Texels> PIXEL_CODE uint ReadTexture(Texels texels, PIXEL_SHAP
         const uint upper = Part(topLeft, i) * (16 - right) + Part(topRight, i) * right;
         const uint lower = Part(bottomLeft, i) * (16 - right) + Part(bottomRight, i) * right;
         result |= (upper * (16 - below) + lower * below) >> 8 << (i * 8);
+    }
+    return result;
+}
+
+// One of the parts that change evenly, at a place from the first corner on.
+PIXEL_CODE uint ChangedPart(PIXEL_SHAPE shape, uint index, uint first, float across, float down) {
+    // Rounded numbers can add up to a little less than a whole one.
+    const float little = 0.015625f;
+    const float value =
+        floor(float(first) + across * shape.partsAcross[index] + down * shape.partsDown[index] + little);
+    return value < 0 ? 0u : value > 255.0f ? 0xFFu : uint(value);
+}
+
+// Fog leaves this much of a colour and puts its own in place of the rest. The opacity stays as it is.
+PIXEL_CODE uint AddFog(uint colour, uint kept, uint fogColour) {
+    if (kept == 0xFFu) {
+        return colour;
+    }
+    uint result = colour & 0xFF000000u;
+    for (uint i = 0; i < 3; i++) {
+        result |= ((Part(colour, i) * kept >> 8) + (Part(fogColour, i) * (0xFFu - kept) >> 8)) << (i * 8);
     }
     return result;
 }
@@ -155,6 +182,12 @@ PIXEL_CODE Pixel DrawPixel(PIXEL_SHAPE shape, Scale scale, Texels texels, int x,
     const float down = float(y * (16 * SCALE_ONE) - shape.y[0] * int(scale.down)) / float(scale.down);
 
     uint colour = shape.colour;
+    if ((shape.flags & SHAPE_SHADED) != 0) {
+        colour = 0;
+        for (uint i = 0; i < 4; i++) {
+            colour |= ChangedPart(shape, i, Part(shape.colour, i), across, down) << (i * 8);
+        }
+    }
     if ((shape.flags & SHAPE_TEXTURED) != 0) {
         float u = shape.s + across * shape.sAcross + down * shape.sDown;
         float v = shape.t + across * shape.tAcross + down * shape.tDown;
@@ -180,6 +213,9 @@ PIXEL_CODE Pixel DrawPixel(PIXEL_SHAPE shape, Scale scale, Texels texels, int x,
         if ((shape.flags & SHAPE_TEXTURE_ALPHA) == 0) {
             colour = (colour & 0xFFFFFFu) | opacity;
         }
+    }
+    if ((shape.flags & SHAPE_FOGGED) != 0) {
+        colour = AddFog(colour, ChangedPart(shape, 4, shape.fog, across, down), shape.fogColour);
     }
 
     uint mask = shape.mask;

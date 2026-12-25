@@ -112,7 +112,11 @@ static void DrawScene(std::mt19937& random, int shapes, bool readsPictures) {
                                                                                            << 32);
         WriteRegister(kClamp, static_cast<U64>(pick(2) | pick(2) << 2));
 
-        const bool isTextured = pick(3) != 0, isSprite = pick(2) == 0, usesPixels = pick(2) == 0;
+        WriteRegister(kFogCol, random());
+
+        const int kinds[] = {6, 6, 6, 3, 3, 3, 1, 0}; // sprites, triangles, lines and points
+        const int kind = kinds[pick(8)];
+        const bool isTextured = pick(3) != 0, usesPixels = pick(2) == 0;
         if (isTextured) {
             const int formats[] = {kColour32, kIndexed8, kIndexed4};
             const int format = formats[pick(3)];
@@ -126,16 +130,16 @@ static void DrawScene(std::mt19937& random, int shapes, bool readsPictures) {
                               static_cast<U64>(pick(2)) << 35 | static_cast<U64>(kPalettes * 32) << 37 |
                               static_cast<U64>(format == kIndexed4 ? pick(16) : 0) << 56 | 1ull << 61);
         }
-        const int blend = pick(2) << 6;
-        WriteRegister(kPrim, static_cast<U64>((isSprite ? 6 : 3) | (isTextured ? 1 << 4 : 0) | blend |
-                                              (usesPixels ? 1 << 8 : 0)));
+        const int others = pick(2) << 3 | (pick(3) == 0) << 5 | pick(2) << 6; // shading, fog and blending
+        WriteRegister(kPrim, static_cast<U64>(kind | (isTextured ? 1 << 4 : 0) | others | (usesPixels ? 1 << 8 : 0)));
         const int middleX = pick(kWidth * 16), middleY = pick(kHeight * 16), reach = 64 << pick(6);
-        for (int corner = 0; corner < (isSprite ? 2 : 3); corner++) {
+        for (int corner = 0; corner < (kind == 3 ? 3 : kind == 0 ? 1 : 2); corner++) {
             const float q = pick(2) == 0 ? 1.0f : 0.25f + static_cast<float>(pick(64)) / 32;
             WriteRegister(kRgbaq, random() | Floats(0, q));
             WriteRegister(
                 kSt, Floats(static_cast<float>(pick(512) - 128) / 256 * q, static_cast<float>(pick(512)) / 300 * q));
             WriteRegister(kUv, static_cast<U64>(pick(2048)) | static_cast<U64>(pick(2048)) << 16);
+            WriteRegister(kFog, static_cast<U64>(random()) << 32);
             WriteRegister(kXyz2, At(middleX + pick(reach * 2) - reach, middleY + pick(reach * 2) - reach,
                                     static_cast<U64>(pick(4) == 0 ? pick(0x20000) : pick(0x4000))));
         }

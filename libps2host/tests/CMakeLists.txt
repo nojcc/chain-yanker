@@ -13,8 +13,8 @@ endfunction()
 add_cases(os_test order semaphores sleep stop)
 add_cases(time_test rate pal late skip)
 add_cases(video_test none scale shrink opacity save quit shape)
-add_cases(graphics_test memory sprite depth texture palette alpha short-depth blend triangle addresses chain gif image broken
-          display smooth textured-triangle)
+add_cases(graphics_test memory sprite depth texture palette alpha short-depth blend triangle shading fog lines addresses
+          chain gif image broken display smooth textured-triangle)
 
 # The same on a graphics card, in several resolutions. These are skipped where there is none that can do it.
 function(add_graphics_card_cases program)
@@ -27,7 +27,8 @@ function(add_graphics_card_cases program)
 endfunction()
 
 foreach(resolution 1 2 3 4)
-    foreach(case sprite depth texture palette alpha short-depth blend triangle chain gif image smooth textured-triangle)
+    foreach(case sprite depth texture palette alpha short-depth blend triangle shading fog lines chain gif image smooth
+                 textured-triangle)
         add_graphics_card_cases(graphics_test "${case} ${resolution}")
     endforeach()
 endforeach()

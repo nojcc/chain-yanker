@@ -290,6 +290,141 @@ static void TestTriangle() {
     CHECK(PixelAt(1, 0) == 0 && PixelAt(2, 0) == 1 && PixelAt(5, 0) == 1 && PixelAt(6, 0) == 0);
 }
 
+struct Corner {
+    double x, y;
+    std::uint32_t colour;
+    std::uint32_t fog = 0xFF;
+};
+
+// Draws with a colour and fog for each corner.
+static void DrawColours(int prim, const std::vector<Corner>& corners) {
+    WriteRegister(kPrim, static_cast<U64>(prim));
+    for (const Corner& corner : corners) {
+        WriteRegister(kRgbaq, corner.colour);
+        WriteRegister(kXyzf2, At(corner.x, corner.y, static_cast<U64>(corner.fog) << 24));
+    }
+}
+
+static void TestShading() {
+    // Over 16 pixels, red goes up by 10 to the right, green by 5 down, blue by 2 in both, and opacity goes down by 8.
+    const std::vector<Corner> corners = {
+        {0, 0, Rgba(0, 0, 0, 0x80)}, {16, 0, Rgba(160, 0, 32, 0x80)}, {0, 16, Rgba(0, 80, 32, 0)}};
+    for (const auto& order : {std::vector{0, 1, 2}, {2, 0, 1}, {0, 2, 1}}) {
+        Start();
+        DrawColours(3 | 1 << 3,
+                    {corners[static_cast<std::size_t>(order[0])], corners[static_cast<std::size_t>(order[1])],
+                     corners[static_cast<std::size_t>(order[2])]});
+        CHECK(PixelAt(0, 0) == Rgba(0, 0, 0, 0x80) && PixelAt(4, 2) == Rgba(40, 10, 12, 112));
+        CHECK(PixelAt(15, 0) == Rgba(150, 0, 30, 0x80) && PixelAt(0, 15) == Rgba(0, 75, 30, 8));
+    }
+    // Without a colour for each corner, it's the last one's.
+    Start();
+    DrawColours(3, corners);
+    CHECK(PixelAt(4, 2) == Rgba(0, 80, 32, 0));
+    // A size that can't be divided evenly gives whole numbers all the same.
+    Start();
+    DrawColours(4 | 1 << 3, {{0, 0, 0}, {10, 0, 70}, {0, 10, 0}, {10, 10, 70}});
+    for (int i = 0; i < 10; i++) {
+        CHECK(PixelAt(i, 0) == static_cast<std::uint32_t>(i * 7) && PixelAt(i, 9) == PixelAt(i, 0));
+    }
+}
+
+static void TestFog() {
+    // It leaves 0x80 / 0x100 of the colour, and adds 0x7F / 0x100 of its own.
+    Start();
+    WriteRegister(kFogCol, Rgba(40, 80, 200, 0));
+    const std::uint32_t colour = Rgba(200, 100, 50, 0x12);
+    DrawColours(6 | 1 << 5, {{0, 0, colour, 0}, {1, 1, colour, 0x80}});
+    CHECK(PixelAt(0, 0) == Rgba(100 + 19, 50 + 39, 25 + 99, 0x12));
+    // From one end to the other. The highest number leaves the colour as it is.
+    DrawColours(6 | 1 << 5, {{0, 0, colour}, {1, 1, colour, 0}});
+    CHECK(PixelAt(0, 0) == Rgba(39, 79, 199, 0x12));
+    DrawColours(6 | 1 << 5, {{0, 0, colour, 0}, {1, 1, colour, 0xFF}});
+    CHECK(PixelAt(0, 0) == colour);
+    // It changes evenly, also if the colour doesn't: half of the way it leaves 0x80.
+    DrawColours(3 | 1 << 5, {{0, 0, 0, 0xFF}, {16, 0, 0, 1}, {0, 16, colour, 0xFF}});
+    CHECK(PixelAt(8, 0) == Rgba(100 + 19, 50 + 39, 25 + 99, 0x12) && PixelAt(0, 0) == colour);
+
+    // A corner without fog of its own has what the register says. A packet has both in other places.
+    WriteRegister(kFog, 0x80ull << 56);
+    WriteRegister(kPrim, 6 | 1 << 5);
+    WriteRegister(kRgbaq, colour);
+    WriteRegister(kXyz2, At(2, 20));
+    WriteRegister(kXyz2, At(3, 21));
+    CHECK(PixelAt(2, 20) == Rgba(100 + 19, 50 + 39, 25 + 99, 0x12));
+    const auto place = [](int x, int y) {
+        return static_cast<U64>(0x7000 + x * 16) | static_cast<U64>(0x7000 + y * 16) << 32;
+    };
+    alignas(16) const U64 packet[] = {2 | 1ull << 60,
+                                      0xE,
+                                      6 | 1 << 5,
+                                      kPrim,
+                                      colour,
+                                      kRgbaq,
+                                      1 | 3ull << 60,
+                                      0x44A, // fog, then two corners
+                                      0,
+                                      0,
+                                      place(4, 20),
+                                      0xFFull << 36,
+                                      place(5, 21),
+                                      0x80ull << 36,
+                                      1 | 3ull << 60,
+                                      0x55A,
+                                      0,
+                                      0x80ull << 36,
+                                      place(6, 20),
+                                      0,
+                                      place(7, 21),
+                                      0};
+    SendPacket(packet, sizeof(packet) / 16);
+    CHECK(PixelAt(4, 20) == PixelAt(2, 20) && PixelAt(6, 20) == PixelAt(2, 20) && PixelAt(5, 20) == 0);
+}
+
+static void TestLines() {
+    // A line has a pixel in each column that it crosses, without the one that it ends in.
+    Start();
+    DrawCorners(1, 1, {At(2, 3), At(7, 3)});
+    CHECK(Count()[1] == 5 && PixelAt(2, 3) == 1 && PixelAt(6, 3) == 1);
+    Start();
+    DrawCorners(1, 1, {At(7, 3), At(2, 3)});
+    CHECK(Count()[1] == 5 && PixelAt(7, 3) == 1 && PixelAt(3, 3) == 1);
+    Start();
+    DrawCorners(1, 1, {At(0, 0), At(4, 4)});
+    CHECK(Count()[1] == 4 && PixelAt(0, 0) == 1 && PixelAt(1, 1) == 1 && PixelAt(3, 3) == 1);
+    // A steep one has a pixel in each row: 2 to the right in 6 down.
+    Start();
+    DrawCorners(1, 1, {At(10, 0), At(12, 6)});
+    CHECK(Count()[1] == 6);
+    const int columns[] = {10, 10, 11, 11, 11, 12};
+    for (int y = 0; y < 6; y++) {
+        CHECK(PixelAt(columns[y], y) == 1);
+    }
+    // The lines of a strip draw each pixel once: adding 1 gives 1 everywhere.
+    Start();
+    WriteRegister(kAlpha, 0x8000000029);
+    DrawCorners(2 | 1 << 6, 1, {At(0, 10), At(4, 10), At(4, 13), At(0, 13), At(0, 10)});
+    CHECK(Count()[1] == 14 && Count()[2] == 0);
+    // Separate ones start again after two corners.
+    Start();
+    DrawCorners(1, 1, {At(0, 0), At(4, 0), At(4, 9), At(6, 9), At(20, 20)});
+    CHECK(Count()[1] == 6);
+
+    // The colour and the depth go evenly from one end to the other.
+    Start();
+    WriteRegister(kPrim, 1 | 1 << 3);
+    WriteRegister(kRgbaq, 0);
+    WriteRegister(kXyz2, At(0, 5, 1000));
+    WriteRegister(kRgbaq, Rgba(160, 80, 0, 0x80));
+    WriteRegister(kXyz2, At(16, 5, 2600));
+    CHECK(PixelAt(4, 5) == Rgba(40, 20, 0, 0x20) && Read(kDepth, 4, 5) == 1400);
+
+    // A point is the nearest pixel. A half goes to the left and up.
+    Start();
+    DrawCorners(0, 1, {At(5, 5), At(8.5, 7.4375), At(11.5625, 9)});
+    CHECK(Count()[1] == 3 && PixelAt(5, 5) == 1 && PixelAt(8, 7) == 1 && PixelAt(12, 9) == 1);
+}
+
 // Copies an image of 4 or 8 bits a pixel to unit 0x100, and a palette to 0x200 in which colour i is (i, 2i, 3i, 0x80).
 static void CopyTexture(int format, int width, int height, const std::vector<U64>& data) {
     WriteRegister(kBitBltBuf, 0x100ull << 32 | 2ull << 48 | static_cast<U64>(format) << 56);
@@ -410,13 +545,13 @@ static void TestSmooth() {
 }
 
 static void TestTexturedTriangle() {
-    struct Corner {
+    struct TexturedCorner {
         double x, y;
         float s, t, q;
     };
-    const auto strip = [](std::uint32_t colour, const std::vector<Corner>& corners) {
+    const auto strip = [](std::uint32_t colour, const std::vector<TexturedCorner>& corners) {
         WriteRegister(kPrim, 4 | 1 << 4);
-        for (const Corner& corner : corners) {
+        for (const TexturedCorner& corner : corners) {
             WriteRegister(kRgbaq, colour | Floats(0, corner.q));
             WriteRegister(kSt, Floats(corner.s * corner.q, corner.t * corner.q));
             WriteRegister(kXyz2, At(corner.x, corner.y));
@@ -671,6 +806,9 @@ int main(int argc, char** argv) {
                               {"short-depth", TestShortDepth},
                               {"blend", TestBlend},
                               {"triangle", TestTriangle},
+                              {"shading", TestShading},
+                              {"fog", TestFog},
+                              {"lines", TestLines},
                               {"texture", TestTexture},
                               {"palette", TestPalette},
                               {"alpha", TestAlphaTest},

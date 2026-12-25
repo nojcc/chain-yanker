@@ -29,6 +29,8 @@ std::uint64_t registers[kRegisters];
 struct Vertex {
     int x, y; // in sixteenths of a pixel
     std::uint32_t z;
+    std::uint32_t colour;
+    std::uint32_t fog; // how much of the colour it leaves
     float s, t, q;
     int u, v; // in sixteenths of a pixel of the texture
 };
@@ -116,7 +118,9 @@ bool Prepare(Drawing& drawing) {
     shape.flags = (keepsDepth ? SHAPE_KEEPS_DEPTH : 0) | (Bits(prim, 6, 1) != 0 ? SHAPE_BLENDS : 0) |
                   (Bits(registers[kPabe], 0, 1) != 0 ? SHAPE_BLENDS_MARKED : 0) |
                   (Bits(registers[kColClamp], 0, 1) != 0 ? SHAPE_CLAMPS_COLOURS : 0) |
-                  (drawing.depth.format == kDepth16S ? SHAPE_SHORT_DEPTH : 0);
+                  (drawing.depth.format == kDepth16S ? SHAPE_SHORT_DEPTH : 0) |
+                  (Bits(prim, 5, 1) != 0 ? SHAPE_FOGGED : 0);
+    shape.fogColour = Bits(registers[kFogCol], 0, 24);
 
     if (drawing.frame.format != kColour32) {
         LogUnsupported("drawing into a buffer that isn't 32-bit");
@@ -148,8 +152,8 @@ bool Prepare(Drawing& drawing) {
         drawing.palette = palette;
         PrepareSmoothing(shape, registers[kTex1 + context]);
     }
-    if (Bits(prim, 5, 1) != 0) {
-        LogUnsupported("fog");
+    if (Bits(prim, 7, 1) != 0) {
+        LogUnsupported("smoothing the edges of a shape");
     }
     if (Bits(registers[kFba + context], 0, 1) != 0) {
         LogUnsupported("marking what is drawn as opaque");
@@ -206,17 +210,17 @@ bool IsInReach(double position) {
     return std::isfinite(position) && std::abs(position) < 1 << 20;
 }
 
-void DrawSprite() {
+// Draws a rectangle. The corners can be any two opposite ones. It has the second one's depth, colour and fog.
+void DrawSprite(const Vertex& a, const Vertex& b) {
     Drawing drawing;
     if (!Prepare(drawing)) {
         return;
     }
     Shape& shape = drawing.shape;
-    // The corners can be any two opposite ones.
-    const Vertex &a = vertices[0], &b = vertices[1];
     const Vertex* const corners[] = {&a, &b};
     shape.flags |= SHAPE_SPRITE;
     shape.z = b.z;
+    shape.fog = b.fog;
     if (!Place(shape, corners, 2)) {
         return;
     }
@@ -248,18 +252,15 @@ void DrawSprite() {
     GetRenderer().Draw(drawing);
 }
 
-// Draws a triangle. Its colour, which a texture is multiplied by, is the last corner's.
-void DrawTriangle() {
+// Draws a triangle. Unless each corner has its own colour, it's the last one's.
+void DrawTriangle(const Vertex& a, const Vertex& b, const Vertex& c) {
     const std::uint64_t prim = registers[kPrim];
-    if (Bits(prim, 3, 1) != 0) {
-        LogUnsupported("triangles with a colour for each corner");
-    }
     Drawing drawing;
     if (!Prepare(drawing)) {
         return;
     }
     Shape& shape = drawing.shape;
-    const Vertex* corners[] = {&vertices[0], &vertices[1], &vertices[2]};
+    const Vertex* corners[] = {&a, &b, &c};
     const auto difference = [&](int i, int Vertex::* member) {
         return static_cast<std::int64_t>(corners[i]->*member) - corners[0]->*member;
     };
@@ -288,6 +289,17 @@ void DrawTriangle() {
     };
     shape.z = corners[0]->z;
     slope([](const Vertex& corner) { return static_cast<double>(corner.z); }, shape.zAcross, shape.zDown);
+    if (Bits(prim, 3, 1) != 0 && (a.colour != b.colour || b.colour != c.colour)) {
+        shape.flags |= SHAPE_SHADED;
+        shape.colour = corners[0]->colour;
+        for (uint i = 0; i < 4; i++) {
+            slope([i](const Vertex& corner) { return static_cast<double>(Part(corner.colour, i)); },
+                  shape.partsAcross[i], shape.partsDown[i]);
+        }
+    }
+    shape.fog = corners[0]->fog;
+    slope([](const Vertex& corner) { return static_cast<double>(corner.fog); }, shape.partsAcross[4],
+          shape.partsDown[4]);
     if ((shape.flags & SHAPE_TEXTURED) != 0) {
         // S, T and Q change evenly. The place in the texture is S / Q and T / Q, which don't.
         const bool usesPixels = Bits(prim, 8, 1) != 0;
@@ -324,35 +336,86 @@ void DrawTriangle() {
     GetRenderer().Draw(drawing);
 }
 
+// Draws a line as two triangles, which cover one pixel of each column that it crosses, or of each row if it's steep:
+// the nearest one. The pixel that it ends in is left to the next line of a strip.
+void DrawLine(const Vertex& from, const Vertex& to) {
+    const int across = to.x - from.x, down = to.y - from.y;
+    const bool isSteep = std::abs(down) > std::abs(across);
+    int Vertex::* const along = isSteep ? &Vertex::y : &Vertex::x;
+    int Vertex::* const thick = isSteep ? &Vertex::x : &Vertex::y;
+    // A triangle has the pixels on its left and top edges, and not the ones on the others. Moving the line by a
+    // sixteenth turns that around, if it starts at the right or the bottom.
+    const int turn = to.*along < from.*along ? 1 : 0;
+    Vertex corners[4] = {from, from, to, to};
+    for (int i = 0; i < 4; i++) {
+        corners[i].*along += turn;
+        corners[i].*thick += i % 2 == 0 ? -8 : 8;
+    }
+    DrawTriangle(corners[0], corners[1], corners[2]);
+    DrawTriangle(corners[1], corners[2], corners[3]);
+}
+
+// Draws the pixel that is nearest.
+void DrawPoint(const Vertex& at) {
+    Vertex corners[2] = {at, at};
+    corners[0].x -= 8;
+    corners[0].y -= 8;
+    corners[1].x += 8;
+    corners[1].y += 8;
+    DrawSprite(corners[0], corners[1]);
+}
+
+void DrawShape(std::uint32_t shape) {
+    switch (shape) {
+    case kPoint:
+        DrawPoint(vertices[0]);
+        break;
+    case kLine:
+    case kLineStrip:
+        DrawLine(vertices[0], vertices[1]);
+        break;
+    case kSprite:
+        DrawSprite(vertices[0], vertices[1]);
+        break;
+    default:
+        DrawTriangle(vertices[0], vertices[1], vertices[2]);
+        break;
+    }
+}
+
 // Draws a shape once it has all its corners, unless the last one is written to a register that doesn't draw.
-void AddVertex(int x, int y, std::uint32_t z, bool draws) {
+void AddVertex(std::uint64_t place, std::uint32_t z, bool draws) {
+    constexpr int kCorners[] = {1, 2, 2, 3, 3, 3, 2};
     const std::uint32_t shape = Bits(registers[kPrim], 0, 3);
-    if (shape < kTriangle || shape > kSprite) {
-        LogUnsupported("points and lines");
+    if (shape > kSprite) {
         return;
     }
     Vertex& vertex = vertices[vertexCount];
-    vertex.x = x;
-    vertex.y = y;
+    vertex.x = Field(place, 0, 16);
+    vertex.y = Field(place, 16, 16);
     vertex.z = z;
+    vertex.colour = Bits(registers[kRgbaq], 0, 32);
+    vertex.fog = Bits(registers[kFog], 56, 8);
     vertex.s = AsFloat(Bits(registers[kSt], 0, 32));
     vertex.t = AsFloat(Bits(registers[kSt], 32, 32));
     vertex.q = AsFloat(Bits(registers[kRgbaq], 32, 32));
     vertex.u = Field(registers[kUv], 0, 14);
     vertex.v = Field(registers[kUv], 16, 14);
-    if (++vertexCount < (shape == kSprite ? 2 : 3)) {
+    if (++vertexCount < kCorners[shape]) {
         return;
     }
     if (draws) {
-        shape == kSprite ? DrawSprite() : DrawTriangle();
+        DrawShape(shape);
     }
-    // The next triangle of a strip or a fan shares two corners with this one.
-    vertexCount = shape == kTriangleStrip || shape == kTriangleFan ? 2 : 0;
-    if (shape == kTriangleStrip) {
-        vertices[0] = vertices[1];
+    // The next shape of a strip or a fan shares corners with this one.
+    vertexCount = 0;
+    if (shape == kLineStrip || shape == kTriangleStrip) {
+        vertices[vertexCount++] = vertices[1];
+    } else if (shape == kTriangleFan) {
+        vertexCount++;
     }
-    if (vertexCount != 0) {
-        vertices[1] = vertices[2];
+    if (shape == kTriangleStrip || shape == kTriangleFan) {
+        vertices[vertexCount++] = vertices[2];
     }
 }
 
@@ -415,11 +478,13 @@ void WriteRegister(int number, unsigned long long value) {
         break;
     case kXyz2:
     case kXyz3:
-        AddVertex(Field(value, 0, 16), Field(value, 16, 16), Bits(value, 32, 32), number == kXyz2);
+        AddVertex(value, Bits(value, 32, 32), number == kXyz2);
         break;
     case kXyzf2:
     case kXyzf3:
-        AddVertex(Field(value, 0, 16), Field(value, 16, 16), Bits(value, 32, 24), number == kXyzf2);
+        // The fog is in the same bits of FOG, which corners without their own use.
+        registers[kFog] = value;
+        AddVertex(value, Bits(value, 32, 24), number == kXyzf2);
         break;
     case kTex0:
     case kTex0 + 1:

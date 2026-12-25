@@ -23,14 +23,14 @@ The library doesn't declare any PS2 function. A program gives it a table of the 
 | | Supported | Not yet |
 |---|---|---|
 | Copying images | To video memory, in 32, 8 and 4 bits a pixel | From it or inside it, and other formats |
-| Shapes | Sprites, triangles, strips and fans, in one colour or textured | Points and lines. Triangles with a colour for each corner |
-| Textures | 32, 8 and 4 bits a pixel, with 32-bit palettes. Modulated or as they are, repeating or not, smoothed or not | Mipmaps, highlights, fog |
+| Shapes | Points, lines, triangles and sprites, with strips and fans, textured or not. One colour, or one for each corner. Fog | Smoothed edges |
+| Textures | 32, 8 and 4 bits a pixel, with 32-bit palettes. Modulated or as they are, repeating or not, smoothed or not | Mipmaps, highlights |
 | Pixels | The tests of opacity and depth, the area to draw in, the mask of bits to keep, blending | Dithering, the test of the opacity in the picture |
 | Buffers | 32-bit colour, 32-bit depth and one kind of 16-bit depth | Other formats |
 | Display | One picture, in 32 or 24 bits | Two on top of each other, and other formats |
 | Vector unit 1 | Unpacking data into its memory, and running programs, which can send packets | Instructions about the status flags |
 
-Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console.
+Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console. Public documentation doesn't say which pixels a line covers, or how a colour between two corners is rounded, so those may differ by a pixel or a level.
 
 ### Vector unit 1
 
