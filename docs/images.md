@@ -44,7 +44,7 @@ The pixels follow the header, and the palette follows the pixels.
 
 ## Textures in layouts
 
-The game's other images, `.t32` files and the textures in layouts, aren't TIM2. They hold data already arranged for the graphics chip. `func_0015DDF8` makes the packet that copies one to video memory:
+The game's other images, T32 textures and those in layouts, aren't TIM2. They hold data already arranged for the graphics chip. `func_0015DDF8` makes the packet that copies one to video memory:
 
 | Offset | Size | Contents |
 |---:|---:|---|
@@ -57,7 +57,7 @@ The game's other images, `.t32` files and the textures in layouts, aren't TIM2. 
 
 Each list has 16 bytes per item, with the offset of the data at 0x4, counted from the start of the list. The data starts with a tag for the chip, then the four registers that describe the copy, 16 bytes each, then a tag for the pixels at 0x50. The pixels follow at 0x60. Only the first image and palette are used.
 
-The port draws the ones in the title screen's layout. It doesn't load the `.t32` files yet, and doesn't check a texture's offsets.
+The port draws the ones in the title screen's layout. It doesn't load T32 textures yet, and doesn't check a texture's offsets.
 
 ## Layouts
 
