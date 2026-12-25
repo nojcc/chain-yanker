@@ -31,6 +31,7 @@ SOURCES = {
     "menu.c": "void menu(void) { syntax error }\n",
     "builtin.c": "void f(void *p) { __builtin_delete(p); }\n",
     "padding.c": '#include "node.h"\nstruct S { Node n; char pad[0xC - sizeof(Node)]; };\nint f(struct S *s) { return s->pad[0]; }\n',
+    "loose-padding.c": '#include "node.h"\nstruct S { Node n; char pad[0xC - 1 * sizeof(Node)]; };\nint f(struct S *s) { return s->pad[0]; }\n',
     "implicit.c": "char *f(int a) { return a; }\n",
     "both.c": 'char *f(int a) { __asm__ __volatile__("vnop"); return a; }\n',
 }
@@ -43,6 +44,14 @@ class TransformTest(unittest.TestCase):
         self.assertNotIn("section", out)
         self.assertNotIn("typedef", out)
         self.assertEqual(out.count("\n"), text.count("\n"))
+
+    def test_padding_never_gets_smaller_than_a_byte(self):
+        for size in ("0xC - sizeof(Node)", "0x20 - 8 - sizeof(struct Node) * COUNT"):
+            self.assertEqual(cr.transform(f"char pad[{size}];", "native"),
+                             f"char pad[(long long)({size}) > 0 ? ({size}) : 1];")
+        for other in ("char a[0xC - 4];", "int x[(N - sizeof(T)) / 4];"):
+            self.assertEqual(cr.transform(other, "native"), other)
+        self.assertIn("[0xC - sizeof(Node)]", cr.transform("char pad[0xC - sizeof(Node)];", "checked"))
 
     def test_checked_variant_keeps_checks(self):
         self.assertIn("Node_check", cr.transform(HEADER, "checked"))
@@ -96,6 +105,11 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(self.files["layout.c"]["failed_checks"], 1)
         self.assertEqual(self.files["layout.c"]["ilp32_check_failures"], 0)
 
+    def test_outgrown_padding_is_a_layout_problem(self):
+        self.assertTrue(self.files["padding.c"]["compiled"])
+        self.assertTrue(self.files["padding.c"]["failed_checks"])
+        self.assertTrue(self.files["padding.c"]["changed_structs"])
+
     def test_layout_change_without_a_check(self):
         self.assertTrue(self.files["hidden.c"]["compiled"])
         self.assertEqual(self.files["hidden.c"]["failed_checks"], 0)
@@ -109,7 +123,7 @@ class MeasureTest(unittest.TestCase):
     def test_causes(self):
         self.assertCauses("vu0.c", "mips-vu0")
         self.assertCauses("builtin.c", "builtin")
-        self.assertCauses("padding.c", "pointer-padding")
+        self.assertCauses("loose-padding.c", "pointer-padding")
         self.assertCauses("implicit.c", "pointer-cast")
 
     def test_assembly_error_hidden_behind_a_pointer_error(self):
@@ -129,7 +143,7 @@ class MeasureTest(unittest.TestCase):
         self.assertIn("1 matched functions (8 bytes) of the sound test menu", self.summary)
 
     def test_summary(self):
-        self.assertIn("| **Compiles** | 48 / 96 (50.00%) | 6 / 12 (50.00%) |", self.summary)
+        self.assertIn("| **Compiles** | 56 / 104 (53.85%) | 7 / 13 (53.85%) |", self.summary)
 
 
 if __name__ == "__main__":
