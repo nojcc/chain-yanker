@@ -9,7 +9,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture. The settings of the renderer |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
 | `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
-| `ps2host/audio.h` | Sound output, from a function that makes blocks and from streams of samples that a program writes ahead |
+| `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
 The public headers use only the compiler's own types and include no system header, so they can be used next to code that declares its own.
@@ -51,6 +51,17 @@ Video memory is always in the console's format and resolution. The graphics card
 Each of these also makes the processor wait for the graphics card.
 
 A shader that reads the pixel that is already there needs Metal: SDL has no way to do that with Vulkan or Direct3D. Other systems draw on the processor. The shader is compiled when the window opens, and needs macOS 15 to be exact.
+
+## Sound
+
+The sound processor's 48 voices play compressed samples from its 2 MB of memory, which a program fills with `WriteSoundMemory`. Each voice has a pitch, an envelope and a volume on each side.
+
+| | Supported | Not yet |
+|---|---|---|
+| Voices | Samples that end or repeat, pitch, smoothing between samples, attack, decay, sustain and release | Noise, volumes that slide by themselves, one voice changing another's pitch |
+| Effects | | Reverb |
+
+Decoding, envelopes and smoothing follow [public documentation](https://psx-spx.consoledev.net/soundprocessingunitspu/) of the first PlayStation's sound processor, whose voices work the same way. The weights of the smoothing come from a formula, a bell curve, instead of the console's table. They differ from the table's by less than 1% of the full scale. Changes to a voice take effect at the next block of 256 samples, about 5 ms.
 
 ## Building
 

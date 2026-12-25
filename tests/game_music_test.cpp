@@ -9,7 +9,7 @@
 
 #include <SDL3/SDL_main.h>
 
-#include "audio/streams.h"
+#include "audio/mixer.h"
 #include "copy/copy.h"
 #include "game/game.h"
 #include "made_up_sound.h"
@@ -102,7 +102,7 @@ static std::vector<short> Run(int frames) {
         Game_RunFrame();
         for (int block = count * 25 / 4; block < (count + 1) * 25 / 4; block++) {
             short mixed[Ps2Host::kSoundBlockLength * 2] = {};
-            Ps2Host::MixSoundStreams(mixed);
+            Ps2Host::MixSound(mixed);
             samples.insert(samples.end(), std::begin(mixed), std::end(mixed));
         }
     }

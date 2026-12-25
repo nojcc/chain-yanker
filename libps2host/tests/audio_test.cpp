@@ -6,7 +6,7 @@
 
 #include <SDL3/SDL.h>
 
-#include "audio/streams.h"
+#include "audio/mixer.h"
 #include "ps2host/video.h"
 #include "test.h"
 
@@ -60,7 +60,7 @@ static void TestReplace() {
 struct Block {
     short samples[kSoundBlockLength * 2] = {};
     Block() {
-        MixSoundStreams(samples);
+        MixSound(samples);
     }
     int Left(int i) const {
         return samples[i * 2];
@@ -128,7 +128,7 @@ static void TestMix() {
     CHECK(WriteSoundStream(second, quiet.data(), 512) == 512);
     // They're added to what is there, and what is too loud is cut off.
     short samples[kSoundBlockLength * 2] = {5, 15000, -32768};
-    MixSoundStreams(samples);
+    MixSound(samples);
     CHECK(samples[0] == 19705 && samples[1] == 32767 && samples[2] == -13068 && samples[3] == 19700);
     CloseSoundStream(first);
     CHECK(Block().Left(0) == -300);

@@ -4,7 +4,7 @@
 namespace Ps2Host {
 
 // Adds the next kSoundBlockLength samples of every stream to a block.
-void MixSoundStreams(short* samples);
+void AddSoundStreams(float* sums);
 
 } // namespace Ps2Host
 

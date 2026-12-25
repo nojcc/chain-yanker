@@ -5,7 +5,7 @@
 
 #include <SDL3/SDL_main.h>
 
-#include "audio/streams.h"
+#include "audio/mixer.h"
 #include "bindings/cri.h"
 #include "bindings/music.h"
 #include "copy/copy.h"
@@ -45,7 +45,7 @@ static std::vector<short> Play(int blocks) {
             Forward33F690_325DD8(0);
         }
         short block[Ps2Host::kSoundBlockLength * 2] = {};
-        Ps2Host::MixSoundStreams(block);
+        Ps2Host::MixSound(block);
         samples.insert(samples.end(), std::begin(block), std::end(block));
     }
     return samples;

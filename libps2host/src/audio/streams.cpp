@@ -1,7 +1,6 @@
 #include "audio/streams.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <mutex>
 #include <vector>
@@ -85,26 +84,19 @@ void SetSoundStreamVolume(SoundStream* stream, int channel, float left, float ri
     }
 }
 
-void MixSoundStreams(short* samples) {
-    float sums[kSoundBlockLength * 2];
-    std::copy_n(samples, kSoundBlockLength * 2, sums);
-    {
-        const std::lock_guard guard(lock);
-        for (SoundStream* stream : streams) {
-            const int count = stream->isPaused ? 0 : std::min(stream->count, kSoundBlockLength);
-            for (int i = 0; i < count; i++) {
-                const short* from = &stream->samples[static_cast<size_t>(stream->start) * stream->channels];
-                for (int channel = 0; channel < stream->channels; channel++) {
-                    sums[i * 2] += from[channel] * stream->volumes[channel][0];
-                    sums[i * 2 + 1] += from[channel] * stream->volumes[channel][1];
-                }
-                stream->start = (stream->start + 1) % stream->length;
+void AddSoundStreams(float* sums) {
+    const std::lock_guard guard(lock);
+    for (SoundStream* stream : streams) {
+        const int count = stream->isPaused ? 0 : std::min(stream->count, kSoundBlockLength);
+        for (int i = 0; i < count; i++) {
+            const short* from = &stream->samples[static_cast<size_t>(stream->start) * stream->channels];
+            for (int channel = 0; channel < stream->channels; channel++) {
+                sums[i * 2] += from[channel] * stream->volumes[channel][0];
+                sums[i * 2 + 1] += from[channel] * stream->volumes[channel][1];
             }
-            stream->count -= count;
+            stream->start = (stream->start + 1) % stream->length;
         }
-    }
-    for (int i = 0; i < kSoundBlockLength * 2; i++) {
-        samples[i] = static_cast<short>(std::lround(std::clamp(sums[i], -32768.0f, 32767.0f)));
+        stream->count -= count;
     }
 }
 

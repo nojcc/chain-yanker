@@ -30,8 +30,12 @@ add_library(libps2host STATIC
     include/ps2host/time.h
     include/ps2host/video.h
     src/audio/audio.cpp
+    src/audio/mixer.cpp
+    src/audio/mixer.h
     src/audio/streams.cpp
     src/audio/streams.h
+    src/audio/voices.cpp
+    src/audio/voices.h
     src/graphics/chip.cpp
     src/graphics/chip.h
     src/graphics/display.cpp
