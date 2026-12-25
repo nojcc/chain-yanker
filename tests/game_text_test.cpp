@@ -213,6 +213,89 @@ static void TestDamaged() {
     }
 }
 
+// The bytes of a texture as the chip keeps them, read as pixels of 32 bits.
+static Bytes Arrange(const std::vector<uint32_t>& pixels, int width, int bits) {
+    const int height = static_cast<int>(pixels.size()) / width;
+    const Ps2Host::Buffer texture = {0, width / 64, bits == 8 ? Ps2Host::kIndexed8 : Ps2Host::kIndexed4};
+    for (int i = 0; i < width * height; i++) {
+        Ps2Host::WritePixel(texture, i % width, i / width, pixels[static_cast<size_t>(i)]);
+    }
+    Bytes data(pixels.size() * static_cast<size_t>(bits) / 8);
+    for (size_t i = 0; i < data.size() / 4; i++) {
+        const int x = static_cast<int>(i) % (width / 2), y = static_cast<int>(i) / (width / 2);
+        Put32(&data, i * 4, Ps2Host::ReadPixel({0, width / 128, Ps2Host::kColour32}, x, y));
+    }
+    return data;
+}
+
+// Loads the three kinds of texture, with the same picture in each, and draws it.
+static void TestKinds() {
+    constexpr int kWidth = 128, kImage = 0x2800, kPalette = 0x2C00;
+    alignas(16) static unsigned char file[0x8000];
+    Ps2_AddMemory(file, sizeof(file));
+    for (const int bits : {4, 8}) {
+        const int height = bits == 4 ? 128 : 64, colors = 1 << bits;
+        std::vector<uint32_t> pixels;
+        for (int i = 0; i < kWidth * height; i++) {
+            pixels.push_back(static_cast<uint32_t>(i % kWidth * 5 + i / kWidth * 3) % static_cast<uint32_t>(colors));
+        }
+        Bytes palette(static_cast<size_t>(colors) * 4), rows;
+        for (int i = 0; i < colors; i++) {
+            // In every 32 colours, the second and third 8 trade places.
+            const int place = bits == 8 && (i & 0x18) == 0x08 ? i + 8 : bits == 8 && (i & 0x18) == 0x10 ? i - 8 : i;
+            Put32(&palette, static_cast<size_t>(place) * 4,
+                  0x80000000 | static_cast<uint32_t>(i * 0x0F0D0B & 0x7F7F7F));
+        }
+        for (size_t i = 0; i < pixels.size(); i += bits == 4 ? 2 : 1) {
+            rows.push_back(static_cast<unsigned char>(bits == 4 ? pixels[i] | pixels[i + 1] << 4 : pixels[i]));
+        }
+        const int type = bits == 4 ? 4 : 5, heightPower = bits == 4 ? 7 : 6;
+        const Bytes chip = Arrange(pixels, kWidth, bits);
+        Bytes plain = MakeImage(type, kWidth, height, rows, palette), arranged = plain;
+        for (Bytes* data : {&plain, &arranged}) {
+            // Its size, in the picture's own copy of the register.
+            Put32(data, 0x28, 7u << 26 | static_cast<uint32_t>(heightPower) << 30);
+            Put32(data, 0x2C, static_cast<uint32_t>(heightPower) >> 2);
+        }
+        std::copy(chip.begin(), chip.end(), arranged.begin() + 0x40);
+        arranged[3] = '3';
+        arranged[5] = 6;
+        Bytes square(1024); // the whole of it is copied, however few colours there are
+        std::copy(palette.begin(), palette.begin() + 32, square.begin());
+        std::copy(palette.begin() + 32, palette.begin() + 64, square.begin() + 64);
+        const Bytes prepared = MakePrepared(
+            7, heightPower, bits, MakeUpload(0, 1, 64, static_cast<uint32_t>(height / (bits == 4 ? 4 : 2)), chip),
+            {MakeUpload(0, 1, 16, 16, bits == 8 ? palette : square)});
+        for (const Bytes& data : {plain, arranged, prepared}) {
+            std::memset(Ps2Host::videoMemory, 0, sizeof(Ps2Host::videoMemory));
+            std::memcpy(file, data.data(), data.size());
+            CHECK(Game_LoadTexture(file, static_cast<unsigned int>(data.size()), kImage, kPalette));
+            // A rectangle of the same size, with one pixel of the texture for each of its own.
+            Ps2_WriteRegister(0x4C, 2ull << 16);                  // FRAME_1
+            Ps2_WriteRegister(0x18, 0);                           // XYOFFSET_1
+            Ps2_WriteRegister(0x40, 127ull << 16 | 127ull << 48); // SCISSOR_1
+            Ps2_WriteRegister(0x47, 1ull << 16 | 1ull << 17);     // TEST_1
+            Ps2_WriteRegister(0x4E, 1ull << 32);                  // ZBUF_1, not written
+            Ps2_WriteRegister(0x14, 0);                           // TEX1_1
+            Ps2_WriteRegister(0x08, 0);                           // CLAMP_1
+            Ps2_WriteRegister(0x00, 6 | 1 << 4 | 1 << 8);         // PRIM
+            Ps2_WriteRegister(0x01, 0x80808080);                  // RGBAQ
+            Ps2_WriteRegister(0x03, 0);                           // UV
+            Ps2_WriteRegister(0x05, 0);                           // XYZ2
+            Ps2_WriteRegister(0x03, static_cast<uint64_t>(kWidth) << 4 | static_cast<uint64_t>(height) << 20);
+            Ps2_WriteRegister(0x05, static_cast<uint64_t>(kWidth) << 4 | static_cast<uint64_t>(height) << 20);
+            int wrong = 0;
+            for (int i = 0; i < kWidth * height; i++) {
+                const uint32_t drawn = Ps2Host::ReadPixel({0, 2, Ps2Host::kColour32}, i % kWidth, i / kWidth);
+                wrong += (drawn & 0xFFFFFF) != (pixels[static_cast<size_t>(i)] * 0x0F0D0B & 0x7F7F7F);
+            }
+            CHECK(wrong == 0);
+        }
+        // Loading it has put addresses in the last one.
+        CHECK(!Game_LoadTexture(file, static_cast<unsigned int>(prepared.size()), kImage, kPalette));
+    }
+}
+
 // A program whose text would make printf read something that isn't there.
 static void TestFormats() {
     for (const char* format : {"%s,%d", "%d", "%d,%d,%d", "%d,%", "%d,%*d", "%d,%ld", "%d,%n"}) {
@@ -249,6 +332,7 @@ int main(int, char**) {
     TestLimit();
     TestWindow();
     TestDamaged();
+    TestKinds();
     Game_Stop();
     Ps2Host::CloseWindow();
     Copy::CloseGame();
