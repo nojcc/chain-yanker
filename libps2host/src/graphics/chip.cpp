@@ -1,6 +1,7 @@
 #include "graphics/chip.h"
 
 #include <algorithm>
+#include <bit>
 #include <climits>
 #include <cmath>
 #include <cstring>
@@ -29,6 +30,8 @@ std::uint64_t registers[kRegisters];
 struct Vertex {
     int x, y; // in sixteenths of a pixel
     std::uint32_t z;
+    std::uint32_t colour;
+    std::uint32_t fog; // how much of the colour it leaves
     float s, t, q;
     int u, v; // in sixteenths of a pixel of the texture
 };
@@ -38,10 +41,32 @@ int vertexCount;
 // The palette that the last write to TEX0 loaded.
 std::uint32_t palette[256];
 
-// The image being copied to video memory.
-Buffer target;
-int imageX, imageY, imageWidth, imageHeight;
-int imagePosition; // pixels so far
+// A rectangle of video memory that is copied to or from. Its pixels have numbers, row by row. One that goes over the
+// edge comes back in on the other side.
+struct Image {
+    Buffer buffer;
+    int x, y, width, height;
+
+    int Count() const {
+        return width * height;
+    }
+    Area GetArea() const {
+        return x + width <= 2048 && y + height <= 2048 ? Area{x, y, x + width, y + height} : Area{0, 0, 2048, 2048};
+    }
+    std::uint32_t Read(int number) const {
+        return ReadPixel(buffer, (x + number % width) % 2048, (y + number / width) % 2048);
+    }
+    void Write(int number, std::uint32_t value) const {
+        WritePixel(buffer, (x + number % width) % 2048, (y + number / width) % 2048, value);
+    }
+};
+
+// The image on its way into video memory, and the one on its way out. Without a width there's none.
+Image arriving, leaving;
+int arrived;        // pixels so far
+std::uint32_t rest; // the bits of a pixel that the last 64 bits had a part of
+int restBits;
+long long left; // bits so far
 
 std::uint32_t Bits(std::uint64_t value, int first, int count) {
     return static_cast<std::uint32_t>(value >> first & ((1ull << count) - 1));
@@ -59,8 +84,8 @@ float AsFloat(std::uint32_t bits) {
 
 // Entry i of a palette of 256 is in a 16 by 16 image that has bits 3 and 4 of the number trading places.
 void LoadPalette(std::uint64_t tex0) {
-    const int format = Field(tex0, 20, 6);
-    if ((format != kIndexed8 && format != kIndexed4) || Bits(tex0, 61, 3) == 0) {
+    const int bits = PixelBits(Field(tex0, 20, 6));
+    if ((bits != 8 && bits != 4) || Bits(tex0, 61, 3) == 0) {
         return;
     }
     if (Field(tex0, 51, 4) != kColour32 || Bits(tex0, 55, 1) != 0) {
@@ -69,8 +94,8 @@ void LoadPalette(std::uint64_t tex0) {
     }
     const Buffer buffer = {Field(tex0, 37, 14), 1, kColour32};
     const int first = Field(tex0, 56, 5) * 16;
-    const int count = format == kIndexed8 ? 256 : 16;
-    GetRenderer().BeforeRead(buffer, {0, 0, 16, format == kIndexed8 ? 16 : 2});
+    const int count = 1 << bits;
+    GetRenderer().BeforeRead(buffer, {0, 0, 16, bits == 8 ? 16 : 2});
     for (int i = 0; i < count; i++) {
         const int x = (i & 7) | (i >> 1 & 8);
         const int y = (i >> 3 & 1) | (i >> 4 & 14);
@@ -95,6 +120,20 @@ void PrepareSmoothing(Shape& shape, std::uint64_t tex1) {
     shape.flags |= (isSmoothNear ? SHAPE_SMOOTH_NEAR : 0) | (isSmoothFar ? SHAPE_SMOOTH_FAR : 0);
 }
 
+// CLAMP chooses what the places outside of a texture stand for, by itself in each direction: the texture repeats, its
+// last pixels go on, those of a part of it do, or the part repeats.
+void PrepareWrapping(Shape& shape, std::uint64_t clamp) {
+    const auto choose = [&](std::uint32_t mode, int low, int high, std::uint32_t sizeLog, std::uint32_t clampFlag,
+                            int (&wrap)[2]) {
+        const int last = (1 << sizeLog) - 1;
+        wrap[0] = mode == 0 ? last : mode == 1 ? 0 : low;
+        wrap[1] = mode == 0 ? 0 : mode == 1 ? last : high;
+        shape.flags |= mode == 1 || mode == 2 ? clampFlag : 0;
+    };
+    choose(Bits(clamp, 0, 2), Field(clamp, 4, 10), Field(clamp, 14, 10), shape.widthLog, SHAPE_CLAMP_U, shape.wrapU);
+    choose(Bits(clamp, 2, 2), Field(clamp, 24, 10), Field(clamp, 34, 10), shape.heightLog, SHAPE_CLAMP_V, shape.wrapV);
+}
+
 // Reads the registers. Returns false if they ask for something that can't be drawn.
 bool Prepare(Drawing& drawing) {
     const std::uint64_t prim = registers[kPrim];
@@ -116,46 +155,42 @@ bool Prepare(Drawing& drawing) {
     shape.flags = (keepsDepth ? SHAPE_KEEPS_DEPTH : 0) | (Bits(prim, 6, 1) != 0 ? SHAPE_BLENDS : 0) |
                   (Bits(registers[kPabe], 0, 1) != 0 ? SHAPE_BLENDS_MARKED : 0) |
                   (Bits(registers[kColClamp], 0, 1) != 0 ? SHAPE_CLAMPS_COLOURS : 0) |
-                  (drawing.depth.format == kDepth16S ? SHAPE_SHORT_DEPTH : 0);
+                  (Bits(registers[kFba + context], 0, 1) != 0 ? SHAPE_OPAQUE : 0) |
+                  (Bits(prim, 5, 1) != 0 ? SHAPE_FOGGED : 0);
+    shape.fogColour = Bits(registers[kFogCol], 0, 24);
 
-    if (drawing.frame.format != kColour32) {
-        LogUnsupported("drawing into a buffer that isn't 32-bit");
+    const int frameBits = PixelBits(drawing.frame.format), depthBits = PixelBits(drawing.depth.format);
+    if (frameBits < 16 || (depthBits == 0 && drawing.usesDepth)) {
+        LogUnsupported("a buffer to draw in or a depth buffer in a format that isn't meant for it");
         return false;
     }
-    if (drawing.depth.format != kDepth32 && drawing.depth.format != kDepth16S && drawing.usesDepth) {
-        LogUnsupported("a depth buffer in this format");
-        return false;
-    }
+    shape.flags |= frameBits == 16 ? SHAPE_COLOUR_16 : frameBits == 24 ? SHAPE_COLOUR_24 : 0;
+    shape.mostDepth = depthBits == 0 ? 0 : 0xFFFFFFFF >> (32 - depthBits);
     if (isTextured) {
         drawing.texture = {Field(tex0, 0, 14), Field(tex0, 14, 6), Field(tex0, 20, 6)};
-        const int format = drawing.texture.format;
-        if (!IsSupported(format) || format == kDepth32 || format == kDepth16S) {
-            LogUnsupported("a texture that isn't 32-bit, 8-bit or 4-bit");
+        const int bits = PixelBits(drawing.texture.format);
+        if (bits == 0) {
+            LogUnsupported("a texture in a format that there isn't");
             return false;
         }
         if (Bits(tex0, 35, 2) > 1) {
             LogUnsupported("a highlight on a texture");
         }
-        if (Bits(clamp, 0, 2) > 1 || Bits(clamp, 2, 2) > 1) {
-            LogUnsupported("a texture that repeats in part");
-        }
         shape.widthLog = std::min(Bits(tex0, 26, 4), 10u);
         shape.heightLog = std::min(Bits(tex0, 30, 4), 10u);
         shape.flags |= SHAPE_TEXTURED | (Bits(tex0, 34, 1) != 0 ? SHAPE_TEXTURE_ALPHA : 0) |
-                       (Bits(tex0, 35, 2) == 1 ? SHAPE_DECAL : 0) | (Bits(clamp, 0, 2) != 0 ? SHAPE_CLAMP_U : 0) |
-                       (Bits(clamp, 2, 2) != 0 ? SHAPE_CLAMP_V : 0);
-        drawing.firstColour = format == kIndexed4 ? Field(tex0, 56, 5) * 16 : 0;
+                       (Bits(tex0, 35, 2) == 1 ? SHAPE_DECAL : 0);
+        PrepareWrapping(shape, clamp);
+        drawing.firstColour = bits == 4 ? Field(tex0, 56, 5) * 16 : 0;
         drawing.palette = palette;
+        const std::uint64_t texa = registers[kTexa];
+        drawing.opacityClear = Bits(texa, 0, 8);
+        drawing.opacitySet = Bits(texa, 32, 8);
+        drawing.hidesBlack = Bits(texa, 15, 1) != 0;
         PrepareSmoothing(shape, registers[kTex1 + context]);
     }
-    if (Bits(prim, 5, 1) != 0) {
-        LogUnsupported("fog");
-    }
-    if (Bits(registers[kFba + context], 0, 1) != 0) {
-        LogUnsupported("marking what is drawn as opaque");
-    }
-    if (Bits(shape.test, 14, 1) != 0) {
-        LogUnsupported("the test of the opacity already in the picture");
+    if (Bits(prim, 7, 1) != 0) {
+        LogUnsupported("smoothing the edges of a shape");
     }
     return true;
 }
@@ -186,19 +221,31 @@ bool Place(Shape& shape, const Vertex* const* corners, int count) {
 }
 
 // Which pixels a texture is read from in one direction, between two places in it.
-void FindUsed(double from, double to, std::uint32_t sizeLog, bool clamps, int& first, int& end) {
-    const int size = 1 << sizeLog;
+void FindUsed(double from, double to, const int (&wrap)[2], bool clamps, int& first, int& end) {
     // One more on each side, for smoothing.
     const double low = std::floor(std::min(from, to)) - 1, high = std::floor(std::max(from, to)) + 2;
-    first = 0;
-    end = size;
     if (clamps) {
-        first = static_cast<int>(std::clamp(low, 0.0, size - 1.0));
-        end = static_cast<int>(std::clamp(high, first + 1.0, static_cast<double>(size)));
-    } else if (low >= 0 && high <= size) {
+        // If the first place is after the last one, every place stands for one of the two.
+        const bool isTurned = wrap[0] > wrap[1];
+        const double lowest = std::min(wrap[0], wrap[1]), highest = std::max(wrap[0], wrap[1]);
+        first = static_cast<int>(isTurned ? lowest : std::clamp(low, lowest, highest));
+        end = static_cast<int>(isTurned ? highest + 1 : std::clamp(high, first + 1.0, highest + 1));
+        return;
+    }
+    first = wrap[1];
+    end = (wrap[0] | wrap[1]) + 1;
+    // The whole texture repeats, but not in between.
+    if (first == 0 && std::has_single_bit(static_cast<unsigned int>(end)) && low >= 0 && high <= end) {
         first = static_cast<int>(low);
         end = static_cast<int>(high);
     }
+}
+
+// The same in both directions.
+void FindUsed(Drawing& drawing, double u0, double u1, double v0, double v1) {
+    const Shape& shape = drawing.shape;
+    FindUsed(u0, u1, shape.wrapU, (shape.flags & SHAPE_CLAMP_U) != 0, drawing.used.left, drawing.used.right);
+    FindUsed(v0, v1, shape.wrapV, (shape.flags & SHAPE_CLAMP_V) != 0, drawing.used.top, drawing.used.bottom);
 }
 
 // Whether a place in a texture is one that a program could mean.
@@ -206,17 +253,17 @@ bool IsInReach(double position) {
     return std::isfinite(position) && std::abs(position) < 1 << 20;
 }
 
-void DrawSprite() {
+// Draws a rectangle. The corners can be any two opposite ones. It has the second one's depth, colour and fog.
+void DrawSprite(const Vertex& a, const Vertex& b) {
     Drawing drawing;
     if (!Prepare(drawing)) {
         return;
     }
     Shape& shape = drawing.shape;
-    // The corners can be any two opposite ones.
-    const Vertex &a = vertices[0], &b = vertices[1];
     const Vertex* const corners[] = {&a, &b};
     shape.flags |= SHAPE_SPRITE;
     shape.z = b.z;
+    shape.fog = b.fog;
     if (!Place(shape, corners, 2)) {
         return;
     }
@@ -242,24 +289,20 @@ void DrawSprite() {
         shape.t = static_cast<float>(v0);
         shape.sAcross = static_cast<float>((u1 - u0) / (b.x - a.x));
         shape.tDown = static_cast<float>((v1 - v0) / (b.y - a.y));
-        FindUsed(u0, u1, shape.widthLog, (shape.flags & SHAPE_CLAMP_U) != 0, drawing.used.left, drawing.used.right);
-        FindUsed(v0, v1, shape.heightLog, (shape.flags & SHAPE_CLAMP_V) != 0, drawing.used.top, drawing.used.bottom);
+        FindUsed(drawing, u0, u1, v0, v1);
     }
     GetRenderer().Draw(drawing);
 }
 
-// Draws a triangle. Its colour, which a texture is multiplied by, is the last corner's.
-void DrawTriangle() {
+// Draws a triangle. Unless each corner has its own colour, it's the last one's.
+void DrawTriangle(const Vertex& a, const Vertex& b, const Vertex& c) {
     const std::uint64_t prim = registers[kPrim];
-    if (Bits(prim, 3, 1) != 0) {
-        LogUnsupported("triangles with a colour for each corner");
-    }
     Drawing drawing;
     if (!Prepare(drawing)) {
         return;
     }
     Shape& shape = drawing.shape;
-    const Vertex* corners[] = {&vertices[0], &vertices[1], &vertices[2]};
+    const Vertex* corners[] = {&a, &b, &c};
     const auto difference = [&](int i, int Vertex::* member) {
         return static_cast<std::int64_t>(corners[i]->*member) - corners[0]->*member;
     };
@@ -288,6 +331,17 @@ void DrawTriangle() {
     };
     shape.z = corners[0]->z;
     slope([](const Vertex& corner) { return static_cast<double>(corner.z); }, shape.zAcross, shape.zDown);
+    if (Bits(prim, 3, 1) != 0 && (a.colour != b.colour || b.colour != c.colour)) {
+        shape.flags |= SHAPE_SHADED;
+        shape.colour = corners[0]->colour;
+        for (uint i = 0; i < 4; i++) {
+            slope([i](const Vertex& corner) { return static_cast<double>(Part(corner.colour, i)); },
+                  shape.partsAcross[i], shape.partsDown[i]);
+        }
+    }
+    shape.fog = corners[0]->fog;
+    slope([](const Vertex& corner) { return static_cast<double>(corner.fog); }, shape.partsAcross[4],
+          shape.partsDown[4]);
     if ((shape.flags & SHAPE_TEXTURED) != 0) {
         // S, T and Q change evenly. The place in the texture is S / Q and T / Q, which don't.
         const bool usesPixels = Bits(prim, 8, 1) != 0;
@@ -313,73 +367,145 @@ void DrawTriangle() {
             v[0] = std::min(v[0], atV);
             v[1] = std::max(v[1], atV);
         }
-        drawing.used = {0, 0, 1 << shape.widthLog, 1 << shape.heightLog};
-        if (isKnown) {
-            FindUsed(u[0], u[1], shape.widthLog, (shape.flags & SHAPE_CLAMP_U) != 0, drawing.used.left,
-                     drawing.used.right);
-            FindUsed(v[0], v[1], shape.heightLog, (shape.flags & SHAPE_CLAMP_V) != 0, drawing.used.top,
-                     drawing.used.bottom);
-        }
+        const double far = 1 << 20;
+        isKnown ? FindUsed(drawing, u[0], u[1], v[0], v[1]) : FindUsed(drawing, -far, far, -far, far);
     }
     GetRenderer().Draw(drawing);
 }
 
+// Draws a line as two triangles, which cover one pixel of each column that it crosses, or of each row if it's steep:
+// the nearest one. The pixel that it ends in is left to the next line of a strip.
+void DrawLine(const Vertex& from, const Vertex& to) {
+    const int across = to.x - from.x, down = to.y - from.y;
+    const bool isSteep = std::abs(down) > std::abs(across);
+    int Vertex::* const along = isSteep ? &Vertex::y : &Vertex::x;
+    int Vertex::* const thick = isSteep ? &Vertex::x : &Vertex::y;
+    // A triangle has the pixels on its left and top edges, and not the ones on the others. Moving the line by a
+    // sixteenth turns that around, if it starts at the right or the bottom.
+    const int turn = to.*along < from.*along ? 1 : 0;
+    Vertex corners[4] = {from, from, to, to};
+    for (int i = 0; i < 4; i++) {
+        corners[i].*along += turn;
+        corners[i].*thick += i % 2 == 0 ? -8 : 8;
+    }
+    DrawTriangle(corners[0], corners[1], corners[2]);
+    DrawTriangle(corners[1], corners[2], corners[3]);
+}
+
+// Draws the pixel that is nearest.
+void DrawPoint(const Vertex& at) {
+    Vertex corners[2] = {at, at};
+    corners[0].x -= 8;
+    corners[0].y -= 8;
+    corners[1].x += 8;
+    corners[1].y += 8;
+    DrawSprite(corners[0], corners[1]);
+}
+
+void DrawShape(std::uint32_t shape) {
+    switch (shape) {
+    case kPoint:
+        DrawPoint(vertices[0]);
+        break;
+    case kLine:
+    case kLineStrip:
+        DrawLine(vertices[0], vertices[1]);
+        break;
+    case kSprite:
+        DrawSprite(vertices[0], vertices[1]);
+        break;
+    default:
+        DrawTriangle(vertices[0], vertices[1], vertices[2]);
+        break;
+    }
+}
+
 // Draws a shape once it has all its corners, unless the last one is written to a register that doesn't draw.
-void AddVertex(int x, int y, std::uint32_t z, bool draws) {
+void AddVertex(std::uint64_t place, std::uint32_t z, bool draws) {
+    constexpr int kCorners[] = {1, 2, 2, 3, 3, 3, 2};
     const std::uint32_t shape = Bits(registers[kPrim], 0, 3);
-    if (shape < kTriangle || shape > kSprite) {
-        LogUnsupported("points and lines");
+    if (shape > kSprite) {
         return;
     }
     Vertex& vertex = vertices[vertexCount];
-    vertex.x = x;
-    vertex.y = y;
+    vertex.x = Field(place, 0, 16);
+    vertex.y = Field(place, 16, 16);
     vertex.z = z;
+    vertex.colour = Bits(registers[kRgbaq], 0, 32);
+    vertex.fog = Bits(registers[kFog], 56, 8);
     vertex.s = AsFloat(Bits(registers[kSt], 0, 32));
     vertex.t = AsFloat(Bits(registers[kSt], 32, 32));
     vertex.q = AsFloat(Bits(registers[kRgbaq], 32, 32));
     vertex.u = Field(registers[kUv], 0, 14);
     vertex.v = Field(registers[kUv], 16, 14);
-    if (++vertexCount < (shape == kSprite ? 2 : 3)) {
+    if (++vertexCount < kCorners[shape]) {
         return;
     }
     if (draws) {
-        shape == kSprite ? DrawSprite() : DrawTriangle();
+        DrawShape(shape);
     }
-    // The next triangle of a strip or a fan shares two corners with this one.
-    vertexCount = shape == kTriangleStrip || shape == kTriangleFan ? 2 : 0;
-    if (shape == kTriangleStrip) {
-        vertices[0] = vertices[1];
+    // The next shape of a strip or a fan shares corners with this one.
+    vertexCount = 0;
+    if (shape == kLineStrip || shape == kTriangleStrip) {
+        vertices[vertexCount++] = vertices[1];
+    } else if (shape == kTriangleFan) {
+        vertexCount++;
     }
-    if (vertexCount != 0) {
-        vertices[1] = vertices[2];
+    if (shape == kTriangleStrip || shape == kTriangleFan) {
+        vertices[vertexCount++] = vertices[2];
     }
 }
 
+// The image that a copy comes from, or the one that it goes to.
+Image GetImage(bool isTarget) {
+    const std::uint64_t buffer = registers[kBitBltBuf] >> (isTarget ? 32 : 0);
+    const std::uint64_t position = registers[kTrxPos] >> (isTarget ? 32 : 0), size = registers[kTrxReg];
+    return {{Field(buffer, 0, 14), Field(buffer, 16, 6), Field(buffer, 24, 6)},
+            Field(position, 0, 11),
+            Field(position, 16, 11),
+            Field(size, 0, 12),
+            Field(size, 32, 12)};
+}
+
 void StartImage() {
-    imageWidth = 0;
-    if (Bits(registers[kTrxDir], 0, 2) == 3) {
+    enum { kInto, kOutOf, kInside, kNone };
+    arriving.width = leaving.width = 0;
+    const std::uint32_t direction = Bits(registers[kTrxDir], 0, 2);
+    const Image source = GetImage(false), target = GetImage(true);
+    if (direction == kNone || target.Count() == 0) {
         return;
     }
-    if (Bits(registers[kTrxDir], 0, 2) != 0) {
-        LogUnsupported("copying an image out of or inside video memory");
+    const int sourceBits = PixelBits(source.buffer.format), targetBits = PixelBits(target.buffer.format);
+    if ((direction != kInto && sourceBits == 0) || (direction != kOutOf && targetBits == 0) ||
+        (direction == kInside && sourceBits != targetBits)) {
+        LogUnsupported("copying an image in a format that there isn't, or to one with pixels of another size");
         return;
     }
-    const std::uint64_t buffer = registers[kBitBltBuf];
-    target = {Field(buffer, 32, 14), Field(buffer, 48, 6), Field(buffer, 56, 6)};
-    if (!IsSupported(target.format)) {
-        LogUnsupported("copying an image that isn't 32-bit, 8-bit or 4-bit");
-        return;
+    if (direction != kInto) {
+        GetRenderer().BeforeRead(source.buffer, source.GetArea());
     }
-    imageX = Field(registers[kTrxPos], 32, 11);
-    imageY = Field(registers[kTrxPos], 48, 11);
-    imageWidth = Field(registers[kTrxReg], 0, 12);
-    imageHeight = Field(registers[kTrxReg], 32, 12);
-    imagePosition = 0;
-    // An image that goes over the edge comes back in on the other side.
-    const bool isInside = imageX + imageWidth <= 2048 && imageY + imageHeight <= 2048;
-    GetRenderer().BeforeWrite(target, isInside ? Area{imageX, imageY, imageX + imageWidth, imageY + imageHeight}
-                                               : Area{0, 0, 2048, 2048});
+    if (direction != kOutOf) {
+        GetRenderer().BeforeWrite(target.buffer, target.GetArea());
+    }
+    if (direction == kInto) {
+        arriving = target;
+        arrived = 0;
+        rest = 0;
+        restBits = 0;
+    } else if (direction == kOutOf) {
+        leaving = source;
+        left = 0;
+    } else {
+        // Programs choose the corner to start in, for images that overlap.
+        const bool startsBelow = Bits(registers[kTrxPos], 59, 1) != 0;
+        const bool startsRight = Bits(registers[kTrxPos], 60, 1) != 0;
+        for (int i = 0; i < target.Count(); i++) {
+            const int column = i % target.width, row = i / target.width;
+            const int number = (startsBelow ? target.height - 1 - row : row) * target.width +
+                               (startsRight ? target.width - 1 - column : column);
+            target.Write(number, source.Read(number));
+        }
+    }
 }
 
 } // namespace
@@ -392,15 +518,38 @@ void LogUnsupported(const char* what) {
 }
 
 void WriteImage(std::uint64_t data) {
-    if (imageWidth == 0) {
+    if (arriving.width == 0) {
         return;
     }
-    const int bits = target.format == kIndexed4 ? 4 : target.format == kIndexed8 ? 8 : 32;
-    for (int shift = 0; shift < 64 && imagePosition < imageWidth * imageHeight; shift += bits) {
-        const int x = (imageX + imagePosition % imageWidth) % 2048;
-        const int y = (imageY + imagePosition / imageWidth) % 2048;
-        WritePixel(target, x, y, Bits(data, shift, bits));
-        imagePosition++;
+    const int bits = PixelBits(arriving.buffer.format);
+    for (int taken = 0; taken < 64 && arrived < arriving.Count(); arrived++) {
+        // Pixels of 24 bits don't end where the 64 bits do.
+        const int missing = bits - restBits;
+        if (taken + missing > 64) {
+            rest |= Bits(data, taken, 64 - taken) << restBits;
+            restBits += 64 - taken;
+            return;
+        }
+        arriving.Write(arrived, rest | Bits(data, taken, missing) << restBits);
+        taken += missing;
+        rest = 0;
+        restBits = 0;
+    }
+}
+
+void ReadImage(void* to, std::size_t size) {
+    if (leaving.width == 0) {
+        return;
+    }
+    const int bits = PixelBits(leaving.buffer.format);
+    std::uint8_t* next = static_cast<std::uint8_t*>(to);
+    for (; size > 0 && left < static_cast<long long>(leaving.Count()) * bits; size--, left += 8) {
+        const int number = static_cast<int>(left / bits);
+        std::uint32_t value = leaving.Read(number) >> (left % bits);
+        if (bits == 4 && number + 1 < leaving.Count()) {
+            value |= leaving.Read(number + 1) << 4;
+        }
+        *next++ = static_cast<std::uint8_t>(value);
     }
 }
 
@@ -415,11 +564,13 @@ void WriteRegister(int number, unsigned long long value) {
         break;
     case kXyz2:
     case kXyz3:
-        AddVertex(Field(value, 0, 16), Field(value, 16, 16), Bits(value, 32, 32), number == kXyz2);
+        AddVertex(value, Bits(value, 32, 32), number == kXyz2);
         break;
     case kXyzf2:
     case kXyzf3:
-        AddVertex(Field(value, 0, 16), Field(value, 16, 16), Bits(value, 32, 24), number == kXyzf2);
+        // The fog is in the same bits of FOG, which corners without their own use.
+        registers[kFog] = value;
+        AddVertex(value, Bits(value, 32, 24), number == kXyzf2);
         break;
     case kTex0:
     case kTex0 + 1:
@@ -448,7 +599,7 @@ void ResetGraphics() {
     registers[kPrModeCont] = 1;
     registers[kColClamp] = 1;
     vertexCount = 0;
-    imageWidth = 0;
+    arriving.width = leaving.width = 0;
     GetRenderer().Reset();
     ResetPackets();
     ResetVif();

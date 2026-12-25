@@ -47,14 +47,15 @@ constexpr Page32 MakePage32(std::uint32_t otherBlocks) {
     return page;
 }
 
-// The kind of 16-bit depth buffer whose first rows of blocks are far apart. Its blocks are 16 by 8 pixels.
-constexpr Page16 MakePage16() {
-    constexpr std::uint8_t blocks[8][4] = {{0, 2, 16, 18}, {1, 3, 17, 19}, {8, 10, 24, 26},  {9, 11, 25, 27},
+// The blocks of a 16-bit format are 16 by 8 pixels. There are two orders, and the other one is kBlocks4.
+constexpr std::uint8_t kBlocks16S[8][4] = {{0, 2, 16, 18}, {1, 3, 17, 19}, {8, 10, 24, 26},  {9, 11, 25, 27},
                                            {4, 6, 20, 22}, {5, 7, 21, 23}, {12, 14, 28, 30}, {13, 15, 29, 31}};
+
+constexpr Page16 MakePage16(const std::uint8_t (&blocks)[8][4], std::uint32_t otherBlocks) {
     Page16 page = {};
     for (int y = 0; y < 64; y++) {
         for (int x = 0; x < 64; x++) {
-            const std::uint32_t block = blocks[y / 8][x / 16] ^ kDepthBlocks;
+            const std::uint32_t block = blocks[y / 8][x / 16] ^ otherBlocks;
             const std::uint32_t column = static_cast<std::uint32_t>(y % 8 / 2);
             page.bytes[y][x] =
                 static_cast<std::uint16_t>(block * kBlockSize + column * kColumnSize + kPixels16[y & 1][x % 16] * 2u);
@@ -67,7 +68,10 @@ constexpr Page16 MakePage16() {
 
 constinit const Page32 kColourPage = MakePage32(0);
 constinit const Page32 kDepthPage = MakePage32(kDepthBlocks);
-constinit const Page16 kDepthPage16 = MakePage16();
+constinit const Page16 kColourPage16 = MakePage16(kBlocks4, 0);
+constinit const Page16 kColourPage16S = MakePage16(kBlocks16S, 0);
+constinit const Page16 kDepthPage16 = MakePage16(kBlocks4, kDepthBlocks);
+constinit const Page16 kDepthPage16S = MakePage16(kBlocks16S, kDepthBlocks);
 
 namespace {
 
@@ -101,18 +105,13 @@ Place Find(const Buffer& buffer, int x, int y) {
 
 } // namespace
 
-bool IsSupported(int format) {
-    return format == kColour32 || format == kIndexed8 || format == kIndexed4 || format == kDepth32 ||
-           format == kDepth16S;
-}
-
-std::uint32_t ReadIndex(const Buffer& buffer, int x, int y) {
+std::uint32_t ReadSmall(Buffer buffer, int x, int y) {
     const Place place = Find(buffer, x, y);
     const int value = videoMemory[place.byte] >> place.shift;
     return static_cast<std::uint32_t>(buffer.format == kIndexed4 ? value & 0xF : value);
 }
 
-void WriteIndex(const Buffer& buffer, int x, int y, std::uint32_t value) {
+void WriteSmall(Buffer buffer, int x, int y, std::uint32_t value) {
     const Place place = Find(buffer, x, y);
     if (buffer.format == kIndexed4) {
         const int kept = videoMemory[place.byte] & ~(0xF << place.shift);

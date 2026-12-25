@@ -99,9 +99,9 @@ A flag in the game work turns the mixing off. Another one asks for a mode with h
 
 ## Screen filters
 
-`classCFILTER_TAG_Filter_main` runs up to 13 passes over the finished picture, for example to blur or glow. The port has none of them yet, and [the library](../libps2host/README.md#graphics) lacks formats that they need: 16-bit pictures, opacity read as the numbers of a palette, and depth read as a picture.
+`classCFILTER_TAG_Filter_main` runs up to 13 passes over the finished picture, for example to blur or glow. The port has none of them yet. [The library](../libps2host/README.md#graphics) can draw in the formats that they need: 16-bit pictures, opacity read as the numbers of a palette, and depth read as a picture.
 
-All but one of them read a picture that was drawn before in another format. At a resolution above 1 the library does that through a copy in the PS2's resolution, so what these passes add has no more detail than on the PS2:
+All but one of them read a picture that was drawn before in another format. At a resolution above 1 the library does that through a copy in the PS2's resolution, so what these passes add has no more detail than on the PS2. Only opacity can keep its full resolution, if the pass doesn't draw into the picture that it reads:
 
 | Pass | Reads opacity as palette numbers | Reads 32-bit pixels as 16-bit, or the reverse | Reads depth |
 |---|---|---|---|

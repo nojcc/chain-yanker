@@ -69,6 +69,9 @@ void WritePacked(int name, const std::uint64_t (&data)[2]) {
     case kUv:
         WriteRegister(kUv, (low & 0x3FFF) | (low >> 32 & 0x3FFF) << 16);
         break;
+    case kFog:
+        WriteRegister(kFog, (high >> 36 & 0xFF) << 56);
+        break;
     case kXyzf2:
     case kXyz2: {
         const bool isLast = (high >> 47 & 1) == 0;

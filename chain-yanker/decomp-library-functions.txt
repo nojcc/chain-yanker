@@ -2,6 +2,10 @@
 # the form of decomp-functions.txt. They're for files that hold other functions too.
 # decomp-sources.txt has the files that are built whole.
 
+# Packets that copy an image into video memory, or out of it.
+cod/00395430.c sceGsSetDefLoadImage
+cod/00395618.c sceGsSetDefStoreImage
+
 # The registers for a picture: where it's drawn, and what clears it.
 cod/00396158.c func_00396158
 cod/00396440.c sceGsSwapDBuff

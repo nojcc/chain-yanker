@@ -1,7 +1,9 @@
 // Checks the screen of a small made-up game: how the display is set up, how the picture
 // is copied to the buffer that's shown, and the fades.
+#include <algorithm>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL_main.h>
@@ -94,6 +96,67 @@ static void TestRegisters() {
     // The next picture starts out in this colour.
     Game_RunFrame();
     CHECK(IsAll(kDrawn, 0x332211));
+}
+
+// An image goes into video memory and comes back. The packets are the ones that Sony's library makes.
+static void TestImages() {
+    alignas(16) U64 packet[14];
+    std::vector<unsigned char> image(1024 + 16);
+    for (size_t i = 0; i < image.size(); i++) {
+        image[i] = static_cast<unsigned char>(i * 7 + i / 256);
+    }
+    // How many times 16 bytes there are in 32 by 8 pixels of each format.
+    const std::pair<short, int> formats[] = {{0x00, 64}, {0x30, 64}, {0x01, 48}, {0x31, 48}, {0x02, 32},
+                                             {0x0A, 32}, {0x32, 32}, {0x3A, 32}, {0x13, 16}, {0x1B, 16},
+                                             {0x14, 8},  {0x24, 8},  {0x2C, 8}};
+    for (const auto& [format, size] : formats) {
+        const U64 bits = static_cast<U64>(format);
+        CHECK(sceGsSetDefLoadImage(packet, 0x2000, 1, format, 8, 4, 32, 8) == 6);
+        const U64 load[] = {4 | 1ull << 60,
+                            0xE,
+                            0x2000ull << 32 | 1ull << 48 | bits << 56,
+                            0x50,
+                            8ull << 32 | 4ull << 48,
+                            0x51,
+                            32 | 8ull << 32,
+                            0x52,
+                            0,
+                            0x53,
+                            static_cast<U64>(size) | 1 << 15 | 2ull << 58,
+                            0};
+        CHECK(std::equal(std::begin(load), std::end(load), packet));
+        CHECK(sceGsExecLoadImage(packet, image.data()) == 0);
+
+        CHECK(sceGsSetDefStoreImage(packet, 0x2000, 1, format, 8, 4, 32, 8) == 7);
+        const U64 store[] = {0x06008000ull << 32,
+                             0x13000000 | 0x50000006ull << 32,
+                             5 | 1 << 15 | 1ull << 60,
+                             0xE,
+                             0x2000 | 1 << 16 | bits << 24,
+                             0x50,
+                             8 | 4 << 16,
+                             0x51,
+                             32 | 8ull << 32,
+                             0x52,
+                             0,
+                             0x61,
+                             1,
+                             0x53};
+        CHECK(std::equal(std::begin(store), std::end(store), packet));
+        std::vector<unsigned char> back(image.size(), 0xEE);
+        CHECK(sceGsExecStoreImage(packet, back.data()) == 0);
+        const auto end = static_cast<std::ptrdiff_t>(size) * 16;
+        CHECK(std::equal(back.begin(), back.begin() + end, image.begin()));
+        CHECK(std::all_of(back.begin() + end, back.end(), [](unsigned char byte) { return byte == 0xEE; }));
+    }
+    // Only the bytes of the image are written, even if they aren't a multiple of 16.
+    unsigned char bytes[16] = {};
+    sceGsSetDefStoreImage(packet, 0x2000, 1, 0x2C, 8, 4, 5, 1);
+    CHECK(sceGsExecStoreImage(packet, bytes) == 0);
+    CHECK(bytes[0] == image[0] && bytes[1] == image[1] && bytes[2] == 0 && bytes[3] == 0);
+    // One packet can't hold more than 512 KB.
+    CHECK(sceGsSetDefLoadImage(packet, 0, 8, 0, 0, 0, 512, 255) == 6);
+    CHECK(sceGsSetDefLoadImage(packet, 0, 8, 0, 0, 0, 512, 256) == 0);
 }
 
 // The copy that's shown is a half of the line, and a quarter of one above it and one below.
@@ -264,6 +327,7 @@ int main(int, char**) {
     Ps2Host::RunHeadless();
     MakeFolder();
     TestSignals();
+    TestImages();
     const Bytes font = MakeImage(4, 256, 24, Bytes(256 * 24 / 2), Bytes(64));
     const Bytes files[] = {Pattern(300, 1), Bytes(400), Pattern(500, 3), Pattern(600, 4), Pattern(700, 5), font};
     const std::string names[] = {StartupFile(2),    StartupFile(4),      StartupFile(1),

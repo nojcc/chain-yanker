@@ -12,7 +12,6 @@ namespace Ps2Host {
 namespace {
 
 constexpr int kRegisters = 0x100;
-constexpr int kColour24 = 0x01; // laid out like 32 bits
 
 std::uint64_t registers[kRegisters / 16];
 
@@ -49,11 +48,12 @@ void ShowDisplay() {
     const std::uint64_t source = Get(usesFirst ? kDispFb1 : kDispFb2);
     const std::uint64_t display = Get(usesFirst ? kDisplay1 : kDisplay2);
     const int format = Field(source, 15, 5);
-    if (format != kColour32 && format != kColour24) {
-        LogUnsupported("showing a picture that isn't 32-bit or 24-bit");
+    if (format != kColour32 && format != kColour24 && format != kColour16 && format != kColour16S) {
+        LogUnsupported("showing a picture in a format that isn't a colour's");
         return;
     }
-    const Buffer buffer = {Field(source, 0, 9) * 32, Field(source, 9, 6), kColour32};
+    // 24 bits are laid out like 32.
+    const Buffer buffer = {Field(source, 0, 9) * 32, Field(source, 9, 6), format == kColour24 ? kColour32 : format};
     const int left = Field(source, 32, 11), top = Field(source, 43, 11);
 
     // The size is in the units of the video signal, which shows each pixel several times.
