@@ -243,8 +243,8 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Startup, loop and tasks | Loading files | Pads | Debug text | Screen and fades | Layouts | Music | Effects |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| The decompilation's code, unchanged | 28 | 15 | 12 | 11 | 4 | 19 | 25 | 32 |
-| The decompilation's code, with edits | 34 | 9 | 3 | 9 | 6 | 23 | 45 | 83 |
+| The decompilation's code, unchanged | 38 | 16 | 12 | 12 | 4 | 26 | 49 | 78 |
+| The decompilation's code, with edits | 24 | 8 | 3 | 8 | 6 | 16 | 21 | 37 |
 | Written for the port: no matching C code | 4 | 2 | 3 | 4 | 16 | 10 | 2 | 7 |
 | Written for the port: the matching code depends on the PS2's memory layout or hardware | 1 | 9 | 0 | 2 | 4 | 0 | 3 | 6 |
 | Written for the port: the matching code also does something the port doesn't have | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 |
@@ -255,7 +255,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 The title screen's own code isn't in this table, because the decompilation has none of it.
 
-The 62 functions in the first two rows of the first column are 8,192 bytes on the PS2, and the 15 for the pads are 4,456. Five of the 28 unchanged ones are only right because the port corrects a header they use.
+The 62 functions in the first two rows of the first column are 8,192 bytes on the PS2, and the 15 for the pads are 4,456. A function counts as edited when an edit changes its own lines, not only the declarations or macros above it. Some of the unchanged ones are only right because the port corrects a declaration or a header that they use.
 
 **No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way), `func_0015DB30` (queue a sprite), `func_0015E510` and `func_0015E8B8` (make the packets that copy an image and its palette) and `func_0030D258` (clear the video memory). For the screen, they are `func_0030B870` (make the packet that copies the picture), `func_0030CB30` (the display's registers), `func_0030CF10` (describe the textures that effects draw into), and in Sony's library `sceGsSetDefDispEnv`, `sceGsSetHalfOffset` and `func_003960D0`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names), `func_0015C928` and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex`, `func_002C5EA8` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). They follow the original's behaviour. `Gp_draw_polyFT4` can also draw in the world, which needs the camera, so the port has the part for the screen. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
