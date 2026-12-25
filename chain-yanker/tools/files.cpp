@@ -1,4 +1,4 @@
-// Lists and extracts the files in the player's copy of the game.
+// Lists and extracts the files in the player's copy of the game, and shows what they hold.
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -12,6 +12,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "copy/afs.h"
+#include "copy/contents.h"
 #include "copy/copy.h"
 #include "copy/folder.h"
 
@@ -24,13 +25,14 @@ struct ListedFile {
 static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [OPTIONS] list [PATTERN...]\n"
+                 "       %s [OPTIONS] show [PATTERN...]\n"
                  "       %s [OPTIONS] extract FOLDER [PATTERN...]\n"
-                 "Lists the files in the game's archive, or copies them to a folder.\n"
+                 "Lists the files in the game's archive, shows what they hold, or copies them to a folder.\n"
                  "A pattern is a name or a number. In a name, * stands for any characters and ? for one.\n"
                  "  --game FOLDER   use this copy of the game instead of the saved one\n"
                  "  --config FILE   use this settings file\n"
                  "  --archive FILE  read this AFS archive, whose files have no names, instead of the game's\n",
-                 program, program);
+                 program, program, program);
     return 2;
 }
 
@@ -160,6 +162,97 @@ static int Extract(const Files::File& archive, const std::vector<ListedFile>& fi
     return 0;
 }
 
+// How many of each kind of thing were shown.
+struct Totals {
+    size_t packs = 0, textures = 0, models = 0, motions = 0, others = 0;
+};
+
+static std::string Count(size_t number, const char* one, const char* more) {
+    return std::to_string(number) + " " + (number == 1 ? one : more);
+}
+
+// Prints what the data is, then the parts of a pack below it.
+static void ShowData(Files::Data data, int depth, Totals* totals) {
+    // In a damaged file, packs could be inside each other without end.
+    constexpr int kMaxDepth = 16;
+    std::string error;
+    Files::Texture texture;
+    std::vector<Files::Texture> textures;
+    std::vector<Files::Part> parts;
+    Files::Model model;
+    Files::Motion motion;
+    if (Files::ReadTexture(data, &texture, &error)) {
+        totals->textures++;
+        std::printf("texture, %d by %d pixels, %d colours", texture.width, texture.height, 1 << texture.bits);
+        if (texture.pictures > 1) {
+            std::printf(", the first of %d pictures", texture.pictures);
+        }
+        std::printf("\n");
+    } else if (Files::ReadTexturePack(data, &textures, &error)) {
+        totals->textures += textures.size();
+        std::printf("pack of %s\n", Count(textures.size(), "texture", "textures").c_str());
+    } else if (depth < kMaxDepth && Files::ReadPack(data, &parts, &error)) {
+        totals->packs++;
+        std::printf("pack of %s\n", Count(parts.size(), "part", "parts").c_str());
+        for (size_t i = 0; i < parts.size(); i++) {
+            if (!parts[i].data.empty()) {
+                std::printf("%*s%5zu %-3s  ", 6 + depth * 4, "", i, parts[i].name.c_str());
+                ShowData(parts[i].data, depth + 1, totals);
+            }
+        }
+    } else if (Files::ReadModel(data, &model, &error)) {
+        totals->models++;
+        size_t pieces = 0, vertices = 0;
+        for (const Files::Model::Mesh& mesh : model.meshes) {
+            pieces += mesh.pieces.size();
+            for (const Files::Model::Piece& piece : mesh.pieces) {
+                vertices += static_cast<size_t>(piece.vertices);
+            }
+        }
+        std::printf("model, %s in %s, %s\n", Count(model.meshes.size(), "mesh", "meshes").c_str(),
+                    Count(pieces, "piece", "pieces").c_str(), Count(vertices, "vertex", "vertices").c_str());
+    } else if (Files::ReadMotion(data, &motion, &error)) {
+        totals->motions++;
+        std::printf("motion, %s, %s\n", Count(static_cast<size_t>(motion.frames), "frame", "frames").c_str(),
+                    Count(motion.tracks.size(), "track", "tracks").c_str());
+    } else {
+        totals->others++;
+        std::printf("%s\n", Count(data.size(), "byte", "bytes").c_str());
+    }
+}
+
+static int Show(const Files::File& archive, const std::vector<ListedFile>& files) {
+    // Larger files are listed, but not read.
+    constexpr uint64_t kMaxSize = 64 * 1024 * 1024;
+    Totals totals;
+    for (const ListedFile& file : files) {
+        std::printf("%5u %s  ", static_cast<unsigned>(file.index), file.name.c_str());
+        std::string error;
+        std::vector<Files::Range> inside;
+        if (Files::ReadAfs(archive, file.range, &inside, &error)) {
+            std::printf("archive of %s\n", Count(inside.size(), "file", "files").c_str());
+            totals.others++;
+            continue;
+        }
+        if (file.range.size > kMaxSize) {
+            std::printf("%llu bytes\n", static_cast<unsigned long long>(file.range.size));
+            totals.others++;
+            continue;
+        }
+        std::vector<unsigned char> data(static_cast<size_t>(file.range.size));
+        if (!archive.Read(file.range.offset, data.data(), data.size())) {
+            std::printf("\n");
+            return Fail("Can't read " + file.name + " from the archive.");
+        }
+        ShowData(data, 0, &totals);
+    }
+    std::printf("%s: %s, %s, %s, %s and %s\n", Count(files.size(), "file", "files").c_str(),
+                Count(totals.packs, "pack", "packs").c_str(), Count(totals.textures, "texture", "textures").c_str(),
+                Count(totals.models, "model", "models").c_str(), Count(totals.motions, "motion", "motions").c_str(),
+                Count(totals.others, "other", "others").c_str());
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string game, config, archivePath;
     int i = 1;
@@ -176,7 +269,7 @@ int main(int argc, char** argv) {
     }
     const std::string command = i < argc ? argv[i++] : "";
     const bool extract = command == "extract";
-    if ((!extract && command != "list") || (extract && i == argc)) {
+    if ((!extract && command != "list" && command != "show") || (extract && i == argc)) {
         return Usage(argv[0]);
     }
     const std::string folder = extract ? argv[i++] : "";
@@ -228,6 +321,9 @@ int main(int argc, char** argv) {
     }
     if (extract) {
         return Extract(*archive, files, folder);
+    }
+    if (command == "show") {
+        return Show(*archive, files);
     }
     for (const ListedFile& listed : files) {
         std::printf("%5u %10llu  %s\n", static_cast<unsigned>(listed.index),

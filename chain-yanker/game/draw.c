@@ -10,6 +10,7 @@
 
 #include "bindings/graphics.h"
 #include "bindings/vu0.h"
+#include "copy/files.h"
 #include "game/decomp.h"
 #include "game/packet.h"
 #include "godhand/drawPrim.h"
@@ -158,6 +159,27 @@ void* Gp_draw_poly4(void* v, int color, int isScreen, void* ctx, int list, int p
     return p;
 }
 
+/* Makes the packets that copy a texture and its palette to video memory, and the value of the
+ * register TEX0 to draw with it. Returns 0 if it's a pack of textures. */
+static int MakeTextureUploads(u64* p, void* texture, int image, int palette, GsTex0* tex0) {
+    switch (func_00151630(texture)) {
+    case 0:
+        func_0015E0A0(p, texture, image, palette, tex0);
+        return 1;
+    case 1:
+        func_0015E2E0(p, texture, image, palette, tex0);
+        return 1;
+    case 2:
+        func_0015DDF8((struct TexUpPacket*)p, texture, image, palette, tex0);
+        tex0->TBP0 = (tex0->TBP0 + (unsigned int)image) & 0x3FFF;
+        tex0->CBP = (unsigned int)palette & 0x3FFF;
+        tex0->TCC = 1;
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, int image, int palette, void* ctx, int list,
                       int priority) {
     const float (*corners)[4] = v;
@@ -166,27 +188,12 @@ void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, int 
     const int top = D_00586B80 << 4;
     const int mode = cfg != NULL ? cfg->mode : 0;
     float uv[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}};
-    GsTex0 tex0 = {0};
+    GsTex0 tex0;
     u64 texture;
     int i;
     u64* p;
-    if (!isScreen || (p = (u64*)PostInc_D_00566E10_0015B0F0_15B0F0(0x290)) == NULL) {
-        return NULL;
-    }
-    switch (func_00151630(tex)) {
-    case 0:
-        func_0015E0A0(p, tex, image, palette, &tex0);
-        break;
-    case 1:
-        func_0015E2E0(p, tex, image, palette, &tex0);
-        break;
-    case 2:
-        func_0015DDF8((struct TexUpPacket*)p, tex, image, palette, &tex0);
-        tex0.TBP0 = (tex0.TBP0 + (unsigned int)image) & 0x3FFF;
-        tex0.CBP = (unsigned int)palette & 0x3FFF;
-        tex0.TCC = 1;
-        break;
-    default:
+    if (!isScreen || (p = (u64*)PostInc_D_00566E10_0015B0F0_15B0F0(0x290)) == NULL ||
+        !MakeTextureUploads(p, tex, image, palette, &tex0)) {
         return NULL;
     }
     memcpy(&texture, &tex0, sizeof(texture));
@@ -300,39 +307,12 @@ void func_0015E8B8(void* work, int psm, int tbp, int tbw, int w, int h, char* da
     MakeUpload((u64*)((char*)work + UPLOAD_SIZE), psm, tbp, tbw, w, h, data);
 }
 
-/* The game trusts its files. This finds out whether it can. */
-static int IsReadable(const void* file, unsigned int size) {
-    const Tim2FileHdr* header = file;
-    const Tim2PicHdr* picture;
-    unsigned int start, left, bits, colors;
-    if (size < sizeof(*header) || memcmp(header->id, "TIM2", 4) != 0) {
-        return 0;
-    }
-    start = header->format == 0 ? sizeof(*header) : 0x80;
-    if (size < start + sizeof(*picture)) {
-        return 0;
-    }
-    picture = (const Tim2PicHdr*)((const char*)file + start);
-    if ((picture->imageType != 4 && picture->imageType != 5) || picture->width == 0 || picture->height == 0) {
-        return 0;
-    }
-    left = size - start;
-    bits = picture->imageType == 4 ? 4 : 8;
-    colors = picture->imageType == 4 ? 16 : 256;
-    /* Packets are made of 16 bytes. */
-    return (start + picture->headerSize) % 16 == 0 && picture->imageSize % 16 == 0 && picture->headerSize <= left &&
-           picture->imageSize <= left - picture->headerSize &&
-           colors * 4 <= left - picture->headerSize - picture->imageSize &&
-           (u64)picture->width * picture->height * bits / 8 <= picture->imageSize;
-}
-
 int Game_LoadTexture(void* file, unsigned int size, int image, int palette) {
     GsTex0 tex0;
     u64 value;
-    if (!IsReadable(file, size)) {
+    if (!Copy_IsTexture(file, size) || !MakeTextureUploads(sUpload, file, image, palette, &tex0)) {
         return 0;
     }
-    func_0015E0A0(sUpload, file, image, palette, &tex0);
     sUpload[2 * UPLOAD_SIZE / 8] = DMA_END;
     sUpload[2 * UPLOAD_SIZE / 8 + 1] = 0;
     Ps2_SendPackets(sUpload);

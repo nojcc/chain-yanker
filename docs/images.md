@@ -1,6 +1,14 @@
 # Images
 
-Most of the game's images are TIM2 files, Sony's image format for the PS2. `func_0015E0A0` makes the packets that copy one to video memory, and `Game_LoadTexture` in `chain-yanker/game/draw.c` checks a file, runs that function and sends the packets.
+The game has three kinds of image. `func_00151630` tells them apart, and a function for each makes the packets that copy it to video memory:
+
+| Kind | Function |
+|---|---|
+| [TIM2](#the-format), Sony's image format for the PS2 | `func_0015E0A0` |
+| [TIM2 with arranged pixels](#arranged-pixels) | `func_0015E2E0` |
+| [T32](#t32-textures) | `func_0015DDF8` |
+
+`Game_LoadTexture` in `chain-yanker/game/draw.c` checks a file, runs the function for its kind and sends the packets.
 
 ## The first image
 
@@ -42,26 +50,43 @@ The pixels follow the header, and the palette follows the pixels.
 
 `Game_LoadTexture` checks the type and every size against the file's, because the game's code doesn't. It rejects a damaged file, and pictures without a palette, which the format allows.
 
-## Textures in layouts
+## Arranged pixels
 
-The game's other images, T32 textures and those in layouts, aren't TIM2. They hold data already arranged for the graphics chip. `func_0015DDF8` makes the packet that copies one to video memory:
+The chip keeps pixels of 4 and 8 bits in an order of its own. Some files hold them in that order, to copy as pixels of 32 bits. They have the headers above, with two differences: the fourth letter of the format's name is a 3, and the byte at 0x5 is a 6. The first picture always starts at 0x10.
+
+The copy is half as wide as the picture. With 256 colours it has half as many rows, and with 16 a quarter.
+
+## T32 textures
+
+These hold everything for the chip, the packets included. One can have several pictures, which are copied together:
 
 | Offset | Size | Contents |
 |---:|---:|---|
-| 0x00 | 4 | Flags. The top bit is set in memory once the offsets below have become addresses |
-| 0x08 | 4 | Offset of the list of images |
+| 0x00 | 4 | Number of pictures. The top bit is set in memory once the offsets below have become addresses |
+| 0x04 | 4 | Width and height of the copy, 2 bytes each |
+| 0x08 | 4 | Offset of the list of copies of pixels |
 | 0x0C | 4 | Offset of the list of palettes |
-| 0x10 | 2 | Number of images |
-| 0x12 | 2 | Number of palettes |
-| 0x20 | 8 | The chip's register for textures, TEX0, without the places in video memory |
+| 0x10 | 2 | Number of copies of pixels |
+| 0x12 | 2 | Number of palettes, one for each picture |
+| 0x20 | 24 each | For each picture, the chip's register for textures, TEX0, without the places in video memory. The port doesn't use the other 16 bytes |
 
-Each list has 16 bytes per item, with the offset of the data at 0x4, counted from the start of the list. The data starts with a tag for the chip, then the four registers that describe the copy, 16 bytes each, then a tag for the pixels at 0x50. The pixels follow at 0x60. Only the first image and palette are used.
+Each list has 16 bytes per item, with the offset of the data at 0x4, counted from the start of the list. The data starts with a tag for the chip, then the four registers that describe the copy, 16 bytes each, then a tag for the pixels at 0x50. The pixels follow at 0x60, in the chip's order.
 
-The port draws the ones in the title screen's layout. It doesn't load T32 textures yet, and doesn't check a texture's offsets.
+`func_0015DDF8` only uses the first picture and its palette. It turns the offsets into addresses, so `Game_LoadTexture` can load a file only once for each time it's read.
+
+## Packs of textures
+
+| Offset | Size | Contents |
+|---:|---:|---|
+| 0x04 | 4 | Number of textures |
+| 0x10 | 4 each | Offset of each texture |
+| The next multiple of 8 | 8 each | A number for each texture, which `func_00152340` finds it by |
+
+`ReadTexturePack` in `chain-yanker/copy/contents.h` reads the sizes of its textures. The game's functions for these packs aren't in the port yet.
 
 ## Layouts
 
-A layout file is a pack of two parts: the layouts, and the textures that they use. Both are packs too. A pack starts with the number of items, then has the offset of each item from the start of the pack, 4 bytes each, then a tag of 4 bytes for each.
+A layout file is a [pack](formats.md#packs) of two parts: the layouts, and the textures that they use. Both are packs too.
 
 A layout starts with the letters `IDP` and a 0, then the number of pictures. The pictures start at 0x10, with 0x2E0 bytes each:
 

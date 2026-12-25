@@ -37,9 +37,9 @@ enum { FONT_IMAGE = 0x3F00, FONT_PALETTE = 0x3FF0 };
 /* Gives the graphics library the memory that packets are made in. */
 void Game_AddPacketMemory(void);
 
-/* Copies a TIM2 image to video memory, through the game's packets, and selects it as
- * the texture to draw with. Returns 0, and does nothing, if it isn't an image that
- * the game's code can read. */
+/* Copies a texture from a file to video memory, through the game's packets, and selects
+ * it to draw with. Returns 0, and does nothing, if it isn't one that the game's code can
+ * read. A T32 texture can only be loaded once, because that puts addresses in the file. */
 int Game_LoadTexture(void* file, unsigned int size, int image, int palette);
 
 void func_0030D258(void);        /* clear the video memory */
