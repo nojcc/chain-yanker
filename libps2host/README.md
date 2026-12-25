@@ -11,6 +11,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
 | `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
 | `ps2host/mpeg.h` | MPEG-2 video, as the image processor and its library decode it: pictures from a stream, and their conversion to pixels |
+| `ps2host/memory_card.h` | Two memory cards, which are folders of plain files |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
 The public headers use only the compiler's own types and include no system header, so they can be used next to code that declares its own.
@@ -77,6 +78,24 @@ A program adds the data of a video stream with `AddMpegData`, in pieces of any s
 A graphics card isn't involved. Decoding uses the thread that asks for a picture, and the plain C functions of libmpeg2, so it's the same on every system.
 
 The tests write made-up video, and compare every pixel with what the standard's formulas give. They allow a difference of 1, because the standard lets decoders round differently. The console's image processor may round differently too, and [public documentation](https://psi-rockin.github.io/ps2tek/) of it doesn't give its exact conversion of colours.
+
+## Memory cards
+
+`SetMemoryCardFolder` says where the two cards are. Each is a folder of plain files on the host, so saves can be copied and backed up. The other functions return what the console's library does, with the same limits and error numbers.
+
+| | Supported | Not yet |
+|---|---|---|
+| Files | Reading, writing, making, renaming and deleting files and folders. Lists with patterns. The space that's left | Setting attributes and times. Names that Windows keeps for itself, such as `CON` |
+| Cards | Two of 8 MB, which are always there. Formatting and unformatting | Taking a card out, Multitaps, the first PlayStation's cards |
+
+What's written to a file is saved all at once when the file is closed. A program that stops before that leaves the old save as it was.
+
+These things differ from a console's cards:
+
+- Lists are in the order of the names, not of when files were made.
+- Names that differ only in upper and lower case are the same on a host where that's so, as on macOS and Windows.
+- A file counts as made again whenever it's saved.
+- A card is formatted again when the program starts, even if it was left unformatted.
 
 ## Building
 

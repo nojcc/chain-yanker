@@ -2,7 +2,7 @@
 
 The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/bindings` has a stand-in for each, in one source file and one header per library. Game code calls them by their own names, and they adapt what it asks to [libps2host](../libps2host/README.md), which knows nothing of the game.
 
-The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. Two more CRI functions unscramble and play music, 16 play movies, and the sound layer above the `Sde*` driver plays music with the game's own code. The `Sde*` driver plays sound effects. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
+The VU0 math functions do the real calculations, the pad, memory card, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. Two more CRI functions unscramble and play music, 16 play movies, and the sound layer above the `Sde*` driver plays music with the game's own code. The `Sde*` driver plays sound effects. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
 
 [Game code](game-code.md) lists what's built into the program so far. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
@@ -162,7 +162,7 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | VU0 math | The calculated result. See [above](#vu0-math). |
 | Pad | The real pad state. See below. |
 | CD/DVD and files | `sceCdSync` returns 0 (idle) and `sceCdDiskReady` returns 2 (ready). Searches and reads return 0 (failed). `sceOpen` and `sceWrite` return -1 (failed). |
-| Memory card | `sceMcInit` and `sceMcEnd` return 0 (success). The others return -1: the request is refused, and `sceMcSync` has nothing to wait for. |
+| Memory card | Real results, from cards that are folders on the player's system. See [below](#memory-cards). |
 | IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
 | Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. `func_003B0640`, which writes the processor's cache back to memory, has nothing to do. |
 | CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). So do the players for [music](#playing-music) and [movies](#playing-movies). The rest return 0. |
@@ -270,3 +270,20 @@ Keyboards and most gamepads don't measure pressure, so a held button reads as `0
 `scePadSetActAlign` says which byte of `scePadSetActDirect` is for which motor, and the gamepad vibrates with them if it can. The small motor is either on or off, and the big one has 255 speeds.
 
 [BUILDING.md](BUILDING.md#controls) lists the controls.
+
+## Memory cards
+
+The two cards are [folders of plain files](../libps2host/README.md#memory-cards). The functions return what the PS2's library and card manager do, down to the error numbers and the limits: 8 MB, 31 characters in a name and three open files.
+
+A request is done at once, but its result waits for `sceMcSync`, as on the PS2. These say whether it was taken:
+
+| Returns | Means |
+|---|---|
+| 0 | It was, and `sceMcSync` gives its result |
+| -100 | `sceMcInit` hasn't been called |
+| -200 | The result of the one before it hasn't been fetched |
+| -210 | Its name is missing or empty |
+
+The first request to a card only returns -1, which tells a game that the card is new. Slots other than the first of each port are those of a Multitap, and have no card.
+
+Nothing in the port calls these functions yet. The game's screens for saving and loading are MIPS code in one of its modules.

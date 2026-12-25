@@ -10,6 +10,7 @@
 #include "bindings/system.h"
 #include "ps2host/audio.h"
 #include "ps2host/input.h"
+#include "ps2host/memory_card.h"
 #include "ps2host/record.h"
 #include "ps2host/video.h"
 #include "copy/copy.h"
@@ -162,6 +163,9 @@ int main(int argc, char** argv) {
     }
 
     Ps2_InstallFunctions();
+    // Next to the settings, so that each settings file has its own saves.
+    const std::string cards = config.substr(0, config.find_last_of("/\\") + 1) + "memory-cards";
+    Ps2Host::SetMemoryCardFolder(cards.c_str());
     bool worked = Ps2Host::OpenWindow("Chain Yanker");
     if (worked) {
         // The program runs without these too.
