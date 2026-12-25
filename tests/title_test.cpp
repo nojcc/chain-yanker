@@ -53,45 +53,10 @@ static uint32_t Float(float value) {
     return bits;
 }
 
-static void Append(Bytes* data, const Bytes& more) {
-    data->insert(data->end(), more.begin(), more.end());
-}
-
 // The colour of a texture. No part is above 0x80, so that opacity 0x80 leaves it as it is.
 static uint32_t ColorOf(int texture) {
     return static_cast<uint32_t>(0x10 + texture * 12) | static_cast<uint32_t>(0x78 - texture * 9) << 8 |
            static_cast<uint32_t>(texture % 3 * 0x30 + 8) << 16;
-}
-
-// One transfer to video memory: the registers for it, then the pixels.
-static Bytes MakeUpload(uint32_t format, uint32_t bufferWidth, uint32_t width, uint32_t height, const Bytes& pixels) {
-    const uint32_t units = static_cast<uint32_t>(pixels.size() / 16);
-    Bytes data = Words({4,
-                        0x10000000,
-                        0xE,
-                        0, // four registers
-                        0,
-                        bufferWidth << 16 | format << 24,
-                        0x50,
-                        0, // BITBLTBUF
-                        0,
-                        0,
-                        0x51,
-                        0, // TRXPOS
-                        width,
-                        height,
-                        0x52,
-                        0, // TRXREG
-                        0,
-                        0,
-                        0x53,
-                        0, // TRXDIR
-                        units | 0x8000,
-                        0x08000000,
-                        0,
-                        0}); // pixels
-    Append(&data, pixels);
-    return data;
 }
 
 static bool sHasPatterns;
@@ -120,29 +85,7 @@ static Bytes MakeTexture(int number) {
             Put32(&colors, i * 4, ColorOf(number) + i * 0x010203 + (i * 5 % 0x81) * 0x1000000);
         }
     }
-    const Bytes image = MakeUpload(0x13, 1, 64, 64, pixels);
-    const Bytes palette = MakeUpload(0, 1, 16, 16, colors);
-    const uint32_t cluts = static_cast<uint32_t>(0x40 + image.size());
-    const uint64_t tex0 = 1ull << 14 | 0x13ull << 20 | 6ull << 26 | 6ull << 30 | 1ull << 34 | 1ull << 61;
-    Bytes data = Words({1, 0, 0x30, cluts, 1 | 1 << 16, 0, 0, 0, static_cast<uint32_t>(tex0),
-                        static_cast<uint32_t>(tex0 >> 32), 0, 0, 0, 0x10, 0, 0});
-    Append(&data, image);
-    Append(&data, Words({0, 0x10, 0, 0}));
-    Append(&data, palette);
-    return data;
-}
-
-// Files with a number each, one after the other.
-static Bytes MakePack(const std::vector<Bytes>& files, const std::string& tag) {
-    const size_t start = (4 + files.size() * 8 + 15) / 16 * 16;
-    Bytes data(start);
-    Put32(&data, 0, static_cast<uint32_t>(files.size()));
-    for (size_t i = 0; i < files.size(); i++) {
-        Put32(&data, 4 + i * 4, static_cast<uint32_t>(data.size()));
-        std::memcpy(&data[4 + files.size() * 4 + i * 4], tag.c_str(), std::min<size_t>(tag.size(), 3));
-        Append(&data, files[i]);
-    }
-    return data;
+    return MakePrepared(6, 6, 8, MakeUpload(0x13, 1, 64, 64, pixels), {MakeUpload(0, 1, 16, 16, colors)});
 }
 
 struct Picture {

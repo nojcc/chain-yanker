@@ -33,6 +33,17 @@ def make_list():
     return head + names + b"".join(struct.pack("<BBHII", kind, 0, 0, name, value) for kind, name, value in entries)
 
 
+def make_pack(parts):
+    """A pack of named parts. One that is None has no place."""
+    start = (4 + len(parts) * 8 + 15) // 16 * 16
+    places, names, body = b"", b"", b""
+    for name, data in parts:
+        places += struct.pack("<I", 0 if data is None else start + len(body))
+        names += name.encode().ljust(4, b"\0")
+        body += b"" if data is None else data + bytes(-len(data) % 16)
+    return (struct.pack("<I", len(parts)) + places + names).ljust(start, b"\0") + body
+
+
 def make_program():
     """A PS2 program with made-up tables where the port looks for the game's."""
     items, texts = {}, {}
@@ -196,6 +207,23 @@ class ProgramTest(unittest.TestCase):
         self.assertEqual(self.listed("--game", self.game, "list", "ABC/*.d?t", "2"), everything[:3])
         self.assertEqual(self.files("--game", self.game, "list", "none")[0], 1)
         self.assertEqual(self.listed("--archive", self.game / "_DATA.AFS", "list", "2"), [("2", "5", "unnamed-00002")])
+
+    def test_show(self):
+        picture = struct.pack("<3I2H3xB2H24x", 176, 64, 64, 48, 16, 4, 16, 8) + bytes(64 + 64)
+        motion = struct.pack("<4sHBx2BHIf", b"mtt", 3, 1, 0, 0, 1, 0, 0.5)
+        pack = make_pack([("AB", b"TIM2".ljust(16, b"\0") + picture), ("C", None), ("D_1", make_pack([("", motion)]))])
+        archive = self.folder / "archive"
+        archive.write_bytes(make_afs([pack, make_afs([b"", b""]), b"other"]))
+        self.assertEqual([" ".join(words) for words in self.listed("--archive", archive, "show")], [
+            "0 unnamed-00000 pack of 3 parts",
+            "0 AB texture, 16 by 8 pixels, 16 colours",
+            "2 D_1 pack of 1 part",
+            "0 motion, 3 frames, 1 track",
+            "1 unnamed-00001 archive of 2 files",
+            "2 unnamed-00002 5 bytes",
+            "3 files: 2 packs, 1 texture, 0 models, 1 motion and 2 others",
+        ])
+        self.assertEqual(self.listed("--archive", archive, "show", "2")[0], ("2", "unnamed-00002", "5", "bytes"))
 
     def test_extract(self):
         out = self.folder / "out" / "deeper"

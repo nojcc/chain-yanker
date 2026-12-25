@@ -21,7 +21,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 | Path | Contents |
 |---|---|
 | `libps2host/` | The library that stands in for the PlayStation 2: threads, time, the window, the pads, sound, part of the graphics chip, and a record of calls to functions that do nothing yet. It knows nothing of the game |
-| `chain-yanker/` | The port: the program in `src/`, the game's own code in `game/`, the PS2 functions the game calls in `bindings/`, the reader of your copy in `copy/`, portable versions of PS2 hardware in `ps2/`, code for each operating system in `platform/`, the program that lists and extracts files in `tools/` |
+| `chain-yanker/` | The port: the program in `src/`, the game's own code in `game/`, the PS2 functions the game calls in `bindings/`, the reader of your copy in `copy/`, portable versions of PS2 hardware in `ps2/`, code for each operating system in `platform/`, the program that lists, shows and extracts files in `tools/` |
 | `external/` | Third-party libraries, as git submodules |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |
 | `scripts/` | The measurement and listing scripts, and one that tests the port with run-time checks |
@@ -33,7 +33,8 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - [Matched code that compiles](docs/compile-report.md): how much of the decompilation compiles for 64-bit ARM macOS, and why the rest doesn't.
 - [VU0 and FPU instructions](docs/vu0.md): how the port replaces the decompilation's PS2 vector code, and where results can differ.
 - [Game code](docs/game-code.md): how the port builds code from the decompilation, which functions it builds, and what 8-byte pointers break.
-- [Images](docs/images.md): the format of the game's images.
+- [File formats](docs/formats.md): the game's packs, models and motions.
+- [Images](docs/images.md): the formats of the game's images and layouts.
 - [Sound](docs/sound.md): the formats of the game's music and sound effects, and what replaces its sound driver.
 - [Platform calls](docs/platform-calls.md): the Sony, CRI and Capcom library functions the game calls, its hardware register accesses, VU1 microprograms and relocatable modules.
 - [PS2 stand-ins](docs/stand-ins.md): what the port has in place of those functions, which signatures are confirmed, and which values are pointers.

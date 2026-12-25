@@ -3,6 +3,7 @@
 #ifndef TESTS_MADE_UP_GAME_H
 #define TESTS_MADE_UP_GAME_H
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -344,6 +345,82 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     };
     items.insert(items.end(), effects.begin(), effects.end());
     return MakeProgram(items);
+}
+
+inline void Append(Bytes* data, const Bytes& more) {
+    data->insert(data->end(), more.begin(), more.end());
+}
+
+// One transfer to video memory: the registers for it, then the pixels.
+inline Bytes MakeUpload(uint32_t format, uint32_t bufferWidth, uint32_t width, uint32_t height, const Bytes& pixels) {
+    const uint32_t units = static_cast<uint32_t>(pixels.size() / 16);
+    Bytes data = Words({4,
+                        0x10000000,
+                        0xE,
+                        0, // four registers
+                        0,
+                        bufferWidth << 16 | format << 24,
+                        0x50,
+                        0, // BITBLTBUF
+                        0,
+                        0,
+                        0x51,
+                        0, // TRXPOS
+                        width,
+                        height,
+                        0x52,
+                        0, // TRXREG
+                        0,
+                        0,
+                        0x53,
+                        0, // TRXDIR
+                        units | 0x8000,
+                        0x08000000,
+                        0,
+                        0}); // pixels
+    Append(&data, pixels);
+    return data;
+}
+
+// A T32 file: the copy of its pictures, and one for each palette. All the pictures are the same
+// one here, whose size is in powers of two.
+inline Bytes MakePrepared(int widthPower, int heightPower, int bits, const Bytes& image,
+                          const std::vector<Bytes>& palettes) {
+    const uint32_t count = static_cast<uint32_t>(palettes.size()), format = bits == 8 ? 0x13 : 0x14;
+    const uint32_t bufferWidth = widthPower < 6 ? 1 : 1u << (widthPower - 6);
+    const uint32_t images = (0x20 + count * 0x18 + 15) / 16 * 16;
+    const uint32_t cluts = images + 0x10 + static_cast<uint32_t>(image.size());
+    Bytes data = Words({count, 0, images, cluts, 1 | count << 16, 0, 0, 0});
+    data.resize(images);
+    for (uint32_t i = 0; i < count; i++) {
+        const uint32_t width = static_cast<uint32_t>(widthPower), height = static_cast<uint32_t>(heightPower);
+        Put32(&data, 0x20 + i * 0x18, bufferWidth << 14 | format << 20 | width << 26 | height << 30);
+        Put32(&data, 0x24 + i * 0x18, height >> 2 | 1u << 2 | 1u << 29);
+    }
+    Append(&data, Words({0, 0x10, 0, 0}));
+    Append(&data, image);
+    uint32_t start = count * 0x10;
+    for (const Bytes& palette : palettes) {
+        Append(&data, Words({0, start, 0, 0}));
+        start += static_cast<uint32_t>(palette.size());
+    }
+    for (const Bytes& palette : palettes) {
+        Append(&data, palette);
+    }
+    return data;
+}
+
+// Files with a number each, one after the other.
+inline Bytes MakePack(const std::vector<Bytes>& files, const std::string& tag) {
+    const size_t start = (4 + files.size() * 8 + 15) / 16 * 16;
+    Bytes data(start);
+    Put32(&data, 0, static_cast<uint32_t>(files.size()));
+    for (size_t i = 0; i < files.size(); i++) {
+        Put32(&data, 4 + i * 4, static_cast<uint32_t>(data.size()));
+        std::memcpy(&data[4 + files.size() * 4 + i * 4], tag.c_str(), std::min<size_t>(tag.size(), 3));
+        Append(&data, files[i]);
+    }
+    return data;
 }
 
 // A TIM2 file with one picture. The type is 4 for 16 colours and 5 for 256.

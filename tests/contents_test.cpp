@@ -1,0 +1,399 @@
+// Checks the reader of what the game's files hold, on made-up packs, textures, models and
+// motions, whole and damaged.
+#include <algorithm>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <SDL3/SDL_main.h>
+
+#include "copy/contents.h"
+#include "copy/files.h"
+#include "made_up_game.h"
+
+using Files::Data;
+
+static uint32_t Float(float value) {
+    uint32_t bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+static uint32_t Pair(int low, int high) {
+    return static_cast<uint32_t>(low & 0xFFFF) | static_cast<uint32_t>(high) << 16;
+}
+
+// Why a reader refuses the data, or nothing if it doesn't.
+template <class Result> static std::string Refusal(bool (*read)(Data, Result*, std::string*), const Bytes& data) {
+    Result result;
+    std::string error;
+    if (read(data, &result, &error)) {
+        CHECK(error.empty());
+        return "";
+    }
+    CHECK(!error.empty());
+    return error;
+}
+
+static bool Mentions(const std::string& text, const char* word) {
+    return text.find(word) != std::string::npos;
+}
+
+// Tries every shorter length, and wrong values everywhere. Each piece of data has a block
+// of memory of its own, so that the run-time checks find any read outside it.
+static void TryDamage(const Bytes& good, const std::function<void(Data)>& read) {
+    for (size_t size = 0; size < good.size(); size += size < 0x200 ? 1 : 61) {
+        const std::unique_ptr<unsigned char[]> data(new unsigned char[size]);
+        std::copy_n(good.begin(), size, data.get());
+        read({data.get(), size});
+    }
+    const std::unique_ptr<unsigned char[]> data(new unsigned char[good.size()]);
+    std::copy(good.begin(), good.end(), data.get());
+    for (size_t i = 0; i < good.size(); i += i < 0x400 ? 1 : 37) {
+        for (const int value : {0x00, 0x01, 0x10, 0x7F, 0x80, 0xF0, 0xFF}) {
+            data[i] = static_cast<unsigned char>(value);
+            read({data.get(), good.size()});
+        }
+        data[i] = good[i];
+    }
+}
+
+// Five parts: 48 bytes, nothing, two that share 32 bytes, one of them without a name, and 16 bytes.
+static Bytes MakeMixedPack() {
+    Bytes data = Words({5, 0x30, 0, 0x60, 0x60, 0x80});
+    for (const char* name : {"ABC", "", "X_1", "", "D"}) {
+        data.resize(data.size() + 4);
+        std::memcpy(&data[data.size() - 4], name, std::strlen(name));
+    }
+    data.resize(0x90);
+    std::fill(data.begin() + 0x30, data.end(), static_cast<unsigned char>(0x11));
+    return data;
+}
+
+static void TestPacks() {
+    const Bytes good = MakeMixedPack();
+    std::vector<Files::Part> parts;
+    std::string error;
+    CHECK(Files::ReadPack(good, &parts, &error));
+    CHECK(parts.size() == 5);
+    const std::vector<std::pair<std::string, size_t>> expected = {
+        {"ABC", 48}, {"", 0}, {"X_1", 32}, {"", 32}, {"D", 16}};
+    for (size_t i = 0; i < parts.size() && i < expected.size(); i++) {
+        CHECK(parts[i].name == expected[i].first && parts[i].data.size() == expected[i].second);
+    }
+    CHECK(parts[0].data.data() == good.data() + 0x30 && parts[4].data.data() == good.data() + 0x80);
+    CHECK(parts[2].data.data() == good.data() + 0x60 && parts[3].data.data() == good.data() + 0x60);
+
+    const auto change = [&good](size_t offset, uint32_t value) {
+        Bytes data = good;
+        Put32(&data, offset, value);
+        return Refusal(Files::ReadPack, data);
+    };
+    CHECK(change(0, 0) != "" && change(0, 0x12) != "" && change(0, 0xFFFFFFFF) != "");
+    CHECK(Mentions(change(4, 0x38), "part 0"));          // not a multiple of 16
+    CHECK(Mentions(change(4, 0x20), "part 0"));          // in the table
+    CHECK(Mentions(change(0x10, 0x50), "part 3"));       // before the last one
+    CHECK(Mentions(change(0x14, 0xA0), "part 4"));       // after the end
+    CHECK(change(0x14, 0x90) == "");                     // empty, at the end
+    CHECK(Mentions(change(0x18, 0x41424344), "part 0")); // four letters
+    CHECK(Mentions(change(0x18, 0x00410041), "part 0")); // a letter after the end
+    CHECK(Mentions(change(0x18, 0x00000061), "part 0")); // not a capital
+    CHECK(Refusal(Files::ReadPack, Words({2, 0, 0, 0, 0})) != "");
+    CHECK(Refusal(Files::ReadPack, Words({2, 0, 0, 0x41, 0})) == "");
+
+    TryDamage(good, [&](Data data) {
+        if (Files::ReadPack(data, &parts, &error)) {
+            for (const Files::Part& part : parts) {
+                CHECK(part.data.empty() || (part.data.data() >= data.data() + 4 &&
+                                            part.data.data() + part.data.size() <= data.data() + data.size()));
+            }
+        }
+    });
+}
+
+static bool Is(const Bytes& data, int width, int height, int bits, int pictures) {
+    Files::Texture texture;
+    std::string error;
+    return Files::ReadTexture(data, &texture, &error) && texture.width == width && texture.height == height &&
+           texture.bits == bits && texture.pictures == pictures && Copy_IsTexture(data.data(), data.size());
+}
+
+// A file whose pixels are arranged for the chip. The headers are those of TIM2.
+static Bytes MakeArranged(int type, int width, int height) {
+    Bytes data = MakeImage(type, width, height, Bytes(static_cast<size_t>(width * height * (type - 3) / 2)),
+                           Bytes(type == 4 ? 64 : 1024));
+    data[3] = '3';
+    data[5] = 6;
+    return data;
+}
+
+static void TestTextures() {
+    const Bytes tim2 = MakeImage(4, 32, 16, Bytes(256), Bytes(64));
+    const Bytes aligned = MakeImage(5, 16, 16, Bytes(256), Bytes(1024), true);
+    const Bytes arranged = MakeArranged(5, 128, 32);
+    const Bytes image = MakeUpload(0, 1, 64, 32, Bytes(8192)), palette = MakeUpload(0, 1, 16, 16, Bytes(1024));
+    const Bytes prepared = MakePrepared(7, 6, 8, image, {palette, palette, palette});
+    CHECK(Is(tim2, 32, 16, 4, 1));
+    CHECK(Is(aligned, 16, 16, 8, 1));
+    CHECK(Is(arranged, 128, 32, 8, 1));
+    CHECK(Is(MakeArranged(4, 64, 64), 64, 64, 4, 1));
+    CHECK(Is(prepared, 128, 64, 8, 3));
+    CHECK(Is(MakePrepared(5, 5, 4, MakeUpload(0x14, 1, 32, 32, Bytes(512)), {palette}), 32, 32, 4, 1));
+
+    const auto change = [&prepared](size_t offset, uint32_t value) {
+        Bytes data = prepared;
+        Put32(&data, offset, value);
+        CHECK(!Copy_IsTexture(data.data(), data.size()));
+        return Refusal(Files::ReadTexture, data);
+    };
+    const size_t first = 0x70, copy = first + 0x10; // its list of images, and the copy
+    CHECK(prepared.size() == first + 0x10 + 0x60 + 8192 + 3 * (0x10 + 0x60 + 1024));
+    CHECK(Mentions(change(0, 0x80000003), "addresses"));
+    CHECK(change(0, 0) != "" && change(0x10, 0x00030000) != "" && change(0x10, 0x00020001) != "");
+    CHECK(change(0x20, 2u << 14 | 0x13u << 20 | 11u << 26) != "");    // wider than the chip can use
+    CHECK(change(0x20, 0) != "");                                     // a texture without a palette
+    CHECK(Mentions(change(0x8, 0x78), "missing"));                    // not a multiple of 16
+    CHECK(Mentions(change(0x8, 0xFFFFFFF0), "missing"));              // after the end
+    CHECK(Mentions(change(first + 4, 0xFFFFFFF0), "missing"));        // after the end
+    CHECK(Mentions(change(copy + 0x14, 0x01010000), "incomplete"));   // copied in another format
+    CHECK(Mentions(change(copy + 0x30, 65), "incomplete"));           // wider than its pixels
+    CHECK(Mentions(change(copy + 0x50, 0x8000 | 513), "incomplete")); // more pixels than its size
+    CHECK(Mentions(Refusal(Files::ReadTexture, Bytes(prepared.begin(), prepared.end() - 1)), "incomplete"));
+
+    // A pack: the offsets, then a number of 64 bits for each.
+    Bytes pack = Words({0x00584D54, 3, 0, 0, 0x40, 0, 0, 0, 7, 0, 8, 0, 9, 0, 0, 0});
+    std::vector<size_t> places;
+    for (const Bytes& each : {tim2, arranged, prepared}) {
+        places.push_back(pack.size());
+        Put32(&pack, 0x10 + (places.size() - 1) * 4, static_cast<uint32_t>(pack.size()));
+        Append(&pack, each);
+        pack.resize((pack.size() + 15) / 16 * 16);
+    }
+    std::vector<Files::Texture> textures;
+    std::string error;
+    CHECK(Files::ReadTexturePack(pack, &textures, &error) && textures.size() == 3);
+    CHECK(textures[0].width == 32 && textures[1].height == 32 && textures[2].pictures == 3);
+    CHECK(Mentions(Refusal(Files::ReadTexture, pack), "pack"));
+    CHECK(Refusal(Files::ReadTexturePack, tim2) != "");
+    for (const uint32_t place : {0x10u, 0x48u, static_cast<uint32_t>(places[2]), 0xFFFFFFF0u}) {
+        Bytes bad = pack;
+        Put32(&bad, 0x10, place);
+        CHECK(Mentions(Refusal(Files::ReadTexturePack, bad), "texture 0"));
+    }
+    Bytes bad = pack;
+    bad[places[1] + 0x23] = 3;
+    CHECK(Mentions(Refusal(Files::ReadTexturePack, bad), "number 1"));
+
+    const auto read = [&](Data data) {
+        Files::Texture texture;
+        Files::ReadTexture(data, &texture, &error);
+        Files::ReadTexturePack(data, &textures, &error);
+    };
+    for (const Bytes& each : {tim2, aligned, arranged, prepared, pack}) {
+        TryDamage(each, read);
+    }
+}
+
+// The vertices of a model's lists, all in one block. Each list starts at a multiple of 16.
+static Bytes MakePiece(int texture, int vertices, bool hasWeights) {
+    const uint32_t count = static_cast<uint32_t>(vertices);
+    const auto round = [](uint32_t size) { return (size + 15) / 16 * 16; };
+    const uint32_t positions = 0x20, normals = positions + round(count * (hasWeights ? 16 : 8));
+    const uint32_t coordinates = normals + (hasWeights ? round(count * 4) : 0);
+    const uint32_t colors = coordinates + round(count * 4), weights = colors + round(count * 4);
+    Bytes data = Words({positions, hasWeights ? normals : 0, coordinates, colors, hasWeights ? weights : 0,
+                        Pair(vertices, texture), 0, 0});
+    data.resize(weights + (hasWeights ? round(count * 8) : 0));
+    for (uint32_t i = 0; hasWeights && i < count; i++) {
+        // The second bone, then the first: each number is four times the bone's.
+        const unsigned char entry[8] = {4, 0, 0, 0, 60, 40, 0, 0};
+        std::memcpy(&data[weights + i * 8], entry, sizeof(entry));
+    }
+    return data;
+}
+
+struct MadeUpMesh {
+    std::string name;
+    uint32_t flags;
+    Bytes bones; // 16 bytes each
+    std::vector<Bytes> pieces;
+};
+
+// The triangles come first, so the way from a description to them is backwards.
+static Bytes MakeModel(const std::vector<MadeUpMesh>& meshes) {
+    const uint32_t count = static_cast<uint32_t>(meshes.size());
+    Bytes data = Words({0x006C646D, 3, count, 0});
+    data.resize((0x10 + count * 4 + 15) / 16 * 16);
+    std::vector<uint32_t> places;
+    for (const MadeUpMesh& mesh : meshes) {
+        const uint32_t start = static_cast<uint32_t>(data.size()), pieces = static_cast<uint32_t>(mesh.pieces.size());
+        places.push_back(start);
+        const uint32_t bones = (0x20 + pieces * 4 + 15) / 16 * 16;
+        Append(&data,
+               Words({0x0068736D, bones, static_cast<uint32_t>(mesh.bones.size() / 16) | pieces << 16, 0, 0, 0, 0, 0}));
+        data.resize(start + bones);
+        Append(&data, mesh.bones);
+        for (uint32_t i = 0; i < pieces; i++) {
+            Put32(&data, start + 0x20 + i * 4, static_cast<uint32_t>(data.size()) - start);
+            Append(&data, mesh.pieces[i]);
+        }
+    }
+    for (uint32_t i = 0; i < count; i++) {
+        const uint32_t description = static_cast<uint32_t>(data.size());
+        Put32(&data, 0x10 + i * 4, description);
+        data.resize(data.size() + 0x70);
+        Put32(&data, description, places[i] - description);
+        std::memcpy(&data[description + 8], meshes[i].name.data(), std::min<size_t>(meshes[i].name.size(), 8));
+        Put32(&data, description + 0x34, meshes[i].flags);
+    }
+    return data;
+}
+
+static void TestModels() {
+    const Bytes one = Words({0, 0, 0, Pair(-1, -1)});
+    const Bytes two = Words({Float(1), Float(2), Float(3), Pair(1, -1), Float(4), Float(-5), 0, Pair(-1, 0)});
+    const Bytes good = MakeModel({{"box", 0x10, one, {MakePiece(2, 5, false), MakePiece(3, 40, false)}},
+                                  {"longname", 0x2000, two, {MakePiece(7, 9, true)}}});
+    Files::Model model;
+    std::string error;
+    CHECK(Files::ReadModel(good, &model, &error));
+    CHECK(model.meshes.size() == 2);
+    const Files::Model::Mesh &box = model.meshes[0], &body = model.meshes[1];
+    CHECK(box.name == "box" && box.flags == 0x10 && box.bones.size() == 1 && box.pieces.size() == 2);
+    CHECK(box.pieces[0].texture == 2 && box.pieces[0].vertices == 5 && box.pieces[1].vertices == 40);
+    CHECK(box.pieces[0].normals == 0 && box.pieces[0].weights == 0);
+    // After the header, the list of meshes, the mesh's own header, two pieces and a bone.
+    CHECK(box.pieces[0].positions == 0x20 + 0x30 + 0x10 + 0x20);
+    CHECK(box.pieces[0].coordinates == box.pieces[0].positions + 48);
+    CHECK(box.pieces[0].colors == box.pieces[0].coordinates + 32);
+    CHECK(body.name == "longname" && body.bones.size() == 2 && body.pieces.size() == 1);
+    CHECK(body.bones[0].parent == -1 && body.bones[0].link == 1 && body.bones[1].parent == 0);
+    CHECK(body.bones[0].position[2] == 3.0f && body.bones[1].position[1] == -5.0f);
+    const Files::Model::Piece& skin = body.pieces[0];
+    CHECK(skin.normals == skin.positions + 9 * 16 && skin.coordinates == skin.normals + 48);
+    CHECK(skin.weights == skin.colors + 48 && good[skin.weights] == 4 && good[skin.weights + 5] == 40);
+
+    const auto refuses = [](const Bytes& data, const char* word) {
+        return Mentions(Refusal(Files::ReadModel, data), word);
+    };
+    const auto change = [&good](size_t offset, uint32_t value) {
+        Bytes data = good;
+        Put32(&data, offset, value);
+        return data;
+    };
+    CHECK(refuses(change(0, 0x006C644D), "model")); // a capital in the format's name
+    CHECK(refuses(change(4, 2), "model"));          // another version
+    CHECK(refuses(change(8, 0), "model"));
+    CHECK(refuses(change(0x14, static_cast<uint32_t>(good.size()) - 0x60), "mesh 1"));
+    const size_t description = good.size() - 0xE0;
+    CHECK(refuses(change(description, 0x80000000), "mesh 0"));
+    CHECK(refuses(change(description, 0x40), "mesh 0"));
+    CHECK(refuses(MakeModel({{"a", 0, {}, {MakePiece(0, 3, false)}}}), "bones"));
+    CHECK(refuses(MakeModel({{"a", 0, one, {}}}), "no triangles"));
+    CHECK(refuses(MakeModel({{"a", 0, one, {MakePiece(0, 3, true)}}}), "damaged triangles")); // the second bone
+    CHECK(refuses(MakeModel({{"a", 0, Words({0, 0, 0, Pair(-1, 0)}), {MakePiece(0, 3, false)}}}), "bones"));
+    CHECK(refuses(MakeModel({{"a", 0, Words({0, 0, 0, Pair(1, -1)}), {MakePiece(0, 3, false)}}}), "bones"));
+    CHECK(refuses(MakeModel({{"a", 0, Words({0x7FC00000, 0, 0, Pair(-1, -1)}), {MakePiece(0, 3, false)}}}), "bones"));
+    // Normals without weights, weights without normals, and a list that isn't there.
+    for (const auto& [list, value, hasWeights] : std::vector<std::tuple<size_t, uint32_t, bool>>{
+             {4, 0x20, false}, {4, 0, true}, {0, 0, false}, {8, 0, false}, {12, 0x7FFFFFF0, false}, {8, 0x24, false}}) {
+        Bytes piece = MakePiece(0, 3, hasWeights);
+        Put32(&piece, list, value);
+        CHECK(refuses(MakeModel({{"a", 0, two, {piece}}}), "damaged triangles"));
+    }
+
+    TryDamage(good, [&](Data data) {
+        if (!Files::ReadModel(data, &model, &error)) {
+            return;
+        }
+        for (const Files::Model::Mesh& mesh : model.meshes) {
+            for (const Files::Model::Piece& piece : mesh.pieces) {
+                const size_t count = static_cast<size_t>(piece.vertices), isSkin = piece.weights != 0;
+                CHECK(piece.positions + count * (isSkin ? 16 : 8) <= data.size());
+                CHECK(piece.coordinates + count * 4 <= data.size() && piece.colors + count * 4 <= data.size());
+                CHECK(piece.normals + count * 4 * isSkin <= data.size());
+                CHECK(piece.weights + count * 8 * isSkin <= data.size());
+            }
+        }
+    });
+}
+
+static uint32_t TrackOf(int bone, int channel, int kind, int points) {
+    return static_cast<uint32_t>(bone & 0xFF) | static_cast<uint32_t>(channel) << 8 |
+           static_cast<uint32_t>(kind) << 12 | static_cast<uint32_t>(points) << 16;
+}
+
+// One track of each kind, then the mark that ends them.
+static Bytes MakeMotion() {
+    constexpr uint32_t kMark = 0xFFFFFF7F;
+    const uint32_t start = 8 + 6 * 12;
+    const uint32_t sizes[4] = {12 + 3 * 4, 24 + 2 * 8, 8 + 10 * 2, 2 * 16};
+    Bytes data = Words({0x0074746D, Pair(10, 6), TrackOf(-1, 0, 0, 1), 0, Float(2.5f)});
+    uint32_t place = start;
+    const uint32_t tracks[4] = {TrackOf(-1, 2, 1, 3), TrackOf(0, 3, 3, 2), TrackOf(0, 5, 4, 10), TrackOf(100, 8, 5, 2)};
+    for (int i = 0; i < 4; i++) {
+        Append(&data, Words({tracks[i], 0, place}));
+        place += sizes[i];
+    }
+    Append(&data, Words({kMark, 0, 0}));
+    data.resize(place);
+    return data;
+}
+
+static void TestMotions() {
+    const Bytes good = MakeMotion();
+    Files::Motion motion;
+    std::string error;
+    CHECK(Files::ReadMotion(good, &motion, &error));
+    CHECK(motion.frames == 10 && motion.tracks.size() == 5);
+    const std::vector<Files::Motion::Track> expected = {
+        {-1, 0, Files::Motion::kConstant, 1, 2.5f, 0},    {-1, 2, Files::Motion::kByteCurve, 3, 0, 0x50},
+        {0, 3, Files::Motion::kShortCurve, 2, 0, 0x68},   {0, 5, Files::Motion::kFrames, 10, 0, 0x90},
+        {100, 8, Files::Motion::kFloatCurve, 2, 0, 0xAC},
+    };
+    for (size_t i = 0; i < expected.size() && i < motion.tracks.size(); i++) {
+        const Files::Motion::Track &track = motion.tracks[i], &other = expected[i];
+        CHECK(track.bone == other.bone && track.channel == other.channel && track.kind == other.kind &&
+              track.points == other.points && track.value == other.value && track.data == other.data);
+    }
+
+    const auto change = [&good](size_t offset, uint32_t value) {
+        Bytes data = good;
+        Put32(&data, offset, value);
+        return Refusal(Files::ReadMotion, data);
+    };
+    CHECK(change(0, 0) != "" && change(4, Pair(0, 6)) != "" && change(4, Pair(10, 0)) != "");
+    CHECK(change(4, Pair(10, 200)) != "");
+    // A value for each frame: there's room for 26 before the end.
+    CHECK(change(4, Pair(26, 6)) == "" && Mentions(change(4, Pair(27, 6)), "track 3"));
+    CHECK(Mentions(change(8, TrackOf(0, 9, 0, 1)), "channel for track 0"));
+    CHECK(Mentions(change(8, TrackOf(0, 0, 2, 1)), "kind of track: number 0"));
+    CHECK(Mentions(change(8, TrackOf(0, 0, 6, 1)), "kind of track: number 0"));
+    CHECK(Mentions(change(8, 0xFFFFFF7F), "track 0")); // the mark can only be the last
+    CHECK(Mentions(change(8 + 12, TrackOf(-1, 2, 1, 0)), "track 1"));
+    CHECK(Mentions(change(8 + 12, TrackOf(-1, 2, 1, 60)), "track 1"));
+    CHECK(Mentions(change(8 + 12 + 8, 0x51), "track 1"));
+    CHECK(Mentions(Refusal(Files::ReadMotion, Bytes(good.begin(), good.end() - 1)), "track 4"));
+    // Without the mark, the last track is one like the others.
+    CHECK(change(8 + 5 * 12, TrackOf(101, 0, 0, 1)) == "");
+
+    TryDamage(good, [&](Data data) {
+        if (Files::ReadMotion(data, &motion, &error)) {
+            for (const Files::Motion::Track& track : motion.tracks) {
+                CHECK(track.data < data.size());
+            }
+        }
+    });
+}
+
+int main(int, char**) {
+    TestPacks();
+    TestTextures();
+    TestModels();
+    TestMotions();
+    if (sFailures) {
+        std::fprintf(stderr, "%d checks failed\n", sFailures);
+    }
+    return sFailures ? 1 : 0;
+}

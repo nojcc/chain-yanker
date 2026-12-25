@@ -12,6 +12,8 @@ add_library(copy STATIC
     copy/afs.cpp
     copy/afs.h
     copy/config.cpp
+    copy/contents.cpp
+    copy/contents.h
     copy/copy.cpp
     copy/copy.h
     copy/file.cpp
@@ -233,6 +235,11 @@ if(BUILD_TESTING)
     target_link_libraries(adx-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME adx-test COMMAND adx-test)
     set_tests_properties(adx-test PROPERTIES TIMEOUT 30)
+
+    add_executable(contents-test ../tests/contents_test.cpp)
+    target_link_libraries(contents-test PRIVATE copy SDL3::SDL3-static)
+    add_test(NAME contents-test COMMAND contents-test)
+    set_tests_properties(contents-test PROPERTIES TIMEOUT 30)
 
     add_executable(files-test ../tests/files_test.cpp)
     target_link_libraries(files-test PRIVATE bindings copy libps2host SDL3::SDL3-static)

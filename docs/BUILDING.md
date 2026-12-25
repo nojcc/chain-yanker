@@ -87,10 +87,13 @@ The graphics card needs macOS so far. [The library's documentation](../libps2hos
 ```bash
 build/macos-arm64/chain-yanker/chain-yanker-files list
 build/macos-arm64/chain-yanker/chain-yanker-files list 'folder/*' 12
+build/macos-arm64/chain-yanker/chain-yanker-files show 'folder/*'
 build/macos-arm64/chain-yanker/chain-yanker-files extract path/to/output 'folder/*'
 ```
 
-`list` prints each file's number, its size in bytes and its name. Without a pattern, both commands use every file, about 1.5 GB in all. Some files are archives themselves: extract one, then read it with `--archive path/to/file.afs`. Its files have only numbers.
+`list` prints each file's number, its size in bytes and its name. Without a pattern, the commands use every file. Some files are archives themselves: extract one, then read it with `--archive path/to/file.afs`. Its files have only numbers.
+
+`show` prints what each file holds: the parts of a [pack](formats.md#packs), and the sizes of textures, models and motions. For anything else it prints the size in bytes.
 
 `extract` never overwrites a file, and refuses a folder inside a git repository, because the game's files must never be committed.
 
