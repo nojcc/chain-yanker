@@ -47,11 +47,14 @@ void LogUnsupported(const char* what);
 // Sets the display registers to 0, which shows nothing.
 void ResetDisplay();
 
-// Forgets a packet that was sent in part.
+// Forgets packets that were sent in part.
 void ResetPackets();
 
-// Takes 16 bytes of the packets sent to the chip.
-void WritePacket(const std::uint64_t (&data)[2]);
+// Takes 16 bytes of the packets that VIF1 passes on.
+void WriteDirectPacket(const std::uint64_t (&data)[2]);
+
+// Takes a whole packet from the memory of vector unit 1.
+void SendVectorPacket(int address);
 
 } // namespace Ps2Host
 

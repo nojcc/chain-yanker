@@ -34,6 +34,9 @@ endforeach()
 add_cases(graphics_card_test)
 add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy other-formats memory many window)
 
+add_cases(vector_unit_test arithmetic numbers conversions integers memory jumps timing flags pairs functions random end
+          chip)
+add_cases(vif_test formats cycles masks places programs broken)
 add_cases(input_test keyboard merge describe gamepad taps log)
 add_cases(audio_test blocks replace streams mix volume device)
 add_cases(voices_test memory repeat end pitch filters smoothing volume envelope)
