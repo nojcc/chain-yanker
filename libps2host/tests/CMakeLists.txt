@@ -15,7 +15,7 @@ add_cases(time_test rate pal late skip)
 add_cases(video_test none scale shrink opacity save quit shape)
 add_cases(graphics_test memory formats addresses broken display sprite depth short-depth short-colour marks alpha blend
           triangle shading fog lines texture texture-formats upper-bits region own-texture palette smooth
-          textured-triangle chain image gif)
+          textured-triangle chain image copy-out copy-inside gif)
 
 # Cases that need a graphics card. These are skipped where there is none that can do it.
 function(add_graphics_card_cases program)

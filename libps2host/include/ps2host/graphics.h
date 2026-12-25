@@ -36,6 +36,10 @@ void SendPacket(const void* packet, int size);
 // Writes one of the chip's registers, by its number in a packet.
 void WriteRegister(int number, unsigned long long value);
 
+// Takes the next bytes of an image that the registers say to copy out of video memory. The console's DMA controller
+// gets them from the chip. After the end of the image, the rest stays as it is.
+void ReadImage(void* to, std::size_t size);
+
 // The registers that choose what the television shows, by the last two digits of their addresses.
 enum DisplayRegister {
     kPmode = 0x00,

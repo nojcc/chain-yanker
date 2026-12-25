@@ -41,12 +41,32 @@ int vertexCount;
 // The palette that the last write to TEX0 loaded.
 std::uint32_t palette[256];
 
-// The image being copied to video memory.
-Buffer target;
-int imageX, imageY, imageWidth, imageHeight;
-int imagePosition;       // pixels so far
-std::uint32_t imageRest; // the bits of a pixel that the last 64 bits had a part of
-int imageRestBits;
+// A rectangle of video memory that is copied to or from. Its pixels have numbers, row by row. One that goes over the
+// edge comes back in on the other side.
+struct Image {
+    Buffer buffer;
+    int x, y, width, height;
+
+    int Count() const {
+        return width * height;
+    }
+    Area GetArea() const {
+        return x + width <= 2048 && y + height <= 2048 ? Area{x, y, x + width, y + height} : Area{0, 0, 2048, 2048};
+    }
+    std::uint32_t Read(int number) const {
+        return ReadPixel(buffer, (x + number % width) % 2048, (y + number / width) % 2048);
+    }
+    void Write(int number, std::uint32_t value) const {
+        WritePixel(buffer, (x + number % width) % 2048, (y + number / width) % 2048, value);
+    }
+};
+
+// The image on its way into video memory, and the one on its way out. Without a width there's none.
+Image arriving, leaving;
+int arrived;        // pixels so far
+std::uint32_t rest; // the bits of a pixel that the last 64 bits had a part of
+int restBits;
+long long left; // bits so far
 
 std::uint32_t Bits(std::uint64_t value, int first, int count) {
     return static_cast<std::uint32_t>(value >> first & ((1ull << count) - 1));
@@ -436,32 +456,56 @@ void AddVertex(std::uint64_t place, std::uint32_t z, bool draws) {
     }
 }
 
+// The image that a copy comes from, or the one that it goes to.
+Image GetImage(bool isTarget) {
+    const std::uint64_t buffer = registers[kBitBltBuf] >> (isTarget ? 32 : 0);
+    const std::uint64_t position = registers[kTrxPos] >> (isTarget ? 32 : 0), size = registers[kTrxReg];
+    return {{Field(buffer, 0, 14), Field(buffer, 16, 6), Field(buffer, 24, 6)},
+            Field(position, 0, 11),
+            Field(position, 16, 11),
+            Field(size, 0, 12),
+            Field(size, 32, 12)};
+}
+
 void StartImage() {
-    imageWidth = 0;
-    if (Bits(registers[kTrxDir], 0, 2) == 3) {
+    enum { kInto, kOutOf, kInside, kNone };
+    arriving.width = leaving.width = 0;
+    const std::uint32_t direction = Bits(registers[kTrxDir], 0, 2);
+    const Image source = GetImage(false), target = GetImage(true);
+    if (direction == kNone || target.Count() == 0) {
         return;
     }
-    if (Bits(registers[kTrxDir], 0, 2) != 0) {
-        LogUnsupported("copying an image out of or inside video memory");
+    const int sourceBits = PixelBits(source.buffer.format), targetBits = PixelBits(target.buffer.format);
+    if ((direction != kInto && sourceBits == 0) || (direction != kOutOf && targetBits == 0) ||
+        (direction == kInside && sourceBits != targetBits)) {
+        LogUnsupported("copying an image in a format that there isn't, or to one with pixels of another size");
         return;
     }
-    const std::uint64_t buffer = registers[kBitBltBuf];
-    target = {Field(buffer, 32, 14), Field(buffer, 48, 6), Field(buffer, 56, 6)};
-    if (PixelBits(target.format) == 0) {
-        LogUnsupported("copying an image in a format that there isn't");
-        return;
+    if (direction != kInto) {
+        GetRenderer().BeforeRead(source.buffer, source.GetArea());
     }
-    imageX = Field(registers[kTrxPos], 32, 11);
-    imageY = Field(registers[kTrxPos], 48, 11);
-    imageWidth = Field(registers[kTrxReg], 0, 12);
-    imageHeight = Field(registers[kTrxReg], 32, 12);
-    imagePosition = 0;
-    imageRest = 0;
-    imageRestBits = 0;
-    // An image that goes over the edge comes back in on the other side.
-    const bool isInside = imageX + imageWidth <= 2048 && imageY + imageHeight <= 2048;
-    GetRenderer().BeforeWrite(target, isInside ? Area{imageX, imageY, imageX + imageWidth, imageY + imageHeight}
-                                               : Area{0, 0, 2048, 2048});
+    if (direction != kOutOf) {
+        GetRenderer().BeforeWrite(target.buffer, target.GetArea());
+    }
+    if (direction == kInto) {
+        arriving = target;
+        arrived = 0;
+        rest = 0;
+        restBits = 0;
+    } else if (direction == kOutOf) {
+        leaving = source;
+        left = 0;
+    } else {
+        // Programs choose the corner to start in, for images that overlap.
+        const bool startsBelow = Bits(registers[kTrxPos], 59, 1) != 0;
+        const bool startsRight = Bits(registers[kTrxPos], 60, 1) != 0;
+        for (int i = 0; i < target.Count(); i++) {
+            const int column = i % target.width, row = i / target.width;
+            const int number = (startsBelow ? target.height - 1 - row : row) * target.width +
+                               (startsRight ? target.width - 1 - column : column);
+            target.Write(number, source.Read(number));
+        }
+    }
 }
 
 } // namespace
@@ -474,30 +518,38 @@ void LogUnsupported(const char* what) {
 }
 
 void WriteImage(std::uint64_t data) {
-    if (imageWidth == 0) {
+    if (arriving.width == 0) {
         return;
     }
-    const int bits = PixelBits(target.format);
-    int taken = 0;
-    while (imagePosition < imageWidth * imageHeight) {
+    const int bits = PixelBits(arriving.buffer.format);
+    for (int taken = 0; taken < 64 && arrived < arriving.Count(); arrived++) {
         // Pixels of 24 bits don't end where the 64 bits do.
-        const int missing = bits - imageRestBits;
+        const int missing = bits - restBits;
         if (taken + missing > 64) {
-            imageRest |= Bits(data, taken, 64 - taken) << imageRestBits;
-            imageRestBits += 64 - taken;
+            rest |= Bits(data, taken, 64 - taken) << restBits;
+            restBits += 64 - taken;
             return;
         }
-        const std::uint32_t value = imageRest | Bits(data, taken, missing) << imageRestBits;
+        arriving.Write(arrived, rest | Bits(data, taken, missing) << restBits);
         taken += missing;
-        imageRest = 0;
-        imageRestBits = 0;
-        const int x = (imageX + imagePosition % imageWidth) % 2048;
-        const int y = (imageY + imagePosition / imageWidth) % 2048;
-        WritePixel(target, x, y, value);
-        imagePosition++;
-        if (taken == 64) {
-            return;
+        rest = 0;
+        restBits = 0;
+    }
+}
+
+void ReadImage(void* to, std::size_t size) {
+    if (leaving.width == 0) {
+        return;
+    }
+    const int bits = PixelBits(leaving.buffer.format);
+    std::uint8_t* next = static_cast<std::uint8_t*>(to);
+    for (; size > 0 && left < static_cast<long long>(leaving.Count()) * bits; size--, left += 8) {
+        const int number = static_cast<int>(left / bits);
+        std::uint32_t value = leaving.Read(number) >> (left % bits);
+        if (bits == 4 && number + 1 < leaving.Count()) {
+            value |= leaving.Read(number + 1) << 4;
         }
+        *next++ = static_cast<std::uint8_t>(value);
     }
 }
 
@@ -547,7 +599,7 @@ void ResetGraphics() {
     registers[kPrModeCont] = 1;
     registers[kColClamp] = 1;
     vertexCount = 0;
-    imageWidth = 0;
+    arriving.width = leaving.width = 0;
     GetRenderer().Reset();
     ResetPackets();
     ResetVif();

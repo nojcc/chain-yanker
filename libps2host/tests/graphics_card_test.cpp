@@ -82,6 +82,32 @@ static void Fill(std::mt19937& random, int page, int rows) {
     }
 }
 
+// Copies a part of what was drawn to another place, inside video memory or by way of the program's.
+static void CopyPart(std::mt19937& random) {
+    const auto pick = [&](int count) { return static_cast<U64>(random() % static_cast<unsigned int>(count)); };
+    const int formats[][2] = {
+        {kColour32, kDepth32}, {kColour16, kDepth16S}, {kColour24, kDepth24}, {kIndexed8H, kIndexed8}};
+    const auto& pair = formats[pick(4)];
+    const auto place = [&](U64 page) {
+        return page * 32 | static_cast<U64>(kWidthUnits) << 16 | static_cast<U64>(pair[pick(2)]) << 24;
+    };
+    const U64 width = 8 + pick(8) * 8, height = 1 + pick(32);
+    const U64 to = place(pick(3) * 16) << 32, size = width | height << 32;
+    WriteRegister(kBitBltBuf, place(pick(3) * 16) | to);
+    WriteRegister(kTrxPos, pick(128) | pick(64) << 16 | pick(128) << 32 | pick(64) << 48 | pick(4) << 59);
+    WriteRegister(kTrxReg, size);
+    const bool isInside = pick(2) == 0;
+    WriteRegister(kTrxDir, isInside ? 2 : 1);
+    if (!isInside) {
+        std::vector<U64> data(static_cast<std::size_t>(width * height) * 4 / sizeof(U64));
+        ReadImage(data.data(), data.size() * sizeof(U64));
+        WriteRegister(kTrxDir, 0);
+        for (const U64 each : data) {
+            WriteRegister(kHwReg, each);
+        }
+    }
+}
+
 // Shapes of every kind, with every setting that the chip's other registers have. Pictures can be read as textures too,
 // and in other formats than they were drawn in.
 static void DrawScene(std::mt19937& random, int shapes, bool readsPictures) {
@@ -92,6 +118,9 @@ static void DrawScene(std::mt19937& random, int shapes, bool readsPictures) {
     for (int i = 0; i < shapes; i++) {
         if (i % 50 == 25) {
             Fill(random, kTextures + pick(2) * 16, 32);
+        }
+        if (i % 25 == 10) {
+            CopyPart(random);
         }
         const bool usesOther = pick(4) == 0;
         const int frame = usesOther ? kOther : kPicture;

@@ -66,23 +66,45 @@ int sceGsSyncV(int mode) {
     return (sCsr & CSR_FIELD) != 0;
 }
 
-int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax, short dsay, short rrw, short rrh) {
-    STAND_IN(sceGsSetDefLoadImage, ARG(di), ARG(dbp), ARG(dbw), ARG(dpsm), ARG(dsax), ARG(dsay), ARG(rrw), ARG(rrh));
-    return 0;
-}
-
-int sceGsSetDefStoreImage(void* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw, short rrh) {
-    STAND_IN(sceGsSetDefStoreImage, ARG(sg), ARG(sbp), ARG(sbw), ARG(spsm), ARG(ssax), ARG(ssay), ARG(rrw), ARG(rrh));
-    return 0;
-}
-
+// The packet's second tag has the size of the image.
 int sceGsExecLoadImage(void* lp, void* srcaddr) {
-    STAND_IN(sceGsExecLoadImage, ARG(lp), ARG(srcaddr));
+    const auto* packet = static_cast<const unsigned long long*>(lp);
+    Ps2Host::SendPacket(packet, 6);
+    Ps2Host::SendPacket(srcaddr, static_cast<int>(packet[10] & 0x7FFF));
     return 0;
 }
 
+// The packet starts with 16 bytes for VIF1, which only let it go to the chip directly. After them come its tag and
+// BITBLTBUF, TRXPOS and TRXREG.
 int sceGsExecStoreImage(void* sp, void* dstaddr) {
-    STAND_IN(sceGsExecStoreImage, ARG(sp), ARG(dstaddr));
+    const unsigned long long* packet = static_cast<const unsigned long long*>(sp) + 2;
+    const auto bitsOf = [](unsigned long long format) {
+        switch (format) {
+        case 0x00:
+        case 0x30:
+            return 32;
+        case 0x01:
+        case 0x31:
+            return 24;
+        case 0x02:
+        case 0x0A:
+        case 0x32:
+        case 0x3A:
+            return 16;
+        case 0x13:
+        case 0x1B:
+            return 8;
+        case 0x14:
+        case 0x24:
+        case 0x2C:
+            return 4;
+        default:
+            return 0;
+        }
+    };
+    const unsigned long long pixels = (packet[6] & 0xFFF) * (packet[6] >> 32 & 0xFFF);
+    Ps2Host::SendPacket(packet, 6);
+    Ps2Host::ReadImage(dstaddr, static_cast<std::size_t>(pixels * bitsOf(packet[2] >> 24 & 0x3F) / 8));
     return 0;
 }
 

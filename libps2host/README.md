@@ -18,11 +18,11 @@ The library doesn't declare any PS2 function. A program gives it a table of the 
 
 ## Graphics
 
-`SendChain` follows a chain of packets as the DMA controller, VIF1 and the GIF do. `SendPacket` sends one packet to the GIF, and `WriteRegister` writes one register. A program first registers the memory that its packets are in with `AddMemory`, because packets hold the console's addresses and those are too small for a pointer. `WriteDisplayRegister` writes the registers that choose what a television would show, and `ShowDisplay` shows that in the window.
+`SendChain` follows a chain of packets as the DMA controller, VIF1 and the GIF do. `SendPacket` sends one packet to the GIF, and `WriteRegister` writes one register. `ReadImage` takes an image that the registers say to copy out of video memory. A program first registers the memory that its packets are in with `AddMemory`, because packets hold the console's addresses and those are too small for a pointer. `WriteDisplayRegister` writes the registers that choose what a television would show, and `ShowDisplay` shows that in the window.
 
 | | Supported | Not yet |
 |---|---|---|
-| Copying images | To video memory, in every format | From it or inside it |
+| Copying images | To video memory, out of it and inside it, in every format | |
 | Shapes | Points, lines, triangles and sprites, with strips and fans, textured or not. One colour, or one for each corner. Fog | Smoothed edges |
 | Textures | In every format, with 32-bit palettes. Modulated or as they are, repeating or not, whole or in part, smoothed or not | Mipmaps, highlights, 16-bit palettes |
 | Pixels | The tests of depth and of both opacities, the area to draw in, the mask of bits to keep, blending | Dithering |
@@ -58,7 +58,7 @@ Video memory is always in the console's format and resolution. The graphics card
 - reads a drawn buffer in any other format, for example the halves of its pixels as 16-bit ones, or depth as colour
 - draws to a buffer that it reads at the same time
 - draws to memory in one format that was drawn to in another
-- reads the memory itself
+- copies an image out of the buffer or inside video memory, or reads the memory itself
 
 Each of these also makes the processor wait for the graphics card.
 

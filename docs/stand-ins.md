@@ -156,7 +156,7 @@ The values describe a console with nothing attached or loaded: requests fail or 
 
 | Library | Returns |
 |---|---|
-| Graphics | The functions that set up the display, and `sceDmaSend`, do what [the screen](game-code.md#the-screen) needs. `func_00396158` and `sceGsSwapDBuff` are the decompilation's. The others return 0: transfers are finished. `sceGsSyncV` waits for the next vertical blank, calls the handler that `sceGsSyncVCallback` was given, and returns the field. |
+| Graphics | The functions that set up the display, and `sceDmaSend`, do what [the screen](game-code.md#the-screen) needs. `func_00396158`, `sceGsSwapDBuff`, `sceGsSetDefLoadImage` and `sceGsSetDefStoreImage` are the decompilation's. `sceGsExecLoadImage` and `sceGsExecStoreImage` copy an image into video memory and out of it. The others return 0: transfers are finished. `sceGsSyncV` waits for the next vertical blank, calls the handler that `sceGsSyncVCallback` was given, and returns the field. |
 | VU0 math | The calculated result. See [above](#vu0-math). |
 | Pad | The real pad state. See below. |
 | CD/DVD and files | `sceCdSync` returns 0 (idle) and `sceCdDiskReady` returns 2 (ready). Searches and reads return 0 (failed). `sceOpen` and `sceWrite` return -1 (failed). |

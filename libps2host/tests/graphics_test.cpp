@@ -2,6 +2,7 @@
 // graphics card draws, in that many times the console's resolution.
 #include "ps2host/graphics.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -822,6 +823,109 @@ static void TestTexturedTriangle() {
     CHECK(PixelAt(3, 3) == 0);
 }
 
+// Copies a rectangle out of video memory (1) or inside it (2). The order is the corner to start in.
+static void Copy(int direction, const Buffer& from, int fromX, int fromY, const Buffer& to, int toX, int toY, int width,
+                 int height, int order = 0) {
+    const auto place = [](const Buffer& buffer) {
+        return static_cast<U64>(buffer.address | buffer.width << 16 | buffer.format << 24);
+    };
+    WriteRegister(kBitBltBuf, place(from) | place(to) << 32);
+    WriteRegister(kTrxPos, static_cast<U64>(fromX | fromY << 16) | static_cast<U64>(toX | toY << 16) << 32 |
+                               static_cast<U64>(order) << 59);
+    WriteRegister(kTrxReg, static_cast<U64>(width) | static_cast<U64>(height) << 32);
+    WriteRegister(kTrxDir, static_cast<U64>(direction));
+}
+
+static void TestCopyOut() {
+    using Bytes = std::vector<int>;
+    // Everything after the image stays as it was.
+    const auto copy = [](const Buffer& from, int x, int y, int width, int height, std::size_t size) {
+        Copy(1, from, x, y, {}, 0, 0, width, height);
+        unsigned char bytes[64];
+        std::fill(std::begin(bytes), std::end(bytes), static_cast<unsigned char>(0xEE));
+        // It can be taken in parts.
+        ReadImage(bytes, 5);
+        ReadImage(bytes + 5, sizeof(bytes) - 5);
+        CHECK(std::all_of(bytes + size, std::end(bytes), [](unsigned char byte) { return byte == 0xEE; }));
+        return Bytes(bytes, bytes + size);
+    };
+    Start();
+    Rectangle(0x44332211, 2, 1, 4, 3);
+    Rectangle(0x88776655, 4, 1, 5, 2);
+    CHECK(copy(kPicture, 3, 1, 2, 2, 16) ==
+          Bytes({0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x11, 0x22, 0x33, 0x44, 0, 0, 0, 0}));
+    CHECK(copy({0, 1, kColour24}, 3, 1, 2, 2, 12) ==
+          Bytes({0x11, 0x22, 0x33, 0x55, 0x66, 0x77, 0x11, 0x22, 0x33, 0, 0, 0}));
+    CHECK(copy({0, 1, kIndexed8H}, 3, 1, 2, 2, 4) == Bytes({0x44, 0x88, 0x44, 0}));
+    // The first of two pixels of 4 bits is in the lower half of a byte. An odd number of them leaves the last upper
+    // half empty.
+    Rectangle(0x21000000, 0, 0, 1, 1);
+    Rectangle(0x43000000, 1, 0, 2, 1);
+    Rectangle(0x65000000, 2, 0, 3, 1);
+    CHECK(copy({0, 1, kIndexed4HL}, 0, 0, 3, 1, 2) == Bytes({0x31, 0x05}));
+    CHECK(copy({0, 1, kIndexed4HH}, 0, 0, 3, 1, 2) == Bytes({0x42, 0x06}));
+
+    // What a depth buffer has, which is what programs mostly read.
+    Start(1 << 16 | 1 << 17);
+    WriteRegister(kZbuf, 2 | static_cast<U64>(kDepth16S & 0xF) << 24);
+    Rectangle(0, 0, 0, 1, 1, 0x1234);
+    Rectangle(0, 1, 0, 3, 1, 0xABCD);
+    CHECK(copy({64, 1, kDepth16S}, 0, 0, 4, 1, 8) == Bytes({0x34, 0x12, 0xCD, 0xAB, 0xCD, 0xAB, 0, 0}));
+
+    // Copies come back in on the other side.
+    const Buffer wide = {0, 32, kIndexed8};
+    Write(wide, 2047, 0, 0x12);
+    Write(wide, 0, 0, 0x34);
+    CHECK(copy(wide, 2047, 0, 2, 1, 2) == Bytes({0x12, 0x34}));
+    // Without a copy there's nothing to take, nor after another one has started.
+    unsigned char byte = 0xEE;
+    WriteRegister(kTrxDir, 3);
+    ReadImage(&byte, 1);
+    Copy(1, kPicture, 0, 0, {}, 0, 0, 1, 1);
+    Copy(2, kPicture, 0, 0, kPicture, 1, 0, 1, 1);
+    ReadImage(&byte, 1);
+    CHECK(byte == 0xEE);
+}
+
+static void TestCopyInside() {
+    Start();
+    const auto draw = [] {
+        Rectangle(1, 0, 0, 1, 1);
+        Rectangle(2, 1, 0, 2, 1);
+        Rectangle(3, 0, 1, 1, 2);
+        Rectangle(4, 1, 1, 2, 2);
+    };
+    draw();
+    Copy(2, kPicture, 0, 0, kPicture, 10, 20, 2, 2);
+    CHECK(PixelAt(10, 20) == 1 && PixelAt(11, 20) == 2 && PixelAt(10, 21) == 3 && PixelAt(11, 21) == 4);
+    CHECK(PixelAt(12, 20) == 0 && PixelAt(10, 22) == 0 && PixelAt(0, 0) == 1);
+    // What is drawn next goes over the copy.
+    Rectangle(5, 11, 20, 12, 21);
+    CHECK(PixelAt(10, 20) == 1 && PixelAt(11, 20) == 5);
+
+    // Places that overlap need the right corner to start in, so that no pixel is changed before it's copied: the lower
+    // left one, the upper right one and the lower right one.
+    Copy(2, kPicture, 0, 0, kPicture, 0, 1, 2, 2, 1);
+    CHECK(PixelAt(0, 1) == 1 && PixelAt(1, 1) == 2 && PixelAt(0, 2) == 3 && PixelAt(1, 2) == 4);
+    draw();
+    Copy(2, kPicture, 0, 0, kPicture, 1, 0, 2, 2, 2);
+    CHECK(PixelAt(1, 0) == 1 && PixelAt(2, 0) == 2 && PixelAt(1, 1) == 3 && PixelAt(2, 1) == 4);
+    draw();
+    Copy(2, kPicture, 0, 0, kPicture, 1, 1, 2, 2, 3);
+    CHECK(PixelAt(1, 1) == 1 && PixelAt(2, 1) == 2 && PixelAt(1, 2) == 3 && PixelAt(2, 2) == 4);
+    draw();
+    Copy(2, kPicture, 1, 1, kPicture, 0, 0, 2, 2, 0);
+    CHECK(PixelAt(0, 0) == 4 && PixelAt(1, 0) == 2 && PixelAt(0, 1) == 3 && PixelAt(1, 1) == 4);
+
+    // The format can change if the pixels have the same number of bits: here from an opacity to an 8-bit texture.
+    Start();
+    Rectangle(0xAB000000, 0, 0, 1, 1);
+    Copy(2, {0, 1, kIndexed8H}, 0, 0, {0x100, 2, kIndexed8}, 3, 0, 1, 1);
+    CHECK(Read({0x100, 2, kIndexed8}, 3, 0) == 0xAB);
+    Copy(2, kPicture, 0, 0, {0x100, 2, kIndexed8}, 4, 0, 1, 1);
+    CHECK(Read({0x100, 2, kIndexed8}, 4, 0) == 0);
+}
+
 static void TestPalette() {
     Start();
     CopyTexture(kIndexed8, 8, 1, {0xFF281F1817100F08});
@@ -1050,6 +1154,8 @@ static const TestCase drawing[] = {{"sprite", TestSprite},
                                    {"textured-triangle", TestTexturedTriangle},
                                    {"chain", TestChain},
                                    {"image", TestImagePacket},
+                                   {"copy-out", TestCopyOut},
+                                   {"copy-inside", TestCopyInside},
                                    {"gif", TestGif}};
 
 int main(int argc, char** argv) {
