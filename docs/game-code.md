@@ -64,6 +64,13 @@ A stick counts from halfway out, and it's a direction button from about two thir
 
 The game reads the second pad but converts it as one with nothing held, so it does nothing. That's how the original works.
 
+Vibration has 32 places, and each holds a moment of it: which motors, how strong, how many frames to wait and how many to last. `func_0031BB80` steps them after the pads are read, and `scePadSetActDirect` gets the strongest for the next frame. Two things fill the places:
+
+- **A moment:** `func_0012C348` starts one of 5 kinds. 42 functions of the player's moves call it.
+- **A sequence:** the system's file has a table of them, which `cPadVib_init` finds. Each has points for the big motor and for the small one, with a frame and a strength. `cPadVib_setSeq` starts one, and the main loop calls `func_002BDBD0`, which works out the strengths between the points for each frame. The small motor is only ever on or off, so its strength adds up, and the motor runs for a frame each time that comes to 255.
+
+Nothing starts any vibration in the port yet. It doesn't have the player's moves, or `func_002A5BB8`, which calls `cPadVib_init` after the title screen. Nothing in the main program calls `cPadVib_setSeq`.
+
 ## The screen
 
 The game draws each picture into one buffer of video memory, 512 by 448 pixels with a 16-bit depth buffer. The television shows another one of the same size.
@@ -199,12 +206,11 @@ The font's place in video memory is the port's choice, because the original has 
 
 ## What's left out
 
-The startup, the main loop, the sound, the layouts and the title screen call 49 functions that the port doesn't have. `game/outside.c` has an empty version of each, which logs its first call.
+The startup, the main loop, the sound, the layouts and the title screen call 48 functions that the port doesn't have. `game/outside.c` has an empty version of each, which logs its first call.
 
 | Part | Functions | Why |
 |---|---:|---|
 | I/O processor and timer | 5 | They restart the PS2's second processor and load its modules, which the port doesn't have |
-| Vibration sequences | 1 | Nothing that the port has starts one |
 | Sound effects at a place | 3 | They need the camera and the level. Only `cSndSeVoice_ckHitSet` is called: it says that the place has no sound of its own, as the original does without a level |
 | Effects that CRI's library plays | 1 | The archives next to the banks aren't loaded. The title screen has no such effects |
 | Kinds of music | 15 | Several tracks at once, music in memory, and music that depends on the place or the fight. Nothing that the port has asks for them |
@@ -243,8 +249,8 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Startup, loop and tasks | Loading files | Pads | Debug text | Screen and fades | Layouts | Music | Effects | Movies |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| The decompilation's code, unchanged | 38 | 16 | 12 | 12 | 4 | 26 | 49 | 78 | 14 |
-| The decompilation's code, with edits | 24 | 8 | 3 | 8 | 6 | 16 | 21 | 37 | 15 |
+| The decompilation's code, unchanged | 38 | 16 | 16 | 12 | 4 | 26 | 49 | 78 | 14 |
+| The decompilation's code, with edits | 24 | 8 | 10 | 8 | 6 | 16 | 21 | 37 | 15 |
 | Written for the port: no matching C code | 4 | 2 | 3 | 4 | 16 | 10 | 2 | 7 | 6 |
 | Written for the port: the matching code depends on the PS2's memory layout or hardware | 1 | 9 | 0 | 2 | 4 | 0 | 3 | 6 | 0 |
 | Written for the port: the matching code also does something the port doesn't have | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 | 0 |
@@ -255,7 +261,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 The title screen's own code isn't in this table, because the decompilation has none of it.
 
-The 62 functions in the first two rows of the first column are 8,192 bytes on the PS2, and the 15 for the pads are 4,456. A function counts as edited when an edit changes its own lines, not only the declarations or macros above it. Some of the unchanged ones are only right because the port corrects a declaration or a header that they use.
+The 62 functions in the first two rows of the first column are 8,192 bytes on the PS2, and the 26 for the pads are 5,880. A function counts as edited when an edit changes its own lines, not only the declarations or macros above it. Some of the unchanged ones are only right because the port corrects a declaration or a header that they use.
 
 **No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way), `func_0015DB30` (queue a sprite), `func_0015E510` and `func_0015E8B8` (make the packets that copy an image and its palette) and `func_0030D258` (clear the video memory). For the screen, they are `func_0030B870` (make the packet that copies the picture), `func_0030CB30` (the display's registers), `func_0030CF10` (describe the textures that effects draw into), and in Sony's library `sceGsSetDefDispEnv`, `sceGsSetHalfOffset` and `func_003960D0`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names), `func_0015C928` and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex`, `func_002C5EA8` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (make the packet, and queue it). They follow the original's behaviour. `Gp_draw_polyFT4` can also draw in the world, which needs the camera, so the port has the part for the screen. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
@@ -297,14 +303,14 @@ The 62 functions in the first two rows of the first column are 8,192 bytes on th
 
   The code that loads files had 5 more. Reading each function next to its structs found all of these. Two of the 28 also cut a task's argument to 32 bits, which only showed when the tests ran with a sanitizer. A text search for such numbers finds 20 of the 28. It misses the ones in headers, in lengths passed to `memset` and in structs that a file declares for itself.
 - **The task manager is the worst case.** It was wrong in 26 of its 30 functions, because its code rarely uses the names of a task's fields. In the startup and the loop it was 10 of 32.
-- **The pads had less of it.** Their data holds no pointers, so its fixed offsets still work. Of the 15 functions, 2 were wrong without a word from the compiler: both read a field of the game work that comes after a pointer. It pointed at 1 more, which holds a pointer in an `int`.
+- **The pads had less of it.** What a pad sends holds no pointers, so its fixed offsets still work. Of the 26 functions, 8 were wrong. The compiler said nothing about 5: 2 read a field of the game work that comes after a pointer, and `cPadVib_setSeq`, `cPadVib_stopSeq` and `func_002BDD90` find a sequence's pointers by their offsets on the PS2. It pointed at 2 that hold a pointer in an `int`. In `func_002BDBD0` it pointed at one mistake and missed another.
 - **The debug text broke where packets are made.** Of its 20 functions, 9 were wrong, because they keep a packet's address in an `int` or read one as a pointer. The compiler pointed at 6. The other 3 compiled without a word: `func_0031A300`, `func_0031A650` and `InitAllocBuffer_14FE08`. In `func_0014FE78` it pointed at one mistake and missed another. The functions that only draw text needed no edit.
 - **The screen's registers have no pointers in them.** Of the 10 functions for the screen and the fades, only `func_0031A600` was wrong: it takes the address of a packet as an `int`. The compiler said nothing, because the function that it passes it to is declared with `int`s as well. The other edits have other reasons: assembly for the PS2, a 128-bit type, a missing declaration, and a symbol that is part of the game work here.
 - **The layouts mix all of these.** Of the 42 functions, 22 were wrong, because an entry holds 8 pointers and most of the code reads entries by their offsets. The compiler pointed at 10 of them. The other 12 compiled without a word, most of them the animations, which declare an entry for themselves with 4-byte fields. One of the 10 has nothing to do with pointers: `Curve_sample` leaves out two arguments that are still in their registers on the PS2.
 - **The music keeps addresses in two ways.** Of its 70 functions, 20 were wrong. The compiler pointed at 13, which pass a node or a table as an `int`. The other 7 compiled without a word: `cBgmData_Reset` clears a record by its size on the PS2, `cSnd_GetBgmAttr` reads a field by its offset, `cSndBgmNode_Start` gets a table from a field that the header has as an `int`, and `func_00373BA8`, `func_00373D90`, `func_00373F78` and `func_00373FC8` treat the player's handle as a pointer. The layer below the nodes reads everything by its offsets, so its fields stay 4 bytes and hold PS2 addresses.
 - **The effects keep addresses where the disc has offsets.** A bank's offsets become addresses once it's loaded, and the driver's tables hold addresses in 4 bytes. Of the 115 functions, 36 were wrong. The compiler pointed at the cause in 27, which turn an address into an `int` or back, or get a pointer from a function that the file doesn't declare. It missed the cause in the other 9: `func_002CBD10`, `func_002CBF78`, `func_002CF298`, `cSndSeVoice_Update`, `cSeData_HeapFree`, `SdeVmngClose` and `UpdateEntryVolume_3751B8` read fields or records by their offsets on the PS2, `cSnd_GetSeData` finds a bank by the size of a struct that doesn't grow with it, and `cSif_allocAndForward` stores a 4-byte address as a pointer. In `cSeData_Release` and `cSnd_SeIsLoaded` it pointed at one mistake and missed another.
 - **The movies keep a player's address in an `int`.** Of their 29 functions, 16 were wrong. The compiler pointed at the cause in 8, and in 4 of those it missed another mistake. The other 8 compiled without a word: `func_002B4FE8`, `func_002B4BC0`, `func_002D36E8` and `func_002D42B0` find fields by their offsets on the PS2, `ResHolder_release` clears a record by its size there, `func_002B5AE8` clears a pair of pointers as two `int`s, and `func_002B48A0` and `func_002B48C8`, which CRI's library calls for memory, take a pointer as an `int`.
-- **Arguments that only the PS2 passes.** `cSeData_HeapAlloc`, `cSeData_HeapFree` and `cSnd_SeLoadNo` leave out an argument that is still in its register. `func_00373F38` and `func_00373D90` leave out an argument that is still in its register, and `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass theirs in another order than `func_003735E0` declares. The edits to the copies put them right.
+- **Arguments that only the PS2 passes.** `cSeData_HeapAlloc`, `cSeData_HeapFree`, `cSnd_SeLoadNo` and `func_002BDBD0` leave out an argument that is still in its register. `func_00373F38` and `func_00373D90` leave out an argument that is still in its register, and `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass theirs in another order than `func_003735E0` declares. The edits to the copies put them right.
 - **A `long` is 64 bits on the PS2.** It's the same on macOS and Linux, but only 32 on Windows, so the copies use `long long`.
 - **Words with two names.** The decompilation reaches some fields of the game work through symbols of their own, such as `D_00747A24` for its flags. `game/game_work.h` turns those names into the fields.
 - **Structs that hold only the game's own data can grow.** `cDvd`, its jobs and the heap's block header have 8-byte pointers, and the decompilation's code works on them unchanged as long as it uses the fields' names and `sizeof`.

@@ -8,7 +8,7 @@
 typedef struct Outside {
     long long unused[2];
 } Outside;
-extern Outside D_003BD930, D_005E80E0;
+extern Outside D_003BD930;
 extern Outside* D_003C2648;
 
 struct cCoreSave;
@@ -18,7 +18,6 @@ struct cSnd;
 struct cSndBgmNode;
 struct cVec;
 
-void func_002BDBD0(void* vibration);
 int cSeData_PrepareDecode(struct cSeData* d);
 void cCoreSave_gameInit(struct cCoreSave* save);
 void cSaveLoad_openLoad(void* card);

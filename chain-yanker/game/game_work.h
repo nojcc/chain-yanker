@@ -10,6 +10,7 @@
 #define GAME_GAME_WORK_H
 
 #define D_007476B0 (*Game_Frame())
+#define D_00747A04 (*Game_FrameShift())
 #define D_00747A0C (*Game_Language())
 #define D_00747A24 (*Game_Flags())
 #define D_00747A2C (*Game_Sys())
