@@ -229,7 +229,7 @@ The restart also skips what the original does for those parts, and the loop skip
 
 Things to know when calling it:
 
-- The list's file sizes are rounded up, usually to 64 bytes. A size is 24 bits in units of 16 bytes, so a file of 256 MB or more doesn't fit. The game has one, whose size is 0 there, and it can't be loaded this way.
+- The list's file sizes are rounded up, usually to 64 bytes. A size is 24 bits in units of 16 bytes, so a file of 256 MB or more doesn't fit, and can't be loaded this way.
 - A file has to fit in a heap. The largest movies don't, but the game doesn't load [movies](movies.md) this way.
 - The queue has 32 places. When all are taken, the next request reads everything that's waiting before it returns.
 - A request for a file that isn't in the list returns 0. So does one whose file can't be opened, but the caller's buffer is allocated then.
