@@ -13,10 +13,8 @@
 #include "game/data.h"
 #include "game/decomp.h"
 #include "game/draw.h"
+#include "game/packet.h"
 #include "godhand/gameWork.h"
-#include "godhand/gsPacket.h"
-
-typedef unsigned long long u64;
 
 /* The screen. The game's other code reads these too. */
 enum { SCREEN_WIDTH = 0x200, SCREEN_HEIGHT = 0x1C0 };
@@ -36,8 +34,6 @@ enum { FORMAT_DEPTH_16 = 0x3A };
 /* Registers that the decompilation's headers don't name. This code uses the second
  * context, so that it leaves alone what the game draws with. */
 enum {
-    GS_RGBAQ = 0x01,
-    GS_UV = 0x03,
     GS_XYZF2 = 0x04,
     GS_TEX0_2 = 0x07,
     GS_TEX1_2 = 0x15,
@@ -46,12 +42,7 @@ enum {
     GS_TEST_2 = 0x48,
     GS_PABE = 0x49
 };
-enum { SPRITE = 6, TEXTURED = 0x10, BLENDED = 0x40, IN_PIXELS = 0x100, SECOND = 0x200 };
-
-#define DMA_END 0x70000000u
-#define GIF_LAST 0x8000u
-#define GIF_ONE_REGISTER (1ull << 60)
-#define ANY_REGISTER 0xEull
+enum { SECOND = 0x200 };
 
 /* The registers for a picture, in 8-byte words from the start of the block. There are two
  * sets, for frames with an even and an odd number. What's drawn with has a set for each

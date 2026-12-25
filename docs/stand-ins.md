@@ -96,6 +96,8 @@ The decompilation's code disagrees with these, or with itself:
 | `SeqLink` | node | integer | certain | Holds the PS2 address of the SeqNode that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2 |
 | `cSnd` | seEntry | pointer | certain | Holds the address of seTable; cSnd_GetSeData adds an index times the size of a cSeData to it |
 | `cSnd` | seTable | struct | certain | CSnd_GetSeData gives an entry to cSeData_Release and cSeData_Update; those keep pointers to the bank and its heap in it |
+| `cMovieTrack` | handle | pointer | certain | Holds what func_00343E28 returned to func_002D3D88, the address of the player, and goes to CRI's functions as that |
+| `cMovieAlloc` | heap | pointer | certain | Func_002B5AF8 stores the heap that a block came from; FreeEntrySlot_2B5BB8 passes it to the heap's free function |
 <!-- end changed -->
 
 These are unsettled:
@@ -162,7 +164,7 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | CD/DVD and files | `sceCdSync` returns 0 (idle) and `sceCdDiskReady` returns 2 (ready). Searches and reads return 0 (failed). `sceOpen` and `sceWrite` return -1 (failed). |
 | Memory card | `sceMcInit` and `sceMcEnd` return 0 (success). The others return -1: the request is refused, and `sceMcSync` has nothing to wait for. |
 | IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
-| Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. |
+| Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. `func_003B0640`, which writes the processor's cache back to memory, has nothing to do. |
 | CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). So do the players for [music](#playing-music) and [movies](#playing-movies). The rest return 0. |
 | Sound layer above `Sde*` | Real results for [music](game-code.md#music), from the decompilation's code. `func_00372C80` does nothing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
 | `Sde*` sound driver | Real results for [effects](sound.md#the-sound-driver), mostly from the decompilation's code. `StoreSoundEntry_3749D8` and `func_00374AE0` (reverb) and `SdeSsqHedOpen` (sequences) do nothing. |

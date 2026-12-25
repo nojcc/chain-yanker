@@ -22,6 +22,11 @@ char* func_003A57C4(char* to, const char* from) {
     return strcpy(to, from);
 }
 
+/* strncpy */
+void func_003A5DA0(char* to, const char* from, int size) {
+    strncpy(to, from, (size_t)size);
+}
+
 /* sprintf. Its only caller has a buffer of this size. */
 int func_003A6C58(char* to, const char* format, ...) {
     enum { SIZE = 0x80 };

@@ -20,7 +20,7 @@ static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [--game FOLDER] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
                  "       %*s [--renderer gpu|processor] [--resolution 1-4] [--aspect WIDTH:HEIGHT]\n"
-                 "       %*s [--save-image FILE] [--debug-text] [--fades]\n"
+                 "       %*s [--save-image FILE] [--movie 1-6] [--debug-text] [--fades]\n"
                  "       %*s [--list-calls] [--strict]\n"
                  "       %s --set-game FOLDER [--config FILE]\n"
                  "  --set-game FOLDER  save where your copy of the game is, then quit\n"
@@ -33,6 +33,7 @@ static int Usage(const char* program) {
                  "  --log-input        print what the keyboard and gamepads do\n"
                  "  --frames COUNT     quit after COUNT frames\n"
                  "  --save-image FILE  save what the window shows as a PNG file before quitting\n"
+                 "  --movie 1-6        play this one of the game's movies at the start\n"
                  "  --debug-text       show the text that the game prints for its developers\n"
                  "  --fades            fade a coloured screen to black and back, over and over\n"
                  "  --list-calls       print the calls to PS2 functions that do nothing yet before quitting\n"
@@ -120,6 +121,12 @@ int main(int argc, char** argv) {
             newGame = argv[++i];
         } else if (std::strcmp(argv[i], "--config") == 0 && i + 1 < argc) {
             config = argv[++i];
+        } else if (std::strcmp(argv[i], "--movie") == 0 && i + 1 < argc) {
+            const std::string number = argv[++i];
+            if (number.size() != 1 || number[0] < '1' || number[0] > '0' + GAME_MOVIE_COUNT) {
+                return Usage(argv[0]);
+            }
+            Game_ChooseMovie(number[0] - '0');
         } else if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             char* end;
             frames = std::strtol(argv[++i], &end, 10);

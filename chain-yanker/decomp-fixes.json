@@ -2244,6 +2244,306 @@
       "why": "The port's header declares these with the right types.",
       "from": "#include \"godhand/cSnd.h\"",
       "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/0010d0e0.c",
+      "why": "Adds to an address as a pointer, which is 8 bytes.",
+      "from": "(cMovieTrack *)(off + (int)self->track)",
+      "to": "(cMovieTrack *)(off + (char *)self->track)"
+    },
+    {
+      "file": "cod/0011a820.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern void mwPlyStartAfsLp(int handle, int a1, int found);\nextern void mwPlyStartAfs(int handle, int a1, int found);\n",
+      "to": "\n\n"
+    },
+    {
+      "file": "cod/0011a820.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "#define MOVIE_TRACK_NAME(t)   ((char *)(t) + 0x64) ",
+      "to": "#define MOVIE_TRACK_NAME(t)   ((t)->unk64) "
+    },
+    {
+      "file": "cod/0011a820.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "#define MOVIE_TRACK_FLAGS(t)  (*(unsigned int *)((char *)(t) + 0x3C))",
+      "to": "#define MOVIE_TRACK_FLAGS(t)  ((t)->flags)"
+    },
+    {
+      "file": "cod/001710f0.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern void func_00345F48(int handle, int mode);\n",
+      "to": "\n"
+    },
+    {
+      "file": "cod/001a4430.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "#define RES_SIZE        0xAC ",
+      "to": "#define RES_SIZE        sizeof(cMovieTrack) "
+    },
+    {
+      "file": "cod/001a4430.c",
+      "why": "The function passes four arguments on, and the original leaves out the ones that aren't used.",
+      "from": "Forward342910_342888(self->handle);",
+      "to": "Forward342910_342888(self->handle, 0, 0, 0);"
+    },
+    {
+      "file": "cod/001a4430.c",
+      "why": "The function passes four arguments on, and the original leaves out the ones that aren't used.",
+      "from": "Forward3443E0_3443C8(self->handle);",
+      "to": "Forward3443E0_3443C8(self->handle, 0, 0, 0);"
+    },
+    {
+      "file": "cod/001398d0.c",
+      "why": "The function passes four arguments on, and the original leaves out the ones that aren't used.",
+      "from": "Forward345EE0_345EC8(track->handle);",
+      "to": "Forward345EE0_345EC8(track->handle, 0, 0, 0);"
+    },
+    {
+      "file": "cod/002b48a0.c",
+      "why": "The first argument is a pointer.",
+      "from": "extern void *func_002B5AF8(void *a0, int a1, unsigned int size);",
+      "to": "extern void *func_002B5AF8(void *a0, void *a1, unsigned int size);"
+    },
+    {
+      "file": "cod/002b48a0.c",
+      "why": "The first argument is a pointer.",
+      "from": "void *func_002B48A0(int a0, unsigned int size)",
+      "to": "void *func_002B48A0(void *a0, unsigned int size)"
+    },
+    {
+      "file": "cod/001dece0.c",
+      "why": "The first argument is a pointer.",
+      "from": "void *func_002B5AF8(void *a0, int a1, unsigned int size)",
+      "to": "void *func_002B5AF8(void *a0, void *a1, unsigned int size)"
+    },
+    {
+      "file": "cod/001dece0.c",
+      "why": "The table only has the addresses of these two heaps.",
+      "from": "heaps = *(HeapPair *)D_0044B288;",
+      "to": "heaps.heap[0] = &D_00754220; heaps.heap[1] = &D_00754210;"
+    },
+    {
+      "file": "cod/001dece0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "*(void **)(res + 0x0) = v;",
+      "to": "((cMovieAlloc *)res)->mem = v;"
+    },
+    {
+      "file": "cod/001dece0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "*(cHeap **)(res + 0x4) = heaps.heap[i];",
+      "to": "((cMovieAlloc *)res)->heap = heaps.heap[i];"
+    },
+    {
+      "file": "cod/001dece0.c",
+      "why": "Declares the struct.",
+      "from": "#include \"godhand/heapArena.h\"",
+      "to": "#include \"godhand/heapArena.h\"\n#include \"godhand/cMovie.h\"\nextern char *func_002B4FE8(char *base, void *key);"
+    },
+    {
+      "file": "cod/002b48c8.c",
+      "why": "Both arguments are pointers.",
+      "from": "extern int FreeEntrySlot_2B5BB8(void *tbl, int a, int b);",
+      "to": "extern void FreeEntrySlot_2B5BB8(void *tbl, void *a, void *b);"
+    },
+    {
+      "file": "cod/002b48c8.c",
+      "why": "Both arguments are pointers.",
+      "from": "int func_002B48C8(int a, int b)",
+      "to": "void func_002B48C8(void *a, void *b)"
+    },
+    {
+      "file": "cod/002b48c8.c",
+      "why": "The function that it calls returns nothing.",
+      "from": "return FreeEntrySlot_2B5BB8(",
+      "to": "FreeEntrySlot_2B5BB8("
+    },
+    {
+      "file": "cod/002b5bb8.c",
+      "why": "All three arguments are pointers.",
+      "from": "void FreeEntrySlot_2B5BB8(int a0, int a1, int a2)",
+      "to": "extern char *func_002B4FE8(char *base, void *key); void FreeEntrySlot_2B5BB8(void *a0, void *a1, void *a2)"
+    },
+    {
+      "file": "cod/002b5bb8.c",
+      "why": "A slot holds two pointers.",
+      "from": "    int *s0;\n    int v0;\n    int v1;",
+      "to": "    void **s0;\n    void *v0;\n    void *v1;"
+    },
+    {
+      "file": "cod/002b5bb8.c",
+      "why": "A slot holds two pointers.",
+      "from": "s0 = func_002B4FE8(a0, a2);",
+      "to": "s0 = (void **)func_002B4FE8(a0, a2);"
+    },
+    {
+      "file": "cod/002b48f0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "*(int *)p = (int)D_005E7E30;",
+      "to": "((cMovie *)p)->track = D_005E7E30;"
+    },
+    {
+      "file": "cod/002b48f0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "q = p + 0x1C;",
+      "to": "q = (char *)((cMovie *)p)->alloc;"
+    },
+    {
+      "file": "cod/002b48f0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "q += 0x8;",
+      "to": "q += sizeof(cMovieAlloc);"
+    },
+    {
+      "file": "cod/001fe1e0.c",
+      "why": "The key is a pointer.",
+      "from": "char *func_002B4FE8(char *base, int key) {",
+      "to": "char *func_002B4FE8(char *base, void *key) {"
+    },
+    {
+      "file": "cod/001fe1e0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "char *p = base + 0x1C;\n    char *q = base + 0x1C;",
+      "to": "char *p = (char *)((cMovie *)base)->alloc;\n    char *q = (char *)((cMovie *)base)->alloc;"
+    },
+    {
+      "file": "cod/001fe1e0.c",
+      "why": "The key is a pointer.",
+      "from": "if (*(int *)p == key) {",
+      "to": "if (*(void **)p == key) {"
+    },
+    {
+      "file": "cod/001fe1e0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "q += 8;\n        p += 8;",
+      "to": "q += sizeof(cMovieAlloc);\n        p += sizeof(cMovieAlloc);"
+    },
+    {
+      "file": "cod/001fe1e0.c",
+      "why": "Declares the struct.",
+      "from": "#include \"godhand/espSys.h\"",
+      "to": "#include \"godhand/espSys.h\"\n#include \"godhand/cMovie.h\""
+    },
+    {
+      "file": "cod/002af638.c",
+      "why": "A slot holds two pointers.",
+      "from": "void func_002B5AE8(int *a0) {",
+      "to": "void func_002B5AE8(void **a0) {"
+    },
+    {
+      "file": "cod/002b4bc0.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "if (object[0x14] != 0)",
+      "to": "if (((cMovie *)object)->unk14 != 0)"
+    },
+    {
+      "file": "cod/002b4bc0.c",
+      "why": "The function passes four arguments on, and the original leaves out the ones that aren't used.",
+      "from": "Forward325F20_3466A8(object);",
+      "to": "Forward325F20_3466A8(object, 0, 0, 0);"
+    },
+    {
+      "file": "cod/002b4bc0.c",
+      "why": "The port's headers declare it and the struct.",
+      "from": "extern int Forward325F20_3466A8(void *);",
+      "to": "#include \"godhand/cMovie.h\""
+    },
+    {
+      "file": "cod/002d36e8.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "void* func_002D36E8(void*a0){ *(int*)((char*)a0+0x0)=0; *(int*)((char*)a0+0x4)=0; *(int*)((char*)a0+0x8)=0; *(int*)((char*)a0+0x14)=0; *(int*)((char*)a0+0x18)=0; *(int*)((char*)a0+0xA8)=0; return a0; }",
+      "to": "void* func_002D36E8(void*a0){ cMovieTrack *track = a0; track->handle=0; track->buf04=0; track->work=0; track->img=0; track->cell18=0; track->fxbuf=0; return a0; }"
+    },
+    {
+      "file": "cod/002d36e8.c",
+      "why": "Declares the struct.",
+      "from": "__attribute__((section(\".text.func_002D36E8\")))",
+      "to": "#include \"godhand/cMovie.h\"\n__attribute__((section(\".text.func_002D36E8\")))"
+    },
+    {
+      "file": "cod/002d4248.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern int func_003447A8(void *a0, void *a1, void *a2);\nextern int mwPlyRelFrm(int a0, int a1);\n",
+      "to": "#include \"godhand/cMovie.h\"\n\n"
+    },
+    {
+      "file": "cod/002d4248.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "int func_002D4248(char *self)\n",
+      "to": "int func_002D4248(cMovieTrack *self)\n"
+    },
+    {
+      "file": "cod/002d4248.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "func_003447A8(*(void **)self, self + 0x58, *(void **)(self + 8)) != 1",
+      "to": "func_003447A8(self->handle, &self->id58, self->work) != 1"
+    },
+    {
+      "file": "cod/002d4248.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "cur = *(int *)(self + 0x58);\n    last = *(int *)(self + 0x5C);",
+      "to": "cur = self->id58;\n    last = self->id5C;"
+    },
+    {
+      "file": "cod/002d4248.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "mwPlyRelFrm(*(int *)self, last);\n    cur = *(int *)(self + 0x58);",
+      "to": "mwPlyRelFrm(self->handle, last);\n    cur = self->id58;"
+    },
+    {
+      "file": "cod/002d4248.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "*(int *)(self + 0x5C) = cur;",
+      "to": "self->id5C = cur;"
+    },
+    {
+      "file": "cod/002c7f88.c",
+      "why": "Declares the struct.",
+      "from": "#include \"godhand/gsPacket.h\"",
+      "to": "#include \"godhand/gsPacket.h\"\n#include \"godhand/cMovie.h\""
+    },
+    {
+      "file": "cod/002c7f88.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "int func_002D42B0(char *p)\n{\n    if (*(int *)p == 0) {",
+      "to": "int func_002D42B0(cMovieTrack *p)\n{\n    if (p->handle == 0) {"
+    },
+    {
+      "file": "cod/002c7f88.c",
+      "why": "The port's struct is larger, because it holds pointers.",
+      "from": "return *(int *)(*(char **)(p + 0x8) + 0x24);",
+      "to": "return *(int *)((char *)p->work + 0x24);"
+    },
+    {
+      "file": "cod/002d3d88.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern int func_00343E28(int *cp);\n",
+      "to": "\n"
+    },
+    {
+      "file": "cod/002d3d88.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern int Forward3428A0_342870(int a0, int a1, int a2);\n",
+      "to": "\n"
+    },
+    {
+      "file": "cod/002d3d88.c",
+      "why": "The buffer's address is a pointer.",
+      "from": "Forward3428A0_342870(p->handle, (int)fx, n);",
+      "to": "Forward3428A0_342870(p->handle, fx, n);"
+    },
+    {
+      "file": "cod/001a4430.c",
+      "why": "The original calls it undeclared.",
+      "from": "#define RES_NONE        (-1)",
+      "to": "extern void *func_003A52F0(void *data, int value, unsigned int size);\n#define RES_NONE        (-1)"
+    },
+    {
+      "file": "cod/001bfb80.c",
+      "why": "The port's headers declare these with the right types.",
+      "from": "extern void func_003452D8(MovieSetup *setup);\n",
+      "to": "\n"
     }
   ]
 }

@@ -9,17 +9,18 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the setup of the screen, and the fades
 - the debug text, from the function that prints it to the picture
 - the music, from the function that asks for a piece to the player that decodes it
+- the [movies](movies.md#how-the-game-plays-them), from the function that starts one to the packet that draws it
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It shows the logos, the title and its menu, and stops there. The [title screen's own code](#the-title-screen) is written for the port.
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie, shows the logos, the title and its menu, and stops there. The [title screen's own code](#the-title-screen) is written for the port.
 
 ## From start to the title screen
 
 1. `func_0030B298` sets up the heaps, the random numbers and the game work, loads the file table, and registers the handler for the vertical blank. `func_0030B698` sets up two task managers, one for the game and one for its scripts.
 2. `func_0030B728` clears the player's progress and starts the task `func_0030D358` in slot 3.
 3. That task loads the system's file and the language's, then starts `cMc_taskBody` in slot 2, for the memory card.
-4. That one turns into `func_0030DA08`, which plays the first movie. Then it starts `func_002A5998`, the task that runs the title screen and the rest of the game, in slot 0, and `func_0030D5C8` in slot 3.
+4. That one turns into `func_0030DA08`, which plays [the first movie](movies.md#how-the-game-plays-them). Then it starts `func_002A5998`, the task that runs the title screen and the rest of the game, in slot 0, and `func_0030D5C8` in slot 3.
 5. `func_0030D5C8` loads a file of effects, the objects that are always in memory and the player's files, then ends.
 
 The port has all of these but `func_002A5998`. Its version of that task, in `game/title_loop.c`, runs the [title screen](#the-title-screen) and nothing else.
@@ -35,12 +36,12 @@ It checks what it reads, and the program quits with a message if something isn't
 `func_0030AC40` is the main loop on the PS2, where it never returns. The port splits it into `Game_Start` and `Game_RunFrame`, so that the program can handle its window between frames. Each frame:
 
 1. waits until 2 vertical blanks have passed since the last frame, so the game runs at 29.97 frames a second. The game can ask for 1, which gives 59.94.
-2. shows the last picture and [sets up the display](#the-screen), sends the packets that the last frame made, which draws a new picture, and empties the lists for this frame.
+2. shows the last picture, takes the next one of a [movie](movies.md#how-the-game-plays-them), [sets up the display](#the-screen), sends the packets that the last frame made, which draws a new picture, and empties the lists for this frame.
 3. restarts the game if that was asked for. Holding L1, L2, R1, R2, Start and Select asks for it, but only when a flag allows it. The loop clears that flag at the start of every frame, so nothing the port has can ask.
 4. prints figures about the textures, as [debug text](#debug-text), and goes on with the [fade](#fades).
 5. reads the pads.
 6. runs each task that isn't asleep, in the order of their slots.
-7. steps the [music](#music) and the read queue.
+7. steps the read queue and the [music](#music), and lets CRI's player read more of a movie.
 
 On the PS2 the vertical blank interrupts whatever is running. In the port, `sceGsSyncV` waits for it and then calls the game's handler, `func_0030B148`. If the program is late, the handler runs once for each vertical blank it missed.
 
@@ -198,7 +199,7 @@ The font's place in video memory is the port's choice, because the original has 
 
 ## What's left out
 
-The startup, the main loop, the sound, the layouts and the title screen call 55 functions that the port doesn't have. `game/outside.c` has an empty version of each, which logs its first call.
+The startup, the main loop, the sound, the layouts and the title screen call 49 functions that the port doesn't have. `game/outside.c` has an empty version of each, which logs its first call.
 
 | Part | Functions | Why |
 |---|---:|---|
@@ -207,7 +208,6 @@ The startup, the main loop, the sound, the layouts and the title screen call 55 
 | Sound effects at a place | 3 | They need the camera and the level. Only `cSndSeVoice_ckHitSet` is called: it says that the place has no sound of its own, as the original does without a level |
 | Effects that CRI's library plays | 1 | The archives next to the banks aren't loaded. The title screen has no such effects |
 | Kinds of music | 15 | Several tracks at once, music in memory, and music that depends on the place or the fight. Nothing that the port has asks for them |
-| Movies | 6 | They need a video player. A movie is over as soon as it starts |
 | Loadable modules | 5 | The memory card's screens are MIPS code that the game loads from the disc |
 | Fonts, menus and messages | 15 | They convert and draw text and windows, which only the screens after the title have |
 | What the title screen leads to | 4 | The screen to load a game, the options, the first level, and the progress of a new game |
@@ -224,7 +224,7 @@ The restart also skips what the original does for those parts, and the loop skip
 Things to know when calling it:
 
 - The list's file sizes are rounded up, usually to 64 bytes. A size is 24 bits in units of 16 bytes, so a file of 256 MB or more doesn't fit. The game has one, whose size is 0 there, and it can't be loaded this way.
-- A file has to fit in a heap. The largest movies don't.
+- A file has to fit in a heap. The largest movies don't, but the game doesn't load [movies](movies.md) this way.
 - The queue has 32 places. When all are taken, the next request reads everything that's waiting before it returns.
 - A request for a file that isn't in the list returns 0. So does one whose file can't be opened, but the caller's buffer is allocated then.
 
@@ -241,23 +241,23 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 ## Where the functions come from
 
-| | Startup, loop and tasks | Loading files | Pads | Debug text | Screen and fades | Layouts | Music | Effects |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| The decompilation's code, unchanged | 38 | 16 | 12 | 12 | 4 | 26 | 49 | 78 |
-| The decompilation's code, with edits | 24 | 8 | 3 | 8 | 6 | 16 | 21 | 37 |
-| Written for the port: no matching C code | 4 | 2 | 3 | 4 | 16 | 10 | 2 | 7 |
-| Written for the port: the matching code depends on the PS2's memory layout or hardware | 1 | 9 | 0 | 2 | 4 | 0 | 3 | 6 |
-| Written for the port: the matching code also does something the port doesn't have | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 |
-| Written for the port: the matching code's file doesn't build | 0 | 0 | 1 | 1 | 1 | 1 | 0 | 0 |
-| Written for the port: C library | 0 | 4 | 0 | 1 | 0 | 1 | 0 | 2 |
-| Written for the port: a switch in place of a fixed answer | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| Written for the port: reads a table from the player's copy | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| | Startup, loop and tasks | Loading files | Pads | Debug text | Screen and fades | Layouts | Music | Effects | Movies |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| The decompilation's code, unchanged | 38 | 16 | 12 | 12 | 4 | 26 | 49 | 78 | 14 |
+| The decompilation's code, with edits | 24 | 8 | 3 | 8 | 6 | 16 | 21 | 37 | 15 |
+| Written for the port: no matching C code | 4 | 2 | 3 | 4 | 16 | 10 | 2 | 7 | 6 |
+| Written for the port: the matching code depends on the PS2's memory layout or hardware | 1 | 9 | 0 | 2 | 4 | 0 | 3 | 6 | 0 |
+| Written for the port: the matching code also does something the port doesn't have | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 | 0 |
+| Written for the port: the matching code's file doesn't build | 0 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | 0 |
+| Written for the port: C library | 0 | 4 | 0 | 1 | 0 | 1 | 0 | 2 | 1 |
+| Written for the port: a switch in place of a fixed answer | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Written for the port: reads a table from the player's copy | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 
 The title screen's own code isn't in this table, because the decompilation has none of it.
 
 The 62 functions in the first two rows of the first column are 8,192 bytes on the PS2, and the 15 for the pads are 4,456. A function counts as edited when an edit changes its own lines, not only the declarations or macros above it. Some of the unchanged ones are only right because the port corrects a declaration or a header that they use.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way), `func_0015DB30` (queue a sprite), `func_0015E510` and `func_0015E8B8` (make the packets that copy an image and its palette) and `func_0030D258` (clear the video memory). For the screen, they are `func_0030B870` (make the packet that copies the picture), `func_0030CB30` (the display's registers), `func_0030CF10` (describe the textures that effects draw into), and in Sony's library `sceGsSetDefDispEnv`, `sceGsSetHalfOffset` and `func_003960D0`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names), `func_0015C928` and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex`, `func_002C5EA8` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). They follow the original's behaviour. `Gp_draw_polyFT4` can also draw in the world, which needs the camera, so the port has the part for the screen. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way), `func_0015DB30` (queue a sprite), `func_0015E510` and `func_0015E8B8` (make the packets that copy an image and its palette) and `func_0030D258` (clear the video memory). For the screen, they are `func_0030B870` (make the packet that copies the picture), `func_0030CB30` (the display's registers), `func_0030CF10` (describe the textures that effects draw into), and in Sony's library `sceGsSetDefDispEnv`, `sceGsSetHalfOffset` and `func_003960D0`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names), `func_0015C928` and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex`, `func_002C5EA8` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (make the packet, and queue it). They follow the original's behaviour. `Gp_draw_polyFT4` can also draw in the world, which needs the camera, so the port has the part for the screen. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
 **File doesn't build:** `GetField_110C_2019F8` returns one field of the read queue, `GetD003F8560_395388` the state of Sony's graphics library, `Tramp_func_0015B0C0_0015B0A0` only calls another function, and `cCoreSave_getGameDifficulty` returns the level that was chosen last. The files they're in redefine standard types.
 
@@ -284,7 +284,7 @@ The 62 functions in the first two rows of the first column are 8,192 bytes on th
 
 **Reads a table from the player's copy:** `cSeData_MakeFileName` (the names of the banks) and `func_003780F8` (how loud each side is for an angle).
 
-**C library:** `func_003A52F0`, `func_003A57C4`, `func_003A5678`, `func_003A9470`, `func_003A6C58`, `func_003A7AE8`, `func_003A5BD8` and `func_003A54D8` are `memset`, `strcpy`, `strcmp`, `strtok`, `sprintf`, the part of `sprintf` that takes a list of arguments, `strncmp` and `strchr`. The two for `sprintf` stop at the end of the text's buffer.
+**C library:** `func_003A52F0`, `func_003A57C4`, `func_003A5678`, `func_003A9470`, `func_003A6C58`, `func_003A7AE8`, `func_003A5BD8`, `func_003A54D8` and `func_003A5DA0` are `memset`, `strcpy`, `strcmp`, `strtok`, `sprintf`, the part of `sprintf` that takes a list of arguments, `strncmp`, `strchr` and `strncpy`. The two for `sprintf` stop at the end of the text's buffer.
 
 ## What 8-byte pointers break
 
@@ -303,6 +303,7 @@ The 62 functions in the first two rows of the first column are 8,192 bytes on th
 - **The layouts mix all of these.** Of the 42 functions, 22 were wrong, because an entry holds 8 pointers and most of the code reads entries by their offsets. The compiler pointed at 10 of them. The other 12 compiled without a word, most of them the animations, which declare an entry for themselves with 4-byte fields. One of the 10 has nothing to do with pointers: `Curve_sample` leaves out two arguments that are still in their registers on the PS2.
 - **The music keeps addresses in two ways.** Of its 70 functions, 20 were wrong. The compiler pointed at 13, which pass a node or a table as an `int`. The other 7 compiled without a word: `cBgmData_Reset` clears a record by its size on the PS2, `cSnd_GetBgmAttr` reads a field by its offset, `cSndBgmNode_Start` gets a table from a field that the header has as an `int`, and `func_00373BA8`, `func_00373D90`, `func_00373F78` and `func_00373FC8` treat the player's handle as a pointer. The layer below the nodes reads everything by its offsets, so its fields stay 4 bytes and hold PS2 addresses.
 - **The effects keep addresses where the disc has offsets.** A bank's offsets become addresses once it's loaded, and the driver's tables hold addresses in 4 bytes. Of the 115 functions, 36 were wrong. The compiler pointed at the cause in 27, which turn an address into an `int` or back, or get a pointer from a function that the file doesn't declare. It missed the cause in the other 9: `func_002CBD10`, `func_002CBF78`, `func_002CF298`, `cSndSeVoice_Update`, `cSeData_HeapFree`, `SdeVmngClose` and `UpdateEntryVolume_3751B8` read fields or records by their offsets on the PS2, `cSnd_GetSeData` finds a bank by the size of a struct that doesn't grow with it, and `cSif_allocAndForward` stores a 4-byte address as a pointer. In `cSeData_Release` and `cSnd_SeIsLoaded` it pointed at one mistake and missed another.
+- **The movies keep a player's address in an `int`.** Of their 29 functions, 16 were wrong. The compiler pointed at the cause in 8, and in 4 of those it missed another mistake. The other 8 compiled without a word: `func_002B4FE8`, `func_002B4BC0`, `func_002D36E8` and `func_002D42B0` find fields by their offsets on the PS2, `ResHolder_release` clears a record by its size there, `func_002B5AE8` clears a pair of pointers as two `int`s, and `func_002B48A0` and `func_002B48C8`, which CRI's library calls for memory, take a pointer as an `int`.
 - **Arguments that only the PS2 passes.** `cSeData_HeapAlloc`, `cSeData_HeapFree` and `cSnd_SeLoadNo` leave out an argument that is still in its register. `func_00373F38` and `func_00373D90` leave out an argument that is still in its register, and `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass theirs in another order than `func_003735E0` declares. The edits to the copies put them right.
 - **A `long` is 64 bits on the PS2.** It's the same on macOS and Linux, but only 32 on Windows, so the copies use `long long`.
 - **Words with two names.** The decompilation reaches some fields of the game work through symbols of their own, such as `D_00747A24` for its flags. `game/game_work.h` turns those names into the fields.
@@ -310,4 +311,4 @@ The 62 functions in the first two rows of the first column are 8,192 bytes on th
 - **Structs that are loaded from the disc can't.** An entry in `GODHAND.FST` is 12 bytes, and the game writes addresses over its offsets. The port converts each entry to a 24-byte one when it loads the file, and checks every offset.
 - **The heaps need more room,** because the structs in them grow. The port makes each twice as large as on the PS2.
 
-`tests/game_effects_test.cpp`, `tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_music_test.cpp`, `tests/game_screen_test.cpp`, `tests/game_text_test.cpp` and `tests/title_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks), which find some of the errors above.
+`tests/game_effects_test.cpp`, `tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_movie_test.cpp`, `tests/game_music_test.cpp`, `tests/game_screen_test.cpp`, `tests/game_text_test.cpp` and `tests/title_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks), which find some of the errors above.

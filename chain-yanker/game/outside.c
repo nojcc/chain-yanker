@@ -4,7 +4,7 @@
 
 #include <SDL3/SDL_log.h>
 
-Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E79D0, D_005E80E0, D_005E8640;
+Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E80E0, D_005E8640;
 Outside* D_003C2558;
 
 /* Logs a function's name the first time it's called. */
@@ -95,14 +95,6 @@ int* cSnd_GetBgmEntryPtr(struct cSnd* sound, int index) {
     LEFT_OUT(cSnd_GetBgmEntryPtr);
     return NULL;
 }
-
-/* Movies: none is ever playing */
-NOTHING(MoviePool_init, (void* movie))
-ZERO(cMovie_Start, (void* movie, int id, int arg))
-ZERO(cMovie_GetStatus, (void* movie, unsigned int handle))
-NOTHING(cMovie_Stop, (void* movie, unsigned int handle))
-NOTHING(func_002B4A50, (void* movie))
-NOTHING(func_002B4BC0, (void* movie))
 
 /* Modules that the game loads, of which the memory card's is the first */
 NOTHING(func_002BE6E8, (void* modules))

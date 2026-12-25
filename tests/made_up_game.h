@@ -265,6 +265,12 @@ inline Bytes Shorts(const std::vector<short>& values) {
     return data;
 }
 
+// Where the movies are: the one at the start, the credits, three more, and the credits for every
+// language but Japanese.
+inline std::string MovieFile(int number) {
+    return "film/" + std::to_string(number) + ".m";
+}
+
 // The changes take the place of what this program has at the same addresses.
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     std::vector<Item> items = changes;
@@ -343,6 +349,13 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044D018, Text("%s_%d")},
     };
     items.insert(items.end(), effects.begin(), effects.end());
+    const uint32_t movies[] = {0x0044B290, 0x0044B2A8, 0x0044B2B8, 0x0044B2D0, 0x0044B2E0, 0x0044B2F0};
+    for (int i = 0; i < 6; i++) {
+        items.push_back({movies[i], Text(MovieFile(i))});
+    }
+    for (const uint32_t address : {0x0044D160, 0x0044D170, 0x0044D178, 0x0044D188}) {
+        items.push_back({address, Text("film")});
+    }
     return MakeProgram(items);
 }
 
