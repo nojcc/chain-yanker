@@ -75,7 +75,7 @@ file(STRINGS decomp-library-functions.txt LIBRARY_DECOMP_SOURCES REGEX "^[^#]")
 list(APPEND GAME_DECOMP_ORIGINALS ${LIBRARY_DECOMP_SOURCES})
 list(TRANSFORM GAME_DECOMP_ORIGINALS REPLACE " .*" "")
 list(TRANSFORM LIBRARY_DECOMP_SOURCES REPLACE " .*" "")
-list(TRANSFORM LIBRARY_DECOMP_SOURCES PREPEND "${GAME_DECOMP_DIR}/src/")
+list(TRANSFORM LIBRARY_DECOMP_SOURCES PREPEND "${GAME_DECOMP_DIR}/library/")
 list(REMOVE_ITEM GAME_DECOMP_SOURCES ${LIBRARY_DECOMP_SOURCES})
 list(TRANSFORM GAME_DECOMP_ORIGINALS PREPEND "${PROJECT_SOURCE_DIR}/god-hand-decomp/src/")
 file(GLOB_RECURSE GAME_DECOMP_HEADERS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/god-hand-decomp/include/*")
@@ -134,14 +134,17 @@ add_library(bindings STATIC
     bindings/packets.cpp
     bindings/pad.cpp
     bindings/sde.c
+    bindings/sde_internal.h
     bindings/sif.c
+    bindings/sound_driver.cpp
     bindings/sound_layer.c
     bindings/stand_in.cpp
     bindings/vu0.c
     "${FUNCTION_TABLE_DIR}/function_table.inc"
     $<TARGET_OBJECTS:decomp>
     $<TARGET_OBJECTS:library-decomp>)
-target_include_directories(bindings PUBLIC bindings/include PRIVATE "${FUNCTION_TABLE_DIR}")
+target_include_directories(bindings PUBLIC bindings/include PRIVATE . "${FUNCTION_TABLE_DIR}"
+    ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
 target_link_libraries(bindings PUBLIC ps2 PRIVATE libps2host copy)
 set_target_properties(bindings PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
@@ -267,6 +270,13 @@ if(BUILD_TESTING)
     target_link_libraries(music-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME music-test COMMAND music-test)
     set_tests_properties(music-test PROPERTIES TIMEOUT 30)
+
+    add_executable(sound-driver-test ../tests/sound_driver_test.cpp)
+    target_include_directories(sound-driver-test PRIVATE . ../libps2host/src ../libps2host/tests
+        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(sound-driver-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME sound-driver-test COMMAND sound-driver-test)
+    set_tests_properties(sound-driver-test PROPERTIES TIMEOUT 30)
 
     add_executable(pad-test ../tests/pad_test.cpp)
     target_include_directories(pad-test PRIVATE ../libps2host/tests)

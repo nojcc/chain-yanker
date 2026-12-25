@@ -9,3 +9,50 @@ cod/003968e8.c sceGszbufaddr
 cod/00396a70.c sceGsSetDefDrawEnv
 cod/00396c58.c sceGsSetDefClear
 cod/00396e48.c sceGsSetDefDrawEnv2
+
+# Capcom's sound driver, the part that runs on the main processor (Sde*), as far as
+# effects go: the banks, the requests, the two tables of voices, and the orders that
+# they make for the sound processor. bindings/sde.c has the rest.
+cod/003749d8.c InitSoundBlock_374D98 BuildSoundNode_374DF8 AddSoundEntry_374F30 SdeIssStatusGetBySndId func_00375128 UpdateEntryVolume_3751B8 UpdateEntryParams_3752A0
+cod/00374b70.c func_00374B70
+cod/00374cb8.c SdeIssTblGet
+cod/00375050.c func_00375050
+cod/00375180.c SdeIssEndCheck
+cod/00375630.c SdeSystemVolSet
+cod/002cbdc0.c SdePlayVolReset func_0037C160
+cod/00306fc0.c SdeSndIdNew
+cod/00150048.c func_00386D48
+cod/00377ed0.c func_00377ED0
+cod/0037c930.c func_0037C930
+cod/0037ca98.c func_0037CA98
+cod/0037cae0.c func_0037CAE0
+cod/0037ce20.c SdeVoiceOrderMake
+cod/0037d220.c func_0037D220
+cod/0037cee0.c func_0037D100 func_0037D060 SdeVmngOpenNml SdeVregOutPchCalc
+cod/00327e18.c SdeVmngClose SdeVregClose
+cod/0037d298.c SdeVregOpen
+cod/0037d310.c func_0037D310
+cod/0037d760.c func_0037D8B8 func_0037D820 SeqNode_setSubByKind SdeVregRndPchGet
+cod/00318418.c sdeIssLumpProcess
+cod/0037be98.c SdeVoiceExecute
+cod/0037cc78.c vregFadeControl
+cod/0037cce0.c func_0037CCE0
+cod/00376978.c func_0037D170
+cod/0037d1a8.c SeqCmd_findStartByMask
+cod/0037c330.c vexeCmdExec func_0037C388 func_0037C420
+cod/0037bf10.c func_0037BF10
+cod/00378070.c func_00378070
+cod/001a5208.c SndMix_calcVoiceLevel
+cod/0037d680.c func_0037D680
+cod/0037d558.c func_0037D558
+cod/00378180.c func_00378180
+cod/0012cc70.c func_0037C4C0
+cod/00148358.c vregInit
+cod/0037c228.c func_0037C228
+cod/0037c2a8.c func_0037C2A8
+cod/0037c2e0.c vregPchSet
+cod/002f9dc8.c func_0037C5C8
+cod/00366918.c func_0037C5F8
+cod/00343ad0.c cmdParaPch
+cod/00378020.c SdeFadeSpdSet
+cod/00375a78.c func_00375A78

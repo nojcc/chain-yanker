@@ -1,6 +1,60 @@
 #include "bindings/sif.h"
 
 #include <stddef.h>
+#include <string.h>
+
+#include "bindings/sound_driver.h"
+
+/* The I/O processor's memory that programs can take, without what its system uses. Address 0
+ * is never given out. */
+enum { IOP_START = 0x20000, IOP_SIZE = 0x200000, IOP_BLOCK_NUM = 128 };
+
+static _Alignas(16) unsigned char sIopMemory[IOP_SIZE - IOP_START];
+
+/* The parts that are taken, in the order of their addresses. */
+static struct IopBlock {
+    unsigned int address, size;
+} sIopBlocks[IOP_BLOCK_NUM];
+static int sIopBlockCount;
+
+unsigned int Iop_Allocate(unsigned int size) {
+    unsigned int address = IOP_START;
+    int i;
+    if (size == 0 || size > IOP_SIZE - IOP_START || sIopBlockCount == IOP_BLOCK_NUM) {
+        return 0;
+    }
+    size = (size + 0xFF) & ~0xFFu; /* the PS2 gives whole blocks of 256 bytes */
+    for (i = 0; i < sIopBlockCount && sIopBlocks[i].address - address < size; i++) {
+        address = sIopBlocks[i].address + sIopBlocks[i].size;
+    }
+    if (size > IOP_SIZE - address) {
+        return 0;
+    }
+    memmove(&sIopBlocks[i + 1], &sIopBlocks[i], sizeof(sIopBlocks[0]) * (size_t)(sIopBlockCount - i));
+    sIopBlocks[i].address = address;
+    sIopBlocks[i].size = size;
+    sIopBlockCount++;
+    return address;
+}
+
+int Iop_Free(unsigned int address) {
+    int i;
+    for (i = 0; i < sIopBlockCount; i++) {
+        if (sIopBlocks[i].address == address) {
+            sIopBlockCount--;
+            memmove(&sIopBlocks[i], &sIopBlocks[i + 1], sizeof(sIopBlocks[0]) * (size_t)(sIopBlockCount - i));
+            return 0;
+        }
+    }
+    return -1;
+}
+
+void* Iop_Memory(unsigned int address, unsigned int size) {
+    if (address < IOP_START || address >= IOP_SIZE || size > IOP_SIZE - address) {
+        return NULL;
+    }
+    return &sIopMemory[address - IOP_START];
+}
 
 int func_003A11F8(void) {
     STAND_IN(func_003A11F8);
@@ -27,18 +81,15 @@ void sceSifInitRpc(int mode) {
 }
 
 int sceSifInitIopHeap(void) {
-    STAND_IN(sceSifInitIopHeap);
     return 0;
 }
 
 void* sceSifAllocIopHeap(int size) {
-    STAND_IN(sceSifAllocIopHeap, ARG(size));
-    return 0;
+    return size > 0 ? (void*)(uintptr_t)Iop_Allocate((unsigned int)size) : NULL;
 }
 
 int Tramp_sceSifFreeSysMemory_3B5A50(void* a0) {
-    STAND_IN(Tramp_sceSifFreeSysMemory_3B5A50, ARG(a0));
-    return 0;
+    return Iop_Free((unsigned int)(uintptr_t)a0);
 }
 
 int sceSifLoadFileReset(void) {

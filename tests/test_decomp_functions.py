@@ -50,12 +50,17 @@ class SelectTest(unittest.TestCase):
 
 class FixTest(unittest.TestCase):
     def test_fix(self):
-        self.assertEqual(df.fix("a = (int)p;", [{"from": "(int)p", "to": "p"}]), "a = p;")
+        self.assertEqual(df.fix(["a = (int)p;"], [{"from": "(int)p", "to": "p"}]), ["a = p;"])
+
+    def test_two_copies(self):
+        self.assertEqual(df.fix(["a = (int)p;", "b"], [{"from": "(int)p", "to": "p"}]), ["a = p;", "b"])
+        with self.assertRaises(ValueError):
+            df.fix(["a", "b"], [{"from": "(int)p", "to": "p"}])
 
     def test_fix_applies_exactly_once(self):
         for text in ("a = p;", "(int)p (int)p"):
             with self.assertRaises(ValueError):
-                df.fix(text, [{"from": "(int)p", "to": "p"}])
+                df.fix([text], [{"from": "(int)p", "to": "p"}])
 
 
 class NativeTest(unittest.TestCase):

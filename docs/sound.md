@@ -66,3 +66,21 @@ An entry is 32 bytes. A request for music is the number of an entry.
 | 0x10 | 1 | Not 0 if it's loaded first and played from memory |
 
 The volume is multiplied by the game's own for that kind of music and by the fade. A table in the game's program turns the result into tenths of a decibel. The port reads that table from the player's copy.
+
+## The sound driver
+
+Sound effects go through Capcom's sound driver (`Sde*`). On the PS2 one half runs on the main processor and the other on the I/O processor, which is next to the sound processor. The port builds the first half from the decompilation, with the rest of it in `bindings/sde.c`, and `bindings/sound_driver.cpp` replaces the second. [libps2host](../libps2host/README.md) plays the samples.
+
+**A request** starts, stops or changes a sound. Each frame the first half follows the requests that wait:
+
+- An effect names a first voice, how many voices after it it may use, and a priority. It takes a free voice, or else ends the oldest of those with the lowest priority. If that priority is higher than its own, it isn't played. If it's the same, it's only played if the effect says so.
+- These voices are only places in a table. Each is tied to a voice of the sound processor: there are 24 for the effects that name one of the first 24, and 24 for the others.
+- A sound stops at once, as its envelope says, or after a fade over a number of frames.
+
+**An order** goes to the second half for each of the 48 voices, once a frame. It has the sound's number, the bank and the sample, a pitch, how loud each side is, and whether to start, stop or cut off. The answer says whether the voice has started and ended. It's read a frame later, and an ended sound frees its places in both tables.
+
+**How loud** a side is comes from the effect's volume, up to 127, the fade, the game's volumes, and in stereo a pan from 0 (left) over 64 to 127. In mono both sides are the same. In surround sound a table in the game's program has both sides for each degree, and the port reads it from the player's copy.
+
+**The pitch** is in steps of 1/128 of a semitone from the sample's own rate. An effect can have a range, for a random pitch each time.
+
+The port leaves out what else the driver does: sequences, sounds that are streamed from the disc, reverb, and effects in a bank's second part, which CRI's library plays. A request for one of those ends at once.

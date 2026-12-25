@@ -1578,6 +1578,228 @@
       "why": "The handle is a number of 4 bytes.",
       "from": "void func_00373F78(void **a0)\n{\n\tif (*a0) {\n\t\tADXT_Stop(*a0);\n\t}\n}",
       "to": "void func_00373F78(int *a0)\n{\n\tif (*a0) {\n\t\tADXT_Stop(*a0);\n\t}\n}"
+    },
+    {
+      "file": "cod/003749d8.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern unsigned short D_0076A7D4[];\nextern void *memcpy(void *dst, const void *src, unsigned int n);\nextern int D_00773250[];\nextern int D_0076DF10[];\n",
+      "to": "#include <string.h>\n#define func_003A52F0 memset\n#include \"bindings/sde_internal.h\"\n#include \"godhand/sndBank.h\"\nextern void *D_00773250[];\n"
+    },
+    {
+      "file": "cod/003749d8.c",
+      "why": "The parameter is a sound's number.",
+      "from": "int SdeIssStatusGetBySndId(void *a0) {",
+      "to": "int SdeIssStatusGetBySndId(int a0) {"
+    },
+    {
+      "file": "cod/003749d8.c",
+      "why": "A bank has pointers, so it's larger here.",
+      "from": "    ent = (int *)((char *)D_0076DF10 + idx * 32);\n    if (*(int *)((char *)ent + 0x10) != 0 &&",
+      "to": "    if (D_0076DF10[idx].tbl != 0 &&"
+    },
+    {
+      "file": "cod/00374b70.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern SndBankExt *D_00773250[];\n",
+      "to": "extern void *D_00773250[];\n"
+    },
+    {
+      "file": "cod/00374b70.c",
+      "why": "The port doesn't play the effects in the extra block.",
+      "from": "    e = &D_00773250[bank];\n    *e = ext;\n    if (ext != 0 && ext->fixed == 0) {\n        ext->data = ext->data + (int)ext;\n        if ((*e)->data2 != 0)\n            (*e)->data2 = (*e)->data2 + (int)*e;\n        (*e)->fixed = 1;\n    }\n",
+      "to": "    D_00773250[bank] = ext;\n"
+    },
+    {
+      "file": "cod/00374b70.c",
+      "why": "The port doesn't play the effects in the extra block.",
+      "from": "    SndBankExt **e;\n",
+      "to": ""
+    },
+    {
+      "file": "cod/00375180.c",
+      "why": "The number of voices is part of the driver's state.",
+      "from": "#include \"godhand/globals.h\"\nextern int SeqCmd_findStartByMask(int, int);",
+      "to": "#include \"bindings/sde_internal.h\"\n#include \"godhand/sndTiming.h\""
+    },
+    {
+      "file": "cod/00375180.c",
+      "why": "The number of voices is part of the driver's state.",
+      "from": "D_0076A7B4",
+      "to": "D_0076A790.nKind1"
+    },
+    {
+      "file": "cod/0037c930.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern SeqOwnerCtl D_0076B1C0[];",
+      "to": "#include \"bindings/sde_internal.h\"\n"
+    },
+    {
+      "file": "cod/0037c930.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "SeqOwnerCtl *c;",
+      "to": "SoundVoiceStatus *c;"
+    },
+    {
+      "file": "cod/0037d220.c",
+      "why": "A table's address needs 8 bytes.",
+      "from": "int e = (int)D_0076B9C0 + 0xF00;",
+      "to": "char *e = D_0076B9C0 + 0xF00;"
+    },
+    {
+      "file": "cod/0037d220.c",
+      "why": "A table's address needs 8 bytes.",
+      "from": "while ((int)p < e)",
+      "to": "while (p < e)"
+    },
+    {
+      "file": "cod/00376978.c",
+      "why": "A table's address needs 8 bytes.",
+      "from": "    char *p = D_0076B9C0;\n    char *end = D_0076B9C0 + 0xF00;\n\n    for (;;) {\n        if (*(unsigned short *)p == 0) {\n            return p;\n        }\n        p += 0x50;\n        if (!((int)p < (int)end)) {",
+      "to": "    char *p = D_0076B9C0;\n    char *end = D_0076B9C0 + 0xF00;\n\n    for (;;) {\n        if (*(unsigned short *)p == 0) {\n            return p;\n        }\n        p += 0x50;\n        if (!(p < end)) {"
+    },
+    {
+      "file": "cod/0037cee0.c",
+      "why": "A table's address needs 8 bytes.",
+      "from": "    int e = *(signed char *)(p + 0x6) * 32 + (int)D_0076C8C0;",
+      "to": "    char *e = *(signed char *)(p + 0x6) * 32 + D_0076C8C0;"
+    },
+    {
+      "file": "cod/00327e18.c",
+      "why": "The tables hold PS2 addresses.",
+      "from": "    void *p = *(void**)((char*)a0 + 0x8);\n    if (p) {\n        *(short*)((char*)p + 0x0) = 0;\n        *(int*)((char*)p + 0x10) = 0;",
+      "to": "    void *p = Ps2_Pointer(*(unsigned int*)((char*)a0 + 0x8));\n    if (p) {\n        *(short*)((char*)p + 0x0) = 0;\n        *(int*)((char*)p + 0x10) = 0;"
+    },
+    {
+      "file": "cod/0037d298.c",
+      "why": "The game always uses the second of the ways to choose a voice.",
+      "from": "extern SeqNode *(*D_003F2810[])(signed char kind);  /* the voice node allocators */",
+      "to": "#include \"bindings/sde_internal.h\"\n"
+    },
+    {
+      "file": "cod/0037d298.c",
+      "why": "The game always uses the second of the ways to choose a voice.",
+      "from": "return D_003F2810[D_0076A7AC](kind);",
+      "to": "return func_0037D310(kind);"
+    },
+    {
+      "file": "cod/0037d760.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int func_00377FA0(void);\nextern void UpdateSequenceNode_373430(void *node);\nextern void ResetNodeData_3733C8(void *node);\n",
+      "to": "#include \"bindings/sde_internal.h\"\n"
+    },
+    {
+      "file": "cod/0037d760.c",
+      "why": "The port doesn't play sequences.",
+      "from": "    if (n->kind & 8) {\n        UpdateSequenceNode_373430(&D_0076A600[n->id]);\n        ResetNodeData_3733C8(&D_0076A600[n->id]);\n        SdeVmngClose(n);",
+      "to": "    if (n->kind & 8) {\n        SdeVmngClose(n);"
+    },
+    {
+      "file": "cod/0037d760.c",
+      "why": "The tables hold PS2 addresses.",
+      "from": "if (n->parent != 0 && n->parent->busy == 0) {",
+      "to": "if (n->parent != 0 && ((SeqLink *)Ps2_Pointer(n->parent))->age == 0) {"
+    },
+    {
+      "file": "cod/00318418.c",
+      "why": "The file calls this without declaring it.",
+      "from": "#include \"godhand/globals.h\"\n",
+      "to": "#include \"godhand/globals.h\"\nextern void SeqNode_setSubByKind(unsigned char mask, unsigned short mode);\n"
+    },
+    {
+      "file": "cod/0037be98.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/seqNode.h\"\n",
+      "to": "#include \"godhand/seqNode.h\"\n#include \"bindings/sde_internal.h\"\n"
+    },
+    {
+      "file": "cod/0037cce0.c",
+      "why": "The port doesn't play sequences.",
+      "from": "    if (self->kind & 8) {\n        if (self->sub & 1) {\n            SndMix_calcVoiceLevel(self);\n            func_003738A0(&D_0076A600[self->id], -1,\n                          (short)self->weight >> 8);\n            UpdateSequenceNodeWeighted_373560(&D_0076A600[self->id], -1,\n                                              (short)self->weight >> 8);\n        }\n        if (self->sub & 2) {\n            func_0037D680(self);\n            func_0037C720(self);\n        }\n    } else {\n",
+      "to": "    {\n"
+    },
+    {
+      "file": "cod/0037cae0.c",
+      "why": "The port doesn't play sequences.",
+      "from": "            switch (GetSequenceResult_373770(&D_0076A600[v->id])) {\n            case 6:\n                UpdateSequenceNode_373430(&D_0076A600[v->id]);\n                ResetNodeData_3733C8(&D_0076A600[v->id]);\n                /* fall through */\n            case 0:\n                SdeVmngClose(v);\n                SdeVregClose(v);\n                break;\n            default:\n                vregFadeControl(&v->flags);\n                func_0037CCE0(v);\n                n1++;\n                break;\n            }\n",
+      "to": "            SdeVmngClose(v);\n            SdeVregClose(v);\n"
+    },
+    {
+      "file": "cod/0037cae0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#define SEQNODE_K_SEQUENCED  8 ",
+      "to": "#include \"bindings/sde_internal.h\"\n#define SEQNODE_K_SEQUENCED  8 "
+    },
+    {
+      "file": "cod/0037c330.c",
+      "why": "The tables hold PS2 addresses.",
+      "from": "func_0037D8B8(l->node, c->arg);",
+      "to": "func_0037D8B8(Ps2_Pointer(l->node), c->arg);"
+    },
+    {
+      "file": "cod/0037c330.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void func_0037C4C0(SeqCmd *c);\n",
+      "to": "#include \"bindings/sde_internal.h\"\nextern void func_0037C4C0(SeqCmd *c);\n"
+    },
+    {
+      "file": "cod/0037bf10.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int D_00773250[];\nextern char *SdeVmngOpenForIss(void *a0);\nextern char *SdeVmngOpenNml(void *a0);\n",
+      "to": "#include \"bindings/sde_internal.h\"\n"
+    },
+    {
+      "file": "cod/0037bf10.c",
+      "why": "The tables hold PS2 addresses.",
+      "from": "    a->node = b;\n    b->parent = (SeqNode *)a;",
+      "to": "    a->node = Ps2_Address(b);\n    b->parent = Ps2_Address(a);"
+    },
+    {
+      "file": "cod/0037bf10.c",
+      "why": "The port doesn't play effects through CRI's library.",
+      "from": "        for (j = 0; j < 3 && &D_0076CEC0[j] != a; j++)\n            i++;\n        if (i >= 3) {\n            SdeVmngClose(b);\n            SdeVregClose(b);\n            return -1;\n        }\n        a->id = i;\n        b->id = i;\n        idx = h->req;\n        ent = &D_00773250[idx];\n        if (*ent == 0)\n            return 0;\n        seq = &D_0076A600[(short)i];\n        if (func_00373118(seq, idx + 0x82, *ent, func_0037C630(h)) == 0 ||\n            UpdateSequenceEntry_373298(&D_0076A600[b->id], h->seqArg) == 0) {\n            SdeVmngClose(b);\n            SdeVregClose(b);\n            return -1;\n        }\n        func_003738A0(&D_0076A600[b->id], -1, (short)b->weight >> 8);\n        UpdateSequenceNodeWeighted_373560(&D_0076A600[b->id], -1, (short)b->weight >> 8);\n        func_003735E0(&D_0076A600[b->id], -1, 1.0f, 0.0f);\n        func_0037C720(b);\n        return 0;\n",
+      "to": "        SdeVmngClose(b);\n        SdeVregClose(b);\n        return -1;\n"
+    },
+    {
+      "file": "cod/0037bf10.c",
+      "why": "The port doesn't play effects through CRI's library.",
+      "from": "    SndVoiceNode *seq;\n",
+      "to": ""
+    },
+    {
+      "file": "cod/00377ed0.c",
+      "why": "The C library's name for it is memset.",
+      "from": "extern void *func_003A52F0(void *p, int c, int n);",
+      "to": "#include <string.h>\n#define func_003A52F0 memset\n"
+    },
+    {
+      "file": "cod/00375a78.c",
+      "why": "The C library's name for it is memset.",
+      "from": "extern void *func_003A52F0(void *, int, int);",
+      "to": "#include <string.h>\n#define func_003A52F0 memset\n"
+    },
+    {
+      "file": "cod/00375050.c",
+      "why": "The file calls this without declaring it.",
+      "from": "/* sn-2.95.3-136 matched TU. */\n",
+      "to": "extern char *func_0037D170(void);\n"
+    },
+    {
+      "file": "cod/0037d558.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/seqNode.h\"\n",
+      "to": "#include \"godhand/seqNode.h\"\n#include \"bindings/sde_internal.h\"\n"
+    },
+    {
+      "file": "cod/0037c228.c",
+      "why": "The port doesn't play effects through CRI's library.",
+      "from": "    if (src[0xD] & 8)\n        func_0037C6A0(dst);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0012cc70.c",
+      "why": "The port doesn't play effects through CRI's library.",
+      "from": "        if (*(unsigned char *)((char *)obj + 0xD) & 8) {\n            if (f & 3) {\n                func_0037C6A0(p);\n            }\n        }\n",
+      "to": ""
     }
   ]
 }

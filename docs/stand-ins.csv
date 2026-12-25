@@ -107,26 +107,26 @@ sound-layer,0x00373A78,func_00373A78,int func_00373A78(void* self),no,source fil
 sound-layer,0x00373B30,func_00373B30,int func_00373B30(void* a0),no,source files,decompilation,yes
 sde,0x003749D8,StoreSoundEntry_3749D8,"int StoreSoundEntry_3749D8(short a0, void* a1)",no,source files,port,no
 sde,0x00374AE0,func_00374AE0,int func_00374AE0(int id),yes,header,port,no
-sde,0x00374B70,func_00374B70,"void func_00374B70(short bank, void* hdr, int sysMem, int size, void* ext)",no,source files,port,no
-sde,0x00374CB8,SdeIssTblGet,"int SdeIssTblGet(short a0, short a1, void* a2)",no,source files,port,no
-sde,0x00374DF8,BuildSoundNode_374DF8,"int BuildSoundNode_374DF8(SndEntryParam* e, int id)",yes,header,port,no
-sde,0x00374F30,AddSoundEntry_374F30,"int AddSoundEntry_374F30(int id, SndEntryParam* e)",yes,header,port,no
-sde,0x00375050,func_00375050,"int func_00375050(int arg0, short arg1)",no,source files,port,no
-sde,0x003750E0,SdeIssStatusGetBySndId,int SdeIssStatusGetBySndId(int a0),no,source files,port,no
-sde,0x00375128,func_00375128,int func_00375128(short a0),no,source files,port,no
-sde,0x00375180,SdeIssEndCheck,int SdeIssEndCheck(void),no,source files,port,no
-sde,0x003751B8,UpdateEntryVolume_3751B8,"int UpdateEntryVolume_3751B8(SndEntryParam* e, short dist)",yes,header,port,no
-sde,0x003752A0,UpdateEntryParams_3752A0,"int UpdateEntryParams_3752A0(SndEntryParam* e, int pan)",yes,header,port,no
-sde,0x00375318,sndDrv_start,void sndDrv_start(void),no,source files,port,no
-sde,0x00375380,func_00375380,void func_00375380(void),yes,header,port,no
-sde,0x00375500,func_00375500,void func_00375500(void),yes,header,port,no
-sde,0x00375630,SdeSystemVolSet,void SdeSystemVolSet(SndSystemVol* vol),yes,header,port,no
+sde,0x00374B70,func_00374B70,"void func_00374B70(short bank, void* hdr, int sysMem, int size, void* ext)",no,source files,decompilation,yes
+sde,0x00374CB8,SdeIssTblGet,"int SdeIssTblGet(short a0, short a1, void* a2)",no,source files,decompilation,yes
+sde,0x00374DF8,BuildSoundNode_374DF8,"int BuildSoundNode_374DF8(SndEntryParam* e, int id)",yes,header,decompilation,yes
+sde,0x00374F30,AddSoundEntry_374F30,"int AddSoundEntry_374F30(int id, SndEntryParam* e)",yes,header,decompilation,yes
+sde,0x00375050,func_00375050,"int func_00375050(int arg0, short arg1)",no,source files,decompilation,yes
+sde,0x003750E0,SdeIssStatusGetBySndId,int SdeIssStatusGetBySndId(int a0),no,source files,decompilation,yes
+sde,0x00375128,func_00375128,int func_00375128(short a0),no,source files,decompilation,yes
+sde,0x00375180,SdeIssEndCheck,int SdeIssEndCheck(void),no,source files,decompilation,yes
+sde,0x003751B8,UpdateEntryVolume_3751B8,"int UpdateEntryVolume_3751B8(SndEntryParam* e, short dist)",yes,header,decompilation,yes
+sde,0x003752A0,UpdateEntryParams_3752A0,"int UpdateEntryParams_3752A0(SndEntryParam* e, int pan)",yes,header,decompilation,yes
+sde,0x00375318,sndDrv_start,void sndDrv_start(void),no,source files,port,yes
+sde,0x00375380,func_00375380,void func_00375380(void),yes,header,port,yes
+sde,0x00375500,func_00375500,void func_00375500(void),yes,header,port,yes
+sde,0x00375630,SdeSystemVolSet,void SdeSystemVolSet(SndSystemVol* vol),yes,header,decompilation,yes
 sde,0x003756F0,SdeSystemOutModeGet,int SdeSystemOutModeGet(void),yes,header,port,yes
 sde,0x00375700,SdeSystemOutModeSet,void SdeSystemOutModeSet(int mode),yes,header,port,yes
-sde,0x00375748,SdePlayVolReset,void SdePlayVolReset(unsigned char f),yes,header,port,no
+sde,0x00375748,SdePlayVolReset,void SdePlayVolReset(unsigned char f),yes,header,decompilation,yes
 sde,0x00375988,SdeSsqHedOpen,"void SdeSsqHedOpen(short bank, void* hdr, int sysMem, int size)",no,source files,port,no
-sde,0x00375A78,func_00375A78,void func_00375A78(short index),no,source files,port,no
-sde,0x00377FF8,SdeSndIdNew,int SdeSndIdNew(void),no,source files,port,no
+sde,0x00375A78,func_00375A78,void func_00375A78(short index),no,source files,decompilation,yes
+sde,0x00377FF8,SdeSndIdNew,int SdeSndIdNew(void),no,source files,decompilation,yes
 graphics,0x00395058,func_00395058,void func_00395058(void),no,source files,port,no
 graphics,0x003950F8,sceGsSyncPath,"int sceGsSyncPath(int mode, int timeout)",yes,header,port,no
 graphics,0x003951F8,sceGsResetGraph,"int sceGsResetGraph(short mode, short inter, short omode, short ffmode)",no,source files,port,yes
@@ -189,9 +189,9 @@ sif,0x003B2900,sceSifInitRpc,void sceSifInitRpc(int mode),yes,header,port,no
 files,0x003B41E8,sceFsReset,int sceFsReset(void),no,source files,port,no
 files,0x003B4220,sceOpen,"int sceOpen(const char* name, int flags, ...)",no,source files,port,no
 files,0x003B4AD8,sceWrite,"int sceWrite(int fd, const void* buf, int size)",no,nowhere,port,no
-sif,0x003B58E0,sceSifInitIopHeap,int sceSifInitIopHeap(void),no,source files,port,no
-sif,0x003B5968,sceSifAllocIopHeap,void* sceSifAllocIopHeap(int size),no,source files,port,no
-sif,0x003B5A50,Tramp_sceSifFreeSysMemory_3B5A50,int Tramp_sceSifFreeSysMemory_3B5A50(void* a0),no,source files,port,no
+sif,0x003B58E0,sceSifInitIopHeap,int sceSifInitIopHeap(void),no,source files,port,yes
+sif,0x003B5968,sceSifAllocIopHeap,void* sceSifAllocIopHeap(int size),no,source files,port,yes
+sif,0x003B5A50,Tramp_sceSifFreeSysMemory_3B5A50,int Tramp_sceSifFreeSysMemory_3B5A50(void* a0),no,source files,port,yes
 sif,0x003B5C10,sceSifLoadFileReset,int sceSifLoadFileReset(void),no,source files,port,no
 sif,0x003B5E50,func_003B5E50,"int func_003B5E50(void* a0, int a1, const void* a2)",no,source files,port,no
 sif,0x003B60A0,sceSifLoadModule,"int sceSifLoadModule(const char* a0, int a1, const void* a2)",no,source files,port,no

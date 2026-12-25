@@ -169,3 +169,5 @@ cSndBgmNode,data,pointer,certain,yes,"holds what cSnd_GetBgmData returned to cSn
 cSnd,unk40,pointer,certain,yes,holds the address of bgmData; cSnd_GetBgmData adds an index times the size of a cBgmData to it
 SndStream,handle,integer,certain,yes,"holds what func_00329438 and func_003297A8 return, a number in the port"
 SndStream,buf,integer,certain,yes,holds the PS2 address of what func_0031C8E0 returned; the sound layer reads the fields after it by their offsets on the PS2
+SeqNode,parent,integer,certain,yes,holds the PS2 address of the SeqLink that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2
+SeqLink,node,integer,certain,yes,holds the PS2 address of the SeqNode that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2

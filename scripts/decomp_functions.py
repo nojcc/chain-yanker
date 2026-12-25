@@ -10,13 +10,15 @@ blank, so line numbers stay the same.
 
 chain-yanker/decomp-fixes.json lists edits to the copies, for code that's only
 right when a pointer is 4 bytes. Each edit replaces text that must be in the copy
-exactly once, so one that no longer applies stops the build.
+exactly once, so one that no longer applies stops the build. A file in both lists has
+two copies, and an edit has to be in at least one of them.
 
 The struct size and offset checks are removed from the copies and from the
 headers, because the structs are larger with 8-byte pointers. The decompilation
 itself is never modified.
 
-Prints the path of each copy.
+The copies for the game go in src/, and those for the libraries in library/. Prints
+the path of each copy.
 """
 
 import argparse
@@ -91,13 +93,15 @@ def select(text, wanted):
     return "".join(parts) + text[position:]
 
 
-def fix(text, edits):
+def fix(copies, edits):
+    """Edit the copies of a file: the game's, the libraries', or both."""
+    copies = list(copies)
     for edit in edits:
-        count = text.count(edit["from"])
-        if count != 1:
-            raise ValueError(f"a fix should apply once, but its text is there {count} times: {edit['from']}")
-        text = text.replace(edit["from"], edit["to"])
-    return text
+        counts = [text.count(edit["from"]) for text in copies]
+        if sorted(set(counts)) not in ([1], [0, 1]):
+            raise ValueError(f"a fix should apply once, but its text is there {max(counts)} times: {edit['from']}")
+        copies = [text.replace(edit["from"], edit["to"]) for text in copies]
+    return copies
 
 
 def read_list(text):
@@ -117,7 +121,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("output_folder", type=Path, help="where the copies go")
     output = parser.parse_args().output_folder
-    wanted = read_list(FUNCTIONS.read_text(encoding="utf-8")) | read_list(LIBRARY_FUNCTIONS.read_text(encoding="utf-8"))
+    lists = {"src": read_list(FUNCTIONS.read_text(encoding="utf-8")),
+             "library": read_list(LIBRARY_FUNCTIONS.read_text(encoding="utf-8"))}
+    wanted = sorted(set().union(*lists.values()))
     fixes = json.loads(FIXES.read_text(encoding="utf-8"))["fixes"]
     unknown = {f["file"] for f in fixes} - set(wanted)
     if unknown:
@@ -127,15 +133,17 @@ def main():
         if path.suffix in HEADER_SUFFIXES:
             text = path.read_text(encoding="utf-8", errors="surrogateescape")
             write(output / path.relative_to(DECOMP), native(text))
-    for name, functions in wanted.items():
+    for name in wanted:
         text = (DECOMP / "src" / name).read_text(encoding="utf-8", errors="surrogateescape")
+        folders = [folder for folder, functions in lists.items() if name in functions]
         try:
-            text = fix(select(text, functions), [f for f in fixes if f["file"] == name])
+            copies = fix([select(text, lists[folder][name]) for folder in folders], [f for f in fixes if f["file"] == name])
         except ValueError as error:
             raise SystemExit(f"error: {name}: {error}")
-        path = output / "src" / name
-        write(path, native(text))
-        print(path.as_posix())
+        for folder, copy in zip(folders, copies):
+            path = output / folder / name
+            write(path, native(copy))
+            print(path.as_posix())
 
 
 if __name__ == "__main__":
