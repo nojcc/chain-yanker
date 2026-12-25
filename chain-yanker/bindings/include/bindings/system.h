@@ -21,6 +21,9 @@ int Ps2_ThreadCount(void);
 /* The GS's CSR register. Only bit 13, the field being shown, is kept up to date. */
 const volatile unsigned long long* Ps2_GsCsr(void);
 
+/* How many vertical blanks sceGsSyncV has waited for. */
+unsigned int Ps2_VblankCount(void);
+
 /* The graphics library, for code that makes packets or writes to its registers. See
  * ps2host/graphics.h. */
 void Ps2_AddMemory(void* start, unsigned int size);

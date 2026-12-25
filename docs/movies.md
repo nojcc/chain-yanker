@@ -1,0 +1,45 @@
+# Movies
+
+The game's movies are in Sofdec, a format by CRI: MPEG-2 video and [ADX](sound.md#adx) sound in one file. In `chain-yanker`, `bindings/sofdec.c` takes a file apart, `bindings/adx.c` decodes the sound, and `bindings/movies.cpp` keeps picture and sound together. [libps2host](../libps2host/README.md) decodes the video, with Ittiam's libmpeg2, and plays the samples.
+
+## The file
+
+A file is a program stream, the container of MPEG-1 (ISO/IEC 11172-1). It's a row of packets, and each starts with the bytes 0, 0 and 1, then a code. Numbers have their highest byte first.
+
+| Code | What it is |
+|---|---|
+| 0xBA | The start of a pack, with 8 more bytes: a time and a rate |
+| 0xE0 | A piece of the video |
+| 0xC0 | A piece of the sound |
+| 0xB9 | The end. What comes after it doesn't count |
+| 0xBB and up | Anything else: a list of the streams, padding, CRI's own notes, or more streams. The port skips them |
+
+All but 0xBA and 0xB9 have a size in the next 2 bytes, which counts what follows it. In a piece of video or sound, these come before the data:
+
+- up to 16 bytes of 0xFF
+- 2 bytes with the size of a buffer, if they start with the bits 01
+- 5 bytes with a time if they start with the bits 0010, 10 bytes with two times if they start with 0011, or else one byte: 0x0F
+
+A piece can start and end anywhere in a picture or in a block of sound. The port puts each stream together again, and doesn't use the times: pictures all last equally long, and so do samples.
+
+## The picture
+
+`func_003447A8` gives the game a picture as the PS2's video chip makes it: 32 bits for a pixel, in blocks of 16 by 16. The blocks of a column follow one another, then those of the next column. The game copies each column to video memory as one image that's 16 pixels wide.
+
+The pixels are in memory that the game provides, with room for as many pictures as it asks for. A picture stays there until the game gives it back.
+
+The video has brightness for each pixel, and colour for each 2 by 2. The port turns them into red, green and blue as ITU-R BT.601 says, with 16 as black and 235 as white. How the PS2's chip rounds isn't documented, so colours can differ from the console's by a little.
+
+## Picture and sound together
+
+The clock starts when the game takes the first picture, and the sound starts with it. The clock goes by vertical blanks, so pictures change as evenly as the game's frames do. A picture is due one vertical blank ahead of its time. If the game is late, it gets the newest picture that's due, and those before it are skipped.
+
+A device plays samples a little faster or slower than the vertical blanks say. So the port also keeps an average of how far the sound is ahead, and moves the clock once that's more than a picture. A difference of more than a quarter of a second is put right at once.
+
+- If none of the sound is played for a second, there's no device. The pictures go on alone.
+- A movie is over when the last picture's time has passed and all of the sound was played, whichever comes later.
+- While a movie is paused, both stand still. A movie that's paused before it starts still shows its first picture.
+- A movie without sound, or with sound that can't be played, plays silently. Sound has to have 48,000 samples a second, and can't be scrambled.
+- A file that's damaged or stops too early is over at that point. If it has no picture, or its pictures are larger than the game asked for, the status is 4 (failed). The port logs all of these.
+
+The PS2's library reads and decodes in the background. The port reads and decodes sound in `Forward325F20_3466A8`, which the game calls once a frame, up to 1.4 seconds ahead, and decodes a picture when it's due.

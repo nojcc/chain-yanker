@@ -27,10 +27,15 @@ static GraphicsMode sMode = {1, OUTPUT_NTSC, 0, 0, nullptr, 0};
 volatile int Ps2_Timer0Count;
 
 static volatile unsigned long long sCsr;
+static unsigned int sVblankCount;
 static int (*sVblankHandler)(void);
 
 const volatile unsigned long long* Ps2_GsCsr(void) {
     return &sCsr;
+}
+
+unsigned int Ps2_VblankCount(void) {
+    return sVblankCount;
 }
 
 void func_00395058(void) {
@@ -59,6 +64,7 @@ int sceGsResetGraph(short mode, short inter, short omode, short ffmode) {
 int sceGsSyncV(int mode) {
     for (int count = Ps2Host::WaitForVerticalBlank(); count > 0; count--) {
         sCsr = sCsr ^ CSR_FIELD;
+        sVblankCount++;
         if (sVblankHandler != nullptr) {
             sVblankHandler();
         }

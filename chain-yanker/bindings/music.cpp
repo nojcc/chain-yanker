@@ -6,13 +6,13 @@
 #include "bindings/music.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstring>
 
 #include <SDL3/SDL_log.h>
 
 #include "bindings/adx.h"
 #include "bindings/cri.h"
+#include "bindings/cri_internal.h"
 #include "ps2host/audio.h"
 
 namespace {
@@ -35,7 +35,7 @@ struct Player {
     Status status;
     bool repeats = true;
     bool isPaused;
-    float volume = 1;
+    int volume;
     Ps2Host::SoundStream* stream;
     GameFile file;
     AdxInfo info;
@@ -60,18 +60,6 @@ static void Stop(Player* player) {
         player->stream = nullptr;
     }
     player->status = kStopped;
-}
-
-static void ApplyVolume(Player* player) {
-    if (!player->stream) {
-        return;
-    }
-    if (player->info.channels == 1) {
-        Ps2Host::SetSoundStreamVolume(player->stream, 0, player->volume, player->volume);
-    } else {
-        Ps2Host::SetSoundStreamVolume(player->stream, 0, player->volume, 0);
-        Ps2Host::SetSoundStreamVolume(player->stream, 1, 0, player->volume);
-    }
 }
 
 // Reads and decodes the next blocks. Returns false if it can't go on.
@@ -146,7 +134,7 @@ static const char* Start(Player* player) {
     }
     player->stream = Ps2Host::OpenSoundStream(player->info.channels, kStreamLength);
     Ps2Host::PauseSoundStream(player->stream, player->isPaused);
-    ApplyVolume(player);
+    SetStreamVolume(player->stream, player->info.channels, player->volume);
     player->state = player->loopState = Adx_Start(&player->info, &key);
     player->position = 0;
     player->isDecoded = false;
@@ -221,8 +209,10 @@ void func_0032B188(int a0, int a1) {
 // Sets the volume in tenths of a decibel: 0 is as loud as the file, and less is quieter.
 void ADXT_SetOutVol(int a0, int a1) {
     if (Player* player = Find(a0)) {
-        player->volume = std::pow(10.0f, static_cast<float>(std::min(a1, 0)) / 200);
-        ApplyVolume(player);
+        player->volume = a1;
+        if (player->stream) {
+            SetStreamVolume(player->stream, player->info.channels, a1);
+        }
     }
 }
 

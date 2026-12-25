@@ -59,22 +59,22 @@ cri,0x0032D1A0,ModuleStart_refCounted,void ModuleStart_refCounted(void),no,sourc
 cri,0x0032D250,AIXP_Finish,void AIXP_Finish(void),no,source files,port,no
 cri,0x00342870,Forward3428A0_342870,"void* Forward3428A0_342870(void* a0, void* a1, int a2)",no,source files,port,no
 cri,0x00342888,Forward342910_342888,"int Forward342910_342888(void* a0, int a1, int a2, int a3)",no,source files,port,no
-cri,0x00342F98,mwPlyCalcWorkCprmSfd,int mwPlyCalcWorkCprmSfd(void* p),no,source files,port,no
-cri,0x00343E28,func_00343E28,void* func_00343E28(void* cp),no,source files,port,no
-cri,0x003443C8,Forward3443E0_3443C8,"int Forward3443E0_3443C8(void* a0, int a1, int a2, int a3)",no,source files,port,no
-cri,0x00344520,mwPlySetMallocFn,"void mwPlySetMallocFn(void* fn1, void* fn2, void* obj)",no,source files,port,no
-cri,0x003447A8,func_003447A8,"int func_003447A8(void* m, void* size, void* inf)",no,source files,port,no
-cri,0x00344E88,mwPlyRelFrm,"int mwPlyRelFrm(void* a0, int a1)",no,source files,port,no
-cri,0x003452D8,func_003452D8,void func_003452D8(void* prm),no,source files,port,no
-cri,0x00345610,mwPlyFinishSfdFx,void mwPlyFinishSfdFx(void),no,source files,port,no
-cri,0x00345B88,func_00345B88,int func_00345B88(void* a0),no,source files,port,no
-cri,0x00345EC8,Forward345EE0_345EC8,"int Forward345EE0_345EC8(void* a0, int a1, int a2, int a3)",no,source files,port,no
-cri,0x00345F48,func_00345F48,"void func_00345F48(void* mw, int sw)",no,source files,port,no
-cri,0x00346078,mwPlyStartAfs,"void mwPlyStartAfs(void* a0, int a1, int a2)",no,source files,port,no
-cri,0x003466A8,Forward325F20_3466A8,"int Forward325F20_3466A8(void* a0, int a1, int a2, int a3)",no,source files,port,no
-cri,0x00346848,mwPlyGetStat,int mwPlyGetStat(MwsfHn* mw),yes,header,port,no
-cri,0x00346A48,mwPlySetOutVol,"void mwPlySetOutVol(void* a0, int a1)",no,source files,port,no
-cri,0x00346B78,mwPlySetTimerCh,void mwPlySetTimerCh(int condition),no,source files,port,no
+cri,0x00342F98,mwPlyCalcWorkCprmSfd,int mwPlyCalcWorkCprmSfd(void* p),no,source files,port,yes
+cri,0x00343E28,func_00343E28,void* func_00343E28(void* cp),no,source files,port,yes
+cri,0x003443C8,Forward3443E0_3443C8,"int Forward3443E0_3443C8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
+cri,0x00344520,mwPlySetMallocFn,"void mwPlySetMallocFn(void* fn1, void* fn2, void* obj)",no,source files,port,yes
+cri,0x003447A8,func_003447A8,"int func_003447A8(void* m, void* size, void* inf)",no,source files,port,yes
+cri,0x00344E88,mwPlyRelFrm,"int mwPlyRelFrm(void* a0, int a1)",no,source files,port,yes
+cri,0x003452D8,func_003452D8,void func_003452D8(void* prm),no,source files,port,yes
+cri,0x00345610,mwPlyFinishSfdFx,void mwPlyFinishSfdFx(void),no,source files,port,yes
+cri,0x00345B88,func_00345B88,int func_00345B88(void* a0),no,source files,port,yes
+cri,0x00345EC8,Forward345EE0_345EC8,"int Forward345EE0_345EC8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
+cri,0x00345F48,func_00345F48,"void func_00345F48(void* mw, int sw)",no,source files,port,yes
+cri,0x00346078,mwPlyStartAfs,"void mwPlyStartAfs(void* a0, int a1, int a2)",no,source files,port,yes
+cri,0x003466A8,Forward325F20_3466A8,"int Forward325F20_3466A8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
+cri,0x00346848,mwPlyGetStat,int mwPlyGetStat(MwsfHn* mw),yes,header,port,yes
+cri,0x00346A48,mwPlySetOutVol,"void mwPlySetOutVol(void* a0, int a1)",no,source files,port,yes
+cri,0x00346B78,mwPlySetTimerCh,void mwPlySetTimerCh(int condition),no,source files,port,yes
 cri,0x003471F0,Forward347218_3471F0,"int Forward347218_3471F0(void* a0, int a1, int a2)",no,source files,port,no
 cri,0x00347700,mwPlyFxSetLumiPrm,"int mwPlyFxSetLumiPrm(void* h, int a, int b, int c)",no,source files,port,no
 cri,0x00347BC0,mwPlyStartAfsLp,"void mwPlyStartAfsLp(MwsfHn* mw, int a1, int a2)",yes,header,port,no
