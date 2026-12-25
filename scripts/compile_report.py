@@ -13,7 +13,9 @@ the build directory. The decompilation itself is never modified.
   native   The real measurement. Two things that only serve the matching build
            are removed: the section attributes that place each function for the
            original linker script (Mach-O rejects their names), and the struct
-           size and offset checks (`typedef char x[cond ? 1 : -1];`).
+           size and offset checks (`typedef char x[cond ? 1 : -1];`). Padding
+           after a struct that outgrew it is cut to 1 byte. The port's build
+           does the same to the files it takes from the decompilation.
   checked  Same target with the checks left in, to see which of them fail.
   ilp32    Checks left in, 4-byte pointers and 8-byte `long`, like the PS2's
            compiler. It gives the original struct layouts to compare with, and
@@ -52,6 +54,8 @@ HEADER_SUFFIXES = (".h", ".hpp", ".inc")
 
 SECTION_RE = re.compile(r"__attribute__\s*\(\(\s*section\s*\([^()]*\)\s*\)\)")
 CHECK_RE = re.compile(r"typedef\s+char\s+\w+\s*\[[^;{}]*\?\s*1\s*:\s*-\s*1\s*\)?\s*\]\s*;")
+# Padding from a struct to the next field, such as [0x50 - sizeof(cIDBaseObj)].
+PADDING_RE = re.compile(r"\[([^][;]*-\s*sizeof\s*\([^()]*\)(?:\s*\*\s*\w+)?)\s*\]")
 LONG_RE = re.compile(r"\blong\s+long\b|\blong\b(?!\s+double\b)")
 DIAG_RE = re.compile(r"^(?P<file>[^\s:][^:]*):(?P<line>\d+):\d+: (?P<kind>error|warning): (?P<text>.*)$")
 LAYOUT_RE = re.compile(r"^Type: (.*)\n\nLayout: (<ASTRecordLayout\n(?:.+\n)*)", re.M)
@@ -193,7 +197,9 @@ def blank(match):
 def transform(text, variant):
     text = SECTION_RE.sub(blank, text)
     if variant == "native":
-        text = CHECK_RE.sub(blank, text)
+        # A struct that outgrew the padding after it leaves none, which C can't
+        # express, so 1 byte stays.
+        text = PADDING_RE.sub(r"[(long long)(\1) > 0 ? (\1) : 1]", CHECK_RE.sub(blank, text))
     elif variant == "ilp32":
         text = LONG_RE.sub("long long", text)
     return text

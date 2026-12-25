@@ -1,14 +1,14 @@
 # Matched code that compiles
 
-How much of the decompilation's matched C and C++ compiles with Apple clang for 64-bit ARM, using the port's replacements for four of its headers. `scripts/compile_report.py` produces the numbers. CI runs it on every pull request and every push to `main` that changes more than documentation, and shows the current numbers in the job summary.
+How much of the decompilation's matched C and C++ compiles with Apple clang for 64-bit ARM, using the port's replacements for some of its headers. `scripts/compile_report.py` produces the numbers. CI runs it on every pull request and every push to `main` that changes more than documentation, and shows the current numbers in the job summary.
 
 <!-- begin result -->
 Matched C and C++ that compiles for 64-bit ARM macOS:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 1,641,264 / 1,967,136 (83.43%) | 7,650 / 9,498 (80.54%) | 3,747 / 4,098 (91.43%) |
-| With the decompilation's own `godhand/PadRec.h`, `godhand/cDvd.h`, `godhand/cIDBase.h`, `godhand/cIDManager.h`, `godhand/cMovie.h`, `godhand/cSnd.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/seqNode.h`, `godhand/sndStream.h`, `godhand/tim2.h`, `godhand/vu0.h` | 1,186,704 / 1,967,136 (60.33%) | 6,543 / 9,498 (68.89%) | 3,166 / 4,098 (77.26%) |
+| **Compiles** | 1,749,840 / 1,967,136 (88.95%) | 8,074 / 9,498 (85.01%) | 3,881 / 4,098 (94.70%) |
+| With the decompilation's own `godhand/PadRec.h`, `godhand/cDvd.h`, `godhand/cIDBase.h`, `godhand/cIDManager.h`, `godhand/cMovie.h`, `godhand/cSnd.h`, `godhand/cTaskManager.h`, `godhand/cTaskWork.h`, `godhand/fpu.h`, `godhand/gameWork.h`, `godhand/menuCtl.h`, `godhand/seqNode.h`, `godhand/sndStream.h`, `godhand/tim2.h`, `godhand/vu0.h` | 1,260,052 / 1,967,136 (64.06%) | 6,817 / 9,498 (71.77%) | 3,269 / 4,098 (79.77%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 
@@ -16,11 +16,11 @@ Of the code that compiles:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| Uses a struct with the wrong layout on 64-bit | 1,321,848 / 1,641,264 (80.54%) | 5,213 / 7,650 (68.14%) | 2,237 / 3,747 (59.70%) |
-| - of which the decompilation's own checks catch | 1,119,004 / 1,641,264 (68.18%) | 4,093 / 7,650 (53.50%) | 1,570 / 3,747 (41.90%) |
-| Casts between pointers and 32-bit integers | 799,424 / 1,641,264 (48.71%) | 2,684 / 7,650 (35.08%) | 896 / 3,747 (23.91%) |
-| Calls a function that isn't declared | 334,752 / 1,641,264 (20.40%) | 2,155 / 7,650 (28.17%) | 506 / 3,747 (13.50%) |
-| None of these problems found | 177,536 / 1,641,264 (10.82%) | 1,575 / 7,650 (20.59%) | 1,177 / 3,747 (31.41%) |
+| Uses a struct with the wrong layout on 64-bit | 1,430,424 / 1,749,840 (81.75%) | 5,637 / 8,074 (69.82%) | 2,371 / 3,881 (61.09%) |
+| - of which the decompilation's own checks catch | 1,227,580 / 1,749,840 (70.15%) | 4,517 / 8,074 (55.95%) | 1,704 / 3,881 (43.91%) |
+| Casts between pointers and 32-bit integers | 839,448 / 1,749,840 (47.97%) | 2,868 / 8,074 (35.52%) | 930 / 3,881 (23.96%) |
+| Calls a function that isn't declared | 357,660 / 1,749,840 (20.44%) | 2,277 / 8,074 (28.20%) | 529 / 3,881 (13.63%) |
+| None of these problems found | 177,536 / 1,749,840 (10.15%) | 1,575 / 8,074 (19.51%) | 1,177 / 3,881 (30.33%) |
 
 Decompilation commit `3d4c70b2143b`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64-apple-macos13.0`.
 <!-- end result -->
@@ -31,12 +31,13 @@ Decompilation commit `3d4c70b2143b`, Apple clang version 17.0.0 (clang-1700.0.13
 
 **Compiles.** Each source file is compiled to an object file on its own, as C89 or C++98 with GNU extensions. If the file compiles, all its matched functions count. If it doesn't, none do, even if only one function is at fault, so the number is a lower bound. Assembling counts too: MIPS inline assembly that clang can parse but not assemble is a failure.
 
-The port's versions of `godhand/vu0.h` and `godhand/fpu.h` come first on the include path. The row below the main number shows how much compiles with the decompilation's own versions, on the same set of functions.
+The port's versions of some headers come first on the include path. The row below the main number names them, and shows how much compiles with the decompilation's own versions, on the same set of functions.
 
 The decompilation isn't modified. Before compiling, the script makes copies in the build directory with these changes:
 
 - The `section(".text.name")` attribute on every function is removed. It tells the original linker script where to put the function, and macOS rejects the name. With it left in, no file compiles.
 - The struct size and offset checks are removed, so a failed check counts as a layout problem and not a compile failure.
+- Padding that fills the space after a struct, such as `char pad[0x50 - sizeof(Base)]`, is cut to 1 byte where the struct has outgrown it. C has no way to write less. The port's build does the same to every file it takes from the decompilation. These files count as using a struct with the wrong layout.
 - `GODHAND_PORT` is defined, which is the decompilation's own switch for leaving out `INCLUDE_ASM` functions. Those aren't matched, so they don't count.
 
 Apple clang turns calls to undeclared functions into errors, even in C89, where they're allowed. The script allows them and counts them separately. An unknown `__builtin_` function, or a VU0 or FPU macro that the port doesn't have, still counts as a failure.
@@ -52,12 +53,12 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 ## Why files fail
 
 <!-- begin causes -->
-351 files don't compile. They hold 1,848 matched functions (325,872 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+217 files don't compile. They hold 1,424 matched functions (217,296 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
-| **Old GCC 2.95/SN dialect (C and C++)** | 44 | 653 | 35,672 | 34 | 14,080 |
-| Compiler built-ins that no longer exist | 28 | 158 | 11,800 | 24 | 7,752 |
+| **Old GCC 2.95/SN dialect (C and C++)** | 44 | 653 | 35,672 | 36 | 23,148 |
+| Compiler built-ins that no longer exist | 28 | 158 | 11,800 | 25 | 10,000 |
 | Conflicting declarations of the same name | 9 | 429 | 19,064 | 4 | 4,384 |
 | Arrays of a struct that isn't defined yet | 3 | 10 | 1,340 | 3 | 1,340 |
 | Type names redefined through macros | 3 | 352 | 7,140 | 2 | 320 |
@@ -69,9 +70,9 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 | Inline assembly: EE kernel system calls | 3 | 16 | 684 | 3 | 684 |
 | Inline assembly: other MIPS instructions and registers | 24 | 47 | 12,768 | 23 | 11,980 |
 | 128-bit vector types | 0 | 0 | 0 | 0 | 0 |
-| **32-bit assumptions** | 291 | 1,679 | 299,128 | 280 | 276,748 |
-| Struct padding that goes negative when pointers grow | 143 | 854 | 123,588 | 134 | 108,576 |
-| Pointers and integers converted into each other | 138 | 843 | 180,600 | 122 | 161,344 |
+| **32-bit assumptions** | 155 | 860 | 181,484 | 146 | 168,172 |
+| Struct padding that goes negative when pointers grow | 0 | 0 | 0 | 0 | 0 |
+| Pointers and integers converted into each other | 138 | 843 | 180,600 | 129 | 167,288 |
 | `size_t` assumed to be `unsigned int` | 17 | 17 | 884 | 17 | 884 |
 | **PS2 SDK and middleware headers** | 0 | 0 | 0 | 0 | 0 |
 | **Anything else** | 0 | 0 | 0 | 0 | 0 |
@@ -79,7 +80,7 @@ Apple clang turns calls to undeclared functions into errors, even in C89, where 
 
 [compile-failures.csv](compile-failures.csv) lists every file that fails, with its causes. Two compiles find them: the 64-bit one, and the one with 4-byte pointers, which shows errors that come after a 64-bit error stops the first. An error can still hide another, so a file may have causes that aren't listed.
 
-- **32-bit assumptions** are the largest cause: structs padded with `char pad[0x50 - sizeof(Base)]`, where `Base` outgrows the space, and pointers stored in or passed as `int`.
+- **32-bit assumptions** are the largest cause: mostly pointers stored in or passed as `int`.
 - **Old compiler dialect** is mostly `__builtin_next_arg`, `__builtin_delete` and similar built-ins that GCC has since dropped.
 - **MIPS-only code** that's left is `sync`, cache, interrupt and status register instructions, `$gp` accesses, 64-bit products from `multu` and system calls. Nothing fails because of VU0 or FPU instructions any more: the port has [its own versions](vu0.md) of `vu0.h` and `fpu.h`.
 - **128-bit types and MMI** cause no failure of their own. Clang supports the 16-byte integer type the code uses, but Microsoft's compiler doesn't. The files that include the MMI header, `godhand/mmi.h`, hold no matched functions.
@@ -99,10 +100,6 @@ Inline assembly: other MIPS instructions and registers:
 - `src/cod/0030b148.c:43: expected comma`
 - `src/cod/0031de10.c:27: invalid output constraint '=l' in asm`
 - `src/cod/00397780.c:18: unknown register name '$28' in asm`
-
-Struct padding that goes negative when pointers grow:
-
-- `include/godhand/cIDBaseScreen.h:38: array is too large (18446744073709551608 elements)`
 
 Pointers and integers converted into each other:
 
