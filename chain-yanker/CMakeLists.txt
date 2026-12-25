@@ -172,6 +172,7 @@ add_library(game STATIC
     game/pad.c
     game/sound.c
     game/sound.h
+    game/sound_banks.c
     game/tables.c
     game/text.c
     game/text.h
@@ -264,6 +265,13 @@ if(BUILD_TESTING)
     target_link_libraries(game-music-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME game-music-test COMMAND game-music-test)
     set_tests_properties(game-music-test PROPERTIES TIMEOUT 60)
+
+    add_executable(game-effects-test ../tests/game_effects_test.cpp)
+    target_include_directories(game-effects-test PRIVATE ../libps2host/src ps2/include/replacements ps2/include
+        "${GAME_DECOMP_DIR}/include")
+    target_link_libraries(game-effects-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME game-effects-test COMMAND game-effects-test)
+    set_tests_properties(game-effects-test PROPERTIES TIMEOUT 60)
 
     add_executable(music-test ../tests/music_test.cpp)
     target_include_directories(music-test PRIVATE ../libps2host/src)

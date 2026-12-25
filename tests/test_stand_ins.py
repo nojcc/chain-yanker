@@ -170,6 +170,13 @@ class StructTest(unittest.TestCase):
         self.assertEqual(len(self.check(corrected)[0]), 1)
         self.assertEqual(len(self.check(corrected, [traced("owner", confidence="likely", name="Job")])[0]), 1)
 
+    def test_array_of_another_struct(self):
+        self.assertEqual(self.check("typedef struct Job { Old list[4]; } Job;")[0][0][:4], "Job:")
+        original, ours = (si.structs("typedef struct Job { %s list[4]; } Job;" % name) for name in ("Old", "New"))
+        self.assertEqual(si.check_structs(ours, original, [traced("list", name="Job") | {"kind": "struct"}]),
+                         ([], {("Job", "list")}))
+        self.assertEqual(len(si.check_structs(ours, original, [])[0]), 1)
+
     def test_header_without_functions(self):
         with tempfile.TemporaryDirectory() as folder:
             decomp, port = Path(folder) / "decomp", Path(folder) / "job.h"

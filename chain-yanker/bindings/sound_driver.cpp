@@ -146,6 +146,10 @@ static void Follow(int number, const SndVoiceOut& order) {
     voice.flags |= order.flags & (kCutOff | kStopped);
 }
 
+int SoundMemory_Write(int address, const void* data, int size) {
+    return Ps2Host::WriteSoundMemory(address, data, size);
+}
+
 void SoundDriver_Reset() {
     for (int i = 0; i < SOUND_VOICE_NUM; i++) {
         Ps2Host::SetVoiceEnvelope(i, 0x00FF, 0x5FC0);

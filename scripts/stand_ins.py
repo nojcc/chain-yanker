@@ -57,7 +57,7 @@ HELPERS = {"ADXT_Destroy", "ADXT_SetOutVol", "ADXT_SetReloadTime", "ADXT_Stop", 
            "GuardedCall_00329FD0_329F98", "Iop_Allocate", "Iop_Free", "Iop_Memory", "Ps2_AddMemory",
            "Ps2_Address", "Ps2_GsCsr", "Ps2_InstallFunctions", "Ps2_Pointer", "Ps2_RecordCall",
            "Ps2_ResetGraphics", "Ps2_SendPackets", "Ps2_ShowDisplay", "Ps2_StopThreads", "Ps2_ThreadCount",
-           "Ps2_WriteRegister", "SdeVmngOpenForIss", "SoundDriver_Reset", "SoundDriver_Run",
+           "Ps2_WriteRegister", "SdeVmngOpenForIss", "SoundDriver_Reset", "SoundMemory_Write", "SoundDriver_Run",
            "SoundDriver_SetBank", "func_00329438", "func_003297A8", "func_0032B188", "func_0032B300",
            "func_0032BB48", "func_003758E8", "func_00377FA0", "func_003780F8", "func_003781F8",
            "func_00378398", "sceGsPutDispEnv", "sceGsPutDrawEnv", "sceGsSetDefDispEnv", "sceVu0TransMatrix"}
@@ -276,7 +276,7 @@ def structs(text):
 def check_structs(ours, theirs, pointers):
     """Problems with the structs in a replacement header, and the values in
     docs/pointers.csv that they use. Only a field that the decompilation has as an
-    int, as a pointer, or as bytes it doesn't know the use of, can be corrected. An
+    int, as a pointer, as an array of structs, or as bytes it doesn't know the use of, can be corrected. An
     array of bytes can have a size that is worked out, because it can stand for pointers."""
     traced = {(r["name"], r["value"]): r for r in pointers}
     problems, used = [], set()
@@ -293,7 +293,7 @@ def check_structs(ours, theirs, pointers):
             if (row is None or row["confidence"] != "certain" or not row["evidence"]
                     or is_pointer(corrected) != (row["kind"] == "pointer")
                     or not (original in ("int", "unsigned int") or is_pointer(original)
-                            or original.startswith("char["))):
+                            or original.startswith("char[") or (row["kind"] == "struct" and original.endswith("]")))):
                 problems.append(f"{name}.{field}: the correction isn't one that {POINTERS.name} lists as certain")
             used.add((name, field))
     return problems, used

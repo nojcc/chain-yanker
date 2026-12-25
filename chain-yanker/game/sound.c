@@ -1,11 +1,12 @@
 /* The parts of the sound manager that the port can't take from the decompilation: functions
  * with no matching code, and those that find things by their size on the PS2 or also do
- * something the port doesn't have. That's sound effects, and starting the PS2's sound driver. */
+ * something the port doesn't have. */
 #include "game/sound.h"
 
 #include <stddef.h>
 #include <string.h>
 
+#include "bindings/graphics.h"
 #include "bindings/sde.h"
 #include "game/data.h"
 #include "game/decomp.h"
@@ -51,7 +52,7 @@ static void SetUpPlayer(void) {
     }
 }
 
-/* Leaves out the memory of the sound effects, and the first group of them. */
+/* Leaves out the first group of reverb. */
 void func_002C9F58(cSnd* self) {
     const unsigned int attributes = 0x80000000;
     int i;
@@ -59,6 +60,7 @@ void func_002C9F58(cSnd* self) {
     self->voicePool = self->voice;
     self->bgmPool = self->node;
     self->seEntry = self->seTable;
+    cSndMemHeap_OpenMain();
     self->unk40 = (cBgmData*)(void*)self->bgmData;
     /* the three at 0x50, 0x58 and 0x5C on the PS2: which music may play */
     memcpy(&self->unk4C[4], &attributes, sizeof(attributes));
@@ -81,14 +83,18 @@ void func_002C9F58(cSnd* self) {
     SetUpPlayer();
 }
 
+/* The PS2 has started its sound driver by now, as part of its modules. */
 void func_002C9D20(cSnd* self) {
+    sndDrv_start();
     func_002C9E78(self);
     func_002C9F58(self);
 }
 
-/* Stops all music and frees its tables. On the PS2 it also stops the sound effects, and
- * CRI's library. */
+/* Stops everything and frees what's loaded. The original waits for as long as an effect
+ * plays, which is forever if the sound doesn't play. On the PS2 this also stops CRI's
+ * library. */
 void func_002CA040(cSnd* self) {
+    const int maximum = 10;
     cSndBgmNode* node;
     int i;
     for (node = self->bgmHead; node != NULL; node = node->next) {
@@ -96,13 +102,15 @@ void func_002CA040(cSnd* self) {
     }
     self->flagsAC = 0;
     self->flagsB0 = 0;
-    self->bgmHead = NULL;
-    for (i = 0; i < CSND_BGM_NODE_NUM; i++) {
-        cSndBgmNode_Init(func_002D2DB0(self, i));
+    func_00375050(0, 0);
+    for (i = 0; i < maximum && SdeIssEndCheck() == 1; i++) {
+        cSnd_update(self);
+        sceGsSyncV(0);
     }
-    for (i = 0; i < BGM_DATA_NUM; i++) {
-        cBgmData_Reset(cSnd_GetBgmData(self, i));
-    }
+    cSnd_resetAll(self);
+    cSndMemHeap_Close(&D_006036A0);
+    cSndMemHeap_Close(&D_00603310);
+    cSndMemHeap_Close(&D_00602F80);
 }
 
 static void StepTo(float* value, float target) {
@@ -154,22 +162,35 @@ static void StepMusic(cSnd* self) {
     }
 }
 
-/* The parts for sound effects are left out. */
 void cSnd_update(cSnd* self) {
     int i;
     StepVolumes(self);
     StepMusic(self);
     Forward33F690_325DD8(0);
+    func_00375380();
+    func_00375500();
+    for (i = 0; i < CSND_SE_ENTRY_NUM; i++) {
+        cSeData_Update(cSnd_GetSeData(self, i));
+    }
     for (i = 0; i < BGM_DATA_NUM; i++) {
         cBgmData_UpdateLoad(cSnd_GetBgmData(self, i));
     }
 }
 
-/* Loads the table of the first music. The PS2's version loads two banks of sound effects
- * before it. If the table can't be used, this goes on without music, where the original
- * waits forever. */
+static void LoadBank(cSnd* self, int bank, char* name) {
+    cSeData_Release(cSnd_GetSeData(self, bank));
+    cSnd_SeLoadFile(self, bank, name);
+    while (!cSnd_SeIsLoaded(self, bank)) {
+        cScenario_sleepFrames(1);
+    }
+}
+
+/* Loads the two banks of effects that every room uses, and the table of the first music. If
+ * the table can't be used, this goes on without music, where the original waits forever. */
 void cSnd_LoadStartupBanks(cSnd* self) {
     cBgmData* data = cSnd_GetBgmData(self, 0);
+    LoadBank(self, 0, D_0044CE28);
+    LoadBank(self, 3, D_0044CE30);
     cBgmData_Reset(data);
     cBgmData_LoadNumbered(data, 0, 0);
     while (!cBgmData_IsEmpty(data) && !cBgmData_IsReady(data)) {

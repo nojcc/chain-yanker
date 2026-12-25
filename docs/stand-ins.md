@@ -94,6 +94,8 @@ The decompilation's code disagrees with these, or with itself:
 | `SndStream` | buf | integer | certain | Holds the PS2 address of what func_0031C8E0 returned; the sound layer reads the fields after it by their offsets on the PS2 |
 | `SeqNode` | parent | integer | certain | Holds the PS2 address of the SeqLink that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2 |
 | `SeqLink` | node | integer | certain | Holds the PS2 address of the SeqNode that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2 |
+| `cSnd` | seEntry | pointer | certain | Holds the address of seTable; cSnd_GetSeData adds an index times the size of a cSeData to it |
+| `cSnd` | seTable | struct | certain | CSnd_GetSeData gives an entry to cSeData_Release and cSeData_Update; those keep pointers to the bank and its heap in it |
 <!-- end changed -->
 
 These are unsettled:

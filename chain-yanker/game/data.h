@@ -81,6 +81,17 @@ extern char D_0044AF78;
 extern char D_0044AF80[GAME_TEXT_SIZE], D_0044AF90[GAME_TEXT_SIZE], D_0044AFA8[GAME_TEXT_SIZE],
     D_0044AFC0[GAME_TEXT_SIZE], D_0044AFD8[GAME_TEXT_SIZE], D_0044AFF0[GAME_TEXT_SIZE], D_0044B008[GAME_TEXT_SIZE];
 
+/* cSnd_LoadStartupBanks: the names of two banks of effects. */
+extern char D_0044CE28[GAME_TEXT_SIZE], D_0044CE30[GAME_TEXT_SIZE];
+
+/* cSeData_LoadFile and cSeData_CheckImage: the format of a bank's path, and what the file
+ * starts with. cSeData_MakeFileName: the formats of the names of banks with a number, which
+ * have a kind's name from the table first. */
+enum { BANK_KIND_COUNT = 7 };
+extern char D_0044CF68[GAME_TEXT_SIZE], D_0044CFB8[GAME_TEXT_SIZE];
+extern char D_0044D010[GAME_TEXT_SIZE], D_0044D018[GAME_TEXT_SIZE];
+extern char* D_003C3100[BANK_KIND_COUNT];
+
 /* func_002CA220: what CRI's library makes the key to the music from. */
 extern char D_0044CE20[GAME_TEXT_SIZE];
 

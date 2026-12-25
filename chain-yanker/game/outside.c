@@ -53,6 +53,9 @@ NOTHING(func_002BDBD0, (void* vibration)) /* play a vibration sequence */
 ZERO(cSnd_SeCall_2CB8A0,
      (struct cSnd * sound, int bank, short number, short key, short volume, unsigned int id, int arg))
 
+/* The effects of a bank that CRI's library plays: 0 if it doesn't load them */
+ZERO(cSeData_PrepareDecode, (struct cSeData * d))
+
 /* Music with several tracks that play together: CRI's AIX. The first two would start it, so
  * no node ever has one, and the others are never called with one. */
 ZERO(func_00374360, (void* node, int partition, void* entry))

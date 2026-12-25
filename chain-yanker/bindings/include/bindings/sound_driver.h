@@ -17,6 +17,9 @@ unsigned int Iop_Allocate(unsigned int size); /* 0 if there's no room */
 int Iop_Free(unsigned int address);           /* 0, or -1 if nothing starts there */
 void* Iop_Memory(unsigned int address, unsigned int size);
 
+/* Copies samples to the sound processor's memory. Returns 0 if they don't fit there. */
+int SoundMemory_Write(int address, const void* data, int size);
+
 enum { SOUND_VOICE_NUM = 48, SOUND_BANK_NUM = 48 };
 
 /* What the driver answers for each voice. */

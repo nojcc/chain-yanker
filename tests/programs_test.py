@@ -48,6 +48,7 @@ def make_program():
 
     items[0x3C3BC8] = words(0, *(text(f"start/{i}") for i in range(10)))
     items[0x3C3BF8] = words(*(text(f"k{i}") for i in range(7)))
+    items[0x3C3100] = words(*(text(f"b{i}") for i in range(7)))
     items[0x3C3C18] = b"abcdefghijklmnop"
     items[0x3C3CC4] = words(0x300000)
     items[0x300000] = words(0xFFFF)
@@ -69,7 +70,8 @@ def make_program():
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
                            (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),
-                           (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44D078, "t%d"), (0x44D088, "p%d"),
+                           (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44CE28, "x"), (0x44CE30, "y"),
+                           (0x44CF68, "%s"), (0x44CFB8, "NSE"), (0x44D010, "%s%d"), (0x44D018, "%s%d"), (0x44D078, "t%d"), (0x44D088, "p%d"),
                            (0x44D0B0, "a%d"), (0x44D0C0, "s%d"), (0x44D0D8, "%s"),
                            *((a, "lay/%s") for a in (0x44AF80, 0x44AF90, 0x44AFA8, 0x44AFC0, 0x44AFD8, 0x44AFF0,
                                                      0x44B008))):

@@ -39,6 +39,10 @@ char D_0044AF80[GAME_TEXT_SIZE], D_0044AF90[GAME_TEXT_SIZE], D_0044AFA8[GAME_TEX
     D_0044AFD8[GAME_TEXT_SIZE], D_0044AFF0[GAME_TEXT_SIZE], D_0044B008[GAME_TEXT_SIZE];
 
 char D_0044CE20[GAME_TEXT_SIZE];
+char D_0044CE28[GAME_TEXT_SIZE], D_0044CE30[GAME_TEXT_SIZE], D_0044CF68[GAME_TEXT_SIZE], D_0044CFB8[GAME_TEXT_SIZE];
+char D_0044D010[GAME_TEXT_SIZE], D_0044D018[GAME_TEXT_SIZE];
+static char sBankKinds[BANK_KIND_COUNT][GAME_TEXT_SIZE];
+char* D_003C3100[BANK_KIND_COUNT];
 char D_0044D078[GAME_TEXT_SIZE], D_0044D088[GAME_TEXT_SIZE], D_0044D0B0[GAME_TEXT_SIZE], D_0044D0C0[GAME_TEXT_SIZE],
     D_0044D0D8[GAME_TEXT_SIZE];
 char D_0044D070;
@@ -75,15 +79,11 @@ static int ReadText(uint32_t address, char* to) {
     return 0;
 }
 
-/* Reads a format for printf that takes this many numbers and nothing else. */
-static int ReadFormat(uint32_t address, char* to, int numbers) {
-    const char* at = to;
-    if (!ReadText(address, to)) {
-        return 0;
-    }
-    while ((at = strchr(at, '%')) != NULL) {
-        at += 1 + strspn(at + 1, "0123456789-+ #");
-        if (*at == '\0' || strchr("diuxX", *at) == NULL) {
+/* Whether a format for printf takes this many numbers and nothing else. */
+static int TakesNumbers(const char* format, int numbers) {
+    while ((format = strchr(format, '%')) != NULL) {
+        format += 1 + strspn(format + 1, "0123456789-+ #");
+        if (*format == '\0' || strchr("diuxX", *format) == NULL) {
             return 0;
         }
         numbers--;
@@ -91,10 +91,20 @@ static int ReadFormat(uint32_t address, char* to, int numbers) {
     return numbers == 0;
 }
 
+static int ReadFormat(uint32_t address, char* to, int numbers) {
+    return ReadText(address, to) && TakesNumbers(to, numbers);
+}
+
 /* Reads a format that takes a text and nothing else. */
 static int ReadPathFormat(uint32_t address, char* to) {
     const char* at;
     return ReadText(address, to) && (at = strchr(to, '%')) != NULL && at[1] == 's' && strchr(at + 1, '%') == NULL;
+}
+
+/* Reads a format that takes a text and then a number, and nothing else. */
+static int ReadNameFormat(uint32_t address, char* to) {
+    const char* at;
+    return ReadText(address, to) && (at = strchr(to, '%')) != NULL && at[1] == 's' && TakesNumbers(at + 2, 1);
 }
 
 /* Reads a table of addresses of texts. An address of 0 gives NULL. */
@@ -162,6 +172,10 @@ int Game_LoadData(void) {
         ReadPathFormat(0x0044AF90, D_0044AF90) && ReadPathFormat(0x0044AFA8, D_0044AFA8) &&
         ReadPathFormat(0x0044AFC0, D_0044AFC0) && ReadPathFormat(0x0044AFD8, D_0044AFD8) &&
         ReadPathFormat(0x0044AFF0, D_0044AFF0) && ReadPathFormat(0x0044B008, D_0044B008) &&
+        ReadText(0x0044CE28, D_0044CE28) && ReadText(0x0044CE30, D_0044CE30) &&
+        ReadPathFormat(0x0044CF68, D_0044CF68) && ReadText(0x0044CFB8, D_0044CFB8) &&
+        ReadNameFormat(0x0044D010, D_0044D010) && ReadNameFormat(0x0044D018, D_0044D018) &&
+        ReadTexts(0x003C3100, D_003C3100, sBankKinds, BANK_KIND_COUNT) && HasAll(D_003C3100, 0, BANK_KIND_COUNT) &&
         ReadText(0x0044CE20, D_0044CE20) && ReadFormat(0x0044D078, D_0044D078, 1) &&
         ReadFormat(0x0044D088, D_0044D088, 1) && ReadFormat(0x0044D0B0, D_0044D0B0, 1) &&
         ReadFormat(0x0044D0C0, D_0044D0C0, 1) && ReadPathFormat(0x0044D0D8, D_0044D0D8) &&

@@ -17,7 +17,7 @@ cod/00171a08.c cDvd_step
 cod/001810a0.c cDvd_pollJob
 cod/001aa478.c cDvd_takeFreeJob cDvd_startJobHeap
 cod/0014ea28.c func_00201228 cTaskManager_execute
-cod/001bd178.c func_00201788 cSndBgmNode_Unlink
+cod/001bd178.c func_00201788 cSndBgmNode_Unlink cSndSeVoice_Unlink
 cod/002011b0.c func_002011B0
 
 # cHeap, the memory allocator that the queue takes its buffers from.
@@ -47,7 +47,7 @@ cod/00124e68.c cTaskWork_sleep
 cod/system/cTaskWork.c cTaskWork_exit
 cod/0013da98.c TaskFnWork_runAndExit
 cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D5958
-cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link
+cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk
 cod/00160e78.c func_002D5990
 cod/00138fc8.c cScenario_sleepFrames
 cod/001398d0.c InitSubBufferPool_2C3280
@@ -74,7 +74,7 @@ cod/0030d5c8.c func_0030D5C8
 cod/0030d8e0.c func_0030D8E0
 cod/001f6fa8.c FileNameFromObjId
 cod/00313030.c SearchData
-cod/001c25f0.c GetBuiltPackedAddr_1FFA28
+cod/001c25f0.c GetBuiltPackedAddr_1FFA28 cSnd_SeLoadNo
 cod/0012ead8.c cCoreSave_systemInit
 cod/001004c8.c cCoreSave_initItem irand PostInc_D_00566E10_0015B0F0_15B0F0
 cod/001fc138.c cCoreSave_clearPaper
@@ -131,7 +131,7 @@ cod/00309c30.c Tim2CalcBufWidth
 # Debug text.
 cod/002e0f18.c func_002E0F18
 cod/002e0c80.c func_002E0C80
-cod/002c7f88.c func_002E0AE0
+cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk
 cod/002e0b18.c func_002E0B18
 cod/001fd6b8.c sp_char_ck
 cod/002e13d8.c Moji_size_set
@@ -169,15 +169,15 @@ cod/00150418.c Curve_sample
 cod/001fb7d8.c ESLib_ESHermite
 cod/001a4430.c ESLib_ESCatMullRom
 
-# The sound manager (cSnd), as far as music goes.
+# The sound manager (cSnd).
 cod/sound/cSnd.c cSnd_BgmEventSet cSnd_BgmEventStart cSnd_BgmEventFade cSnd_BgmEventStop
-cod/002cf760.c cBgmData_Reset cBgmData_UpdateLoad
+cod/002cf760.c cBgmData_Reset cBgmData_UpdateLoad cSeData_ResolveBank
 cod/002d0128.c cBgmData_LoadNumbered
-cod/002cf258.c cBgmData_IsEmpty cBgmData_IsReady cBgmData_IsReadDone cBgmData_HasLoadBits cBgmData_AddLoadBits cBgmData_Relocate cBgmData_GetHeadPtr cSnd_GetBgmAttr
+cod/002cf258.c cBgmData_IsEmpty cBgmData_IsReady cBgmData_IsReadDone cBgmData_HasLoadBits cBgmData_AddLoadBits cBgmData_Relocate cBgmData_GetHeadPtr cSnd_GetBgmAttr cSeData_IsAlive cSeData_IsFailed cSeData_SetFailed cSeData_IsReadDone cSeData_IsBankIdle cSeData_HasLoadBits cSeData_AddLoadBits cSeData_HeapAlloc cSeData_HeapFree cSeData_AllocSysMem cSeData_RegisterBank cSeData_LoadNumbered
 cod/002d0220.c cBgmData_PrepareDecode
 cod/002d14f8.c cSnd_AllocBgmNode
 cod/0013eba0.c cSnd_BgmNodeSet
-cod/002cc578.c cSnd_BgmNodeStart cSndBgmNode_Init cSndBgmNode_Release
+cod/002cc578.c cSnd_BgmNodeStart cSndBgmNode_Init cSndBgmNode_Release cSndSeVoice_Init
 cod/002cc728.c cSndBgmNode_Setup
 cod/002cc628.c cSndBgmNode_StepState
 cod/001f5a98.c cSndBgmNode_Run
@@ -187,6 +187,27 @@ cod/0031c928.c func_0031C928
 cod/002b5bb8.c cSndBgmNode_Resume ClearFlagBits_373858
 cod/002af638.c cSndBgmNode_IsActive
 cod/002c9e78.c func_002C9E78
+cod/0028fe58.c cSnd_resetAll
+
+# Banks of sound effects, and the sound processor's memory that they're loaded to.
+cod/002cf310.c cSeData_Update cSeData_Release
+cod/002cf600.c cSeData_LoadFile cSeData_CheckImage cSeData_HasBankKeys
+cod/002cfd50.c cSeData_SelectHeap
+cod/00139910.c cSif_allocAndForward
+cod/002bb1f0.c cSnd_SeLoadFile
+cod/002cb778.c cSnd_SeIsLoaded cSndMemHeap_OpenSub
+cod/002cc4b8.c cSnd_GetSeData
+cod/002cd638.c cSndMemHeap_OpenMain
+cod/001b7de8.c cSndMemHeap_OpenRoot
+cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk
+cod/001aad88.c cSndMemHeap_Free
+cod/002cb6e0.c cSndMemHeap_Close
+
+# Sound effects that play.
+cod/002cbba0.c cSnd_SeVoiceCallAll
+cod/002cb5b8.c cSndSeVoice_Release
+cod/002cda38.c cSndSeVoice_IsActive
+cod/002cc4c8.c cSnd_GetVoice
 
 # The sound layer between the sound manager and CRI's player. Functions that
 # docs/platform-calls.csv lists as the platform's are here too, because they use the

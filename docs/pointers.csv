@@ -171,3 +171,5 @@ SndStream,handle,integer,certain,yes,"holds what func_00329438 and func_003297A8
 SndStream,buf,integer,certain,yes,holds the PS2 address of what func_0031C8E0 returned; the sound layer reads the fields after it by their offsets on the PS2
 SeqNode,parent,integer,certain,yes,holds the PS2 address of the SeqLink that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2
 SeqLink,node,integer,certain,yes,holds the PS2 address of the SeqNode that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2
+cSnd,seEntry,pointer,certain,yes,holds the address of seTable; cSnd_GetSeData adds an index times the size of a cSeData to it
+cSnd,seTable,struct,certain,yes,cSnd_GetSeData gives an entry to cSeData_Release and cSeData_Update; those keep pointers to the bank and its heap in it

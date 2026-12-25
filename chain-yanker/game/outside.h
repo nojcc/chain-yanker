@@ -13,6 +13,7 @@ extern Outside* D_003C2648;
 
 struct cCoreSave;
 struct cScenario;
+struct cSeData;
 struct cSnd;
 struct cSndBgmNode;
 struct cVec;
@@ -22,6 +23,7 @@ void func_002B4BC0(void* movie);
 void func_002BDBD0(void* vibration);
 int cSnd_SeCall_2CB8A0(struct cSnd* sound, int bank, short number, short key, short volume, unsigned int id,
                        int arg);
+int cSeData_PrepareDecode(struct cSeData* d);
 void cCoreSave_gameInit(struct cCoreSave* save);
 void cSaveLoad_openLoad(void* card);
 void cSubScr_SubScrOn(void* screen, int id, unsigned char a, unsigned char b);

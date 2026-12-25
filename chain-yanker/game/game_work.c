@@ -28,6 +28,10 @@ int* Game_DebugFlags(void) {
     return &D_007474A0.debugFlags;
 }
 
+unsigned short* Game_Room(void) {
+    return &D_007474A0.room;
+}
+
 int* Game_Flags5D8(void) {
     return &D_007474A0.flags5D8;
 }

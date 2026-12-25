@@ -224,6 +224,7 @@ inline std::string LayoutFile(const std::string& name, int language) {
     return "lay/" + std::to_string(language) + "/" + name + ".l";
 }
 constexpr const char* kLayoutTag = "SET";
+constexpr const char* kBankTag = "NSE";    // what a bank of effects starts with
 constexpr uint32_t kTexturePlace = 0x3000; // in video memory
 
 constexpr int kSoundRate = 48000;
@@ -332,6 +333,16 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044D0D8, Text("tune/%s.afs")},
     };
     items.insert(items.end(), layouts.begin(), layouts.end());
+    std::vector<uint32_t> banks;
+    for (int i = 0; i < 7; i++) {
+        banks.push_back(addText("b" + std::to_string(i)));
+    }
+    const std::vector<Item> effects = {
+        {0x003C3100, Words(banks)},       {0x0044CE28, Text("first")},  {0x0044CE30, Text("third")},
+        {0x0044CF68, Text("noise/%s.x")}, {0x0044CFB8, Text(kBankTag)}, {0x0044D010, Text("%s-%d")},
+        {0x0044D018, Text("%s_%d")},
+    };
+    items.insert(items.end(), effects.begin(), effects.end());
     return MakeProgram(items);
 }
 

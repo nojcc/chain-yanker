@@ -1800,6 +1800,312 @@
       "why": "The port doesn't play effects through CRI's library.",
       "from": "        if (*(unsigned char *)((char *)obj + 0xD) & 8) {\n            if (f & 3) {\n                func_0037C6A0(p);\n            }\n        }\n",
       "to": ""
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int D_00603A40;\n",
+      "to": "extern char *func_002A9648(void *heap, char *data, unsigned int size);\n"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The bank from the disc has room for a PS2 address.",
+      "from": "if (p->f20 != (int)p)               /* 0x20 */\n                func_002A9648((int)d->pool, p, p->f20 - (int)p, 0x10);",
+      "to": "if (p->f20 != (int)Ps2_Address(p))\n                func_002A9648(d->pool, (char *)p, p->f20 - Ps2_Address(p));"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The bank from the disc has room for a PS2 address.",
+      "from": "if (p->f20 != (int)p)\n        d->f30",
+      "to": "if (p->f20 != (int)Ps2_Address(p))\n        d->f30"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The size reaches the function in a register that the caller sets.",
+      "from": "int cSeData_HeapAlloc(cSeData *d) { return cSndMemHeap_Alloc((int)d->head); }",
+      "to": "int cSeData_HeapAlloc(cSeData *d, int size) { return cSndMemHeap_Alloc((cSndMemHeap *)(void *)d->head, size); }"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The address reaches the function in a register that the caller sets, and the field is further on with 8-byte pointers.",
+      "from": "int cSeData_HeapFree(int *a0) { return cSndMemHeap_Free(a0[3]); }",
+      "to": "void cSeData_HeapFree(cSeData *d, int address) { cSndMemHeap_Free((cSndMemHeap *)(void *)d->head, address); }"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The bank from the disc has room for a PS2 address.",
+      "from": "func_00374B70(d->bankIdS, d->f14, d->sysMem, d->f1C, p->f18);\n    SdeSsqHedOpen(d->bankIdS, d->f14, d->sysMem, d->f1C);",
+      "to": "func_00374B70(d->bankIdS, Ps2_Pointer(d->f14), d->sysMem, d->f1C, Ps2_Pointer(p->f18));\n    SdeSsqHedOpen(d->bankIdS, Ps2_Pointer(d->f14), d->sysMem, d->f1C);"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The port's sprintf writes up to 0x80 bytes.",
+      "from": "    int buf[16];",
+      "to": "    char buf[0x80];"
+    },
+    {
+      "file": "cod/sound/cSnd.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void *cSnd_GetSeData(void *a0, int a1);\nextern int cSeData_IsAlive(void *p);\nextern int cSeData_IsFailed(void *p);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cf310.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void func_00375A78(int);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cf310.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\"\nvoid *func_003A52F0(void *data, int value, unsigned int size);"
+    },
+    {
+      "file": "cod/002cf310.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void Tramp_sceSifFreeSysMemory_3B5A50(int);\nextern void cSeData_HeapFree(cSeData *, int);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cf310.c",
+      "why": "The memory is a number, which the function takes as a pointer.",
+      "from": "Tramp_sceSifFreeSysMemory_3B5A50(d->sysMem);",
+      "to": "Tramp_sceSifFreeSysMemory_3B5A50((void *)(size_t)d->sysMem);"
+    },
+    {
+      "file": "cod/002cf310.c",
+      "why": "The field holds a PS2 address.",
+      "from": "cHeap_free(d->pool, (void *)d->f24);",
+      "to": "cHeap_free(d->pool, Ps2_Pointer(d->f24));"
+    },
+    {
+      "file": "cod/002cf310.c",
+      "why": "The struct holds pointers, so it's larger here.",
+      "from": "func_003A52F0(d, 0, 0x40);",
+      "to": "func_003A52F0(d, 0, sizeof(cSeData));"
+    },
+    {
+      "file": "cod/002cf600.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\"\nint func_003A5BD8(const void *a, const void *b, size_t size);\nint func_003A6C58(char *to, const char *format, ...);"
+    },
+    {
+      "file": "cod/002cf600.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern char D_00603A40[];\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cf600.c",
+      "why": "The bank from the disc has room for a PS2 address.",
+      "from": "b->f10 += (int)b;\n        d->buf->f20 += (int)b;\n        d->buf->f28 += (int)b;\n        if (d->buf->f18 != 0)\n            d->buf->f18 += (int)b;",
+      "to": "b->f10 += (int)Ps2_Address(b);\n        d->buf->f20 += (int)Ps2_Address(b);\n        d->buf->f28 += (int)Ps2_Address(b);\n        if (d->buf->f18 != 0)\n            d->buf->f18 += (int)Ps2_Address(b);"
+    },
+    {
+      "file": "cod/002cf600.c",
+      "why": "The last parameter is a pointer.",
+      "from": "int cSeData_LoadFile(cSeData *d, int bankId, int arg)",
+      "to": "int cSeData_LoadFile(cSeData *d, int bankId, const char *arg)"
+    },
+    {
+      "file": "cod/002cf600.c",
+      "why": "The port's sprintf writes up to 0x80 bytes.",
+      "from": "char name[0x40];",
+      "to": "char name[0x80];"
+    },
+    {
+      "file": "cod/002cf760.c",
+      "why": "The bank from the disc has room for a PS2 address.",
+      "from": "if (base != (int)d->buf) {",
+      "to": "if (base != (int)Ps2_Address(d->buf)) {"
+    },
+    {
+      "file": "cod/002cf760.c",
+      "why": "Leaves out a debug message.",
+      "from": "        if ((D_00747A34 & 0x10000000) != 0)\n            func_003A6A20(D_0044CF78, d->f3C, d->bankId, d->buf->f2C);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cfd50.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cfd50.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern char D_00602F80[];\nextern char D_00603310[];\nextern char D_006036A0[];\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cfd50.c",
+      "why": "The port's header declares the heap as a struct.",
+      "from": "    case 0:\n        d->pool = &D_00754210;\n        d->head = (cSeBuf *)D_00602F80;",
+      "to": "    case 0:\n        d->pool = &D_00754210;\n        d->head = (cSeBuf *)(void *)&D_00602F80;"
+    },
+    {
+      "file": "cod/002cfd50.c",
+      "why": "The port's header declares the heap as a struct.",
+      "from": "    case 3:\n        d->pool = &D_00754210;\n        d->head = (cSeBuf *)D_00602F80;",
+      "to": "    case 3:\n        d->pool = &D_00754210;\n        d->head = (cSeBuf *)(void *)&D_00602F80;"
+    },
+    {
+      "file": "cod/002cfd50.c",
+      "why": "The port's header declares the heap as a struct.",
+      "from": "d->head = (cSeBuf *)D_006036A0;",
+      "to": "d->head = (cSeBuf *)(void *)&D_006036A0;"
+    },
+    {
+      "file": "cod/002cfd50.c",
+      "why": "The port's header declares the heap as a struct.",
+      "from": "d->head = (cSeBuf *)D_00603310;",
+      "to": "d->head = (cSeBuf *)(void *)&D_00603310;"
+    },
+    {
+      "file": "cod/00139910.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int Obj3290_Tramp_003313E0_9298(void *self);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/00139910.c",
+      "why": "The result is an address in the I/O processor's memory, a number of 4 bytes.",
+      "from": "int cSif_allocAndForward(int a, int b, void **out, int size) {",
+      "to": "int cSif_allocAndForward(void *a, int b, int *out, int size) {"
+    },
+    {
+      "file": "cod/00139910.c",
+      "why": "The result is an address in the I/O processor's memory, a number of 4 bytes.",
+      "from": "*out = mem;",
+      "to": "*out = (int)(size_t)mem;"
+    },
+    {
+      "file": "cod/00139910.c",
+      "why": "The result is an address in the I/O processor's memory, a number of 4 bytes.",
+      "from": "r = Forward2D2F78_2D3020(a, b, (int)mem, size);",
+      "to": "r = Forward2D2F78_2D3020(a, b, (int)(size_t)mem, size);"
+    },
+    {
+      "file": "cod/00139910.c",
+      "why": "The first parameter is a pointer.",
+      "from": "extern int Forward2D2F78_2D3020(int a, int b, int c, int d);",
+      "to": "#include <stddef.h>\nextern int Forward2D2F78_2D3020(void *a, int b, int c, int d);"
+    },
+    {
+      "file": "cod/002bb1f0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\"\nchar *func_003A54D8(const char *text, int character);"
+    },
+    {
+      "file": "cod/002cb778.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cb778.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void func_003A52F0(void *, int, int);\nextern void cSndMemHeap_ResetFirstBlk(void *);\nextern int cSndMemHeap_Alloc(int, int);\n",
+      "to": "void *func_003A52F0(void *data, int value, unsigned int size);\n"
+    },
+    {
+      "file": "cod/002cb778.c",
+      "why": "The port's struct for a bank is cSeData.",
+      "from": "cSndSeEntry *e;",
+      "to": "cSeData *e;"
+    },
+    {
+      "file": "cod/002cb778.c",
+      "why": "The port's struct for a bank is cSeData.",
+      "from": "if (e->owner == -1) return 1;",
+      "to": "if (e->f3C == -1) return 1;"
+    },
+    {
+      "file": "cod/002cc4b8.c",
+      "why": "The port's struct for a bank is cSeData.",
+      "from": "cSndSeEntry *cSnd_GetSeData(cSnd *self, int idx)",
+      "to": "cSeData *cSnd_GetSeData(cSnd *self, int idx)"
+    },
+    {
+      "file": "cod/001c25f0.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "int cSnd_SeLoadNo(int a0, int a1, int a2) {",
+      "to": "struct cSnd;\nstruct cSeData *cSnd_GetSeData(struct cSnd *self, int idx);\nint cSeData_LoadNumbered(struct cSeData *d, int bankId, int number);\nint cSnd_SeLoadNo(struct cSnd *a0, int a1, int a2) {"
+    },
+    {
+      "file": "cod/001c25f0.c",
+      "why": "The number reaches the function in a register that the caller sets.",
+      "from": "cSeData_LoadNumbered(cSnd_GetSeData(a0), a1, a2)",
+      "to": "cSeData_LoadNumbered(cSnd_GetSeData(a0, a1), a1, a2)"
+    },
+    {
+      "file": "cod/0028fe58.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/0028fe58.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void *cSnd_GetSeData(cSnd *self, int idx);\nextern void cSeData_Release(void *data);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/00150738.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "#define CSND_BLK0_SET(heap, field, v) (*(int *)&CSND_HEAP_BLK0(heap)->field = (int)(v))",
+      "to": "#define CSND_BLK0_SET(heap, field, v) (CSND_HEAP_BLK0(heap)->field = (v))"
+    },
+    {
+      "file": "cod/00150738.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "#define CSND_HEAP_BLK0(heap) ((cSndMemBlk *)*(int *)&(heap)->self)",
+      "to": "#define CSND_HEAP_BLK0(heap) (&(heap)->self->blk[0])"
+    },
+    {
+      "file": "cod/002cb6e0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cb6e0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern cSndSeEntry *cSnd_GetSeData(cSnd *self, int idx);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cbba0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cbba0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int cSeData_IsAlive(cSndSeEntry *e);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cb5b8.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cb5b8.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern cSndSeEntry *cSnd_GetSeData(cSnd *self, int idx);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/001aad88.c",
+      "why": "The file calls this without declaring it.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\ncSndMemBlk *cSndMemHeap_FindBlk(cSndMemHeap *heap, int addr);"
     }
   ]
 }

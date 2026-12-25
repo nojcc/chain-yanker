@@ -14,6 +14,7 @@
 #define D_00747A24 (*Game_Flags())
 #define D_00747A2C (*Game_Sys())
 #define D_00747A34 (*Game_DebugFlags())
+#define D_00747A50 (*Game_Room())
 #define D_00747A78 (*Game_Flags5D8())
 #define D_00747A84 (*Game_Flags5E4())
 

@@ -38,6 +38,16 @@ int func_003A5678(const char* a, const char* b) {
     return strcmp(a, b);
 }
 
+/* strncmp */
+int func_003A5BD8(const void* a, const void* b, size_t size) {
+    return strncmp(a, b, size);
+}
+
+/* strchr */
+char* func_003A54D8(const char* text, int character) {
+    return strchr(text, character);
+}
+
 /* strtok */
 char* func_003A9470(char* text, const char* delimiters) {
     static char* rest;

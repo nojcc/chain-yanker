@@ -8,12 +8,20 @@
 #include "game/decomp.h"
 #include "game/fade.h"
 #include "game/outside.h"
+#include "game/sound.h"
 #include "game/title.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
+#include "godhand/gameWork.h"
+
+/* The title screen's number among the rooms */
+enum { ROOM_TITLE = 0x20 };
 
 void func_002A5998(void) {
-    const int hasTitle = !Game_AreFadesRepeating() && Title_Start();
+    int hasTitle;
+    D_007474A0.room = ROOM_TITLE;
+    func_002CABE8(&D_005FEE00);
+    hasTitle = !Game_AreFadesRepeating() && Title_Start();
     for (;;) {
         if (hasTitle) {
             Title_Move();

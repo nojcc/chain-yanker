@@ -130,7 +130,7 @@ typedef struct cSnd {
     char unk2C[8];
     cSndSeVoice *voicePool;
     cSndBgmNode *bgmPool;
-    cSndSeEntry *seEntry;
+    cSeData* seEntry;          /* the first in seTable */
     cBgmData* unk40;           /* the first of the two in bgmData */
     int f44;
     int f48;
@@ -165,7 +165,7 @@ typedef struct cSnd {
     cSndSeRecent recent[CSND_SE_RECENT_NUM];
     int recentPos;
     char unk1E4[0xC];
-    cSndSeEntry seTable[CSND_SE_ENTRY_NUM];
+    cSeData seTable[CSND_SE_ENTRY_NUM]; /* the banks of sound effects */
     char bgmData[2 * sizeof(cBgmData)];
     char unkF78[8];
     cSndSeVoice voice[CSND_VOICE_NUM];

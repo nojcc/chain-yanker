@@ -67,6 +67,52 @@ An entry is 32 bytes. A request for music is the number of an entry.
 
 The volume is multiplied by the game's own for that kind of music and by the fade. A table in the game's program turns the result into tenths of a decibel. The port reads that table from the player's copy.
 
+## Banks of effects
+
+Sound effects are in banks, one in each file. Two are always loaded, and each room has one of its own. `cSeData` loads them, and [the sound driver](#the-sound-driver) plays them. Numbers have their lowest byte first, and a place in the file is counted from its start.
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x00 | 4 | What marks the format, which the port reads from the game's program |
+| 0x04 | 4 | The version, a float: 1.1 |
+| 0x08 | 4 | The bank's number |
+| 0x0C | 1 | 0. The game sets it once it has added the file's address to the places |
+| 0x10 | 4 | Where the list of effects is |
+| 0x18 | 4 | Where the list for CRI's library is, or 0 |
+| 0x20, 0x24 | 4 each | Where the table of samples is, and its size |
+| 0x28, 0x2C | 4 each | Where the samples are, and their size |
+| 0x30 | 4 | Where the name of an archive for CRI's library is, or 0 |
+
+The table of samples goes to the I/O processor's memory and the samples to the sound processor's. The game then keeps only what comes before them. In the port both copies are done at once. The archive isn't loaded.
+
+**The list** starts with how many effects there are, then at 0x04 where they start, at 0x10 where the table of curves is, and at 0x14 how many choices of curves that has. An effect is 48 bytes:
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x04 | 2 | The sample's number |
+| 0x06 | 1 | The first voice it may use |
+| 0x07 | 1 | How many more after that |
+| 0x08 | 1 | The priority |
+| 0x09 | 1 | How it follows a place in the world |
+| 0x0E | 2 | Flags. 1, 2 and 4 keep the distance or the direction from changing the volume, the pitch and the pan. 0x20 lets it end one of the same priority. 0x8000 means there's no effect |
+| 0x10, 0x12 | 2 each | The volume in stereo, and in surround sound |
+| 0x14, 0x16 | 2 each | The pan in stereo, and in surround sound |
+| 0x18, 0x1A | 2 each | The lowest and the highest random pitch |
+| 0x1C | 2 | The pitch, which is added to that |
+| 0x1E | 1 | The choice of curves |
+| 0x20 | 1 | Flags. 0x80 marks one that another effect can stop |
+| 0x21 | 1 | How many effects after this one can be played in its place, at random |
+| 0x22 | 1 | How many frames have to pass before it's played again |
+| 0x23 | 1 | How many others have to be played before one of those is again |
+| 0x24, 0x25, 0x26 | 1 each | More flags for a place in the world and for slow motion |
+| 0x28 | 2 | The number of a file for CRI's library, or 0xFFFF |
+
+**The table of samples** has 16 bytes for each: where it is among the samples, its rate, and the two words of its envelope, which are those of the sound processor.
+
+**The samples** are in the format of the sound processor. A block is 16 bytes: a byte with a shift and the choice of a filter, a byte with flags, and 28 samples of 4 bits. A flag of 1 ends the sound, 2 makes it repeat, and 4 marks where it goes back to. `libps2host` decodes them.
+
+**The sound processor's memory** is 2 MB. The game keeps the first half for the two banks that are always loaded, and the second for the room's and its enemies'.
+
 ## The sound driver
 
 Sound effects go through Capcom's sound driver (`Sde*`). On the PS2 one half runs on the main processor and the other on the I/O processor, which is next to the sound processor. The port builds the first half from the decompilation, with the rest of it in `bindings/sde.c`, and `bindings/sound_driver.cpp` replaces the second. [libps2host](../libps2host/README.md) plays the samples.

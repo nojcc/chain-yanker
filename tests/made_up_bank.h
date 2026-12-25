@@ -114,6 +114,28 @@ inline void MakeSounds(const std::vector<Sound>& sounds, Bytes* table, Bytes* sa
     }
 }
 
+// A bank as it is in a file: the list, the table of sounds and the sounds.
+inline Bytes MakeFile(const char* tag, int number, const Bytes& list, const std::vector<Sound>& sounds) {
+    Bytes table, samples, file(0x40);
+    MakeSounds(sounds, &table, &samples);
+    for (int i = 0; tag[i] != 0; i++) {
+        file[i] = static_cast<unsigned char>(tag[i]);
+    }
+    Put(&file, 0x04, 0x3F8CCCCD, 4); // 1.1
+    Put(&file, 0x08, number, 4);
+    const auto add = [&](size_t place, const Bytes& part) {
+        file.resize((file.size() + 63) / 64 * 64);
+        Put(&file, place, static_cast<uint32_t>(file.size()), 4);
+        file.insert(file.end(), part.begin(), part.end());
+    };
+    add(0x10, list);
+    add(0x20, table);
+    Put(&file, 0x24, static_cast<uint32_t>(table.size()), 4);
+    add(0x28, samples);
+    Put(&file, 0x2C, static_cast<uint32_t>(samples.size()), 4);
+    return file;
+}
+
 } // namespace MadeUpBank
 
 #endif
