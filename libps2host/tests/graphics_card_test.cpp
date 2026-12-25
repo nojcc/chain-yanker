@@ -396,10 +396,21 @@ static void TestMany() {
 }
 
 // In a window, the picture goes from the card straight to the screen, in all of its pixels.
+// Whether the window changes pictures only between two of the display's.
+static bool WaitsForDisplay() {
+    SDL_Window** windows = SDL_GetWindows(nullptr);
+    CHECK(windows && windows[0]);
+    int interval = 0;
+    CHECK(SDL_GetRenderVSync(SDL_GetRenderer(windows[0]), &interval));
+    SDL_free(windows);
+    return interval == 1;
+}
+
 static void TestWindow() {
     SDL_DestroyGPUDevice(device);
     CHECK(SetVideo({true, 2, 16, 9}));
     CHECK(OpenWindow("Test"));
+    CHECK(WaitsForDisplay());
     CHECK(GetRenderer().GetScale().across == 32 && GetRenderer().GetScale().down == 24);
     for (int frame = 0; frame < 5; frame++) {
         ResetGraphics();
@@ -429,6 +440,12 @@ static void TestWindow() {
     CHECK(at(2, 2) == 0xFF0000 && at(48, 98) == 0xFF0000 && at(52, 2) == 0x00FF00 && at(98, 48) == 0x00FF00);
     CHECK(at(52, 52) == 0 && at(98, 98) == 0);
     SDL_DestroySurface(surface);
+    CloseWindow();
+
+    // The same when the processor draws.
+    CHECK(SetVideo({false, 1, 4, 3}));
+    CHECK(OpenWindow("Test"));
+    CHECK(WaitsForDisplay());
     CloseWindow();
 }
 
