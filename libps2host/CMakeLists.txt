@@ -5,10 +5,14 @@ project(libps2host VERSION 0.1.0 LANGUAGES C CXX)
 option(LIBPS2HOST_TESTS "Build libps2host's tests" ${PROJECT_IS_TOP_LEVEL})
 option(LIBPS2HOST_SAMPLE "Build libps2host's sample program" ${PROJECT_IS_TOP_LEVEL})
 
-# A program that includes this folder adds SDL3 first. By itself, the library uses an
-# installed one, which SDL3_ROOT can point to.
+# A program that includes this folder adds SDL3 and the video decoder, mpeg2, first. By
+# itself, the library uses an installed SDL3, which SDL3_ROOT can point to, and builds the
+# decoder from the folder next to it.
 if(NOT TARGET SDL3::SDL3)
     find_package(SDL3 REQUIRED CONFIG)
+endif()
+if(NOT TARGET mpeg2)
+    add_subdirectory(../external/mpeg2 mpeg2)
 endif()
 
 # The shaders are part of the library as text. Whoever runs them compiles them.
@@ -25,6 +29,7 @@ add_library(libps2host STATIC
     include/ps2host/audio.h
     include/ps2host/graphics.h
     include/ps2host/input.h
+    include/ps2host/mpeg.h
     include/ps2host/os.h
     include/ps2host/record.h
     include/ps2host/time.h
@@ -56,12 +61,13 @@ add_library(libps2host STATIC
     src/os/scheduler.cpp
     src/record/record.cpp
     src/time/time.cpp
+    src/video/mpeg.cpp
     src/video/window.cpp
     src/video/window.h)
 set_target_properties(libps2host PROPERTIES
     OUTPUT_NAME ps2host CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 target_include_directories(libps2host PUBLIC include PRIVATE src)
-target_link_libraries(libps2host PRIVATE SDL3::SDL3)
+target_link_libraries(libps2host PRIVATE SDL3::SDL3 mpeg2)
 if(MSVC)
     target_compile_options(libps2host PRIVATE /W4)
 else()
