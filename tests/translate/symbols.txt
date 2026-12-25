@@ -1,0 +1,6 @@
+// Made-up addresses on the PS2.
+gBoats = 0x01F00100;
+gFirst = 0x01F00000; // type:data
+gLast = 0x01F00004;
+Harbour_Arrive = 0x00180000;
+Harbour_Count = 0x00180040;

@@ -41,10 +41,15 @@ endif()
 
 add_subdirectory(external/mpeg2)
 
+include(cmake/Translate.cmake)
+
 set(LIBPS2HOST_TESTS ${BUILD_TESTING} CACHE BOOL "Build libps2host's tests")
 set(LIBPS2HOST_SAMPLE ${BUILD_TESTING} CACHE BOOL "Build libps2host's sample program")
 add_subdirectory(libps2host)
 add_subdirectory(chain-yanker)
+if(BUILD_TESTING)
+    add_subdirectory(tests/translate)
+endif()
 
 if(BUILD_TESTING AND NOT CHAIN_YANKER_SANITIZE)
     add_test(NAME scripts

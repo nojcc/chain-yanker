@@ -43,6 +43,11 @@ add_library(ps2 STATIC
 target_include_directories(ps2 PUBLIC ps2/include)
 set_target_properties(ps2 PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
+# What translated code needs (see cmake/Translate.cmake).
+add_library(translated STATIC ps2/translated.cpp ps2/include/ps2/translated.h)
+target_include_directories(translated PUBLIC ps2/include)
+target_link_libraries(translated PUBLIC libps2host PRIVATE SDL3::SDL3)
+
 # Files from the decompilation that the port builds as they are. For now, these
 # are functions of the VU0 math library, and bindings/ has the rest of that library.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS decomp-sources.txt)
