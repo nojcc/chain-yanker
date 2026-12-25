@@ -43,26 +43,28 @@ Images and lists that come from the game don't belong in the repository.
 
 ### Your copy of the game
 
-The program needs the files from the disc of your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. It uses a folder that contains at least `_DATA.AFS`, `GODHAND.FST` and `SLUS_215.03`, which are at the top of the disc. The first two hold the game's files, and the third is its executable, from which the port reads the tables and names that its code needs:
+The program needs the files from the disc of your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. It reads them from either of these:
 
-- Copy all the files from the disc to a folder, or
-- open your disc image and use the folder it appears as, such as `/Volumes/NAME`. It has to be open whenever you run the program. The program can't read an `.iso` file itself.
+- an image of the disc, as an `.iso` file, or
+- a folder with at least `_DATA.AFS`, `GODHAND.FST` and `SLUS_215.03`, which are at the top of the disc. The first two hold the game's files, and the third is its executable, from which the port reads the tables and names that its code needs.
 
-Set the folder once:
+Set where it is once:
 
 ```bash
-build/macos-arm64/chain-yanker/chain-yanker --set-game path/to/folder
+build/macos-arm64/chain-yanker/chain-yanker --set-game path/to/game.iso
 ```
 
-This checks the files, then saves the folder's full path in a settings file, `~/Library/Application Support/chain-yanker/chain-yanker.ini` on macOS. You can also edit that file. A line sets the folder:
+This checks the files, then saves the full path in a settings file, `~/Library/Application Support/chain-yanker/chain-yanker.ini` on macOS. You can also edit that file. A line sets the path:
 
 ```ini
-game = /full/path/to/folder
+game = /full/path/to/game.iso
 ```
 
-To use another copy for one run, add `--game path/to/folder`, which takes priority over the saved one. `--config path/to/file.ini` uses a different settings file.
+To use another copy for one run, add `--game path/to/copy`, which takes priority over the saved one. `--config path/to/file.ini` uses a different settings file.
 
-If no folder is set, or the files are missing, incomplete or damaged, the program says what's wrong and exits with status 1. It never writes to the game's folder.
+If no path is set, or the files are missing, incomplete or damaged, the program says what's wrong and exits with status 1. It never writes to your copy.
+
+An image has to be a plain one: a copy of every sector, 2048 bytes each. Compressed ones, such as `.chd` and `.cso`, can't be read.
 
 ### Drawing
 
@@ -82,7 +84,7 @@ The graphics card needs macOS so far. [The library's documentation](../libps2hos
 
 ### Listing and extracting the game's files
 
-`chain-yanker-files`, in the same folder as the program, reads `_DATA.AFS`. It uses the saved folder, and takes `--game` and `--config` too.
+`chain-yanker-files`, in the same folder as the program, reads `_DATA.AFS`. It uses the saved copy, and takes `--game` and `--config` too.
 
 ```bash
 build/macos-arm64/chain-yanker/chain-yanker-files list

@@ -27,7 +27,7 @@ PathTable* InitSlotTable_1FF800(PathTable* self) {
     return self;
 }
 
-/* Loads an archive in the game's folder as partition 0, and waits for it. */
+/* Loads an archive at the top of the disc as partition 0, and waits for it. */
 static int LoadAndWaitReady(const char* name) {
     if (func_00322AF8(0, name, NULL, sPartitionInfo) != 0) {
         return 0;
@@ -38,7 +38,7 @@ static int LoadAndWaitReady(const char* name) {
     return 1;
 }
 
-/* Reads a file in the game's folder into a new buffer, and waits for it. */
+/* Reads a file at the top of the disc into a new buffer, and waits for it. */
 static unsigned char* ReadWholeFile(const char* name, unsigned int* size) {
     unsigned char* data;
     int sectors;

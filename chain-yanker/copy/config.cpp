@@ -1,5 +1,5 @@
 // The settings file. Each line is "name = value", and lines that start with '#'
-// are comments. "game" is the folder of the player's copy, and the program has more.
+// are comments. "game" is the path of the player's copy, and the program has more.
 #include <filesystem>
 #include <sstream>
 #include <string>
@@ -54,15 +54,15 @@ std::string Copy::DefaultConfigPath() {
     return path;
 }
 
-bool Copy::SaveGameFolder(const std::string& folder, const std::string& configPath, std::string* error) {
-    if (!Files::LoadGame(folder, error)) {
+bool Copy::SaveGamePath(const std::string& path, const std::string& configPath, std::string* error) {
+    if (!Files::LoadGame(path, error)) {
         return false;
     }
     std::error_code failure;
     const std::filesystem::path absolute =
-        std::filesystem::absolute(std::filesystem::path(std::u8string(folder.begin(), folder.end())), failure);
+        std::filesystem::absolute(std::filesystem::path(std::u8string(path.begin(), path.end())), failure);
     if (failure) {
-        *error = "Can't find the full path of " + folder + ": " + failure.message();
+        *error = "Can't find the full path of " + path + ": " + failure.message();
         return false;
     }
     const std::u8string full = absolute.lexically_normal().u8string();
@@ -109,13 +109,13 @@ bool Copy::FindSetting(const std::string& wanted, const std::string& configPath,
     return true;
 }
 
-std::string Copy::FindGameFolder(const std::string& given, const std::string& configPath, std::string* error) {
+std::string Copy::FindGamePath(const std::string& given, const std::string& configPath, std::string* error) {
     if (!given.empty()) {
         return given;
     }
     std::string value;
     if (FindSetting(kGame, configPath, &value, error) && value.empty()) {
-        *error = "The folder with the game's files isn't set.";
+        *error = "The path of your copy of the game isn't set.";
     }
     return value;
 }

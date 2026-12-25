@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-/* A file in the game's folder, or in an archive there. It needs no closing. */
+/* A file at the top of the disc, or in an archive there. It needs no closing. */
 typedef struct GameFile {
     const void* container;
     uint64_t offset;
@@ -20,7 +20,7 @@ typedef struct GameFile {
 
 typedef struct GameArchive GameArchive;
 
-/* Finds a file in the game's folder. Case doesn't matter. Returns 0 if there is
+/* Finds a file at the top of the disc. Case doesn't matter. Returns 0 if there is
  * none. */
 int Copy_FindGameFile(const char* name, GameFile* file);
 

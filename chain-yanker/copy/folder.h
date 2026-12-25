@@ -10,8 +10,8 @@
 
 namespace Files {
 
-// The files in the folder of the player's copy of the game. Only the top level
-// is used, because the game reads nothing else there.
+// The files of the player's copy of the game, from a folder or an image of its disc.
+// Only the ones at the top are used, because the game reads nothing else there.
 struct Game {
     struct Entry {
         std::string name;
@@ -31,8 +31,8 @@ struct Game {
     const File* Find(const std::string& name) const;
 };
 
-// Returns null, after setting error, if the folder doesn't have the game's files
-// or they're damaged.
-std::unique_ptr<Game> LoadGame(const std::string& folder, std::string* error);
+// Loads the game from a folder or an image. Returns null, after setting error, if it
+// doesn't have the game's files or they're damaged.
+std::unique_ptr<Game> LoadGame(const std::string& path, std::string* error);
 
 } // namespace Files

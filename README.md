@@ -10,7 +10,7 @@ The port is cross-platform by design. macOS on Apple Silicon is the first suppor
 
 ## You need your own copy of the game
 
-This repository contains no game files and no data from them: no models, textures, sounds, movies, tables or text. The port reads all of that from your copy when it runs. The port needs files from your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. [BUILDING.md](docs/BUILDING.md#your-copy-of-the-game) explains how to set the folder.
+This repository contains no game files and no data from them: no models, textures, sounds, movies, tables or text. The port reads all of that from your copy when it runs. The port needs files from your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. [BUILDING.md](docs/BUILDING.md#your-copy-of-the-game) explains how to set where it is: an `.iso` image, or a folder with the files.
 
 ## Building
 

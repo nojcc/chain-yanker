@@ -1,5 +1,7 @@
-// Checks the archive reader, the file list and the file functions in the bindings, on
-// small made-up archives.
+// Checks the readers of archives and disc images, the file list and the file functions in
+// the bindings, on small made-up ones. With the argument "image", the game that the
+// functions read is in a disc image.
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -10,6 +12,7 @@
 #include "bindings/cri.h"
 #include "copy/afs.h"
 #include "copy/copy.h"
+#include "copy/disc.h"
 #include "copy/file_list.h"
 #include "copy/files.h"
 #include "copy/program.h"
@@ -57,6 +60,134 @@ static void TestAfs() {
     CHECK(error.find("none") != std::string::npos);
 }
 
+struct DiscEntry {
+    std::string name;
+    Bytes data;
+    unsigned char flags = 0;
+};
+
+static constexpr size_t kSector = 2048;
+static constexpr size_t kList = 19 * kSector; // where the list of files is in the images that MakeDisc makes
+
+// Numbers on a disc are there twice, and the second time the other way around.
+static void PutBoth(Bytes* data, size_t offset, size_t value) {
+    Put32(data, offset, static_cast<uint32_t>(value));
+    std::reverse_copy(&(*data)[offset], &(*data)[offset + 4], &(*data)[offset + 4]);
+}
+
+// An image of a disc with these entries in its outermost folder.
+static Bytes MakeDisc(std::vector<DiscEntry> entries) {
+    // Every folder starts with itself and the one that it's in.
+    entries.insert(entries.begin(), {{std::string(1, '\0'), {}, 2}, {std::string(1, '\1'), {}, 2}});
+    std::vector<size_t> places;
+    size_t end = kList;
+    for (const DiscEntry& entry : entries) {
+        const size_t length = (33 + entry.name.size() + 1) / 2 * 2;
+        if (end % kSector + length > kSector) { // it would go on in the next sector
+            end = (end / kSector + 1) * kSector;
+        }
+        places.push_back(end);
+        end += length;
+    }
+    Bytes image((end + kSector - 1) / kSector * kSector);
+    const size_t listSize = image.size() - kList;
+    for (size_t i = 0; i < entries.size(); i++) {
+        const size_t place = places[i];
+        const bool isFolder = entries[i].flags == 2;
+        image[place] = static_cast<unsigned char>((33 + entries[i].name.size() + 1) / 2 * 2);
+        PutBoth(&image, place + 2, isFolder ? kList / kSector : image.size() / kSector);
+        PutBoth(&image, place + 10, isFolder ? listSize : entries[i].data.size());
+        image[place + 25] = entries[i].flags;
+        image[place + 32] = static_cast<unsigned char>(entries[i].name.size());
+        std::memcpy(&image[place + 33], entries[i].name.data(), entries[i].name.size());
+        image.insert(image.end(), entries[i].data.begin(), entries[i].data.end());
+        image.resize((image.size() + kSector - 1) / kSector * kSector, 0xEE);
+    }
+    // What describes the disc: one that isn't about files, the one with the folder, and the end.
+    const unsigned char kinds[] = {0, 1, 255};
+    for (size_t i = 0; i < 3; i++) {
+        image[(16 + i) * kSector] = kinds[i];
+        std::memcpy(&image[(16 + i) * kSector + 1], "CD001", 5);
+    }
+    std::memcpy(&image[17 * kSector + 156], &image[kList], 34);
+    return image;
+}
+
+static std::string DiscError(const Bytes& data) {
+    std::string error;
+    std::vector<Files::DiscFile> files;
+    const auto file = Files::File::Open(Save("test.iso", data), &error);
+    CHECK(file != nullptr);
+    if (file && Files::ReadDisc(*file, &files, &error)) {
+        return "";
+    }
+    CHECK(files.empty());
+    return error;
+}
+
+static void TestDisc() {
+    // Enough files for a list of several sectors.
+    std::vector<DiscEntry> entries = {{"FIRST.BIN;1", Pattern(3000, 1)},     {"FOLDER", {}, 2},
+                                      {"PIECES.BIN;1", Pattern(9, 1), 0x80}, {"HIDDEN.BIN;1", Pattern(9, 1), 1},
+                                      {"SHORT.;12", Pattern(1, 2)},          {"PLAIN", {}}};
+    for (int i = 0; i < 120; i++) {
+        entries.push_back({"FILE" + std::to_string(i) + ".DAT;1", Pattern(static_cast<size_t>(i) * 20, 3)});
+    }
+    const Bytes image = MakeDisc(entries);
+    const std::string path = Save("disc.iso", image);
+    std::string error;
+    std::vector<Files::DiscFile> files;
+    auto file = Files::File::Open(path, &error);
+    CHECK(file && Files::ReadDisc(*file, &files, &error));
+    CHECK(files.size() == 124);
+    CHECK(files[0].name == "FIRST.BIN" && files[1].name == "HIDDEN.BIN");
+    CHECK(files[2].name == "SHORT" && files[3].name == "PLAIN");
+    for (size_t i = 0; i < files.size(); i++) {
+        const DiscEntry& entry = entries[i < 1 ? i : i + 2];
+        CHECK(entry.name.starts_with(files[i].name) && files[i].range.size == entry.data.size());
+        file = Files::File::OpenPart(path, files[i].range, &error);
+        Bytes data(entry.data.size());
+        CHECK(file && file->Size() == data.size() && file->Read(0, data.data(), data.size()) && data == entry.data);
+    }
+
+    // A part of a file has only its own bytes.
+    file = Files::File::OpenPart(path, files[0].range, &error);
+    unsigned char byte;
+    CHECK(file && file->Read(2999, &byte, 1) && byte == entries[0].data[2999]);
+    CHECK(!file->Read(3000, &byte, 1));
+    CHECK(Files::File::OpenPart(path, {image.size(), 0}, &error) != nullptr);
+    CHECK(Files::File::OpenPart(path, {image.size() - 1, 2}, &error) == nullptr);
+    CHECK(error.ends_with("disc.iso is incomplete."));
+    CHECK(Files::File::OpenPart(path, {image.size() + 1, 0}, &error) == nullptr);
+
+    CHECK(DiscError(MakeDisc({})) == "");
+    const std::string other = "it isn't a disc image that the port can read, which is usually an .iso file";
+    CHECK(DiscError({}) == other && DiscError(Pattern(100000, 1)) == other);
+    CHECK(DiscError(Bytes(image.begin(), image.begin() + 17 * kSector)) == other);
+    CHECK(DiscError(Bytes(image.begin(), image.begin() + 18 * kSector)) == "it's incomplete");
+    CHECK(DiscError(Bytes(image.begin(), image.begin() + kList + kSector)) == "it's incomplete");
+    Bytes bad = image;
+    bad[17 * kSector] = 2; // none has the folder
+    CHECK(DiscError(bad) == other);
+    const std::string damaged = "its list of files is damaged";
+    bad = image;
+    PutBoth(&bad, 17 * kSector + 156 + 10, 0x7FFFFFFF);
+    CHECK(DiscError(bad) == damaged);
+    bad = image;
+    bad[kList] = 33; // no room for a name
+    CHECK(DiscError(bad) == damaged);
+    bad = image;
+    bad[kList + 32] = 2; // a name that's longer than the entry
+    CHECK(DiscError(bad) == damaged);
+    bad = image;
+    bad[kList + 34] = 255; // entries that end after the sector
+    for (size_t place = kList + 34 + 255; place < kList + kSector; place += 255) {
+        bad[place] = 255;
+        bad[place + 32] = 1;
+    }
+    CHECK(DiscError(bad) == damaged);
+}
+
 static bool ListIsValid(const Bytes& data) {
     std::vector<Files::NamedFile> files;
     std::string error;
@@ -99,14 +230,22 @@ static bool Same(const unsigned char* data, const Bytes& file, size_t offset, si
     return true;
 }
 
-static void TestGameFunctions() {
+static void TestGameFunctions(bool isImage) {
     const Bytes large = Pattern(5000, 1);
     const Bytes small = Pattern(100, 9);
     const Bytes inner = MakeAfs({small, large});
     const Bytes list = MakeList(std::string("x.bin\0", 6), {{2, 0, 0}, {3, 0, 0}});
-    Save("_data.afs", MakeAfs({large, {}, inner, small}));
-    Save("GODHAND.FST", list);
-    Save("SLUS_215.03", MakeProgram({{0x1000, Pattern(20, 3)}, {0x1014, Pattern(20, 5)}}));
+    const Bytes archive = MakeAfs({large, {}, inner, small});
+    const Bytes program = MakeProgram({{0x1000, Pattern(20, 3)}, {0x1014, Pattern(20, 5)}});
+    std::string game = sFolder.string();
+    if (isImage) {
+        game =
+            Save("game.iso", MakeDisc({{"SLUS_215.03;1", program}, {"_DATA.AFS;1", archive}, {"GODHAND.FST;1", list}}));
+    } else {
+        Save("_data.afs", archive);
+        Save("GODHAND.FST", list);
+        Save("SLUS_215.03", program);
+    }
 
     // Nothing works before the game is open.
     CHECK(func_00323618("GodHand.fst", nullptr) == nullptr);
@@ -116,7 +255,7 @@ static void TestGameFunctions() {
     CHECK(Copy_GetProgramData(0x1000, 1) == nullptr);
 
     std::string error;
-    CHECK(Copy::OpenGame(sFolder.string(), &error));
+    CHECK(Copy::OpenGame(game, &error));
     CHECK(error.empty());
 
     const void* data = Copy_GetProgramData(0x1004, 16);
@@ -135,7 +274,7 @@ static void TestGameFunctions() {
     CHECK(func_00323000(0) == 3);
     CHECK(func_00323000(1) == -3);
 
-    // Files in the folder.
+    // Files next to the archive.
     Bytes buffer(5 * 2048, 0xAA);
     void* handle = func_00323618("GodHand.fst", nullptr);
     CHECK(handle != nullptr);
@@ -214,9 +353,9 @@ static void TestGameFunctions() {
     }
 }
 
-static std::string OpenError() {
+static std::string OpenError(const std::string& game = sFolder.string()) {
     std::string error;
-    CHECK(!Copy::OpenGame(sFolder.string(), &error));
+    CHECK(!Copy::OpenGame(game, &error));
     return error;
 }
 
@@ -264,13 +403,22 @@ static void TestDamagedGame() {
     std::filesystem::remove(sFolder / "_data.afs");
     std::filesystem::remove(sFolder / "SLUS_215.03");
     CHECK(OpenError().find("doesn't contain _DATA.AFS, GODHAND.FST, SLUS_215.03.") != std::string::npos);
+
+    Bytes image = MakeDisc({{"_DATA.AFS;1", MakeAfs({Pattern(9, 1)})}, {"SLUS_215.03;1", MakeProgram({})}});
+    CHECK(OpenError(Save("game.iso", image)).ends_with("game.iso doesn't contain GODHAND.FST."));
+    image.resize(image.size() - 2 * kSector);
+    CHECK(OpenError(Save("game.iso", image)).ends_with("game.iso is incomplete."));
+    CHECK(OpenError(Save("game.iso", Pattern(9, 1))).find("game.iso can't be used: it isn't a disc") !=
+          std::string::npos);
+    CHECK(OpenError((sFolder / "none.iso").string()).find("There is no file or folder") == 0);
 }
 
-int main(int, char**) {
+int main(int argc, char**) {
     MakeFolder();
     TestAfs();
+    TestDisc();
     TestFileList();
-    TestGameFunctions();
+    TestGameFunctions(argc > 1);
     TestDamagedGame();
     Copy::CloseGame();
     return Finish();

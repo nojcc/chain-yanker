@@ -29,7 +29,7 @@ static int Usage(const char* program) {
                  "       %s [OPTIONS] extract FOLDER [PATTERN...]\n"
                  "Lists the files in the game's archive, shows what they hold, or copies them to a folder.\n"
                  "A pattern is a name or a number. In a name, * stands for any characters and ? for one.\n"
-                 "  --game FOLDER   use this copy of the game instead of the saved one\n"
+                 "  --game PATH     use this copy of the game instead of the saved one\n"
                  "  --config FILE   use this settings file\n"
                  "  --archive FILE  read this AFS archive, whose files have no names, instead of the game's\n",
                  program, program, program);
@@ -291,9 +291,9 @@ int main(int argc, char** argv) {
         }
         archive = file.get();
     } else {
-        game = Copy::FindGameFolder(game, config.empty() ? Copy::DefaultConfigPath() : config, &error);
+        game = Copy::FindGamePath(game, config.empty() ? Copy::DefaultConfigPath() : config, &error);
         if (game.empty()) {
-            return Fail(error + " Use --game FOLDER, or save it with chain-yanker --set-game FOLDER.");
+            return Fail(error + " Use --game PATH, or save it with chain-yanker --set-game PATH.");
         }
         loaded = Files::LoadGame(game, &error);
         if (!loaded) {
