@@ -130,7 +130,7 @@ add_library(bindings STATIC
     bindings/files.c
     bindings/graphics.cpp
     bindings/kernel.cpp
-    bindings/memcard.c
+    bindings/memcard.cpp
     bindings/movies.cpp
     bindings/music.cpp
     bindings/packets.cpp
@@ -296,6 +296,11 @@ if(BUILD_TESTING)
     # Skipped without a graphics card that can do it.
     add_test(NAME game-movie-test.card COMMAND game-movie-test same)
     set_tests_properties(game-movie-test.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+
+    add_executable(memcard-test ../tests/memcard_test.cpp)
+    target_link_libraries(memcard-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME memcard-test COMMAND memcard-test)
+    set_tests_properties(memcard-test PROPERTIES TIMEOUT 30)
 
     add_executable(movies-test ../tests/movies_test.cpp)
     target_include_directories(movies-test PRIVATE ../libps2host/src ../libps2host/tests)

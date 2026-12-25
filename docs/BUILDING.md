@@ -81,6 +81,12 @@ With a wider shape, the graphics card draws more pixels across, but the game sti
 
 The graphics card needs macOS so far. [The library's documentation](../libps2host/README.md#renderers) explains why.
 
+### Saves
+
+The PS2's memory cards are folders of plain files: `memory-cards/1` and `memory-cards/2`, next to the settings file. They're made when something is first saved. To back up your saves, or to move them to another computer, copy `memory-cards`.
+
+The game can't save yet, because its screens for that aren't in the port.
+
 ### Listing and extracting the game's files
 
 `chain-yanker-files`, in the same folder as the program, reads `_DATA.AFS`. It uses the saved folder, and takes `--game` and `--config` too.
