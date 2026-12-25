@@ -6,7 +6,7 @@ The game can't be played with it. The program opens a window, reads the keyboard
 
 ## Supported platforms
 
-The port is cross-platform by design. macOS on Apple Silicon is the first supported platform. Code that depends on the operating system lives only in [`chain-yanker/platform`](chain-yanker/platform). The window, input, sound and threads come from [libps2host](libps2host/README.md), a library that stands in for the PlayStation 2 and uses [SDL3](https://www.libsdl.org).
+The port is cross-platform by design. macOS on Apple Silicon is the first supported platform. Code that depends on the operating system lives only in [`chain-yanker/platform`](chain-yanker/platform). The window, input, sound and threads come from [libps2host](libps2host/README.md), a library that stands in for the PlayStation 2 and uses [SDL3](https://www.libsdl.org) and, for video, [libmpeg2](https://github.com/ittiam-systems/libmpeg2).
 
 ## You need your own copy of the game
 
@@ -20,9 +20,9 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 
 | Path | Contents |
 |---|---|
-| `libps2host/` | The library that stands in for the PlayStation 2: threads, time, the window, the pads, sound, part of the graphics chip, and a record of calls to functions that do nothing yet. It knows nothing of the game |
+| `libps2host/` | The library that stands in for the PlayStation 2: threads, time, the window, the pads, sound, video, part of the graphics chip, and a record of calls to functions that do nothing yet. It knows nothing of the game |
 | `chain-yanker/` | The port: the program in `src/`, the game's own code in `game/`, the PS2 functions the game calls in `bindings/`, the reader of your copy in `copy/`, portable versions of PS2 hardware in `ps2/`, code for each operating system in `platform/`, the program that lists and extracts files in `tools/` |
-| `external/` | Third-party libraries, as git submodules |
+| `external/` | Third-party libraries, as git submodules, and `mpeg2/`, which builds one of them for the port |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |
 | `scripts/` | The measurement and listing scripts, and one that tests the port with run-time checks |
 | `tests/` | Tests for the scripts, the PS2 instructions, the vector math, the pads, and the game's code, on small made-up games |
@@ -41,3 +41,5 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 ## Licence
 
 [MIT](LICENSE). The licence covers this repository's own code. It gives no rights to God Hand, which belongs to Capcom. The decompilation has its own [licence](https://github.com/LucasPicoli/god-hand-decomp/blob/main/LICENSE). SDL is under the [zlib licence](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt), which is compatible with MIT.
+
+The port uses [libmpeg2](https://github.com/ittiam-systems/libmpeg2) by Ittiam Systems to decode video, under the [Apache License 2.0](https://github.com/ittiam-systems/libmpeg2/blob/main/LICENSE). The build puts that licence and the library's [notice](https://github.com/ittiam-systems/libmpeg2/blob/main/NOTICE) in `licences/libmpeg2`, next to the program. They have to go along with every copy of the program.

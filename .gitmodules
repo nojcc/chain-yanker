@@ -6,3 +6,7 @@
 	path = external/SDL
 	url = https://github.com/libsdl-org/SDL.git
 	branch = release-3.4.x
+[submodule "external/libmpeg2"]
+	path = external/libmpeg2
+	url = https://github.com/ittiam-systems/libmpeg2.git
+	branch = main

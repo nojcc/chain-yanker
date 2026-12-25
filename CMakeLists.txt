@@ -37,6 +37,8 @@ elseif(CHAIN_YANKER_SANITIZE)
     message(FATAL_ERROR "CHAIN_YANKER_SANITIZE can't be ${CHAIN_YANKER_SANITIZE} with this compiler")
 endif()
 
+add_subdirectory(external/mpeg2)
+
 set(LIBPS2HOST_TESTS ${BUILD_TESTING} CACHE BOOL "Build libps2host's tests")
 set(LIBPS2HOST_SAMPLE ${BUILD_TESTING} CACHE BOOL "Build libps2host's sample program")
 add_subdirectory(libps2host)

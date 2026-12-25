@@ -128,6 +128,20 @@ cmake --install build/external --prefix build/sdl3
 cmake --preset macos-arm64 -DCHAIN_YANKER_INSTALLED_SDL3=ON -DSDL3_ROOT="$PWD/build/sdl3"
 ```
 
+### libmpeg2
+
+[libmpeg2](https://github.com/ittiam-systems/libmpeg2) by Ittiam Systems decodes video. It's a git submodule in `external/libmpeg2`, fixed to one commit, and the port never changes it. `external/mpeg2` builds it, instead of its own build files: only the parts in plain C, which work with any processor and compiler, and without its threads.
+
+The build copies its `LICENSE` and `NOTICE` to `licences/libmpeg2`, next to the program. Every copy of the program has to include them.
+
+Before moving the submodule to another commit, check that it still decodes ordinary video:
+
+```bash
+ctest --preset macos-arm64 -R mpeg_test
+```
+
+These tests write made-up video as encoders do, and compare the pictures with the standard's formulas. The library's commit `4e8977d` fails them. It refuses pictures whose unused motion values are 15. In ordinary video, every picture that isn't predicted from two others has some of those.
+
 ### Run-time checks
 
 The compiler can add checks to the port that stop it at a mistake that would otherwise go unnoticed. To run the tests with them:
@@ -136,7 +150,7 @@ The compiler can add checks to the port that stop it at a mistake that would oth
 python3 scripts/sanitize.py
 ```
 
-It makes two builds in `build/`, because the checks can't be combined. One finds reads and writes outside an object, use of freed memory and undefined behaviour. The other finds data that two threads use without taking turns. The first run also builds SDL3 for both. Any options are passed on to CMake. CI runs it too.
+It makes two builds in `build/`, because the checks can't be combined. One finds reads and writes outside an object, use of freed memory and undefined behaviour. The other finds data that two threads use without taking turns. The first run also builds SDL3 for both. libmpeg2 is left out of the check for undefined behaviour, because it shifts negative numbers to the left. Any options are passed on to CMake. CI runs it too.
 
 Tests that need a graphics card are skipped if there is none that can draw for the port. With the environment variable `PS2HOST_NEEDS_GRAPHICS_CARD` set, as in CI, they fail instead.
 

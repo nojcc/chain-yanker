@@ -1,6 +1,6 @@
 # libps2host
 
-A library that stands in for the PlayStation 2, so that code written for it can run on other systems. It uses [SDL3](https://www.libsdl.org) for everything it needs from the system it runs on, and knows nothing of any game, so any PS2 port can use it.
+A library that stands in for the PlayStation 2, so that code written for it can run on other systems. It uses [SDL3](https://www.libsdl.org) for everything it needs from the system it runs on, and [libmpeg2](https://github.com/ittiam-systems/libmpeg2) to decode video. It knows nothing of any game, so any PS2 port can use it.
 
 | Header | Provides |
 |---|---|
@@ -10,6 +10,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
 | `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
 | `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
+| `ps2host/mpeg.h` | MPEG-2 video, as the image processor and its library decode it: pictures from a stream, and their conversion to pixels |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
 The public headers use only the compiler's own types and include no system header, so they can be used next to code that declares its own.
@@ -63,9 +64,23 @@ The sound processor's 48 voices play compressed samples from its 2 MB of memory,
 
 Decoding, envelopes and smoothing follow [public documentation](https://psx-spx.consoledev.net/soundprocessingunitspu/) of the first PlayStation's sound processor, whose voices work the same way. The weights of the smoothing come from a formula, a bell curve, instead of the console's table. They differ from the table's by less than 1% of the full scale. Changes to a voice take effect at the next block of 256 samples, about 5 ms.
 
+## Video
+
+A program adds the data of a video stream with `AddMpegData`, in pieces of any size, and takes the pictures from `GetMpegPicture` in the order that they're shown. `ConvertMpegBlock` converts a picture to 32-bit pixels, in the blocks of 16 by 16 that the image processor makes. The container that a stream is in, its sound, and when to show a picture are up to the program.
+
+| | Supported | Not yet |
+|---|---|---|
+| Video | MPEG-2 with progressive pictures and 4:2:0 colour, from 16 by 16 to 4096 by 2160 pixels, in even numbers | Interlaced video. It's decoded, but hasn't been tested, and each picture has both fields |
+| Colours | The conversion of ITU-R BT.601 | The image processor's other formats: 16-bit pixels, and colours from a palette |
+| The image processor | | Its registers and commands |
+
+A graphics card isn't involved. Decoding uses the thread that asks for a picture, and the plain C functions of libmpeg2, so it's the same on every system.
+
+The tests write made-up video, and compare every pixel with what the standard's formulas give. They allow a difference of 1, because the standard lets decoders round differently. The console's image processor may round differently too, and [public documentation](https://psi-rockin.github.io/ps2tek/) of it doesn't give its exact conversion of colours.
+
 ## Building
 
-You need CMake 3.21 or newer, a C++20 compiler and SDL 3.4 or newer. To use the library in a program, add SDL3 and then this folder with `add_subdirectory`, and link to `libps2host`. To build it by itself with an installed SDL3:
+You need CMake 3.21 or newer, a C++20 compiler and SDL 3.4 or newer. To use the library in a program, add SDL3 and then this folder with `add_subdirectory`, and link to `libps2host`. The library builds libmpeg2 from `../external/mpeg2`, unless there is already a target named `mpeg2`. To build it by itself with an installed SDL3:
 
 ```bash
 cmake -S . -B build -DSDL3_ROOT=path/to/sdl3
@@ -94,4 +109,4 @@ build/sample/ps2host_sample
 
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE). libmpeg2 is under the [Apache License 2.0](https://github.com/ittiam-systems/libmpeg2/blob/main/LICENSE): a program that contains it has to come with its `LICENSE` and `NOTICE`.

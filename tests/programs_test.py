@@ -109,6 +109,12 @@ class ProgramTest(unittest.TestCase):
     def files(self, *arguments):
         return self.run_program(FILES, "--config", self.config, *arguments)
 
+    def test_licences(self):
+        for name in ("LICENSE", "NOTICE"):
+            copy = Path(PROGRAM).parent / "licences" / "libmpeg2" / name
+            original = Path(__file__).resolve().parent.parent / "external" / "libmpeg2" / name
+            self.assertEqual(copy.read_bytes(), original.read_bytes())
+
     def test_game_is_not_set(self):
         code, _, error = self.start()
         self.assertEqual(code, 1)
