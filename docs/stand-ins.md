@@ -2,7 +2,7 @@
 
 The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/bindings` has a stand-in for each, in one source file and one header per library. Game code calls them by their own names, and they adapt what it asks to [libps2host](../libps2host/README.md), which knows nothing of the game.
 
-The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. Two more CRI functions unscramble and play music, and the sound layer above the `Sde*` driver plays it with the game's own code. The `Sde*` driver plays sound effects. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
+The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. Two more CRI functions unscramble and play music, 16 play movies, and the sound layer above the `Sde*` driver plays music with the game's own code. The `Sde*` driver plays sound effects. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
 
 [Game code](game-code.md) lists what's built into the program so far. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
@@ -163,7 +163,7 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | Memory card | `sceMcInit` and `sceMcEnd` return 0 (success). The others return -1: the request is refused, and `sceMcSync` has nothing to wait for. |
 | IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
 | Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. |
-| CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). So does [the player for music](#playing-music). The rest return 0: no handle and nothing playing. |
+| CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). So do the players for [music](#playing-music) and [movies](#playing-movies). The rest return 0. |
 | Sound layer above `Sde*` | Real results for [music](game-code.md#music), from the decompilation's code. `func_00372C80` does nothing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
 | `Sde*` sound driver | Real results for [effects](sound.md#the-sound-driver), mostly from the decompilation's code. `StoreSoundEntry_3749D8` and `func_00374AE0` (reverb) and `SdeSsqHedOpen` (sequences) do nothing. |
 
@@ -227,6 +227,26 @@ The `sceCd*` functions and `sceOpen` still do nothing. In the game's own code, t
 A handle is a number from 1. The game's code keeps it in 4 bytes, so it can't be a pointer.
 
 The PS2 reads and decodes in the background. The port does it in `Forward33F690_325DD8`, which the game calls once per frame, and stays up to 1.4 seconds ahead. [libps2host](../libps2host/README.md) plays the samples. A file has to be [ADX](sound.md#adx) with 48,000 samples a second. A file that can't be played is logged.
+
+## Playing movies
+
+`bindings/movies.cpp` has CRI's player for movies (mwPly). [Movies](movies.md) describes the files, and how picture and sound stay together.
+
+| Function | Does |
+|---|---|
+| `func_003452D8`, `mwPlyFinishSfdFx` | Starts the library, with how many vertical blanks there are in a second, and ends it |
+| `mwPlySetMallocFn` | Sets where to get memory. The port only keeps the pictures there that the game has |
+| `mwPlyCalcWorkCprmSfd` | Returns 0: the port needs no other memory from the game |
+| `mwPlySetTimerCh` | Nothing: the port doesn't use the PS2's timers |
+| `func_00343E28`, `Forward3443E0_3443C8` | Makes a player, and removes it. The port has 8 |
+| `mwPlyStartAfs`, `Forward345EE0_345EC8` | Plays a file in a partition by its number, and stops it |
+| `func_00345F48`, `func_00345B88` | Pauses it or lets it go on, and says whether it's paused |
+| `mwPlyGetStat` | 0 stopped, 1 starting, 2 playing, 3 finished, 4 failed |
+| `mwPlySetOutVol` | The volume, in tenths of a decibel below the file's own |
+| `Forward325F20_3466A8` | Goes on with everything that plays. The game calls it once a frame |
+| `func_003447A8`, `mwPlyRelFrm` | Gets the picture that's due, and gives it back |
+
+The other 10 still do nothing. They play a movie in a loop, change its brightness, or make other kinds of pictures.
 
 ## Pad
 

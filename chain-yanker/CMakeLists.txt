@@ -126,16 +126,19 @@ add_custom_command(OUTPUT "${FUNCTION_TABLE_DIR}/function_table.inc"
 add_library(bindings STATIC
     bindings/adx.c
     bindings/cri.c
+    bindings/cri_internal.h
     bindings/files.c
     bindings/graphics.cpp
     bindings/kernel.cpp
     bindings/memcard.c
+    bindings/movies.cpp
     bindings/music.cpp
     bindings/packets.cpp
     bindings/pad.cpp
     bindings/sde.c
     bindings/sde_internal.h
     bindings/sif.c
+    bindings/sofdec.c
     bindings/sound_driver.cpp
     bindings/sound_layer.c
     bindings/stand_in.cpp
@@ -280,6 +283,12 @@ if(BUILD_TESTING)
     target_link_libraries(game-effects-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME game-effects-test COMMAND game-effects-test)
     set_tests_properties(game-effects-test PROPERTIES TIMEOUT 60)
+
+    add_executable(movies-test ../tests/movies_test.cpp)
+    target_include_directories(movies-test PRIVATE ../libps2host/src ../libps2host/tests)
+    target_link_libraries(movies-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
+    add_test(NAME movies-test COMMAND movies-test)
+    set_tests_properties(movies-test PROPERTIES TIMEOUT 60)
 
     add_executable(music-test ../tests/music_test.cpp)
     target_include_directories(music-test PRIVATE ../libps2host/src)
