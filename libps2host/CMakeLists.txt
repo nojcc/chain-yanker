@@ -55,6 +55,10 @@ add_library(libps2host STATIC
     src/graphics/renderer.h
     src/graphics/shaders.metal
     "${SHADERS}"
+    src/graphics/vector_unit.cpp
+    src/graphics/vector_unit.h
+    src/graphics/vif.cpp
+    src/graphics/vif.h
     src/input/input.cpp
     src/input/input.h
     src/input/mapping.cpp

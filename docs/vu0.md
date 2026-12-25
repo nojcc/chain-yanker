@@ -55,7 +55,7 @@ These rules only cover the instructions behind the macros. Ordinary float code i
 - **Overflow inside a multiply-add.** The product is limited to the largest number and then added. The hardware may treat an overflowing product as final.
 - **Square root of -0.** The FPU's `sqrt.s` gives -0 here, and VU0's `vsqrt` gives +0.
 - **Upper fields after loading a scalar.** `VU0_LOAD_SCALAR` moves a 128-bit general register, whose upper half holds whatever was there before. The replacement sets `z` and `w` to 0. The game only uses `x`.
-- **`$vi29`, the vector units' status.** `sceGsSyncPath` reads it to wait for VU1. It always reads as idle, because no microprogram runs on a second processor.
+- **`$vi29`, the vector units' status.** `sceGsSyncPath` reads it to wait for VU1. It always reads as idle, because `libps2host` runs a microprogram to its end as soon as it is started.
 
 None of the replacements have been compared with a real PlayStation 2.
 

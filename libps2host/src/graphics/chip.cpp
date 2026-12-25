@@ -12,6 +12,8 @@
 
 #include "graphics/memory.h"
 #include "graphics/renderer.h"
+#include "graphics/vector_unit.h"
+#include "graphics/vif.h"
 #include "ps2host/graphics.h"
 
 namespace Ps2Host {
@@ -449,6 +451,8 @@ void ResetGraphics() {
     imageWidth = 0;
     GetRenderer().Reset();
     ResetPackets();
+    ResetVif();
+    ResetVectorUnit();
     ResetDisplay();
 }
 
