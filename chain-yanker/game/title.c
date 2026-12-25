@@ -71,8 +71,8 @@ enum { FLAG_SELECT_LOAD = 0x4, FLAG_LOADED = 0x40, FLAG_LEAVING = 0x200, FLAG_LO
 #define FLAGS_5E8 (*(int*)&D_007474A0.pad5E8[0])              /* 0x5E8 */
 
 /* Bits of the words that PadRec_update makes. */
-#define BIT_CONFIRM 0x8000000000ll
-#define BIT_START 0x10000000ll
+#define BIT_START 0x8000000000ll
+#define BIT_CONFIRM 0x10000000ll
 #define BIT_CANCEL 0x20000000ll
 #define BIT_PREVIOUS 0x8000000ll
 #define BIT_NEXT 0x4000000ll
