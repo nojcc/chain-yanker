@@ -29,6 +29,7 @@ add_library(libps2host STATIC
     include/ps2host/audio.h
     include/ps2host/graphics.h
     include/ps2host/input.h
+    include/ps2host/memory.h
     include/ps2host/memory_card.h
     include/ps2host/mpeg.h
     include/ps2host/os.h
@@ -63,6 +64,9 @@ add_library(libps2host STATIC
     src/input/input.h
     src/input/mapping.cpp
     src/input/mapping.h
+    src/memory/memory.cpp
+    src/memory/pages.h
+    src/memory/pages_posix.cpp
     src/memory_card/memory_card.cpp
     src/os/scheduler.cpp
     src/record/record.cpp

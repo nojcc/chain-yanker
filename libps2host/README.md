@@ -12,11 +12,24 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
 | `ps2host/mpeg.h` | MPEG-2 video, as the image processor and its library decode it: pictures from a stream, and their conversion to pixels |
 | `ps2host/memory_card.h` | Two memory cards, which are folders of plain files |
+| `ps2host/memory.h` | The console's memory as one block, in which an address on the console is an offset. A table of functions by their address |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
 The public headers use only the compiler's own types and include no system header, so they can be used next to code that declares its own.
 
 The library doesn't declare any PS2 function. A program gives it a table of the ones its code calls, and has adapters that turn each into calls to the library. Reading a game's files is up to the program too.
+
+## Memory
+
+The data of a PS2 program is full of 4-byte addresses, and so are its structures. A pointer on a 64-bit system doesn't fit in them. `OpenMemory` makes a block of 4 GB, always at the same place, that is laid out like the console's memory, so an address on the console is an offset into it. Structures keep the console's layout, and a program can use a file as it was on the disc.
+
+Only the parts that the console has can be used: its main memory, which appears at three places, and the scratchpad. A program can add others with `AddMemory`, for example for its own data. A wild pointer stops the program, as it does with the host's pointers.
+
+- **Functions** aren't in the block. `AddFunction` puts one of the host's functions at an address, and `Ps2Host_GetFunction` finds it for code that keeps the addresses of functions.
+- **Variables** whose address goes into a structure have to be in the block too. A thread can have a second stack there: `SetStack` says where, and `Ps2Host_EnterFrame` and `Ps2Host_LeaveFrame` take room on it and give it back.
+- **C++** code can use `Pointer<T>`, a pointer in 4 bytes that converts to and from `T*`, and `Local<T>`, a variable on that stack.
+
+A library or a program doesn't have to use the block. `src/memory/pages_posix.cpp` has what depends on the system, for macOS and Linux. Windows would need its own version.
 
 ## Graphics
 

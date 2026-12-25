@@ -33,6 +33,8 @@ elseif(CHAIN_YANKER_SANITIZE STREQUAL "address")
 elseif(CHAIN_YANKER_SANITIZE STREQUAL "thread" AND NOT MSVC)
     add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
     add_link_options(-fsanitize=thread)
+    # The check keeps its own data where the console's memory usually goes.
+    add_compile_definitions(PS2HOST_MEMORY=0xA00000000ull)
 elseif(CHAIN_YANKER_SANITIZE)
     message(FATAL_ERROR "CHAIN_YANKER_SANITIZE can't be ${CHAIN_YANKER_SANITIZE} with this compiler")
 endif()

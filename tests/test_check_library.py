@@ -35,9 +35,9 @@ class LibraryTest(unittest.TestCase):
             (folder / "library" / "src").mkdir(parents=True)
             (folder / "library" / "src" / "a.h").touch()
             (folder / "outside.h").touch()
-            text = '#include "a.h"\n#include <SDL3/SDL.h>\n#include <vector>\n#include "../../outside.h"\n#include <x/y.h>\n'
+            text = '#include "a.h"\n#include <SDL3/SDL.h>\n#include <vector>\n#include <sys/mman.h>\n#include "../../outside.h"\n#include <x/y.h>\n'
             found = cl.outside_includes(folder / "library", folder / "library" / "src" / "b.cpp", text)
-            self.assertEqual([line for line, _ in found], [4, 5])
+            self.assertEqual([line for line, _ in found], [5, 6])
 
     def test_reads_the_decompilation(self):
         names, addresses = cl.game_names(cl.DECOMP)

@@ -10,7 +10,7 @@ Fails if a file in it, or a file's name, has something that belongs to one game:
   - a product code, or the name of a file on the disc that the port reads
 
 It also fails if a file includes a header from outside the library that isn't
-SDL's or the compiler's.
+SDL's, the compiler's or the system's.
 
 usage: check_library.py [FOLDER]
 """
@@ -34,6 +34,9 @@ IDENTIFIER = re.compile(r"\b[A-Za-z_]\w*")
 NUMBER = re.compile(r"\b0x([0-9A-Fa-f]+)\b")
 TYPE = re.compile(r"\b(?:struct|class|union|enum)\s+([A-Za-z_]\w*)\s*\{|\}\s*([A-Za-z_]\w*)\s*;")
 INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.MULTILINE)
+
+# Folders of headers that come with SDL, the compiler and POSIX systems.
+OUTSIDE = ("SDL3/", "sanitizer/", "sys/")
 
 # Libraries whose names only mean something in this game. Sony's are the console's.
 OWN = {"game", "sound-test", "cri", *CAPCOM}
@@ -77,8 +80,8 @@ def outside_includes(folder, path, text):
             places = (path.parent, folder / "src", folder / "include")
             if not any((place / name).resolve().is_relative_to(folder) and (place / name).is_file() for place in places):
                 yield text.count("\n", 0, match.start(2)) + 1, f'"{name}" isn\'t in the library'
-        elif "/" in name and not name.startswith("SDL3/"):
-            yield text.count("\n", 0, match.start(2)) + 1, f"<{name}> isn't SDL's or the compiler's"
+        elif "/" in name and not name.startswith(OUTSIDE):
+            yield text.count("\n", 0, match.start(2)) + 1, f"<{name}> isn't SDL's, the compiler's or the system's"
 
 
 def check(folder, names, addresses):
