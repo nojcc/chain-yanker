@@ -4,7 +4,7 @@
 Every function that docs/platform-calls.csv marks as needed must be defined
 exactly once, in chain-yanker/bindings or in what the port builds from the
 decompilation (the files in chain-yanker/decomp-sources.txt, and the functions in
-decomp-library-functions.txt), and declared in one of the bindings' headers.
+decomp-functions.txt and decomp-library-functions.txt), and declared in one of the bindings' headers.
 
 - If a header in the decompilation declares the function, the stand-in must have
   the same signature, unless the port corrects that declaration.
@@ -323,9 +323,7 @@ def find_corrections(pointers):
             wrong, used = check_structs(structs(text), {n: known.get(n, {}) for n in structs(text)}, pointers)
             problems += wrong
             fields |= used
-        if not ours:
-            continue
-        if "#include_next" not in text:
+        else:
             theirs = {d.name: d.signature for d in declarations(original)}
             for name in sorted(set(theirs) ^ set(ours)):
                 problems.append(f"{name}: only one of the port's and the decompilation's {include} declares it")
@@ -333,6 +331,8 @@ def find_corrections(pointers):
             problems += wrong
             fields |= used
             ours = {name: s for name, s in ours.items() if s != theirs.get(name)}
+        if not ours:
+            continue
         corrections.update(ours)
         flags = [f"-I{folder}" for folder in (PORT_INCLUDE / "replacements", PORT_INCLUDE, DECOMP / "include",
                                               DECOMP / "include" / "sce")]
@@ -403,7 +403,8 @@ def main():
     with POINTERS.open(newline="") as file:
         pointers = list(csv.DictReader(file))
     built = [line for line in DECOMP_SOURCES.read_text().splitlines() if line and not line.startswith("#")]
-    library = decomp_functions.read_list(decomp_functions.LIBRARY_FUNCTIONS.read_text())
+    copied = [item for path in (decomp_functions.FUNCTIONS, decomp_functions.LIBRARY_FUNCTIONS)
+              for item in decomp_functions.read_list(path.read_text()).items()]
     corrections, wrong, fields = find_corrections(pointers)
     wanted |= set(corrections)
     source_paths = [p for p in sorted((DECOMP / "src").rglob("*")) if p.suffix in (".c", ".cc")]
@@ -415,7 +416,7 @@ def main():
         [r for r in pointers if (r["name"], r["value"]) not in fields],
         [(DECOMP / "src" / path).read_text(errors="replace") for path in built]
         + [decomp_functions.select((DECOMP / "src" / path).read_text(errors="replace"), functions)
-           for path, functions in library.items()], corrections)
+           for path, functions in copied], corrections)
     problems += wrong
 
     print(summary(rows))

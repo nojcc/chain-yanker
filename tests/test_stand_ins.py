@@ -1,6 +1,8 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
@@ -167,6 +169,16 @@ class StructTest(unittest.TestCase):
         self.assertEqual(self.check(corrected, [traced("owner", name="Job")]), ([], {("Job", "owner")}))
         self.assertEqual(len(self.check(corrected)[0]), 1)
         self.assertEqual(len(self.check(corrected, [traced("owner", confidence="likely", name="Job")])[0]), 1)
+
+    def test_header_without_functions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            decomp, port = Path(folder) / "decomp", Path(folder) / "job.h"
+            (decomp / "include").mkdir(parents=True)
+            (decomp / "include" / "job.h").write_text(self.ORIGINAL)
+            port.write_text(self.ORIGINAL.replace("int owner", "void* owner"))
+            with mock.patch.object(si, "DECOMP", decomp), mock.patch.object(si, "port_headers", lambda: {"job.h": port}):
+                self.assertEqual(len(si.find_corrections([])[1]), 1)
+                self.assertEqual(si.find_corrections([traced("owner", name="Job")]), ({}, [], {("Job", "owner")}))
 
     def test_unknown_bytes(self):
         corrected = self.ORIGINAL.replace("char pad[4]", "Param pad")

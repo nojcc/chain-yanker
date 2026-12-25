@@ -4,7 +4,7 @@
 
 #include <SDL3/SDL_log.h>
 
-Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E79D0, D_005E80E0, D_005E8640, D_005FEE00;
+Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E79D0, D_005E80E0, D_005E8640;
 Outside* D_003C2558;
 
 /* Logs a function's name the first time it's called. */
@@ -49,14 +49,35 @@ NOTHING(func_0030D1F8, (void))         /* start timer 0 */
 /* Pads */
 NOTHING(func_002BDBD0, (void* vibration)) /* play a vibration sequence */
 
-/* Sound */
-NOTHING(func_002C9D20, (void* sound))
-NOTHING(cSnd_LoadStartupBanks, (void* sound))
-NOTHING(cSnd_update, (void* sound))
-ZERO(cSnd_SeCall_2CB8A0, (void* sound, int bank, short number, short key, short volume, unsigned int id, int arg))
-NOTHING(cSnd_BgmEventSet, (void* sound, int request, int a, int b))
-NOTHING(cSnd_BgmEventStart, (void* sound, int request, int a, int b))
-NOTHING(cSnd_BgmEventFade, (void* sound, int request, float frames, float a, float b))
+/* Sound effects */
+ZERO(cSnd_SeCall_2CB8A0,
+     (struct cSnd * sound, int bank, short number, short key, short volume, unsigned int id, int arg))
+
+/* Music with several tracks that play together: CRI's AIX. The first two would start it, so
+ * no node ever has one, and the others are never called with one. */
+ZERO(func_00374360, (void* node, int partition, void* entry))
+ZERO(func_00374508, (void* node, int partition, void* entry))
+NOTHING(ClearSequenceNode_374318, (void* node))
+NOTHING(func_00374548, (void* node))
+NOTHING(func_00374570, (void* node))
+NOTHING(func_00374598, (void* node))
+NOTHING(func_003745C0, (void* node, int kind, float volume, int track))
+NOTHING(func_00374720, (void* node, float to, float time, int track))
+ZERO(func_003748A8, (void* node))
+
+/* Music in memory, and music that depends on the place or the fight */
+NOTHING(func_0032BDC0, (int player, int memory, int file))
+NOTHING(cSndBgmNode_Fade, (struct cSndBgmNode * node))
+NOTHING(func_002CCD80, (struct cSndBgmNode * node))
+NOTHING(func_002D0EA0, (struct cSnd * sound))
+int* cSnd_GetBgmLinkPtr(struct cSnd* sound, int index) {
+    LEFT_OUT(cSnd_GetBgmLinkPtr);
+    return NULL;
+}
+int* cSnd_GetBgmEntryPtr(struct cSnd* sound, int index) {
+    LEFT_OUT(cSnd_GetBgmEntryPtr);
+    return NULL;
+}
 
 /* Movies: none is ever playing */
 NOTHING(MoviePool_init, (void* movie))

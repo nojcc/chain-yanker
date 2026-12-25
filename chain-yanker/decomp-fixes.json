@@ -1206,6 +1206,378 @@
       "why": "The port's headers declare these with the right types.",
       "from": "extern void Forward3443E0_3443C8(int handle);\nextern void sndDrv_start(void);",
       "to": "extern void sndDrv_start(void);"
+    },
+    {
+      "file": "cod/sound/cSnd.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void cSndBgmNode_FadeOut(int a0, float f12);\nextern void cSndBgmNode_FadeIn(int a0, float f12);\nextern int cSnd_FindBgmNode(int a0, int a1, int a2);\nextern void cSndBgmNode_Release(int a0);\nextern int cSnd_AllocBgmNode(int a0);\nextern int cSnd_BgmNodeSet(int a0, int a1, int a2, int a3, unsigned int a4, int a5, int a6);\nextern void cSndBgmNode_Resume(int a0);\nextern int cSnd_BgmNodeStart(int a0, int a1, int a2, int a3, unsigned int a4, int a5, int a6);\nextern void SetSequenceParam_373A18(int a0, int a1);\n\nvoid cSndBgmNode_SetFlagsFadeOut(int, int, float);\nvoid cSndBgmNode_FadeTo(int, float, float);\nvoid UpdateSequenceNodeWeighted_373560(int, int, float);\nfloat GetSequenceBlendWeight_373938(int, int);\nvoid cSndBgmNode_FadeOut(int, float);\nvoid cSndBgmNode_FadeIn(int, float);",
+      "to": "#include \"game/sound.h\"\n"
+    },
+    {
+      "file": "cod/sound/cSnd.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "    int node;\n    node = cSnd_AllocBgmNode((int)self);",
+      "to": "    cSndBgmNode *node;\n    node = cSnd_AllocBgmNode(self);"
+    },
+    {
+      "file": "cod/sound/cSnd.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "    int node;\n    node = cSnd_FindBgmNode((int)self, 0, reqNo);",
+      "to": "    cSndBgmNode *node;\n    node = cSnd_FindBgmNode(self, 0, reqNo);"
+    },
+    {
+      "file": "cod/sound/cSnd.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "cSndBgmNode_FadeOut((int)node, 0.0f);",
+      "to": "cSndBgmNode_FadeOut(node, 0.0f);"
+    },
+    {
+      "file": "cod/sound/cSnd.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "cSndBgmNode_FadeIn((int)node, 15.0f);",
+      "to": "cSndBgmNode_FadeIn(node, 15.0f);"
+    },
+    {
+      "file": "cod/002cf760.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\"\nvoid *func_003A52F0(void *data, int value, unsigned int size);"
+    },
+    {
+      "file": "cod/002cf760.c",
+      "why": "The record is larger with 8-byte pointers.",
+      "from": "func_003A52F0(d, 0, 0x44);",
+      "to": "func_003A52F0(d, 0, sizeof(*d));"
+    },
+    {
+      "file": "cod/002d0128.c",
+      "why": "The port's sprintf writes up to 0x80 bytes.",
+      "from": "char name[0x40];",
+      "to": "char name[0x80];"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int SdeSystemOutModeGet(int);",
+      "to": ""
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The field is further on with 8-byte pointers.",
+      "from": "#define CSND_ATTR(s)     (*(int *)((char *)(s) + 0x50))",
+      "to": "#define CSND_ATTR(s)     (*(int *)&(s)->unk4C[4])"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The table from the disc has room for a PS2 address.",
+      "from": "h->tblOfs += (int)h;",
+      "to": "h->tblOfs += (int)Ps2_Address(h);"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The table from the disc has room for a PS2 address.",
+      "from": "h->f08 += (int)h;",
+      "to": "h->f08 += (int)Ps2_Address(h);"
+    },
+    {
+      "file": "cod/002cf258.c",
+      "why": "The table from the disc has room for a PS2 address.",
+      "from": "d->tbl = (void *)d->head->tblOfs;",
+      "to": "d->tbl = Ps2_Pointer(d->head->tblOfs);"
+    },
+    {
+      "file": "cod/002d0220.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\"\nint func_003A6C58(char *to, const char *format, ...);"
+    },
+    {
+      "file": "cod/002d0220.c",
+      "why": "The last two parameters are pointers.",
+      "from": "extern int FindEntryValue_1FF9C0(char *, char *, int, int);",
+      "to": "extern int FindEntryValue_1FF9C0(char *, char *, int *, char *);"
+    },
+    {
+      "file": "cod/002d0220.c",
+      "why": "The port's sprintf writes up to 0x80 bytes.",
+      "from": "char name[0x40];",
+      "to": "char name[0x80];"
+    },
+    {
+      "file": "cod/002d14f8.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002d14f8.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void cSndBgmNode_Init(int);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002d14f8.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "int cSnd_AllocBgmNode(cSnd *self)",
+      "to": "cSndBgmNode *cSnd_AllocBgmNode(cSnd *self)"
+    },
+    {
+      "file": "cod/0013eba0.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/0013eba0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int cSnd_GetBgmData(int a0, int a1);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0013eba0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int GuardedCall_00329FD0_329F98(void *h);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0013eba0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int cSaveLoad_openLoad(void *p);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0013eba0.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "cSnd_GetBgmData((int)&D_005FEE00, bank)",
+      "to": "cSnd_GetBgmData(&D_005FEE00, bank)"
+    },
+    {
+      "file": "cod/002cc578.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\"\nvoid *func_003A52F0(void *data, int value, unsigned int size);"
+    },
+    {
+      "file": "cod/002cc578.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int cSnd_GetBgmData(void *snd, int bank);\nextern void UpdateSequenceNode_373430(cSndBgmNode *node);\nextern void ResetNodeData_3733C8(cSndBgmNode *node);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cc578.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "(int *)cSnd_GetBgmData(&D_005FEE00, bank)",
+      "to": "cSnd_GetBgmData(&D_005FEE00, bank)"
+    },
+    {
+      "file": "cod/002cc728.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int cSnd_GetBgmData(int a0, int a1);\nextern void cSndBgmNode_StepState(void *a0);\nextern void cSndBgmNode_Link(void *a0);",
+      "to": "#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cc728.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "cSnd_GetBgmData((int)&D_005FEE00, bank)",
+      "to": "cSnd_GetBgmData(&D_005FEE00, bank)"
+    },
+    {
+      "file": "cod/002cc628.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void SetSequenceBlendWeight_3739A0(void *a0, int a1, float f);\nextern void cSndBgmNode_Fade(void *a0);\nextern void func_002CCD80(void *a0);\nextern void cSndBgmNode_Run(void *a0);\nextern void cSndBgmNode_Update(void *a0);\nextern void func_00372CB0(void *a0);",
+      "to": "#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/001f5a98.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/001f5a98.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void SetSequenceFlags_373810(cSndBgmNode *node, int bits);\nextern void ClearFlagBits_373858(cSndBgmNode *node, int bits);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/001f5a98.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void UpdateSequenceNodeSetFlag_373488(cSndBgmNode *node);\nextern int GetSequenceResult_373770(cSndBgmNode *node);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002cd310.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void ClearFlagBits_373858(cSndBgmNode *node, int bits);\nextern int IsSequenceFlagSet_3737C8(cSndBgmNode *node, int bits);\nextern int GetSequenceResult_373770(cSndBgmNode *node);\nextern void cSndBgmNode_Unlink(cSndBgmNode *node);\nextern void UpdateSequenceNode_373430(cSndBgmNode *node);\nextern void ResetNodeData_3733C8(cSndBgmNode *node);\nextern int cBgmData_GetHeadPtr(int data);\nextern int SetSequenceEntry_373158(cSndBgmNode *node, int reqNo);\nextern int UpdateSequenceEntry_373298(cSndBgmNode *node, int reqNo);\nextern void UpdateSequenceNodeWeighted_373560(cSndBgmNode *node, int a1, float w);\n",
+      "to": "#include \"game/sound.h\"\n"
+    },
+    {
+      "file": "cod/002cca78.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int GetSequenceResult_373770(cSndBgmNode *node);\nextern void func_003735E0(cSndBgmNode *node, float to, float time, int a2);\nextern void UpdateStateAndClearFlag_3734F0(cSndBgmNode *node);\n",
+      "to": "#include \"game/sound.h\"\n"
+    },
+    {
+      "file": "cod/002cca78.c",
+      "why": "The declaration has the parameters in another order, which only the PS2 allows.",
+      "from": "func_003735E0(node, 0.0f, time, -1);",
+      "to": "func_003735E0(node, -1, 0.0f, time);"
+    },
+    {
+      "file": "cod/002cca78.c",
+      "why": "The declaration has the parameters in another order, which only the PS2 allows.",
+      "from": "func_003735E0(node, 1.0f, time, -1);",
+      "to": "func_003735E0(node, -1, 1.0f, time);"
+    },
+    {
+      "file": "cod/002b5bb8.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/002cf760.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void cBgmData_AddLoadBits(cBgmData *, int);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002d0220.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void cBgmData_AddLoadBits(cBgmData *, int);\n",
+      "to": ""
+    },
+    {
+      "file": "cod/00373158.c",
+      "why": "The file calls these without declaring them.",
+      "from": "extern void *memcpy(void *, const void *, unsigned int);\nextern void func_003745C0(void *, int, float, int);\nextern void func_00373FF0(void *, int, float);",
+      "to": "#include <string.h>\n#include \"game/sound.h\"\nextern void func_0031C928(void *block, void *heap);"
+    },
+    {
+      "file": "cod/00373158.c",
+      "why": "The entry and its table are kept as PS2 addresses.",
+      "from": "int SetSequenceEntry_373158(void *a0, int a1) {\n    char *s0 = (char*)a0;\n    char *p0;\n    char *p1;\n    char *p2;\n    int s1;\n    int ret;\n    int b;\n    int reset;\n\n    p0 = *(char**)(s0+0x6C) + (a1 << 5);\n    *(int*)(s0+0x70) = (int)p0;\n    *(int*)(s0+0x58) = *(unsigned char*)(p0+0xA);\n    b = *(unsigned char*)(p0+0xB);\n    *(int*)(s0+0x78) = a1;\n    *(int*)(s0+0x54) = b & 3;\n    memcpy(s0+0x5C, p0+0x11, 15);\n\n    p1 = *(char**)(s0+0x70);\n    if (*(unsigned char*)(p1+0x10) == 0) {\n        s1 = 0;\n    } else {\n        s1 = *(int*)(s0+0x7C);\n    }\n    ret = func_00373B20(s0);\n    if (ret == 1) {\n        s1 = func_00374360(s0, *(int*)(s0+0x74), *(int*)(s0+0x70));\n    } else {\n        p2 = *(char**)(s0+0x70);\n        if ((unsigned int)((*(unsigned char*)(p2+0xB) >> 2) & 3) < 2 && (*(int*)(s0+0x4C) & 0x10)) {\n            reset = 1;\n        } else {\n            reset = 0;\n            *(int*)(s0+0x4C) = *(int*)(s0+0x4C) & 0xFFFFFFEF;\n        }\n        s1 = func_00373D90(s0, *(int*)(s0+0x74), *(int*)(s0+0x70), s1, reset);\n    }\n    *(int*)(s0+0x4C) = *(int*)(s0+0x4C) | 0x2;\n    ",
+      "to": "int SetSequenceEntry_373158(void *a0, int a1) {\n    char *s0 = (char*)a0;\n    char *p0;\n    char *p1;\n    char *p2;\n    int s1;\n    int ret;\n    int b;\n    int reset;\n\n    p0 = (char*)Ps2_Pointer(*(int*)(s0+0x6C)) + (a1 << 5);\n    *(int*)(s0+0x70) = (int)Ps2_Address(p0);\n    *(int*)(s0+0x58) = *(unsigned char*)(p0+0xA);\n    b = *(unsigned char*)(p0+0xB);\n    *(int*)(s0+0x78) = a1;\n    *(int*)(s0+0x54) = b & 3;\n    memcpy(s0+0x5C, p0+0x11, 15);\n\n    p1 = (char*)Ps2_Pointer(*(int*)(s0+0x70));\n    if (*(unsigned char*)(p1+0x10) == 0) {\n        s1 = 0;\n    } else {\n        s1 = *(int*)(s0+0x7C);\n    }\n    ret = func_00373B20(s0);\n    if (ret == 1) {\n        s1 = func_00374360(s0, *(int*)(s0+0x74), Ps2_Pointer(*(int*)(s0+0x70)));\n    } else {\n        p2 = (char*)Ps2_Pointer(*(int*)(s0+0x70));\n        if ((unsigned int)((*(unsigned char*)(p2+0xB) >> 2) & 3) < 2 && (*(int*)(s0+0x4C) & 0x10)) {\n            reset = 1;\n        } else {\n            reset = 0;\n            *(int*)(s0+0x4C) = *(int*)(s0+0x4C) & 0xFFFFFFEF;\n        }\n        s1 = func_00373D90(s0, *(int*)(s0+0x74), Ps2_Pointer(*(int*)(s0+0x70)), s1, reset);\n    }\n    *(int*)(s0+0x4C) = *(int*)(s0+0x4C) | 0x2;\n    "
+    },
+    {
+      "file": "cod/00373158.c",
+      "why": "The entry and its table are kept as PS2 addresses.",
+      "from": "int UpdateSequenceEntry_373298(void *a0, int a1) {\n    char *s0 = (char*)a0;\n    char *p0;\n    char *p1;\n    char *p2;\n    int s1;\n    int ret;\n    int b;\n    int reset;\n    int t;\n\n    p0 = *(char**)(s0+0x6C) + (a1 << 5);\n    *(int*)(s0+0x70) = (int)p0;\n    *(int*)(s0+0x58) = *(unsigned char*)(p0+0xA);\n    b = *(unsigned char*)(p0+0xB);\n    *(int*)(s0+0x78) = a1;\n    *(int*)(s0+0x54) = b & 3;\n    memcpy(s0+0x5C, p0+0x11, 15);\n\n    p1 = *(char**)(s0+0x70);\n    if (*(unsigned char*)(p1+0x10) == 0) {\n        s1 = 0;\n    } else {\n        s1 = *(int*)(s0+0x7C);\n    }\n    ret = func_00373B20(s0);\n    if (ret == 1) {\n        s1 = func_00374508(s0, *(int*)(s0+0x74), *(int*)(s0+0x70));\n    } else {\n        p2 = *(char**)(s0+0x70);\n        t = *(int*)(s0+0x4C);\n        if ((unsigned int)((*(unsigned char*)(p2+0xB) >> 2) & 3) < 2 && (t & 0x10)) {\n            reset = 1;\n        } else {\n            reset = 0;\n            *(int*)(s0+0x4C) = t & 0xFFFFFFEF;\n        }\n        s1 = func_00373F38(s0, *(int*)(s0+0x74), *(int*)(s0+0x70), s1, reset);\n    }\n    ",
+      "to": "int UpdateSequenceEntry_373298(void *a0, int a1) {\n    char *s0 = (char*)a0;\n    char *p0;\n    char *p1;\n    char *p2;\n    int s1;\n    int ret;\n    int b;\n    int reset;\n    int t;\n\n    p0 = (char*)Ps2_Pointer(*(int*)(s0+0x6C)) + (a1 << 5);\n    *(int*)(s0+0x70) = (int)Ps2_Address(p0);\n    *(int*)(s0+0x58) = *(unsigned char*)(p0+0xA);\n    b = *(unsigned char*)(p0+0xB);\n    *(int*)(s0+0x78) = a1;\n    *(int*)(s0+0x54) = b & 3;\n    memcpy(s0+0x5C, p0+0x11, 15);\n\n    p1 = (char*)Ps2_Pointer(*(int*)(s0+0x70));\n    if (*(unsigned char*)(p1+0x10) == 0) {\n        s1 = 0;\n    } else {\n        s1 = *(int*)(s0+0x7C);\n    }\n    ret = func_00373B20(s0);\n    if (ret == 1) {\n        s1 = func_00374508(s0, *(int*)(s0+0x74), Ps2_Pointer(*(int*)(s0+0x70)));\n    } else {\n        p2 = (char*)Ps2_Pointer(*(int*)(s0+0x70));\n        t = *(int*)(s0+0x4C);\n        if ((unsigned int)((*(unsigned char*)(p2+0xB) >> 2) & 3) < 2 && (t & 0x10)) {\n            reset = 1;\n        } else {\n            reset = 0;\n            *(int*)(s0+0x4C) = t & 0xFFFFFFEF;\n        }\n        s1 = func_00373F38(s0, *(int*)(s0+0x74), Ps2_Pointer(*(int*)(s0+0x70)), s1, reset);\n    }\n    "
+    },
+    {
+      "file": "cod/00373158.c",
+      "why": "The buffer is kept as a PS2 address.",
+      "from": "void FreeSequenceNode_373D48(int *a0) {\n    int *s0 = a0;\n    if (s0[0] != 0) {\n        ADXT_Destroy(s0[0]);\n        func_0031C928(s0[1], &D_00754210);\n    }\n}",
+      "to": "void FreeSequenceNode_373D48(int *a0) {\n    int *s0 = a0;\n    if (s0[0] != 0) {\n        ADXT_Destroy(s0[0]);\n        func_0031C928(Ps2_Pointer(s0[1]), &D_00754210);\n    }\n}"
+    },
+    {
+      "file": "cod/0012cc00.c",
+      "why": "The file calls these without declaring them.",
+      "from": "__attribute__((section(\".text.ResetNodeData_3733C8\")))",
+      "to": "#include \"game/sound.h\"\nvoid *func_003A52F0(void *data, int value, unsigned int size);\n__attribute__((section(\".text.ResetNodeData_3733C8\")))"
+    },
+    {
+      "file": "cod/0013dae0.c",
+      "why": "The file calls these without declaring them.",
+      "from": "extern int D_00747A84;\n",
+      "to": "#include \"game/sound.h\"\nextern int D_00747A84;\n"
+    },
+    {
+      "file": "cod/00373ba8.c",
+      "why": "The handle is a number, and the buffer is kept as a PS2 address.",
+      "from": "extern void *func_0031C8E0(unsigned int size, unsigned int align, cHeap *heap);\nextern void func_0031C928(void *mem, void *heap);\nextern void *func_00329438(int nch, void *mem, int size);\nextern void *func_003297A8(void *mem, int size);",
+      "to": "#include \"game/sound.h\"\nextern void *func_0031C8E0(unsigned int size, unsigned int align, cHeap *heap);\nextern void func_0031C928(void *mem, void *heap);\n#define func_0031C8E0(size, align, heap) ((int)Ps2_Address(func_0031C8E0(size, align, heap)))\n#define func_0031C928(mem, heap) func_0031C928(Ps2_Pointer(mem), heap)\n#define func_00329438(nch, mem, size) func_00329438(nch, Ps2_Pointer(mem), size)\n#define func_003297A8(mem, size) func_003297A8(Ps2_Pointer(mem), size)"
+    },
+    {
+      "file": "cod/00178980.c",
+      "why": "A pointer needs 8 bytes.",
+      "from": "void func_003740C8(int a0, float f12, float f13)",
+      "to": "void func_003740C8(char *a0, float f12, float f13)"
+    },
+    {
+      "file": "cod/00373ff0.c",
+      "why": "The file calls these without declaring them.",
+      "from": "#include \"godhand/cSnd.h\"",
+      "to": "#include \"godhand/cSnd.h\"\n#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/00373f38.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern int func_00373D90(void *a0, int a1, void *a2, int a3);\nextern void func_00373FC8(void *a0);",
+      "to": "#include \"game/sound.h\""
+    },
+    {
+      "file": "cod/00373f38.c",
+      "why": "The function passes on a fifth argument.",
+      "from": "int func_00373F38(void *a0, int a1, void *a2, int a3)",
+      "to": "int func_00373F38(void *a0, int a1, void *a2, int a3, int a4)"
+    },
+    {
+      "file": "cod/00373f38.c",
+      "why": "The function passes on a fifth argument.",
+      "from": "func_00373D90(a0, a1, a2, a3);",
+      "to": "func_00373D90(a0, a1, a2, a3, a4);"
+    },
+    {
+      "file": "cod/0016acd0.c",
+      "why": "The function passes on a fifth argument.",
+      "from": "int func_00373D90(void *a0, int a1, void *a2, int a3)",
+      "to": "int func_00373D90(void *a0, int a1, void *a2, int a3, int a4)"
+    },
+    {
+      "file": "cod/0016acd0.c",
+      "why": "The function passes on a fifth argument.",
+      "from": "*(unsigned char *)(c + 0xF), flag) == 0)",
+      "to": "*(unsigned char *)(c + 0xF), flag, a4) == 0)"
+    },
+    {
+      "file": "cod/0016acd0.c",
+      "why": "The port's header declares these with the right types.",
+      "from": "extern void func_00373FA0(void *a0);\nextern void func_0032BDC0(void *a0, int a1, int a2);\nextern void func_0032BB48(void *a0, int a1, int a2);\nextern void func_003741B0(void *a0, float f);\nextern void func_00374570(void *a0);\n",
+      "to": "#include \"game/sound.h\"\n"
+    },
+    {
+      "file": "cod/0016acd0.c",
+      "why": "The handle is a number of 4 bytes.",
+      "from": "func_0032BDC0(*(void **)o, a3,",
+      "to": "func_0032BDC0(*(int *)o, a3,"
+    },
+    {
+      "file": "cod/0016acd0.c",
+      "why": "The handle is a number of 4 bytes.",
+      "from": "func_0032BB48(*(void **)o, a1,",
+      "to": "func_0032BB48(*(int *)o, a1,"
+    },
+    {
+      "file": "cod/003738a0.c",
+      "why": "The file calls these without declaring them.",
+      "from": "__attribute__((section(\".text.func_003738A0\")))",
+      "to": "extern int func_00373A50();\nextern int func_00373B20();\n__attribute__((section(\".text.func_003738A0\")))"
+    },
+    {
+      "file": "cod/00150048.c",
+      "why": "The handle is a number of 4 bytes.",
+      "from": "extern void ADXT_Stop(void *p);\nextern void func_0032B300(void *p, int b);",
+      "to": "extern void ADXT_Stop(int p);\nextern void func_0032B300(int p, int b);"
+    },
+    {
+      "file": "cod/00150048.c",
+      "why": "The handle is a number of 4 bytes.",
+      "from": "void func_00373FC8(void **a0)\n{\n\tif (*a0) {\n\t\tfunc_0032B300(*a0, 0);\n\t}\n}",
+      "to": "void func_00373FC8(int *a0)\n{\n\tif (*a0) {\n\t\tfunc_0032B300(*a0, 0);\n\t}\n}"
+    },
+    {
+      "file": "cod/00150048.c",
+      "why": "The handle is a number of 4 bytes.",
+      "from": "void func_00373F78(void **a0)\n{\n\tif (*a0) {\n\t\tADXT_Stop(*a0);\n\t}\n}",
+      "to": "void func_00373F78(int *a0)\n{\n\tif (*a0) {\n\t\tADXT_Stop(*a0);\n\t}\n}"
     }
   ]
 }

@@ -165,3 +165,7 @@ cTaskWork,unk10,pointer,certain,yes,holds what _MemoryAlloc returned to func_002
 cTaskWork,arg,pointer,certain,yes,"holds the void * that cScenario_taskExec passes to func_002D5580"
 cTaskWork,unk20,struct,certain,yes,"passed to CreateThread; func_002D5918 stores the addresses of the thread's function, stack and data in it"
 TexUpBlock,data,PS2 address,certain,yes,"4 bytes in the texture file; func_0015DDF8 turns the offset in it into an address"
+cSndBgmNode,data,pointer,certain,yes,"holds what cSnd_GetBgmData returned to cSndBgmNode_Setup, the address of one of the two cBgmData"
+cSnd,unk40,pointer,certain,yes,holds the address of bgmData; cSnd_GetBgmData adds an index times the size of a cBgmData to it
+SndStream,handle,integer,certain,yes,"holds what func_00329438 and func_003297A8 return, a number in the port"
+SndStream,buf,integer,certain,yes,holds the PS2 address of what func_0031C8E0 returned; the sound layer reads the fields after it by their offsets on the PS2

@@ -83,28 +83,28 @@ cri,0x003498E8,func_003498E8,"void func_003498E8(void* h, void* a1, void* a2)",n
 cri,0x00349960,Forward349988_349960,"int Forward349988_349960(void* a0, void* a1, void* a2, int a3)",no,source files,port,no
 sound-layer,0x00372C68,Obj0000_Set_Field_80_372C68,void* Obj0000_Set_Field_80_372C68(void* arg0),no,source files,port,no
 sound-layer,0x00372C80,func_00372C80,"void func_00372C80(void* a0, int a1)",no,source files,port,no
-sound-layer,0x00372CB0,func_00372CB0,void func_00372CB0(void* self),no,source files,port,no
-sound-layer,0x00373118,func_00373118,"int func_00373118(void* object, int value, void* source, int enabled)",no,source files,port,no
-sound-layer,0x00373158,SetSequenceEntry_373158,"int SetSequenceEntry_373158(void* a0, int a1)",no,source files,port,no
-sound-layer,0x00373298,UpdateSequenceEntry_373298,"int UpdateSequenceEntry_373298(void* a0, int a1)",no,source files,port,no
-sound-layer,0x003733C8,ResetNodeData_3733C8,void ResetNodeData_3733C8(void* a0),no,source files,port,no
-sound-layer,0x00373430,UpdateSequenceNode_373430,void UpdateSequenceNode_373430(void* a0),no,source files,port,no
-sound-layer,0x00373488,UpdateSequenceNodeSetFlag_373488,void UpdateSequenceNodeSetFlag_373488(void* a0),no,source files,port,no
-sound-layer,0x003734F0,UpdateStateAndClearFlag_3734F0,void UpdateStateAndClearFlag_3734F0(void* a0),no,source files,port,no
-sound-layer,0x00373560,UpdateSequenceNodeWeighted_373560,"void UpdateSequenceNodeWeighted_373560(void* a0, int a1, float f)",no,source files,port,no
-sound-layer,0x003735E0,func_003735E0,"void func_003735E0(void* self, int a1, float f, float g)",no,source files,port,no
-sound-layer,0x00373770,GetSequenceResult_373770,int GetSequenceResult_373770(void* a0),no,source files,port,no
-sound-layer,0x003737C8,IsSequenceFlagSet_3737C8,"int IsSequenceFlagSet_3737C8(void* a0, int a1)",no,source files,port,no
-sound-layer,0x00373810,SetSequenceFlags_373810,"void SetSequenceFlags_373810(void* a0, int a1)",no,source files,port,no
-sound-layer,0x00373858,ClearFlagBits_373858,"void ClearFlagBits_373858(void* a0, unsigned int a1)",no,source files,port,no
-sound-layer,0x003738A0,func_003738A0,"void func_003738A0(void* p, int idx, float val)",no,source files,port,no
-sound-layer,0x00373938,GetSequenceBlendWeight_373938,"float GetSequenceBlendWeight_373938(void* a0, int a1)",no,source files,port,no
-sound-layer,0x003739A0,SetSequenceBlendWeight_3739A0,"void SetSequenceBlendWeight_3739A0(void* a0, int a1, float f)",no,source files,port,no
-sound-layer,0x00373A18,SetSequenceParam_373A18,"void SetSequenceParam_373A18(void* a0, int a1)",no,source files,port,no
-sound-layer,0x00373A50,func_00373A50,int func_00373A50(void* node),yes,header,port,no
-sound-layer,0x00373A58,func_00373A58,int func_00373A58(void* a0),no,source files,port,no
-sound-layer,0x00373A78,func_00373A78,int func_00373A78(void* self),no,source files,port,no
-sound-layer,0x00373B30,func_00373B30,int func_00373B30(void* a0),no,source files,port,no
+sound-layer,0x00372CB0,func_00372CB0,void func_00372CB0(void* self),no,source files,decompilation,yes
+sound-layer,0x00373118,func_00373118,"int func_00373118(void* object, int value, void* source, int enabled)",no,source files,decompilation,yes
+sound-layer,0x00373158,SetSequenceEntry_373158,"int SetSequenceEntry_373158(void* a0, int a1)",no,source files,decompilation,yes
+sound-layer,0x00373298,UpdateSequenceEntry_373298,"int UpdateSequenceEntry_373298(void* a0, int a1)",no,source files,decompilation,yes
+sound-layer,0x003733C8,ResetNodeData_3733C8,void ResetNodeData_3733C8(void* a0),no,source files,decompilation,yes
+sound-layer,0x00373430,UpdateSequenceNode_373430,void UpdateSequenceNode_373430(void* a0),no,source files,decompilation,yes
+sound-layer,0x00373488,UpdateSequenceNodeSetFlag_373488,void UpdateSequenceNodeSetFlag_373488(void* a0),no,source files,decompilation,yes
+sound-layer,0x003734F0,UpdateStateAndClearFlag_3734F0,void UpdateStateAndClearFlag_3734F0(void* a0),no,source files,decompilation,yes
+sound-layer,0x00373560,UpdateSequenceNodeWeighted_373560,"void UpdateSequenceNodeWeighted_373560(void* a0, int a1, float f)",no,source files,decompilation,yes
+sound-layer,0x003735E0,func_003735E0,"void func_003735E0(void* self, int a1, float f, float g)",no,source files,decompilation,yes
+sound-layer,0x00373770,GetSequenceResult_373770,int GetSequenceResult_373770(void* a0),no,source files,decompilation,yes
+sound-layer,0x003737C8,IsSequenceFlagSet_3737C8,"int IsSequenceFlagSet_3737C8(void* a0, int a1)",no,source files,decompilation,yes
+sound-layer,0x00373810,SetSequenceFlags_373810,"void SetSequenceFlags_373810(void* a0, int a1)",no,source files,decompilation,yes
+sound-layer,0x00373858,ClearFlagBits_373858,"void ClearFlagBits_373858(void* a0, unsigned int a1)",no,source files,decompilation,yes
+sound-layer,0x003738A0,func_003738A0,"void func_003738A0(void* p, int idx, float val)",no,source files,decompilation,yes
+sound-layer,0x00373938,GetSequenceBlendWeight_373938,"float GetSequenceBlendWeight_373938(void* a0, int a1)",no,source files,decompilation,yes
+sound-layer,0x003739A0,SetSequenceBlendWeight_3739A0,"void SetSequenceBlendWeight_3739A0(void* a0, int a1, float f)",no,source files,decompilation,yes
+sound-layer,0x00373A18,SetSequenceParam_373A18,"void SetSequenceParam_373A18(void* a0, int a1)",no,source files,decompilation,yes
+sound-layer,0x00373A50,func_00373A50,int func_00373A50(void* node),yes,header,decompilation,yes
+sound-layer,0x00373A58,func_00373A58,int func_00373A58(void* a0),no,source files,decompilation,yes
+sound-layer,0x00373A78,func_00373A78,int func_00373A78(void* self),no,source files,decompilation,yes
+sound-layer,0x00373B30,func_00373B30,int func_00373B30(void* a0),no,source files,decompilation,yes
 sde,0x003749D8,StoreSoundEntry_3749D8,"int StoreSoundEntry_3749D8(short a0, void* a1)",no,source files,port,no
 sde,0x00374AE0,func_00374AE0,int func_00374AE0(int id),yes,header,port,no
 sde,0x00374B70,func_00374B70,"void func_00374B70(short bank, void* hdr, int sysMem, int size, void* ext)",no,source files,port,no
@@ -121,8 +121,8 @@ sde,0x00375318,sndDrv_start,void sndDrv_start(void),no,source files,port,no
 sde,0x00375380,func_00375380,void func_00375380(void),yes,header,port,no
 sde,0x00375500,func_00375500,void func_00375500(void),yes,header,port,no
 sde,0x00375630,SdeSystemVolSet,void SdeSystemVolSet(SndSystemVol* vol),yes,header,port,no
-sde,0x003756F0,SdeSystemOutModeGet,int SdeSystemOutModeGet(void),yes,header,port,no
-sde,0x00375700,SdeSystemOutModeSet,void SdeSystemOutModeSet(int mode),yes,header,port,no
+sde,0x003756F0,SdeSystemOutModeGet,int SdeSystemOutModeGet(void),yes,header,port,yes
+sde,0x00375700,SdeSystemOutModeSet,void SdeSystemOutModeSet(int mode),yes,header,port,yes
 sde,0x00375748,SdePlayVolReset,void SdePlayVolReset(unsigned char f),yes,header,port,no
 sde,0x00375988,SdeSsqHedOpen,"void SdeSsqHedOpen(short bank, void* hdr, int sysMem, int size)",no,source files,port,no
 sde,0x00375A78,func_00375A78,void func_00375A78(short index),no,source files,port,no

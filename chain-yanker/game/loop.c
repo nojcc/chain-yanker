@@ -14,6 +14,7 @@
 #include "game/file_table.h"
 #include "game/outside.h"
 #include "game/pad.h"
+#include "game/sound.h"
 #include "game/text.h"
 #include "godhand/cDvd.h"
 #include "godhand/cScenario.h"
@@ -101,8 +102,8 @@ void func_0030B090(void) {
 }
 
 /* Stops everything for a restart. The PS2's version also stops the parts of the
- * game that the port doesn't have: effects on the picture, movies, sound, the memory card's
- * module, events and effects. */
+ * game that the port doesn't have: effects on the picture, movies, the memory card's module,
+ * events and effects. */
 void func_0030B420(void) {
     GameWork* work = &D_007474A0;
     sceGsSyncV(0);
@@ -110,9 +111,11 @@ void func_0030B420(void) {
     cTaskPool_killAll(&D_00752C00);
     work->flags &= ~(0x2000000 | 0x8000000 | 0x80 | 0x8 | 0x2);
     classFADE_kill(&D_00747470);
+    func_002CA040(&D_005FEE00);
     cDvd_cancelAll(&D_00583F20);
     sceGsSyncV(0);
     sceGsSyncV(0);
+    func_002C9F58(&D_005FEE00);
     cDvd_init(&D_00583F20);
     ClearActorList_2C32C0(D_003C2F84);
     func_0030ECF8(1);

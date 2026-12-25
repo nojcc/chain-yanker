@@ -11,20 +11,6 @@
 #include "bindings/adx.h"
 #include "made_up_game.h"
 
-constexpr int kSoundRate = 48000;
-constexpr const char* kKeyWord = "made up";
-
-// The table that a key is worked out with: 1,024 numbers of the C library's kind of random.
-inline std::vector<short> KeyTable() {
-    std::vector<short> table(ADX_TABLE_LENGTH);
-    uint32_t next = 1;
-    for (short& number : table) {
-        next = next * 1103515245 + 12345;
-        number = static_cast<short>(next >> 16 & 0x7FFF);
-    }
-    return table;
-}
-
 inline AdxKey MadeUpKey() {
     return Adx_MakeKey(kKeyWord, KeyTable().data());
 }

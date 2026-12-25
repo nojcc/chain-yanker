@@ -81,6 +81,21 @@ extern char D_0044AF78;
 extern char D_0044AF80[GAME_TEXT_SIZE], D_0044AF90[GAME_TEXT_SIZE], D_0044AFA8[GAME_TEXT_SIZE],
     D_0044AFC0[GAME_TEXT_SIZE], D_0044AFD8[GAME_TEXT_SIZE], D_0044AFF0[GAME_TEXT_SIZE], D_0044B008[GAME_TEXT_SIZE];
 
+/* func_002CA220: what CRI's library makes the key to the music from. */
+extern char D_0044CE20[GAME_TEXT_SIZE];
+
+/* cBgmData_LoadNumbered: the paths of the two tables of music, by number. cBgmData_PrepareDecode:
+ * those of the archives with the music, by number and, for the second, also by name. */
+extern char D_0044D078[GAME_TEXT_SIZE], D_0044D088[GAME_TEXT_SIZE], D_0044D0B0[GAME_TEXT_SIZE],
+    D_0044D0C0[GAME_TEXT_SIZE], D_0044D0D8[GAME_TEXT_SIZE];
+
+/* cBgmData_Reset: what the name is before there is one. */
+extern char D_0044D070;
+
+/* func_00373FF0: a volume in tenths of a decibel for each from 0 to 127. */
+enum { VOLUME_COUNT = 128 };
+extern short D_003F2060[VOLUME_COUNT];
+
 /* Reads all of them. Copy::OpenGame has to open the player's copy first. Returns 0,
  * after logging why, if the program doesn't have them where they should be. */
 int Game_LoadData(void);

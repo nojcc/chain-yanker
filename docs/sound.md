@@ -39,3 +39,30 @@ The decoder takes only these values for the kind, the sizes and the version. The
 **In a scrambled file** each scale is combined with a number by an exclusive or, and only 13 bits of the result count. The next number is the last one times a factor plus a step, in 15 bits. Channels share the numbers. The first number, the factor and the step are the key. The game's program has a word and a table that they're worked out from. The port reads both from the player's copy each time it starts, and neither they nor the key are in this repository.
 
 **To repeat**, the original keeps the decoder's last samples and its place in the numbers when it reaches the start of the loop, and goes back to them from its end.
+
+## The table of music
+
+The music of the game is in archives, each with a table that says how to play its files. `cBgmData` loads both, and `game/sound.h` in `chain-yanker` has the functions. The table starts with a header, and its lowest bytes come first.
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x00 | 4 | The number of entries |
+| 0x04 | 4 | Where they start. The game adds the table's address to it |
+| 0x08 | 4 | Where a second list starts, in the same way |
+
+An entry is 32 bytes. A request for music is the number of an entry.
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x02 | 2 | The file's number in the archive |
+| 0x04 | 2 | The frames that it takes to fade in |
+| 0x06 | 2 | The frames that it takes to fade out |
+| 0x08 | 2 | Samples a second |
+| 0x0A | 1 | The number of tracks that play together |
+| 0x0B | 1 | 2 bits for which of the game's volumes it goes by, then the number of channels |
+| 0x0C | 1 | The volume, up to 127 |
+| 0x0D | 1 | A second volume, which the game keeps as a part of the first |
+| 0x0F | 1 | How many seconds to read ahead |
+| 0x10 | 1 | Not 0 if it's loaded first and played from memory |
+
+The volume is multiplied by the game's own for that kind of music and by the fade. A table in the game's program turns the result into tenths of a decibel. The port reads that table from the player's copy.

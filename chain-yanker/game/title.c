@@ -15,6 +15,7 @@
 #include "game/file_table.h"
 #include "game/layout.h"
 #include "game/outside.h"
+#include "game/sound.h"
 #include "godhand/cCoreSave.h"
 #include "godhand/cDvd.h"
 #include "godhand/classFADE.h"

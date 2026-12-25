@@ -62,11 +62,15 @@ def make_program():
     items[0x44E050] = words(*[0] * 16)
     items[0x3C11B0] = words(0x3000)
     items[0x44AF78] = b"\0"
+    items[0x44D070] = b"\0"
+    items[0x3F2060] = bytes(256)
+    items[0x456080] = bytes(2048)
     items[0x3C3D50] = items[0x3C3E50] = words(*(1 << i % 24 for i in range(64)))
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
                            (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),
-                           (0x41ED48, "%X %X"), (0x44AF70, "SET"),
+                           (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44D078, "t%d"), (0x44D088, "p%d"),
+                           (0x44D0B0, "a%d"), (0x44D0C0, "s%d"), (0x44D0D8, "%s"),
                            *((a, "lay/%s") for a in (0x44AF80, 0x44AF90, 0x44AFA8, 0x44AFC0, 0x44AFD8, 0x44AFF0,
                                                      0x44B008))):
         items[address] = value.encode() + b"\0"

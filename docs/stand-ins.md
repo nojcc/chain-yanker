@@ -2,7 +2,7 @@
 
 The game calls 217 functions from the PS2's own libraries, listed in [platform-calls.md](platform-calls.md). `chain-yanker/bindings` has a stand-in for each, in one source file and one header per library. Game code calls them by their own names, and they adapt what it asks to [libps2host](../libps2host/README.md), which knows nothing of the game.
 
-The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. Two more CRI functions unscramble and play music. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
+The VU0 math functions do the real calculations, the pad, thread and vertical blank functions work, and the 12 CRI functions that read files read the player's copy of the game. Two more CRI functions unscramble and play music, and the sound layer above the `Sde*` driver plays it with the game's own code. The others do nothing yet: they return a fixed value, and the library records how often each was called and with which arguments. `--list-calls` prints that record when the program quits, and `--strict` stops it at the first such call.
 
 [Game code](game-code.md) lists what's built into the program so far. The sound test menu's functions have no stand-ins, because the port leaves the menu out.
 
@@ -88,6 +88,10 @@ The decompilation's code disagrees with these, or with itself:
 | `cTaskWork` | arg | pointer | certain | Holds the void * that cScenario_taskExec passes to func_002D5580 |
 | `cTaskWork` | unk20 | struct | certain | Passed to CreateThread; func_002D5918 stores the addresses of the thread's function, stack and data in it |
 | `TexUpBlock` | data | PS2 address | certain | 4 bytes in the texture file; func_0015DDF8 turns the offset in it into an address |
+| `cSndBgmNode` | data | pointer | certain | Holds what cSnd_GetBgmData returned to cSndBgmNode_Setup, the address of one of the two cBgmData |
+| `cSnd` | unk40 | pointer | certain | Holds the address of bgmData; cSnd_GetBgmData adds an index times the size of a cBgmData to it |
+| `SndStream` | handle | integer | certain | Holds what func_00329438 and func_003297A8 return, a number in the port |
+| `SndStream` | buf | integer | certain | Holds the PS2 address of what func_0031C8E0 returned; the sound layer reads the fields after it by their offsets on the PS2 |
 <!-- end changed -->
 
 These are unsettled:
@@ -156,8 +160,8 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
 | Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. |
 | CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). So does [the player for music](#playing-music). The rest return 0: no handle and nothing playing. |
-| Sound layer above `Sde*` | 0: nothing is playing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
-| `Sde*` sound driver | Functions that add, change or look up a sound entry return -1 (failed). The rest return 0. |
+| Sound layer above `Sde*` | Real results for [music](game-code.md#music), from the decompilation's code. `func_00372C80` does nothing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
+| `Sde*` sound driver | Functions that add, change or look up a sound entry return -1 (failed). `SdeSystemOutModeGet` returns what `SdeSystemOutModeSet` was given: mono, stereo or surround. The rest return 0. |
 
 ## Threads
 

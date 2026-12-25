@@ -226,6 +226,44 @@ inline std::string LayoutFile(const std::string& name, int language) {
 constexpr const char* kLayoutTag = "SET";
 constexpr uint32_t kTexturePlace = 0x3000; // in video memory
 
+constexpr int kSoundRate = 48000;
+// What a key to the music is made from.
+constexpr const char* kKeyWord = "made up";
+
+// The table that a key is worked out with: 1,024 numbers of the C library's kind of random.
+inline std::vector<short> KeyTable() {
+    std::vector<short> table(1024);
+    uint32_t next = 1;
+    for (short& number : table) {
+        next = next * 1103515245 + 12345;
+        number = static_cast<short>(next >> 16 & 0x7FFF);
+    }
+    return table;
+}
+
+// Where the tables of music and the archives with it are, by number.
+inline std::string MusicTableFile(int number) {
+    return "tune/l" + std::to_string(number) + ".bin";
+}
+inline std::string MusicFile(int number) {
+    return "tune/a" + std::to_string(number) + ".afs";
+}
+
+// For each volume, how much quieter it is than the loudest, in tenths of a decibel.
+inline std::vector<short> VolumeTable() {
+    std::vector<short> table(128);
+    for (int i = 0; i < 128; i++) {
+        table[static_cast<size_t>(i)] = static_cast<short>(i == 0 ? -999 : (i - 127) * 3);
+    }
+    return table;
+}
+
+inline Bytes Shorts(const std::vector<short>& values) {
+    Bytes data(values.size() * 2);
+    std::memcpy(data.data(), values.data(), data.size());
+    return data;
+}
+
 // The changes take the place of what this program has at the same addresses.
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     std::vector<Item> items = changes;
@@ -283,6 +321,15 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x003C11B0, Words({kTexturePlace})},
         {0x0044AF70, Text(kLayoutTag)},
         {0x0044AF78, Text("")},
+        {0x0044CE20, Text(kKeyWord)},
+        {0x00456080, Shorts(KeyTable())},
+        {0x003F2060, Shorts(VolumeTable())},
+        {0x0044D070, Text("")},
+        {0x0044D078, Text("tune/l%d.bin")},
+        {0x0044D088, Text("tune/p%d.bin")},
+        {0x0044D0B0, Text("tune/a%d.afs")},
+        {0x0044D0C0, Text("tune/s%d.afs")},
+        {0x0044D0D8, Text("tune/%s.afs")},
     };
     items.insert(items.end(), layouts.begin(), layouts.end());
     return MakeProgram(items);

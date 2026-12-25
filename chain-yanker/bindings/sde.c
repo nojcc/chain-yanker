@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+#include "bindings/cri.h"
+
 int StoreSoundEntry_3749D8(short a0, void* a1) {
     STAND_IN(StoreSoundEntry_3749D8, ARG(a0), ARG(a1));
     return -1;
@@ -77,13 +79,16 @@ void SdeSystemVolSet(SndSystemVol* vol) {
     STAND_IN(SdeSystemVolSet, ARG(vol));
 }
 
+/* 0 is mono, 1 stereo and 2 surround. */
+static int sOutMode;
+
 int SdeSystemOutModeGet(void) {
-    STAND_IN(SdeSystemOutModeGet);
-    return 0;
+    return sOutMode;
 }
 
 void SdeSystemOutModeSet(int mode) {
-    STAND_IN(SdeSystemOutModeSet, ARG(mode));
+    ADXT_SetOutputMono(mode == 0);
+    sOutMode = mode;
 }
 
 void SdePlayVolReset(unsigned char f) {
