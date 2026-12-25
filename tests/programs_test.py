@@ -98,6 +98,23 @@ def make_program():
     return head + headers + body
 
 
+def make_disc(files):
+    """Returns an image of a disc with these files in its outermost folder."""
+    def entry(name, sector, size, flags=0):
+        fields = struct.pack("<2xI", sector) + struct.pack(">I", sector) + struct.pack("<I", size) + struct.pack(">I", size)
+        fields += struct.pack("<7xB6xB", flags, len(name)) + name
+        fields += bytes(len(fields) % 2)
+        return bytes([len(fields)]) + fields[1:]
+
+    folder, data = [entry(name, 18, 2048, 2) for name in (b"\0", b"\1")], b""
+    for name, contents in files.items():
+        folder.append(entry(name.encode() + b";1", 19 + len(data) // 2048, len(contents)))
+        data += contents + bytes(-len(contents) % 2048)
+    description = b"\1CD001\1".ljust(156, b"\0") + folder[0]
+    return bytes(16 * 2048) + b"".join(sector.ljust(2048, b"\0") for sector in (
+        description, b"\xffCD001\1", b"".join(folder))) + data
+
+
 class ProgramTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -132,7 +149,7 @@ class ProgramTest(unittest.TestCase):
         code, _, error = self.start()
         self.assertEqual(code, 1)
         self.assertIn("isn't set", error)
-        self.assertIn("--set-game FOLDER", error)
+        self.assertIn("--set-game PATH", error)
         self.assertEqual(self.files("list")[0], 1)
 
     def test_game_for_one_run(self):
@@ -195,7 +212,12 @@ class ProgramTest(unittest.TestCase):
         image.write_bytes(b"image")
         code, _, error = self.start("--game", image)
         self.assertEqual(code, 1)
-        self.assertIn("disc image", error)
+        self.assertIn("isn't a disc image", error)
+        image.write_bytes(make_disc({path.name: path.read_bytes() for path in sorted(self.game.iterdir())}))
+        self.assertEqual(self.run_program(PROGRAM, "--config", self.config, "--set-game", image.name)[0], 0)
+        self.assertEqual(self.config.read_text(encoding="utf-8"), f"game = {image}\n")
+        self.assertEqual(self.start()[0], 0)
+        self.assertEqual(self.listed("list"), self.listed("--game", self.game, "list"))
 
     def test_unknown_option(self):
         self.assertEqual(self.start("--unknown")[0], 2)

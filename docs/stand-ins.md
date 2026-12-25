@@ -185,11 +185,11 @@ The game reads its files through CRI's ADXF functions. It loads `_DATA.AFS` as p
 
 | Function | ADXF name | Does |
 |---|---|---|
-| `func_00322AF8` | `ADXF_LoadPartitionNw` | Loads an archive in the game's folder as a partition |
+| `func_00322AF8` | `ADXF_LoadPartitionNw` | Loads an archive at the top of the disc as a partition |
 | `func_00322A68` | `ADXF_LoadPartitionFromAfsNw` | Loads an archive inside another partition |
 | `func_00323000` | `ADXF_GetPtStat` | Status of the partition loaded last |
 | `func_00322F58` | `ADXF_StopPtLd` | Nothing, because no load is ever still running |
-| `func_00323618` | `ADXF_Open` | Opens a file in the game's folder. Case doesn't matter |
+| `func_00323618` | `ADXF_Open` | Opens a file at the top of the disc. Case doesn't matter |
 | `func_00323918` | `ADXF_OpenAfs` | Opens a file in a partition by its number |
 | `func_00323E80` | `ADXF_ReadNw` | Reads 2048-byte sectors and moves the position |
 | `func_00324258` | `ADXF_Seek` | Moves the position, and keeps it inside the file |

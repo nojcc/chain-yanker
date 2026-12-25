@@ -16,6 +16,8 @@ add_library(copy STATIC
     copy/contents.h
     copy/copy.cpp
     copy/copy.h
+    copy/disc.cpp
+    copy/disc.h
     copy/file.cpp
     copy/file.h
     copy/file_list.cpp
@@ -257,7 +259,8 @@ if(BUILD_TESTING)
     add_executable(files-test ../tests/files_test.cpp)
     target_link_libraries(files-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME files-test COMMAND files-test)
-    set_tests_properties(files-test PROPERTIES TIMEOUT 30)
+    add_test(NAME files-test.image COMMAND files-test image)
+    set_tests_properties(files-test files-test.image PROPERTIES TIMEOUT 30)
 
     add_executable(game-files-test ../tests/game_files_test.cpp)
     target_include_directories(game-files-test PRIVATE

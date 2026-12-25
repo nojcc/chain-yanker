@@ -19,13 +19,13 @@
 
 static int Usage(const char* program) {
     std::fprintf(stderr,
-                 "Usage: %s [--game FOLDER] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
+                 "Usage: %s [--game PATH] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
                  "       %*s [--renderer gpu|processor] [--resolution 1-4] [--aspect WIDTH:HEIGHT]\n"
                  "       %*s [--save-image FILE] [--movie 1-6] [--debug-text] [--fades]\n"
                  "       %*s [--list-calls] [--strict]\n"
-                 "       %s --set-game FOLDER [--config FILE]\n"
-                 "  --set-game FOLDER  save where your copy of the game is, then quit\n"
-                 "  --game FOLDER      use this copy of the game instead of the saved one\n"
+                 "       %s --set-game PATH [--config FILE]\n"
+                 "  --set-game PATH    save where your copy of the game is, an .iso file or a folder, then quit\n"
+                 "  --game PATH        use this copy of the game instead of the saved one\n"
                  "  --config FILE      use this settings file\n"
                  "  --renderer NAME    draw with the graphics card (gpu) or the processor\n"
                  "  --resolution 1-4   draw in this many times the PS2's resolution, with a graphics card\n"
@@ -47,9 +47,9 @@ static int Usage(const char* program) {
 static int Fail(const std::string& error, const char* program) {
     std::fprintf(stderr,
                  "%s\n\n"
-                 "Chain Yanker needs the files from the disc of your own copy of God Hand. To set the folder\n"
-                 "they're in, run:\n\n"
-                 "  %s --set-game FOLDER\n",
+                 "Chain Yanker needs the files from the disc of your own copy of God Hand: an .iso image, or a\n"
+                 "folder with the files. To set where that is, run:\n\n"
+                 "  %s --set-game PATH\n",
                  error.c_str(), program);
     return 1;
 }
@@ -147,17 +147,17 @@ int main(int argc, char** argv) {
     }
     std::string error;
     if (!newGame.empty()) {
-        if (!Copy::SaveGameFolder(newGame, config, &error)) {
+        if (!Copy::SaveGamePath(newGame, config, &error)) {
             return Fail(error, argv[0]);
         }
-        std::printf("Saved the game's folder in %s\n", config.c_str());
+        std::printf("Saved the path of your copy of the game in %s\n", config.c_str());
         return 0;
     }
     if (!SetVideo(video, config, &error)) {
         std::fprintf(stderr, "%s\n", error.c_str());
         return 1;
     }
-    game = Copy::FindGameFolder(game, config, &error);
+    game = Copy::FindGamePath(game, config, &error);
     if (game.empty() || !Copy::OpenGame(game, &error)) {
         return Fail(error, argv[0]);
     }

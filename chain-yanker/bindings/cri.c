@@ -92,7 +92,7 @@ int func_00322A68(int a0, int a1, int a2, void* a3) {
 int func_00322AF8(int a0, const char* a1, void* a2, void* a3) {
     GameFile file;
     if (!Copy_FindGameFile(a1, &file)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The game's folder doesn't have %s", a1 != NULL ? a1 : "(null)");
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Your copy of the game doesn't have %s", a1 != NULL ? a1 : "(null)");
         return LoadPartition(a0, NULL);
     }
     return LoadPartition(a0, &file);
@@ -107,11 +107,11 @@ int func_00323000(int a0) {
     return a0 == sPartition ? sPartitionStatus : ERROR_PARAMETER;
 }
 
-/* ADXF_Open: opens a file in the game's folder. */
+/* ADXF_Open: opens a file at the top of the disc. */
 void* func_00323618(const char* a0, void* a1) {
     GameFile file;
     if (!Copy_FindGameFile(a0, &file)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The game's folder doesn't have %s", a0 != NULL ? a0 : "(null)");
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Your copy of the game doesn't have %s", a0 != NULL ? a0 : "(null)");
         return NULL;
     }
     return OpenHandle(&file);

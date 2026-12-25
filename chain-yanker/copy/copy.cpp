@@ -1,9 +1,13 @@
 #include "copy/folder.h"
 
+#include <algorithm>
+#include <iterator>
+
 #include <SDL3/SDL.h>
 
 #include "copy/afs.h"
 #include "copy/copy.h"
+#include "copy/disc.h"
 #include "copy/files.h"
 
 static constexpr const char* kArchive = "_DATA.AFS";
@@ -39,65 +43,79 @@ static std::string Join(const std::string& folder, const std::string& name) {
     return separated ? folder + name : folder + "/" + name;
 }
 
-std::unique_ptr<Game> LoadGame(const std::string& folder, std::string* error) {
-    SDL_PathInfo info;
-    if (!SDL_GetPathInfo(folder.c_str(), &info)) {
-        *error = "There is no folder " + folder + ".";
-        return nullptr;
+static bool IsNeeded(const std::string& name) {
+    return std::any_of(std::begin(kNeeded), std::end(kNeeded),
+                       [&](const char* needed) { return SDL_strcasecmp(name.c_str(), needed) == 0; });
+}
+
+// Adds a file to the game. One that couldn't be opened is left out, unless the port needs it.
+static bool AddFile(const std::string& name, std::unique_ptr<File> file, Game* game) {
+    if (file) {
+        game->files.push_back({name, std::move(file)});
+        return true;
     }
-    if (info.type != SDL_PATHTYPE_DIRECTORY) {
-        *error = folder + " is a file, not a folder. A disc image can't be read directly: open it, and use the folder "
-                          "with the files inside.";
-        return nullptr;
-    }
+    return !IsNeeded(name);
+}
+
+static bool OpenFolder(const std::string& folder, Game* game, std::string* error) {
     std::vector<std::string> names;
     if (!SDL_EnumerateDirectory(folder.c_str(), AddName, &names)) {
         *error = "Can't read the folder " + folder + ": " + SDL_GetError();
+        return false;
+    }
+    for (const std::string& name : names) {
+        const std::string path = Join(folder, name);
+        SDL_PathInfo info;
+        if (SDL_GetPathInfo(path.c_str(), &info) && info.type == SDL_PATHTYPE_FILE &&
+            !AddFile(name, File::Open(path, error), game)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool OpenImage(const std::string& path, Game* game, std::string* error) {
+    const std::unique_ptr<File> image = File::Open(path, error);
+    if (!image) {
+        return false;
+    }
+    std::vector<DiscFile> files;
+    std::string why;
+    if (!ReadDisc(*image, &files, &why)) {
+        *error = path + " can't be used: " + why + ".";
+        return false;
+    }
+    return std::all_of(files.begin(), files.end(), [&](const DiscFile& file) {
+        return AddFile(file.name, File::OpenPart(path, file.range, error), game);
+    });
+}
+
+std::unique_ptr<Game> LoadGame(const std::string& path, std::string* error) {
+    auto game = std::make_unique<Game>();
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(path.c_str(), &info)) {
+        *error = "There is no file or folder " + path + ".";
+        return nullptr;
+    }
+    if (!(info.type == SDL_PATHTYPE_DIRECTORY ? OpenFolder : OpenImage)(path, game.get(), error)) {
         return nullptr;
     }
     std::string missing;
-    for (const char* wanted : kNeeded) {
-        bool found = false;
-        for (const std::string& name : names) {
-            found = found || SDL_strcasecmp(name.c_str(), wanted) == 0;
-        }
-        if (!found) {
-            missing += (missing.empty() ? "" : ", ") + std::string(wanted);
+    for (const char* needed : kNeeded) {
+        if (!game->Find(needed)) {
+            missing += (missing.empty() ? "" : ", ") + std::string(needed);
         }
     }
     if (!missing.empty()) {
-        *error = "The folder " + folder + " doesn't contain " + missing + ".";
+        *error = path + " doesn't contain " + missing + ".";
         return nullptr;
     }
-
-    auto game = std::make_unique<Game>();
-    for (const std::string& name : names) {
-        const std::string path = Join(folder, name);
-        bool needed = false;
-        for (const char* wanted : kNeeded) {
-            needed = needed || SDL_strcasecmp(name.c_str(), wanted) == 0;
-        }
-        if (!SDL_GetPathInfo(path.c_str(), &info) || info.type != SDL_PATHTYPE_FILE) {
-            if (needed) {
-                *error = path + " isn't a file.";
-                return nullptr;
-            }
-            continue;
-        }
-        std::string why;
-        std::unique_ptr<File> file = File::Open(path, &why);
-        if (file) {
-            game->files.push_back({name, std::move(file)});
-        } else if (needed) {
-            *error = why;
-            return nullptr;
-        }
-    }
+    error->clear();
 
     std::string why;
     game->archive = game->Find(kArchive);
     if (!ReadAfs(*game->archive, {0, game->archive->Size()}, &game->archiveFiles, &why)) {
-        *error = Join(folder, kArchive) + " can't be used: " + why + ".";
+        *error = Join(path, kArchive) + " can't be used: " + why + ".";
         return nullptr;
     }
     const File* list = game->Find(kFileList);
@@ -118,11 +136,11 @@ std::unique_ptr<Game> LoadGame(const std::string& folder, std::string* error) {
         }
     }
     if (!why.empty()) {
-        *error = Join(folder, kFileList) + " can't be used: " + why + ".";
+        *error = Join(path, kFileList) + " can't be used: " + why + ".";
         return nullptr;
     }
     if (!ReadProgram(*game->Find(kProgram), &game->program, &why)) {
-        *error = Join(folder, kProgram) + " can't be used: " + why + ".";
+        *error = Join(path, kProgram) + " can't be used: " + why + ".";
         return nullptr;
     }
     return game;
@@ -130,9 +148,9 @@ std::unique_ptr<Game> LoadGame(const std::string& folder, std::string* error) {
 
 } // namespace Files
 
-bool Copy::OpenGame(const std::string& folder, std::string* error) {
+bool Copy::OpenGame(const std::string& path, std::string* error) {
     CloseGame();
-    sGame = Files::LoadGame(folder, error);
+    sGame = Files::LoadGame(path, error);
     return sGame != nullptr;
 }
 
