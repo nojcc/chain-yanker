@@ -8,7 +8,7 @@ The game's movies are in Sofdec, a format by CRI: MPEG-2 video and [ADX](sound.m
 
 1. `cMovie_Start` takes a free track. `cMovieTrack_start` makes a player, gets memory for two packets and three pictures from the game's heaps, and starts the file.
 2. `func_002B4A50` goes on with every track once per frame. If the player has a new picture, it takes it and gives the last one back. Otherwise it draws the last one again.
-3. The packet copies the picture to video memory in columns, next to each other, and draws a rectangle with it in front of everything else. The rectangle covers the screen, so a movie that's 640 pixels wide is squeezed to 512 and smoothed.
+3. The packet copies the picture to video memory in columns, next to each other, and draws a rectangle with it in front of everything else. The rectangle covers the screen, so a movie that's wider than its 512 pixels is squeezed and smoothed.
 4. When a movie is over, was stopped, or can't be played, the track gives back the player and its memory.
 
 Start ends a movie from its 32nd picture on, which is about a second after it starts. The credits at the end of the game can't be ended.

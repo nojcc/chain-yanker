@@ -414,8 +414,9 @@ def scan_syscalls(game):
 def scan_modules(game, folder):
     """Count the calls modules make into the boot ELF, and into Sony libraries
     linked into a module. Calls made by such a library are kept apart."""
-    modules, imports, library_imports, inside = [], collections.Counter(), collections.Counter(), {}
-    for path in sorted(folder.glob("*.rel")):
+    paths = sorted(folder.glob("*.rel"))
+    imports, library_imports, inside = collections.Counter(), collections.Counter(), {}
+    for path in paths:
         module = Snr2(path.read_bytes())
         own = {a: n for n, a in module.symbols if a}
         starts = sorted(own)
@@ -445,10 +446,7 @@ def scan_modules(game, folder):
                 if word >> 26 == 3 and target in library and not in_library(offset):
                     uses[target] += 1
             inside[path] = {own[a]: (a, uses[a]) for a in sorted(library)}
-        platform = sum(c for n, c in calls.items() if game.group(game.exports[n]) in PLATFORM)
-        modules.append((1, len(module.data), sum(1 for n, a in module.symbols if n and a),
-                        sum(1 for n, a in module.symbols if n and not a), platform))
-    return [sum(column) for column in zip(*modules)], imports, library_imports, inside
+    return len(paths), imports, library_imports, inside
 
 
 def scan(game, folder):
@@ -607,14 +605,12 @@ def register_section(game, data):
 
 
 def microprogram_section(game):
-    sizes = [size for name, _, _, size in game.elf.sections if name.startswith(".DVP.overlay")]
-    return f"{len(sizes)} sections, {sum(sizes):,} bytes."
+    count = sum(name.startswith(".DVP.overlay") for name, *_ in game.elf.sections)
+    return f"{count} sections."
 
 
 def module_section(data):
-    count, size, defined, imported, platform = data["modules"]
-    return (f"{count} modules, {size:,} bytes. They define {defined:,} symbols and import {imported:,}, and call "
-            f"platform functions in the boot ELF from {platform} places.")
+    return f"{data['modules']} modules."
 
 
 def loader_section(game, data):

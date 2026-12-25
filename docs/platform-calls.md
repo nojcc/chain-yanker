@@ -978,10 +978,10 @@ Accesses found in the relocatable modules: 0.
 
 ## VU1 microprograms
 
-The `.DVP.overlay` sections of the boot ELF, in total:
+The number of `.DVP.overlay` sections in the boot ELF:
 
 <!-- begin microprograms -->
-39 sections, 55,080 bytes.
+39 sections.
 <!-- end microprograms -->
 
 ## Relocatable modules
@@ -1000,8 +1000,8 @@ These functions load and unload modules:
 | `snDllLoaded` | 0x00394DD8 | 2 |
 <!-- end loader -->
 
-In total, for every module in the archive:
+The number of modules in the archive:
 
 <!-- begin modules -->
-81 modules, 1,072,241 bytes. They define 2,261 symbols and import 3,727, and call platform functions in the boot ELF from 7 places.
+81 modules.
 <!-- end modules -->

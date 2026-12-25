@@ -12,7 +12,7 @@ The game has three kinds of image. `func_00151630` tells them apart, and a funct
 
 ## The first image
 
-The first image that the game loads is the font for its [debug text](game-code.md#debug-text). `FileBuf_init` loads the file into a buffer during the startup, before the first task runs. It's 256 by 24 pixels in 16 colours, with 8 by 8 pixels for each character.
+The first image that the game loads is the font for its [debug text](game-code.md#debug-text). `FileBuf_init` loads the file into a buffer during the startup, before the first task runs. Each character has 8 by 8 pixels.
 
 ## The format
 
