@@ -4,6 +4,7 @@
 
 #include "bindings/system.h"
 
+struct cModel;
 struct cSndBgmNode;
 
 /* scripts/left_out.py makes docs/left-out.md from the comments below: the one above a group says what the
@@ -77,14 +78,24 @@ NOTHING(func_0031BE78, (void* paths))                   /* forgets the last room
 NOTHING(func_0031C1D0, (void* paths, const void* data)) /* takes the map of ways in a room's file */
 
 /* A room's objects and scenery */
-NOTHING(func_0031D1B0, (void))                                 /* makes the scenery */
 NOTHING(func_002A71B0, (void))                                 /* finds one of the tables in a room's file */
 NOTHING(cOmSetParam_setOmData, (void* list, const void* data)) /* makes the objects in a room's list */
 NOTHING(ForwardListEntries_2C5470, (int** scenery))            /* moves scenery by an animation */
-NOTHING(func_00307A60, (void* hidden)) /* finds the scenery that can hide the player from the camera */
-NOTHING(func_00307B28, (void* hidden)) /* hides that scenery when it does */
-NOTHING(Trans_Clipmatrix_set, (void))  /* works out what the camera can see */
-NOTHING(ObjTrans, (void))              /* draws every object */
+NOTHING(func_00307A60, (void* hidden))                /* finds the scenery that can hide the player from the camera */
+NOTHING(func_00307B28, (void* hidden))                /* hides that scenery when it does */
+NOTHING(Trans_Clipmatrix_set, (void))                 /* works out what the camera can see */
+NOTHING(func_0031A018, (void* object, int mode))      /* removes a part of the scenery */
+NOTHING(func_0031D2F8, (char* object, int number))    /* gets a part in the background ready for its own program */
+NOTHING(cModel_Trans_screen, (struct cModel * model)) /* draws an object at a place on the screen */
+int func_001F8AD8(void* box, void* matrix) { /* finds whether something is in front of the camera. The answer is always
+                                                yes, because a wide picture shows more than the original's */
+    LEFT_OUT(func_001F8AD8);
+    return 1;
+}
+
+/* The bones of models */
+NOTHING(func_001501D0, (void* bone, int flags))                        /* works out where a bone is */
+NOTHING(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes two poses of a bone */
 
 /* Files for enemies and objects, which load while the game runs */
 NOTHING(ResetSlotArray_1FE6C8, (void* files, void* heap))               /* clears a list of these files */
@@ -97,9 +108,6 @@ NOTHING(ForwardVtableCall_138210, (void* camera))                /* starts the c
 ZERO(cAreaCamManager_SetData, (void* cameras, const void* data)) /* takes the camera's places in a room's file */
 NOTHING(func_00138F98, (void* cameras))      /* moves the camera before everything else, if a flag asks for that */
 NOTHING(cCamManager_update, (void* cameras)) /* moves the camera */
-NOTHING(func_002D6F40, (void* lights))       /* takes the lights and the fog in a room's file */
-NOTHING(cWorldLight_Light_curent_set, (void* lights, int number)) /* chooses one of the settings for light and fog */
-NOTHING(cWorldLight_Move, (void* lights))                         /* goes on from one of those settings to another */
 
 /* Effects such as dust and sparks */
 ZERO(func_00150C10, (void* textures, void* data, int mode)) /* takes a file of textures */

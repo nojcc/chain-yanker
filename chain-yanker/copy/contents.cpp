@@ -359,6 +359,66 @@ static bool ReadPiece(Data data, uint64_t offset, size_t bones, Model::Piece* pi
     return true;
 }
 
+// Reads the bones and the triangles of a mesh, whose header is at this offset.
+static bool ReadTriangles(Data data, uint64_t offset, Model::Mesh* mesh, std::string* error) {
+    if (offset % kUnit != 0 || !Has(data, offset, 0x20)) {
+        return Fail(error, "it has the wrong place for its triangles");
+    }
+    const uint32_t pieces = Read16(data, offset + 0xA);
+    if (pieces == 0 || !Has(data, offset + 0x20, pieces * uint64_t{4})) {
+        return Fail(error, "it has no triangles");
+    }
+    if (!ReadBones(data, offset + Read32(data, offset + 0x4), Read16(data, offset + 0x8), &mesh->bones)) {
+        return Fail(error, "it has the wrong bones");
+    }
+    mesh->pieces.resize(pieces);
+    for (uint32_t i = 0; i < pieces; i++) {
+        if (!ReadPiece(data, offset + Read32(data, offset + 0x20 + i * 4), mesh->bones.size(), &mesh->pieces[i])) {
+            return Fail(error, "it has damaged triangles");
+        }
+    }
+    return true;
+}
+
+bool ReadMesh(Data data, Model::Mesh* mesh, std::string* error) {
+    Model::Mesh found = {};
+    if (!ReadTriangles(data, 0, &found, error)) {
+        return false;
+    }
+    *mesh = std::move(found);
+    return true;
+}
+
+Triangles UnpackTriangles(Data data, const Model::Piece& piece) {
+    // Each vertex has a fourth number next to its position. Its highest bit says that no triangle ends here, and the
+    // others say which way the triangle faces.
+    Triangles triangles;
+    if (piece.weights != 0) {
+        return triangles;
+    }
+    for (int i = 0; i < piece.vertices; i++) {
+        const uint64_t n = static_cast<uint64_t>(i);
+        const uint64_t position = piece.positions + n * 8;
+        const uint64_t place = piece.coordinates + n * 4;
+        const uint32_t mark = Read16(data, position + 6);
+        Triangles::Corner corner = {};
+        for (uint64_t k = 0; k < 3; k++) {
+            corner.position[k] = static_cast<float>(ReadSigned16(data, position + k * 2)) / 100.0f;
+        }
+        corner.u = static_cast<float>(ReadSigned16(data, place)) / 4096.0f;
+        corner.v = static_cast<float>(ReadSigned16(data, place + 2)) / 4096.0f;
+        corner.color = Read32(data, piece.colors + n * 4);
+        triangles.corners.push_back(corner);
+        if (i < 2 || (mark & 0x8000) != 0) {
+            continue;
+        }
+        const int before = i - 1, first = i - 2;
+        const bool isTurned = (mark & 0x7FFF) == 0;
+        triangles.numbers.insert(triangles.numbers.end(), {isTurned ? before : first, isTurned ? first : before, i});
+    }
+    return triangles;
+}
+
 bool ReadModel(Data data, Model* model, std::string* error) {
     model->meshes.clear();
     if (!HasFormatName(data) || !Has(data, 0, 0x10) || Read32(data, 0x4) != 3) {
@@ -382,23 +442,12 @@ bool ReadModel(Data data, Model* model, std::string* error) {
 
         // The offset can be negative.
         const int64_t start = static_cast<int64_t>(description) + static_cast<int32_t>(Read32(data, description));
-        const uint64_t offset = static_cast<uint64_t>(start);
-        if (start < 0 || offset % kUnit != 0 || !Has(data, offset, 0x20)) {
+        if (start < 0) {
             return Fail(error, Numbered("it has the wrong place for the triangles of mesh ", i));
         }
-        const uint32_t pieces = Read16(data, offset + 0xA);
-        if (pieces == 0 || !Has(data, offset + 0x20, pieces * uint64_t{4})) {
-            return Fail(error, Numbered("it has no triangles in mesh ", i));
-        }
-        if (!ReadBones(data, offset + Read32(data, offset + 0x4), Read16(data, offset + 0x8), &mesh.bones)) {
-            return Fail(error, Numbered("it has the wrong bones in mesh ", i));
-        }
-        mesh.pieces.resize(pieces);
-        for (uint32_t k = 0; k < pieces; k++) {
-            const uint64_t piece = offset + Read32(data, offset + 0x20 + k * 4);
-            if (!ReadPiece(data, piece, mesh.bones.size(), &mesh.pieces[k])) {
-                return Fail(error, Numbered("it has damaged triangles in mesh ", i));
-            }
+        std::string reason;
+        if (!ReadTriangles(data, static_cast<uint64_t>(start), &mesh, &reason)) {
+            return Fail(error, reason + Numbered(" in mesh ", i));
         }
     }
     model->meshes = std::move(meshes);

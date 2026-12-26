@@ -8,6 +8,12 @@
       "to": ""
     },
     {
+      "file": "cod/0012cc00.c",
+      "why": "The function that this calls takes another argument, which the original leaves in its register.",
+      "from": "\tMtxInitTransVec(a0);\n\tMtxMulRotVec(a0, a0, a2, e);",
+      "to": "\tMtxInitTransVec(a0, a1);\n\tMtxMulRotVec(a0, a0, a2, e);"
+    },
+    {
       "file": "cod/0012cc70.c",
       "why": "The port doesn't play effects through CRI's library.",
       "from": "        if (*(unsigned char *)((char *)obj + 0xD) & 8) {\n            if (f & 3) {\n                func_0037C6A0(p);\n            }\n        }\n",
@@ -36,6 +42,18 @@
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "*(unsigned char *)(c + 0xF), flag) == 0)",
       "to": "*(unsigned char *)(c + 0xF), flag, a4) == 0)"
+    },
+    {
+      "file": "cod/001b5160.c",
+      "why": "The function that this calls takes three arguments, which the original leaves in their registers.",
+      "from": "extern void sceVu0MulMatrix(void);",
+      "to": "extern void sceVu0MulMatrix(void *out, void *a, void *b);"
+    },
+    {
+      "file": "cod/001b5160.c",
+      "why": "The function that this calls takes three arguments, which the original leaves in their registers.",
+      "from": "void MtxMultiply(void) { sceVu0MulMatrix(); }",
+      "to": "void MtxMultiply(void *out, void *a, void *b) { sceVu0MulMatrix(out, a, b); }"
     },
     {
       "file": "cod/001c25f0.c",
@@ -132,6 +150,12 @@
       "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
       "from": "    D_00752CF8 -= *(volatile int *)CGAME_TIMER_COUNT;\n",
       "to": ""
+    },
+    {
+      "file": "cod/00319848.c",
+      "why": "The structure is read at an address that isn't aligned for it. This reads the same bit from its byte.",
+      "from": "((HiBitByte *)((char *)&D_00747A80 - 0x53))->hi",
+      "to": "*((unsigned char *)&D_00747A80 - 0x53) & 0x80"
     },
     {
       "file": "cod/00373f38.c",

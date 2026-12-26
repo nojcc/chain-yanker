@@ -20,6 +20,8 @@
 #include "ps2host/drawing.h"
 #include "ps2host/memory.h"
 
+using Files::Data;
+
 namespace {
 
 // How many pictures a texture stays for that isn't in them.
@@ -37,6 +39,19 @@ struct Texture {
 std::map<Contents, Texture> textures;
 std::unordered_map<const void*, int> found; // in this picture, by their places in memory
 int picture;
+
+struct Mesh {
+    struct Piece {
+        int texture;
+        int first, count; // of its triangles
+    };
+    int number;
+    std::vector<Piece> pieces;
+};
+
+// By their places in memory, and the textures by that of their pack.
+std::unordered_map<const void*, Mesh> meshes;
+std::unordered_map<const void*, std::vector<int>> packs;
 
 } // namespace
 
@@ -68,13 +83,21 @@ static std::vector<uint32_t> UnpackTo(const Files::Texture& texture, int width, 
     return whole;
 }
 
-static int FindFile(const void* file) {
-    // The game doesn't say how large a file is, only where it starts.
+// The game doesn't say how large a file is, only where it starts. This is everything from there on.
+static Data DataFrom(const void* file) {
     const unsigned int address = Ps2Host::AddressOf(file);
-    const size_t room = address < PS2_MAIN_SIZE ? PS2_MAIN_SIZE - address : 0;
+    return {static_cast<const unsigned char*>(file), address < PS2_MAIN_SIZE ? PS2_MAIN_SIZE - address : 0};
+}
+
+// The PS2's textures have a power of two in both directions, and the game's places in a texture are parts of that.
+static int PowerOfTwo(int size) {
+    return static_cast<int>(std::bit_ceil(static_cast<unsigned>(size)));
+}
+
+static int FindFile(const void* file) {
     Files::Texture texture;
     std::string error;
-    if (!Files::ReadTexture({static_cast<const unsigned char*>(file), room}, &texture, &error)) {
+    if (!Files::ReadTexture(DataFrom(file), &texture, &error)) {
         static bool isLogged;
         if (!isLogged) {
             isLogged = true;
@@ -82,9 +105,7 @@ static int FindFile(const void* file) {
         }
         return 0;
     }
-    // The PS2's textures have a power of two in both directions, and the game's places in a texture are parts of that.
-    const int width = static_cast<int>(std::bit_ceil(static_cast<unsigned>(texture.width)));
-    const int height = static_cast<int>(std::bit_ceil(static_cast<unsigned>(texture.height)));
+    const int width = PowerOfTwo(texture.width), height = PowerOfTwo(texture.height);
     std::vector<uint32_t> colors;
     return FindContents({HashOf(texture.pixels.data(), texture.pixels.size()),
                          HashOf(texture.palette.data(), texture.palette.size()), width, height, texture.bits,
@@ -157,6 +178,116 @@ void Draw_Shape(const DrawCorner* corners, int count, const DrawStyle* style) {
     result.depthTest = static_cast<Ps2Host::DepthTest>(style->depthTest - DRAW_ANY_DEPTH);
     result.keepsSides = style->keepsSides != 0;
     Ps2Host::DrawShape(converted.data(), count, result);
+}
+
+static const std::vector<int>& FindPack(const void* pack) {
+    const auto [entry, isNew] = packs.try_emplace(pack);
+    if (isNew && pack != nullptr) {
+        std::vector<Files::Texture> files;
+        std::string error;
+        if (!Files::ReadTexturePack(DataFrom(pack), &files, &error)) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Meshes are drawn without their textures: %s", error.c_str());
+        }
+        for (const Files::Texture& file : files) {
+            const int width = PowerOfTwo(file.width), height = PowerOfTwo(file.height);
+            entry->second.push_back(Ps2Host::MakeTexture(UnpackTo(file, width, height).data(), width, height));
+        }
+    }
+    return entry->second;
+}
+
+static const Mesh& FindMesh(const void* place, const void* pack) {
+    const auto [entry, isNew] = meshes.try_emplace(place);
+    Mesh& mesh = entry->second;
+    if (!isNew) {
+        return mesh;
+    }
+    const Data data = DataFrom(place);
+    Files::Model::Mesh file;
+    std::string error;
+    if (!Files::ReadMesh(data, &file, &error)) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "A mesh isn't drawn: %s", error.c_str());
+        return mesh;
+    }
+    const std::vector<int>& numbers = FindPack(pack);
+    std::vector<Ps2Host::MeshCorner> corners;
+    std::vector<unsigned int> triangles;
+    for (const Files::Model::Piece& piece : file.pieces) {
+        const Files::Triangles unpacked = Files::UnpackTriangles(data, piece);
+        const size_t texture = static_cast<size_t>(piece.texture);
+        const unsigned int start = static_cast<unsigned int>(corners.size());
+        mesh.pieces.push_back({texture < numbers.size() ? numbers[texture] : 0, static_cast<int>(triangles.size() / 3),
+                               static_cast<int>(unpacked.numbers.size() / 3)});
+        for (const Files::Triangles::Corner& corner : unpacked.corners) {
+            const float* position = corner.position;
+            corners.push_back({position[0], position[1], position[2], corner.u, corner.v, corner.color});
+        }
+        for (const int number : unpacked.numbers) {
+            triangles.push_back(start + static_cast<unsigned int>(number));
+        }
+    }
+    if (!triangles.empty()) {
+        mesh.number = Ps2Host::MakeMesh(corners.data(), static_cast<int>(corners.size()), triangles.data(),
+                                        static_cast<int>(triangles.size()));
+    }
+    return mesh;
+}
+
+void Draw_PrepareMesh(const void* mesh, const void* textures) {
+    FindMesh(mesh, textures);
+}
+
+void Draw_Mesh(const void* place, const void* textures, const DrawMeshStyle* style) {
+    static_assert(static_cast<int>(Ps2Host::Blend::kBrighten) == DRAW_BRIGHTEN);
+    const Mesh& mesh = FindMesh(place, textures);
+    if (mesh.number == 0) {
+        return;
+    }
+    Ps2Host::MeshStyle result;
+    result.style.isSmooth = result.style.repeatsAcross = result.style.repeatsDown = true;
+    result.style.blend = static_cast<Ps2Host::Blend>(style->blend);
+    result.style.depthTest = Ps2Host::DepthTest::kNearerOrSame;
+    result.style.opacity = style->limit;
+    result.hidesBacks = true;
+    std::copy_n(style->matrix, 16, result.matrix);
+    result.tint = {style->tint[0], style->tint[1], style->tint[2], style->tint[3]};
+    result.moveU = style->move[0];
+    result.moveV = style->move[1];
+    result.fogStart = style->fogStart;
+    result.fogEnd = style->fogEnd;
+    result.fogColour = style->fogColor;
+    const auto draw = [&](const Mesh::Piece& piece, Ps2Host::OpacityTest test, bool hidesFarther) {
+        result.style.texture = piece.texture;
+        result.style.opacityTest = test;
+        result.style.hidesFarther = hidesFarther;
+        Ps2Host::DrawMesh(mesh.number, piece.first, piece.count, result);
+    };
+    for (const Mesh::Piece& piece : mesh.pieces) {
+        if (piece.texture == 0 || piece.count == 0) {
+            continue;
+        }
+        if (style->parts == DRAW_NOTHING_HIDDEN) {
+            draw(piece, Ps2Host::OpacityTest::kAll, false);
+            continue;
+        }
+        draw(piece, Ps2Host::OpacityTest::kMore, true);
+        if (style->parts == DRAW_SOLID_HIDES) {
+            draw(piece, Ps2Host::OpacityTest::kLessOrSame, false);
+        }
+    }
+}
+
+void Draw_FreeMeshes(void) {
+    for (const auto& [place, mesh] : meshes) {
+        Ps2Host::FreeMesh(mesh.number);
+    }
+    for (const auto& [place, numbers] : packs) {
+        for (const int number : numbers) {
+            Ps2Host::FreeTexture(number);
+        }
+    }
+    meshes.clear();
+    packs.clear();
 }
 
 void Draw_ShowPicture(void) {

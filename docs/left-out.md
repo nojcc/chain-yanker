@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 132 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 133 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -71,14 +71,23 @@ The port has code of its own in place of all this, so nothing is missing.
 
 | Function | In the game |
 |---|---|
-| `func_0031D1B0` | Makes the scenery |
 | `func_002A71B0` | Finds one of the tables in a room's file |
 | `cOmSetParam_setOmData` | Makes the objects in a room's list |
 | `ForwardListEntries_2C5470` | Moves scenery by an animation |
 | `func_00307A60` | Finds the scenery that can hide the player from the camera |
 | `func_00307B28` | Hides that scenery when it does |
 | `Trans_Clipmatrix_set` | Works out what the camera can see |
-| `ObjTrans` | Draws every object |
+| `func_0031A018` | Removes a part of the scenery |
+| `func_0031D2F8` | Gets a part in the background ready for its own program |
+| `cModel_Trans_screen` | Draws an object at a place on the screen |
+| `func_001F8AD8` | Finds whether something is in front of the camera. The answer is always yes, because a wide picture shows more than the original's |
+
+## The bones of models
+
+| Function | In the game |
+|---|---|
+| `func_001501D0` | Works out where a bone is |
+| `func_00156D70` | Mixes two poses of a bone |
 
 ## Files for enemies and objects, which load while the game runs
 
@@ -97,9 +106,6 @@ The port has code of its own in place of all this, so nothing is missing.
 | `cAreaCamManager_SetData` | Takes the camera's places in a room's file |
 | `func_00138F98` | Moves the camera before everything else, if a flag asks for that |
 | `cCamManager_update` | Moves the camera |
-| `func_002D6F40` | Takes the lights and the fog in a room's file |
-| `cWorldLight_Light_curent_set` | Chooses one of the settings for light and fog |
-| `cWorldLight_Move` | Goes on from one of those settings to another |
 
 ## Effects such as dust and sparks
 

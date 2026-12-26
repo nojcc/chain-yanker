@@ -45,12 +45,33 @@ A room starts in these steps:
 3. `System_initPools` reads from that file how many objects the room needs, and makes the lists and the heaps for them.
 4. Each part of the game takes what it needs from the file.
 
-`cGame_gameLoop` then calls `Move` and `Trans` for each frame. `Move` steps every part of the game in turn, the objects and the room's own function among them. `Trans` draws. Most of what they call is empty in the port, so a room has nothing in it but what its own function shows.
+`cGame_gameLoop` then calls `Move` and `Trans` for each frame. `Move` steps every part of the game in turn, the objects and the room's own function among them. `Trans` draws. Most of what they call is empty in the port, so a room only has its [scenery](#scenery) and what its own function shows.
 
 `func_002A5EC0` is in `game/room.c`, with two things that the original doesn't have:
 
 - **The room's own code.** On the disc most rooms have a module with code for that room, and `func_002BE708` puts its functions in the record. The port never runs a module's code. Its `func_002BE708` puts functions of the port in the record instead. Only the [title screen](#the-title-screen) has any.
 - **A room that can't start.** If its file is missing or has no numbers for `System_initPools`, the program logs that and goes on with an empty screen. The original doesn't look.
+
+## Scenery
+
+A room's file has a pack with the models of its scenery and their textures. [Formats](formats.md#scenery) describes them. `func_0031D1B0` makes an object from each mesh:
+
+1. `CreateObj` takes the memory for it from the room's heap, and adds it to the lists of objects.
+2. `cModelNode_setupAlloc` gives it the mesh. The original also makes packets with all of its triangles here. The port gives the mesh to libps2host, with `Draw_PrepareMesh`.
+3. `objScroll_init` reads from the mesh's description how it's drawn, moves and fades.
+
+Each frame, `MoveObj` calls each object's method for moving, which is `func_00318B58` for scenery. `ObjTrans` calls the one for drawing, `cModel_Trans`. It leaves out what is hidden or too far away, makes what is almost too far away see-through, and queues the rest in the same [lists](#drawing) as the shapes. Meshes that hide what is behind them come first, and those that mix with it are drawn from the farthest to the nearest.
+
+`D_00450CE8` in the executable says which function is which method. `Game_LoadData` checks that the ones that the port calls are what it expects.
+
+`game/scenery.c` has the functions without matching C code, and those that make packets. This is what it leaves out:
+
+- Parts that turn by themselves or towards the camera, textures that turn, and colours that pulse. The port logs when a room has one of the first three or the special pass.
+- The dark scenery during some attacks.
+- Whether a part is in front of the camera. The renderer leaves out the triangles that aren't in the picture, and a wide picture shows more than the original's.
+- Meshes that bend, and lights that shine from a place.
+
+`game/lights.c` reads the room's light, which multiplies the colours of the whole scenery, and its fog and sky. A room has eight settings, and the port uses the first. The original can fade from one to another, and has other fog in some areas.
 
 ## The game's data
 
@@ -105,8 +126,8 @@ Nothing starts any vibration in the port yet, because it doesn't have the player
 On the PS2, everything that the game draws is a packet for the graphics chip. A packet copies a texture to video memory, then says how to draw with it. The port has neither the chip nor its packets. The functions that would make one describe a shape instead, and [libps2host](../libps2host/README.md#drawing) draws it:
 
 1. `Gp_draw_polyFT4` (a shape with a texture), `Gp_draw_poly4` (one in a single colour) and `func_0015DB30` (a character of the debug text) fill in a `Shape`, from `game/draw.h`. It goes in the memory that the game keeps for the packets of a frame, so a frame can draw as much as on the PS2.
-2. `Game_QueueShape` puts it in one of 10 lists. Each list has a number of places, and a shape's priority chooses one. Within a place, what was added last is drawn first.
-3. In the next frame, `func_0031A538` goes through the lists and draws each shape with `Draw_Shape`, from `bindings/drawing.h`. It leaves out the last list unless the game is in PAL mode, and three others while a flag in the game work asks for that.
+2. `Game_QueueShape` puts it in one of 10 lists, which it shares with the meshes of the [scenery](#scenery). Each list has a number of places, and a shape's priority chooses one. Within a place, what was added last is drawn first.
+3. In the next frame, `func_0031A538` goes through the lists and draws each shape with `Draw_Shape` and each mesh with `Draw_Mesh`, from `bindings/drawing.h`. It leaves out the last list unless the game is in PAL mode, and three others while a flag in the game work asks for that.
 
 The game's code says how to draw with values for the chip's registers: which pixels count, by their opacity and their depth, how colours mix with the picture, and whether a texture repeats. The port's functions take the same values. If they ask for a way to mix colours that nothing in the port uses yet, that's logged once. The game also changes one of the values after a shape was queued, which works because a `Shape` has it at the same place as the packet.
 
@@ -287,11 +308,11 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 439 |
-| The decompilation's code, with edits | 19 |
-| Written for the port: no matching C code | 49 |
-| Written for the port: the matching code depends on something that only the PS2 has | 18 |
-| Written for the port: the matching code also does something the port doesn't have | 6 |
+| The decompilation's code, unchanged | 488 |
+| The decompilation's code, with edits | 22 |
+| Written for the port: no matching C code | 59 |
+| Written for the port: the matching code depends on something that only the PS2 has | 21 |
+| Written for the port: the matching code also does something the port doesn't have | 7 |
 | Written for the port: C library | 10 |
 | Written for the port: a switch in place of a fixed answer | 1 |
 
@@ -308,6 +329,8 @@ A function counts as edited when an edit changes its own lines, not only a decla
 | `func_0030ECF8` | Says where the heaps are. The port's are twice as large, so that larger files can be loaded, and that's more memory than the PS2 has |
 | `__do_global_ctors` | Calls the functions in a table that the PS2's linker made. The port's calls the constructors of the objects it has |
 | `func_0031A0E8`, `func_0031A338`, `func_0031A538`, `func_0030CAA0`, `func_0030B148` | Make the lists of [packets](#drawing), send them, and show the picture that the graphics chip draws |
+| `cModelNode_setupAlloc`, `cModel_Tag_set_scr`, `func_00319CC0` | Make the packets for a mesh, queue them, and choose the program of the vector unit that draws them. The port queues the [mesh itself](#scenery) |
+| `func_0030FE68` | Makes any kind of object. The port only has the code for scenery |
 | `sceGsResetGraph` | Writes to the registers of the graphics chip. The port's only chooses between the NTSC and the PAL rate |
 | `Forward2D2F78_2D3020`, `func_002D30E0`, `BankTable_isKeyFree` | Queue copies to the second processor and wait for them. The port's sound driver takes them at once |
 | `sndDrv_start`, `func_003758E8`, `func_00375500` | Start the sound module on the second processor and send it orders |

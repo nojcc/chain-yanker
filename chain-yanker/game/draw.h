@@ -1,8 +1,9 @@
 /* The way from the game's drawing code to the screen.
  *
- * The functions that draw something only queue a shape. There are ten lists for that, and each one has a number of
- * places. Once a frame is over, everything in the lists is drawn, list by list and place by place. In the original a
- * shape is a packet for the PS2's graphics chip, and a list is a chain of them. Here the port's renderer draws them. */
+ * The functions that draw something only queue a shape or a mesh. There are ten lists for that, and each one has a
+ * number of places. Once a frame is over, everything in the lists is drawn, list by list and place by place. In the
+ * original a shape is a packet for the PS2's graphics chip, and a list is a chain of them. Here the port's renderer
+ * draws them. */
 #ifndef GAME_DRAW_H
 #define GAME_DRAW_H
 
@@ -18,25 +19,34 @@ extern "C" {
 extern int D_00586B80;
 extern float D_00586B88;
 
+/* What is waiting in one of the lists. */
+typedef struct Queued {
+    struct Queued* next; /* in the same place of the list */
+    void (*draw)(const struct Queued* self);
+} Queued;
+
+/* Queues something in one of the lists, 0 to 9. A higher priority is drawn earlier, and so is what was queued later
+ * with the same priority. Its memory has to stay until the next frame has begun. */
+void Game_Queue(Queued* item, int list, unsigned int priority);
+
 /* Two triangles that share a side. It takes up a part of the memory that the original's packet has. The game's code can
  * still change the packet's value for the chip's register TEST after it was queued, so that value is at its old place.
  * It says which pixels are drawn, by their opacity and depth. */
 typedef struct Shape {
-    struct Shape* next; /* in the same place of the list */
-    const void* image;  /* the file with its texture, a picture's colours, or NULL */
-    short width;        /* a picture's size, or 0 if it's a file */
+    Queued head;
+    const void* image; /* the file with its texture, a picture's colours, or NULL */
+    short width;       /* a picture's size, or 0 if it's a file */
     short height;
     unsigned char blend; /* DRAW_REPLACE and so on */
     unsigned char isSmooth;
     unsigned char repeatsAcross;
     unsigned char repeatsDown;
-    char unused[0x20 - 0x10];
+    char unused[0x20 - 0x14];
     unsigned long long test; /* 0x20 */
     DrawCorner corners[4];
 } Shape; /* 0x88 */
 
-/* Queues a shape in one of the lists, 0 to 9. A higher priority is drawn earlier, and so is what was queued later with
- * the same priority. The shape's memory has to stay until the next frame has begun. */
+/* The same as Game_Queue, for a shape. */
 void Game_QueueShape(Shape* shape, int list, unsigned int priority);
 
 /* Sets a corner of a shape to a place on the screen: x, y and a depth from 0 to 0xFFFF, where 0 is the farthest. The

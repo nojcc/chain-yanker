@@ -11,19 +11,9 @@
 
 #include "copy/contents.h"
 #include "copy/files.h"
-#include "made_up_game.h"
+#include "made_up_model.h"
 
 using Files::Data;
-
-static uint32_t Float(float value) {
-    uint32_t bits;
-    std::memcpy(&bits, &value, sizeof(bits));
-    return bits;
-}
-
-static uint32_t Pair(int low, int high) {
-    return static_cast<uint32_t>(low & 0xFFFF) | static_cast<uint32_t>(high) << 16;
-}
 
 // Why a reader refuses the data, or nothing if it doesn't.
 template <class Result> static std::string Refusal(bool (*read)(Data, Result*, std::string*), const Bytes& data) {
@@ -342,61 +332,6 @@ static void TestPixels() {
     CHECK(std::count(two.begin(), two.end(), 23u) == 8192 && std::count(two.begin(), two.end(), 16u) == 8192);
 }
 
-// The vertices of a model's lists, all in one block. Each list starts at a multiple of 16.
-static Bytes MakePiece(int texture, int vertices, bool hasWeights) {
-    const uint32_t count = static_cast<uint32_t>(vertices);
-    const auto round = [](uint32_t size) { return (size + 15) / 16 * 16; };
-    const uint32_t positions = 0x20, normals = positions + round(count * (hasWeights ? 16 : 8));
-    const uint32_t coordinates = normals + (hasWeights ? round(count * 4) : 0);
-    const uint32_t colors = coordinates + round(count * 4), weights = colors + round(count * 4);
-    Bytes data = Words({positions, hasWeights ? normals : 0, coordinates, colors, hasWeights ? weights : 0,
-                        Pair(vertices, texture), 0, 0});
-    data.resize(weights + (hasWeights ? round(count * 8) : 0));
-    for (uint32_t i = 0; hasWeights && i < count; i++) {
-        // The second bone, then the first: each number is four times the bone's.
-        const unsigned char entry[8] = {4, 0, 0, 0, 60, 40, 0, 0};
-        std::memcpy(&data[weights + i * 8], entry, sizeof(entry));
-    }
-    return data;
-}
-
-struct MadeUpMesh {
-    std::string name;
-    uint32_t flags;
-    Bytes bones; // 16 bytes each
-    std::vector<Bytes> pieces;
-};
-
-// The triangles come first, so the way from a description to them is backwards.
-static Bytes MakeModel(const std::vector<MadeUpMesh>& meshes) {
-    const uint32_t count = static_cast<uint32_t>(meshes.size());
-    Bytes data = Words({0x006C646D, 3, count, 0});
-    data.resize((0x10 + count * 4 + 15) / 16 * 16);
-    std::vector<uint32_t> places;
-    for (const MadeUpMesh& mesh : meshes) {
-        const uint32_t start = static_cast<uint32_t>(data.size()), pieces = static_cast<uint32_t>(mesh.pieces.size());
-        places.push_back(start);
-        const uint32_t bones = (0x20 + pieces * 4 + 15) / 16 * 16;
-        Append(&data,
-               Words({0x0068736D, bones, static_cast<uint32_t>(mesh.bones.size() / 16) | pieces << 16, 0, 0, 0, 0, 0}));
-        data.resize(start + bones);
-        Append(&data, mesh.bones);
-        for (uint32_t i = 0; i < pieces; i++) {
-            Put32(&data, start + 0x20 + i * 4, static_cast<uint32_t>(data.size()) - start);
-            Append(&data, mesh.pieces[i]);
-        }
-    }
-    for (uint32_t i = 0; i < count; i++) {
-        const uint32_t description = static_cast<uint32_t>(data.size());
-        Put32(&data, 0x10 + i * 4, description);
-        data.resize(data.size() + 0x70);
-        Put32(&data, description, places[i] - description);
-        std::memcpy(&data[description + 8], meshes[i].name.data(), std::min<size_t>(meshes[i].name.size(), 8));
-        Put32(&data, description + 0x34, meshes[i].flags);
-    }
-    return data;
-}
-
 static void TestModels() {
     const Bytes one = Words({0, 0, 0, Pair(-1, -1)});
     const Bytes two = Words({Float(1), Float(2), Float(3), Pair(1, -1), Float(4), Float(-5), 0, Pair(-1, 0)});
@@ -488,6 +423,40 @@ static Bytes MakeMotion() {
     return data;
 }
 
+// A mesh by itself, and which triangles its strips make.
+static void TestTriangles() {
+    const Bytes one = Words({0, 0, 0, Pair(-1, -1)});
+    const Bytes model = MakeModel({{"quad", 0, one, {MakeQuad(1, 1.5f, 0x80402010)}}});
+    const Data data = Data(model).subspan(0x20); // after the header and the list of one mesh
+    Files::Model::Mesh mesh;
+    std::string error;
+    CHECK(Files::ReadMesh(data, &mesh, &error));
+    CHECK(mesh.pieces.size() == 1 && mesh.pieces[0].texture == 1 && mesh.bones.size() == 1);
+    const Files::Triangles triangles = Files::UnpackTriangles(data, mesh.pieces[0]);
+    CHECK(triangles.corners.size() == 4);
+    CHECK((triangles.numbers == std::vector<int>{0, 1, 2, 2, 1, 3}));
+    const float expected[4][4] = {{-1.5f, 1.5f, 0, 0}, {1.5f, 1.5f, 1, 0}, {-1.5f, -1.5f, 0, 1}, {1.5f, -1.5f, 1, 1}};
+    for (size_t i = 0; i < 4 && i < triangles.corners.size(); i++) {
+        const Files::Triangles::Corner& corner = triangles.corners[i];
+        CHECK(corner.position[0] == expected[i][0] && corner.position[1] == expected[i][1]);
+        CHECK(corner.position[2] == 0 && corner.u == expected[i][2] && corner.v == expected[i][3]);
+        CHECK(corner.color == 0x80402010);
+    }
+    const Bytes bends =
+        MakeModel({{"a", 0, Words({0, 0, 0, Pair(1, -1), 0, 0, 0, Pair(-1, 0)}), {MakePiece(0, 3, true)}}});
+    CHECK(Files::ReadMesh(Data(bends).subspan(0x20), &mesh, &error));
+    CHECK(Files::UnpackTriangles(Data(bends).subspan(0x20), mesh.pieces[0]).numbers.empty());
+    TryDamage(Bytes(data.begin(), data.end()), [](Data damaged) {
+        Files::Model::Mesh result;
+        std::string reason;
+        if (Files::ReadMesh(damaged, &result, &reason)) {
+            for (const Files::Model::Piece& piece : result.pieces) {
+                Files::UnpackTriangles(damaged, piece);
+            }
+        }
+    });
+}
+
 static void TestMotions() {
     const Bytes good = MakeMotion();
     Files::Motion motion;
@@ -539,6 +508,7 @@ int main(int, char**) {
     TestTextures();
     TestPixels();
     TestModels();
+    TestTriangles();
     TestMotions();
     if (sFailures) {
         std::fprintf(stderr, "%d checks failed\n", sFailures);

@@ -82,6 +82,9 @@ def make_program():
     items[0x44D1C8] = words(0, 0, 0, 0, 0, 0x2D5610, 0, 0)
     items[0x3F2810] = words(0, 0x37D310)
     items[0x44B288] = words(0x754220, 0x754210)
+    # The methods of scenery that the port has: drawing, queueing, whether it's hidden, starting and moving
+    for number, method in ((2, 0x14A3E8), (4, 0x14AAB8), (6, 0x319848), (8, 0x3187D8), (10, 0x318B58)):
+        items[0x450CE8 + number * 8] = words(0, method)
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
                            (0x44AD58, "table"), (0x450EC0, "%x/%x%02x"), (0x44AD60, "NUM"), (0x450AF8, "%d"),
@@ -89,6 +92,9 @@ def make_program():
                            (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44CE28, "x"), (0x44CE30, "y"),
                            (0x44CF68, "%s"), (0x44CFB8, "NSE"), (0x44D010, "%s%d"), (0x44D018, "%s%d"), (0x44D078, "t%d"), (0x44D088, "p%d"),
                            (0x44D0B0, "a%d"), (0x44D0C0, "s%d"), (0x44D0D8, "%s"),
+                           (0x450EF0, "ALL"), (0x450EF8, "PIC"), (0x450F00, "OLD"), (0x450F08, "MOD"),
+                           (0x44D248, "LIT"), (0x44D258, "lit1"), (0x44D260, "AR1"),
+                           (0x44D268, "AR2"),
                            *((a, "film/x") for a in (0x44B290, 0x44B2A8, 0x44B2B8, 0x44B2D0, 0x44B2E0, 0x44B2F0)),
                            *((a, "film") for a in (0x44D160, 0x44D170, 0x44D178, 0x44D188)),
                            *((a, "lay/%s") for a in (0x44AF80, 0x44AF90, 0x44AFA8, 0x44AFC0, 0x44AFD8, 0x44AFF0,

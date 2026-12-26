@@ -70,6 +70,12 @@ int irand(void);
 float fRand1_1(void);
 unsigned int func_0030F348(void);
 
+/* Constructors that take both numbers only to check them. */
+void func_002D9B70(int isStart, int priority);                 /* lights */
+void func_003182D8(int isStart, int priority);                 /* the lists of objects */
+void ForwardGlobalIfFlagSet_149550(int isStart, int priority); /* where meshes come from */
+void func_00150608(int isStart, int priority);                 /* where bones come from */
+
 /* The constructors of the game's global objects. Only the ones for objects that
  * the port has are here. */
 void __do_global_ctors(void) {
@@ -77,6 +83,10 @@ void __do_global_ctors(void) {
     func_002D50C0(&D_003C2F84->task);
     func_0030E568(1, 0xFFFF);
     func_002B5028(1, 0xFFFF);
+    func_002D9B70(1, 0xFFFF);
+    func_003182D8(1, 0xFFFF);
+    ForwardGlobalIfFlagSet_149550(1, 0xFFFF);
+    func_00150608(1, 0xFFFF);
 }
 
 /* Handles a vertical blank. The original also sends the packet that shows the last picture, and with PAL it starts
@@ -251,6 +261,7 @@ void Game_RunFrame(void) {
 
 void Game_Stop(void) {
     Ps2_StopThreads();
+    Draw_FreeMeshes();
     Draw_FreeTextures();
     if (D_005E79D0.track != NULL) {
         cMovie_stopAllTracks(&D_005E79D0);

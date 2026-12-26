@@ -78,6 +78,25 @@ struct Model {
 
 bool ReadModel(Data data, Model* model, std::string* error);
 
+// Reads one mesh of a model, from data that starts with its triangles' header. It gets no name and no flags, which are
+// in the model's description of it.
+bool ReadMesh(Data data, Model::Mesh* mesh, std::string* error);
+
+// A piece's strips as separate triangles.
+struct Triangles {
+    struct Corner {
+        float position[3];
+        float u, v;     // a texture goes from 0 to 1, and repeats
+        uint32_t color; // as in UnpackTexture
+    };
+
+    std::vector<Corner> corners;
+    std::vector<int> numbers; // three corners for each triangle. They go clockwise if the triangle faces the viewer
+};
+
+// Returns none for a piece that can bend.
+Triangles UnpackTriangles(Data data, const Model::Piece& piece);
+
 struct Motion {
     enum Kind : int {
         kConstant = 0,  // one value

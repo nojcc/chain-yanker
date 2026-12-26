@@ -1,0 +1,436 @@
+#include "game/scenery.h"
+
+#include <stddef.h>
+
+#include "bindings/drawing.h"
+#include "bindings/system.h"
+#include "bindings/vu0.h"
+#include "game/data.h"
+#include "game/draw.h"
+#include "game/layout.h"
+#include "game/pad.h"
+#include "game/lights.h"
+#include "godhand/cCamera.h"
+#include "godhand/gameWork.h"
+#include "godhand/gsPacket.h"
+#include "godhand/sideCounter.h"
+#include "ps2/libc.h"
+
+/* Bits of a record's flags that the decompilation doesn't name, about what its pixels hide. */
+enum {
+    RECORD_SPINS_TEXTURE = 0x10000,
+    RECORD_ONLY_SOLID = 0x20000,
+    RECORD_FACES_CAMERA = 0x80000,
+    RECORD_HIDES_NOTHING = 0x4000,
+    RECORD_SWINGS_U = 0x800,
+    RECORD_SWINGS_V = 0x400,
+    RECORD_ANY_OPACITY = 0x800000,
+    RECORD_SOLID_HIDES = 0x8000000
+};
+
+/* Bits of a node's dispFlags, by how much fog it gets and what light. */
+enum {
+    NODE_ALWAYS = 0x2000, /* is drawn however far it is */
+    NODE_FOG_1 = 0x20000,
+    NODE_FOG_2 = 0x2,
+    NODE_FOG_3 = 0x40000,
+    NODE_FOG_4 = 0x10000000,
+    NODE_NO_FOG = 0x200000,
+    NODE_NO_LIGHT = 0x800000
+};
+
+enum { TEX_FADES_FAR = 0x80000000u, TEX_FADES_NEAR = 0x40000000 };
+enum { MODEL_ON_SCREEN = 0x80000, MODEL_SKIPPED = 0x8000, MODEL_NOT_YET_DRAWN = 0x200000, MODEL_ALL_LAYERS = 0x400 };
+
+/* Bits of the game work's flags. */
+enum { WORK_FAR_AWAY = 0x100000, WORK_ALL_VISIBLE = 0x20000000, WORK_NO_FOG = 0x1000 };
+
+enum { LIST_SOLID = 1, LIST_SORTED = 2, SOLID_PRIORITY = 13, LAST_PRIORITY = 0x3FE };
+
+#define TEXTURES (*(const void**)&((char*)&D_007474A0)[0x5FC]) /* the pack of the room's textures */
+
+extern unsigned char D_003C3D18; /* the number for the next object */
+extern struct cCamera* D_005CAFF0;
+extern char D_005FEA60[];
+extern int D_00466448[];
+
+objScroll* CreateObj(int kind, int dataId);
+cObj* func_00312E88(void); /* allocates one for scenery */
+cModelNode* GetActiveState_149310(void);
+int cBoundingBox(cBox* box);
+void cBoundingBox__dtor(cBox* box, int mode);
+void cModel_addMesh(cModel* self, cModelNode* node, cBox* box);
+void cModel_calcParts(cModel* self);
+cModelNode* cModel_getMeshPtr(cModel* self, int n);
+void func_00148F50(cModelNode* node, struct cMeshData** data, cBox* box); /* its box, from places in shorts */
+void func_0031D2B8(int mesh, int unused);
+void** cObjPtrArrayWrapper_pushBack(PtrVecRef* list, void* value);
+int func_002C3190(char* layers, unsigned char layer); /* whether a layer is shown */
+extern PtrVecRef D_00754C50;
+
+/* A mesh that waits in one of the lists. A node has room for two of the original's packets, and this is in the one
+ * for the frame. */
+typedef struct QueuedMesh {
+    Queued head;
+    const void* mesh;
+    const void* textures;
+    DrawMeshStyle style;
+} QueuedMesh;
+_Static_assert(sizeof(QueuedMesh) <= sizeof(((cModelNode*)0)->packet[0]), "A mesh fits in a packet");
+
+void Adjust_theta_vec(float* angles) {
+    int i;
+    for (i = 0; i < 3; i++) {
+        angles[i] = Adjust_theta(angles[i]);
+    }
+}
+
+/* Makes an object. The port only has the kind for scenery, 0. */
+void* func_0030FE68(int id, int dataId) {
+    cObj* object;
+    (void)dataId;
+    if (id != 0) {
+        Ps2_LogWarning("The game asked for an object of a kind that the port doesn't have yet");
+        return NULL;
+    }
+    object = func_00312E88();
+    if (object != NULL) {
+        object->unk2FC = D_003C3D18++;
+        object->actorId = 0;
+        object->createId = 0;
+    }
+    return object;
+}
+
+/* Sets up a node for a mesh. The original also allocates packets for its triangles here, and fills them in. */
+int cModelNode_setupAlloc(cModelNode* node, cMeshData* data, int b, int flags, int n, void* box, void* arena) {
+    (void)n;
+    (void)arena;
+    node->unk400 = b;
+    node->unk384 = 0;
+    node->dispFlags = (unsigned int)flags;
+    node->tag = 0;
+    node->data = data;
+    node->meshNum = (unsigned char)data->num;
+    node->color[0] = node->color[1] = node->color[2] = node->alpha = 1.0f;
+    node->uvScroll[0] = node->uvScroll[1] = 0.0f;
+    Draw_PrepareMesh(data, TEXTURES);
+    func_00148F50(node, &data, box);
+    return 1;
+}
+
+/* Which of the vector unit's programs draws an object. The port has none of them. */
+void func_00319CC0(void* self, int program) {
+    (void)self;
+    (void)program;
+}
+
+/* Makes one object from its record. */
+void func_0031D3D0(const SceneryRecord* record, int mesh, int index, unsigned char isPacked) {
+    const int flags = (isPacked ? 0x2000000 : 0) | 0x1000 | CMODEL_NODE_BACK;
+    objScroll* self = CreateObj(0, 0xFFFF);
+    cModelNode* node = self != NULL ? GetActiveState_149310() : NULL;
+    cBox box;
+    if (node == NULL) {
+        Ps2_LogWarning("There's no room for a part of the scenery");
+        return;
+    }
+    cBoundingBox(&box);
+    cModelNode_setupAlloc(node, (cMeshData*)mesh, 0, flags, 1, &box, NULL);
+    cModel_addMesh((cModel*)self, node, &box);
+    node->info = (cMeshInfo*)record;
+    self->set = (ScrollSet*)record;
+    if (TEXTURES != NULL) {
+        self->objFlags |= 0x400080;
+    }
+    if (record->flags & 0x400000) {
+        func_0031D2B8(mesh, 0);
+    }
+    *(int*)&self->unk2F8[0] = index;
+    *(unsigned char*)&self->unk2FD[0] = record->layer;
+    self->objFlags |= MODEL_ALL_LAYERS;
+    memcpy(&self->scale, record->scale, sizeof(record->scale));
+    memcpy(&self->rot, record->rotation, sizeof(record->rotation));
+    memcpy(self->pos, record->place, sizeof(record->place));
+    Adjust_theta_vec(&self->rot.x);
+    CVCALL_FN(self, SCENERY_START, int (*)(void*))(CVCALL_THIS(self, SCENERY_START));
+    cModel_calcParts((cModel*)self);
+    if (self->bits[0] & 0x20000000) {
+        cObjPtrArrayWrapper_pushBack(&D_00754C50, self);
+    }
+    cBoundingBox__dtor(&box, 2);
+}
+
+/* Moves a place in the texture by its speed, or lets it swing between -0.5 and 0.5. */
+static float MoveTexture(float place, float step, int swings, int frame) {
+    const float degree = 0.017453292f;
+    if (swings) {
+        return 0.5f * capVu0Cos(Adjust_theta((float)(frame % 3600) * degree * step));
+    }
+    place += step;
+    if (step < 0.0f) {
+        return place < -1.0f ? place + 1.0f : place;
+    }
+    return place > 1.0f ? place - 1.0f : place;
+}
+
+/* The meshes whose textures move. The original also has textures that turn. */
+void func_00319970(objScroll* self) {
+    const float rate = D_007474A0.timeScale * D_00754C38.unk10;
+    const int flags = self->set->u.flags;
+    cModelNode* node;
+    if (self->uvSpeed[0] == 0.0f && self->uvSpeed[1] == 0.0f) {
+        return;
+    }
+    for (node = self->meshHead; node != NULL; node = node->next) {
+        node->uvScroll[0] =
+            MoveTexture(node->uvScroll[0], self->uvSpeed[0] * rate, flags & RECORD_SWINGS_U, D_007474A0.frame);
+        node->uvScroll[1] =
+            MoveTexture(node->uvScroll[1], self->uvSpeed[1] * rate, flags & RECORD_SWINGS_V, D_007474A0.frame + 180);
+    }
+}
+
+/* Goes on with a part of the scenery. The original also turns some parts by themselves or towards the camera, lets
+ * colours pulse, makes the scenery darker during some attacks, and has a special pass. */
+void func_00318B58(objScroll* self) {
+    static int isLogged;
+    if ((self->set->u.flags & (RECORD_SPINS_TEXTURE | RECORD_FACES_CAMERA | CMODEL_MESH_SPECIAL)) && !isLogged) {
+        isLogged = 1;
+        Ps2_LogWarning("Some of the scenery moves in a way that the port doesn't support yet");
+    }
+    memcpy(&self->tint, &self->unk310, 3 * sizeof(float));
+    func_00319970(self);
+    self->alphaA = 0xFF;
+}
+
+static void DrawQueuedMesh(const Queued* item) {
+    const QueuedMesh* self = (const QueuedMesh*)item;
+    Draw_Mesh(self->mesh, self->textures, &self->style);
+}
+
+/* From a place in the mesh to one in the picture. The camera's matrix gives places as the PS2's graphics chip has them,
+ * with the middle of the screen at 2048, and depths up to 65535. */
+static void SetMatrix(float* matrix, cModel* self) {
+    const float left = (float)(GS_WINDOW_CENTER - D_003C1180 / 2), top = (float)D_00586B80;
+    float product[16] __attribute__((aligned(16)));
+    int i;
+    cMtxMulVu0(product, D_005CAFF0, self->mtx);
+    for (i = 0; i < 16; i += 4) {
+        matrix[i] = product[i] - left * product[i + 3];
+        matrix[i + 1] = product[i + 1] - top * product[i + 3];
+        matrix[i + 2] = product[i + 2] / 65535.0f;
+        matrix[i + 3] = product[i + 3];
+    }
+}
+
+/* What a pixel's opacity decides, from the record's flags. */
+static void SetParts(DrawMeshStyle* style, int flags, float opacity) {
+    const int limit = (int)(opacity * 128.0f) - 1;
+    style->limit = limit > 0 ? limit : 0;
+    style->parts = DRAW_SOLID_HIDES;
+    if (flags & RECORD_SOLID_HIDES) {
+        return;
+    }
+    if (flags & RECORD_ANY_OPACITY) {
+        style->parts = DRAW_SOLID_ONLY;
+        style->limit = 0;
+    } else if (flags & RECORD_ONLY_SOLID) {
+        style->parts = DRAW_SOLID_ONLY;
+    } else if (flags & RECORD_HIDES_NOTHING) {
+        style->parts = DRAW_NOTHING_HIDDEN;
+    }
+}
+
+static void SetFog(DrawMeshStyle* style, unsigned int flags) {
+    const cWorldLight* lights = &D_00604700;
+    const unsigned char* color = NULL;
+    if ((flags & NODE_NO_FOG) || (*(const int*)&D_00747A2C & WORK_NO_FOG)) {
+        return;
+    }
+    if (flags & NODE_FOG_1) {
+        color = lights->b60.b;
+        style->fogStart = lights->f64;
+        style->fogEnd = lights->f68;
+    } else if (flags & NODE_FOG_2) {
+        color = &lights->head.b[8];
+        style->fogStart = lights->f10[2];
+        style->fogEnd = lights->f10[3];
+    } else if (flags & NODE_FOG_3) {
+        color = &lights->head.b[12];
+        style->fogStart = lights->f10[4];
+        style->fogEnd = lights->f10[5];
+    } else if (flags & NODE_FOG_4) {
+        color = lights->b6C.b;
+        style->fogStart = lights->f70;
+        style->fogEnd = lights->f74;
+    } else {
+        style->fogColor = Lights_FogColor();
+        style->fogStart = lights->fogNear;
+        style->fogEnd = lights->fogFar;
+        return;
+    }
+    style->fogColor = color[0] | (unsigned int)color[1] << 8 | (unsigned int)color[2] << 16;
+}
+
+/* The numbers that records have for blending. */
+static int BlendOf(int kind) {
+    switch (kind) {
+    case 2:
+        return DRAW_BRIGHTEN;
+    case 5:
+        return DRAW_ADD;
+    case 6:
+        return DRAW_TAKE_AWAY;
+    default:
+        return DRAW_MIX;
+    }
+}
+
+static void QueueNode(cModel* self, cModelNode* node, int priority) {
+    const SceneryRecord* record = (const SceneryRecord*)node->info;
+    QueuedMesh* item = (QueuedMesh*)node->packet[D_007474A0.frame & 1];
+    const int isLit = !(node->dispFlags & NODE_NO_LIGHT);
+    int i;
+    memset(item, 0, sizeof(*item));
+    item->head.draw = DrawQueuedMesh;
+    item->mesh = node->data;
+    item->textures = TEXTURES;
+    SetMatrix(item->style.matrix, self);
+    for (i = 0; i < 3; i++) {
+        item->style.tint[i] = (&self->tint.x)[i] * node->color[i] * (isLit ? D_00604700.v30[i] : 1.0f);
+    }
+    item->style.tint[3] = cModel_alpha(self) * node->alpha * (isLit ? D_00604700.v30[3] : 1.0f);
+    item->style.move[0] = node->uvScroll[0];
+    item->style.move[1] = node->uvScroll[1];
+    item->style.blend = BlendOf(record->kinds >> 4);
+    SetParts(&item->style, record->flags, self->tint.w);
+    SetFog(&item->style, node->dispFlags);
+    if (self->drawKind != CMODEL_KIND_PER_NODE) {
+        Game_Queue(&item->head, self->drawKind, (unsigned int)self->id);
+    } else if (node->dispFlags & CMODEL_NODE_SORTED) {
+        Game_Queue(&item->head, LIST_SORTED, (unsigned int)priority);
+    } else {
+        Game_Queue(&item->head, LIST_SOLID, SOLID_PRIORITY);
+    }
+}
+
+void cModel_Tag_set_scr(cModel* self, int priority, int isFar) {
+    cModelNode* node;
+    for (node = self->meshHead; node != NULL; node = node->next) {
+        const int isFarMesh = (node->info->flags & CMODEL_MESH_FAR) != 0;
+        if (!(node->dispFlags & CMODEL_NODE_HIDE) && ((self->objFlags & MODEL_ALL_LAYERS) || isFar == isFarMesh)) {
+            QueueNode(self, node, priority);
+        }
+    }
+}
+
+/* How far a place is from the camera, in tenths. The original can divide it by a power of two, but never does. */
+int func_0031A6B0(void* lists, void* place) {
+    float result[4] __attribute__((aligned(16)));
+    (void)lists;
+    sceVu0ApplyMatrix(result, D_005CAFF0, place);
+    return result[3] < 0.0f ? 0 : (int)(result[3] * 10.0f);
+}
+
+/* How much of it is left as it gets as far away as it's drawn at all, up to 255. */
+static int FarOpacity(const cModel* self, int distance) {
+    const int start = self->life - self->fadeLen;
+    float left;
+    if (distance <= start) {
+        return 0xFF;
+    }
+    if (distance > self->life) {
+        return 0;
+    }
+    left = (1.0f - (float)(distance - start) / (float)self->fadeLen) * 255.0f;
+    return left < 0.0f ? 0 : (int)left;
+}
+
+/* The same as it gets close. */
+static int NearOpacity(const cModel* self) {
+    const float width = self->fadeIn < 2.0f ? self->fadeIn : 2.0f;
+    float part = ((float)self->id / 10.0f - self->fadeIn) / width + 1.0f;
+    part = part < 0.0f ? 0.0f : part < 1.0f ? part : 1.0f;
+    return (int)(part * part * part * 255.0f);
+}
+
+/* Draws scenery. The original also has this for everything that moves, whose meshes bend. */
+void cModel_Trans(cModel* self) {
+    cModelNode* node;
+    int distance, isAlways;
+    if (D_005CAFF0 == NULL) {
+        return;
+    }
+    if (self->drawKind == CMODEL_KIND_PER_NODE) {
+        self->id = (short)func_0031A6B0(D_00754C80, self->pos);
+    }
+    if (CVCALL_FN(self, SCENERY_IS_HIDDEN, int (*)(void*))(CVCALL_THIS(self, SCENERY_IS_HIDDEN))) {
+        return;
+    }
+    distance = self->id + self->depthBias + 50;
+    self->objFlags &= ~MODEL_NOT_YET_DRAWN;
+    node = cModel_getMeshPtr(self, 0);
+    if (node == NULL) {
+        return;
+    }
+    isAlways = (node->dispFlags & NODE_ALWAYS) != 0;
+    if (!isAlways) {
+        if ((unsigned int)self->texFlags & TEX_FADES_FAR) {
+            self->alphaB = (unsigned char)FarOpacity(self, distance);
+        }
+        if ((self->texFlags & TEX_FADES_NEAR) && self->fadeIn > 0.0f) {
+            self->alphaC = (unsigned char)NearOpacity(self);
+        }
+    }
+    if (D_007474A0.flags598 & WORK_FAR_AWAY) {
+        self->alphaB = 0xFF;
+    } else {
+        if (!isAlways && distance < -50) {
+            return;
+        }
+        if (distance <= 0) {
+            distance = 1;
+        }
+        if (distance > self->life && !(D_007474A0.flags5E4 & WORK_ALL_VISIBLE)) {
+            if (isAlways) {
+                distance = self->life;
+            } else if (self->alphaB == 0) {
+                return;
+            }
+        }
+        if (D_007474A0.flags5E4 & WORK_ALL_VISIBLE) {
+            self->alphaB = 0xFF;
+        }
+    }
+    if (distance > LAST_PRIORITY) {
+        distance = LAST_PRIORITY;
+    }
+    if (node->data->num >= 2) {
+        static int isLogged;
+        if (!isLogged) {
+            isLogged = 1;
+            Ps2_LogWarning("Something isn't drawn, because the port can't bend meshes yet");
+        }
+        return;
+    }
+    CVCALL_FN(self, SCENERY_QUEUE, void (*)(void*, int, int))
+    (CVCALL_THIS(self, SCENERY_QUEUE), distance, self->lodDist < distance);
+}
+
+/* Draws every object. The original also removes the ones that were released, but nothing in the port releases one. */
+void ObjTrans(void) {
+    void** place;
+    if (D_00754C30.v == NULL) {
+        return;
+    }
+    for (place = D_00754C30.v->begin; place != D_00754C30.v->end; place++) {
+        objScroll* self = *place;
+        if (self->objFlags & MODEL_SKIPPED) {
+            continue;
+        }
+        self->objFlags |= MODEL_NOT_YET_DRAWN;
+        if (!(self->objFlags & MODEL_ON_SCREEN) && func_002C3190(D_005FEA60, *(unsigned char*)&self->unk2FD[0])) {
+            CVCALL_FN(self, SCENERY_DRAW, void (*)(void*))(CVCALL_THIS(self, SCENERY_DRAW));
+        }
+    }
+}

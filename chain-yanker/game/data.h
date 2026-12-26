@@ -32,6 +32,17 @@ extern char D_00450540[GAME_TEXT_SIZE], D_0044AD58[GAME_TEXT_SIZE];
  * called in it. MoveObj: the line that it prints. */
 extern char D_00450EC0[GAME_TEXT_SIZE], D_0044AD60[GAME_TEXT_SIZE], D_00450AF8[GAME_TEXT_SIZE];
 
+/* func_0031D1B0: what the scenery is called in a room's file, and inside of that its textures, in either of two
+ * formats, and its models. */
+extern char D_00450EF0[GAME_TEXT_SIZE], D_00450EF8[GAME_TEXT_SIZE], D_00450F00[GAME_TEXT_SIZE],
+    D_00450F08[GAME_TEXT_SIZE];
+
+/* LightData_Load: what the light is called in a room's file, what that is if there's none (an empty text), and what it
+ * starts with.
+ * func_002D6F40: what the two tables of areas for it are called. */
+extern char D_0044D248[GAME_TEXT_SIZE], D_0044D250[GAME_TEXT_SIZE], D_0044D258[GAME_TEXT_SIZE],
+    D_0044D260[GAME_TEXT_SIZE], D_0044D268[GAME_TEXT_SIZE];
+
 /* func_001FF858: another name that every folder answers to, the archive, and the
  * list of the files in it. */
 extern char D_0042C6B0[GAME_TEXT_SIZE], D_0042C6B8[GAME_TEXT_SIZE], D_0042C6C8[GAME_TEXT_SIZE];

@@ -163,12 +163,14 @@ add_translated_library(game-port
         game/files.c
         game/heap.c
         game/layout.c
+        game/lights.c
         game/libc.c
         game/loop.c
         game/movie.c
         game/outside.c
         game/pad.c
         game/room.c
+        game/scenery.c
         game/sound.c
         game/sound_banks.c
         game/sound_effects.c
@@ -278,6 +280,7 @@ if(BUILD_TESTING)
     add_game_test(game-movie-test 120)
     add_game_test(game-room-test 30)
     add_game_test(game-text-test 30)
+    add_game_test(game-scenery-test 60)
     add_game_test(game-screen-test 120)
     add_game_test(sound-driver-test 30)
     add_game_test(title-test 120)

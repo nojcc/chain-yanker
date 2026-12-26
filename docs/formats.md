@@ -2,7 +2,7 @@
 
 Most of the files in the game's archive are packs of parts. This describes packs, models and motions. [Images](images.md) describes textures and layouts, and [Sound](sound.md) describes music and banks of effects.
 
-The game trusts its files. The functions in `chain-yanker/copy/contents.h` check every offset, size and number before they return anything, and refuse damaged files. The port uses them before the game's code loads a texture. So far only [`chain-yanker-files show`](BUILDING.md#listing-and-extracting-the-games-files) reads models and motions.
+The game trusts its files. The functions in `chain-yanker/copy/contents.h` check every offset, size and number before they return anything, and refuse damaged files. The port uses them before the game's code loads a texture. The same goes for the meshes of a room's scenery. So far only [`chain-yanker-files show`](BUILDING.md#listing-and-extracting-the-games-files) reads other models and motions.
 
 All numbers are little-endian, and offsets count from the start of the part unless a table says otherwise. The port refuses models of an older version, and motions whose tracks are shorter than the game's code expects.
 
@@ -33,7 +33,7 @@ Parts are in order and start at multiples of 16. Each goes on until the next one
 | `cMenu_loadDataTables`, `cIDBase_setPackedMessData` | Text, and the pictures of its characters |
 | `cSndSeTrack_switchSoundData`, `func_002CABE8` | Banks of sound effects |
 
-The port can't read the parts for text, lights, areas, doors or effects yet.
+The port can't read the parts for text, areas, doors or effects yet.
 
 ## Models
 
@@ -94,9 +94,60 @@ What each vertex has depends on whether the piece can bend:
 | Colour | Red, green, blue and opacity, a byte each. An opacity of 0x80 is fully opaque | The same |
 | Bones | 4 bytes, each four times the number of a bone, then 4 percentages that add up to 100 | |
 
-The vertices of a piece are strips of triangles: each vertex makes one with the two before it. If bit 15 of a position's fourth number is set, that vertex doesn't make a triangle, so a new strip can start. The first two vertices always have it.
+The vertices of a piece are strips of triangles: each vertex makes one with the two before it. If bit 15 of a position's fourth number is set, that vertex doesn't make a triangle, so a new strip can start. The first two vertices always have it. The other bits say which side of the triangle can be seen: if they're all 0, the first two vertices trade places. The three then go clockwise when the triangle faces the viewer.
+
+In a piece that doesn't bend, a position is in hundredths, and texture coordinates are in parts of 4096, where 4096 is the whole texture.
 
 `func_00154E98` makes the packets for a piece that bends, with up to 24 vertices each, and `func_00155800` those for the others, with up to 36. Each packet repeats the last two vertices of the one before.
+
+### Scenery
+
+The scenery of a room is a pack of its own. It has a pack of textures and the models, which are told apart by their numbers. Every mesh is one part of the scenery, with one bone, which `func_0031D3D0` doesn't use. These are more fields of a mesh's description:
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x10 | 12 | How large it is in each direction, in 3 floats |
+| 0x1C | 12 | Its angles around x, y and z |
+| 0x28 | 12 | Its place in the room |
+| 0x34 | 4 | Flags, listed below |
+| 0x3C | 4 bits | The kind of fog: 0 is none, 1 the room's, and 2 to 5 are others that the room's light has |
+| 0x3C | 4 bits | In the high half: how it mixes with what is behind it. 0 mixes by its opacity, 2 makes what is behind it brighter, 5 is added and 6 is taken away |
+| 0x3D | 1 | How much darker it gets during some attacks |
+| 0x3E, 0x40 | 2 each | How fast its texture moves across and down |
+| 0x43 | 1 | Its layer. A room can hide a whole layer |
+| 0x44 | 4 | How far away it's still drawn, as a float |
+| 0x48 | 2 | How close it starts to fade out |
+| 0x4A, 0x4B | 1 each | How fast and how much its colour pulses |
+| 0x4C | 12 | How fast it turns, in degrees |
+
+The numbers with 2 bytes are floats with 1 bit for the sign, 5 for the exponent and 10 for the fraction. `F16toF32` reads them.
+
+| Flag | What it does |
+|---|---|
+| 0x10 | Hides it |
+| 0x400, 0x800 | The texture swings down or across, and doesn't go round |
+| 0x4000 | It never hides what is behind it |
+| 0x10000 | The texture turns |
+| 0x20000 | Only pixels with enough opacity are drawn |
+| 0x40000 | It's drawn however far away it is |
+| 0x80000 | It follows the camera |
+| 0x800000 | All pixels with any opacity hide what is behind them |
+| 0x80000000 | It's drawn after the parts that don't mix |
+
+Without the flags for opacity, every pixel is drawn, but only those with enough opacity hide what is behind them.
+
+## Lights
+
+The light of a room starts with 4 letters for the format. Then come eight settings. Each has 0x70 bytes with colours and distances, 0x104 bytes with the fog for areas, the number of lights, and 0x70 bytes for each light. The port reads these from a setting:
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x00 | 12 | The light on the scenery: 3 floats for red, green and blue |
+| 0x30 | 3 | The colour of the sky |
+| 0x34, 0x38, 0x3C | 3 each | The colours of the room's fog, and of two other kinds |
+| 0x40 | 8 each | Where each of these starts and where nothing else is left, in 2 floats |
+| 0x58, 0x64 | 3 each | The colours of two more kinds of fog |
+| 0x5C, 0x68 | 8 each | Their distances |
 
 ## Motions
 

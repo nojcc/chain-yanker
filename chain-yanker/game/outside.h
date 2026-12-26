@@ -30,13 +30,11 @@ void func_002A6C78(struct cGame* game);
 void func_002B8B50(void* collisions);
 void func_00305A68(void* effects);
 void func_002993A0(void* texts);
-void func_002D6F40(void* lights);
 void func_001509A0(void* packets);
 void cHookList_callAll(void* screen);
 void func_001FDF88(void* damage);
 void func_00134690(void* solids);
 void func_002A71B0(void);
-void func_0031D1B0(void);
 void func_0012E670(void* ground);
 void func_00307A60(void* hidden);
 void func_0031C4E0(void);
@@ -56,7 +54,6 @@ void cOmSetParam_setOmData(void* list, const void* data);
 int cAreaCamManager_SetData(void* cameras, const void* data);
 void func_0031BE78(void* paths);
 void func_0031C1D0(void* paths, const void* data);
-void cWorldLight_Light_curent_set(void* lights, int number);
 void cSnd_BgmStageChange(struct cSnd* sound);
 
 #endif

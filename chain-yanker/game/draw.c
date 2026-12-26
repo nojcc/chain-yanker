@@ -25,8 +25,8 @@ _Static_assert(offsetof(Shape, test) == SPRITE_TEST && sizeof(Shape) <= POLY4_SI
 enum { LIST_COUNT = 10, PLACE_COUNT = 2101 };
 static const short kPlaceCounts[LIST_COUNT] = {2, 16, 1024, 6, 13, 1024, 9, 2, 3, 2};
 
-/* The first shape in each place, list after list. */
-static Shape* sPlaces[PLACE_COUNT];
+/* The first item in each place, list after list. */
+static Queued* sPlaces[PLACE_COUNT];
 static int sIsPartLeftOut; /* lists 1 to 3 aren't drawn */
 
 char* PostInc_D_00566E10_0015B0F0_15B0F0(int size);
@@ -41,8 +41,8 @@ void func_0031A338(void* lists) {
     sIsPartLeftOut = (D_007474A0.flags & GAMEWORK_SKIP_PKT_1_3) != 0;
 }
 
-void Game_QueueShape(Shape* shape, int list, unsigned int priority) {
-    Shape** place = sPlaces;
+void Game_Queue(Queued* item, int list, unsigned int priority) {
+    Queued** place = sPlaces;
     unsigned int count;
     int i;
     if (list < 0 || list >= LIST_COUNT || priority == 0) {
@@ -53,11 +53,12 @@ void Game_QueueShape(Shape* shape, int list, unsigned int priority) {
     }
     count = (unsigned int)kPlaceCounts[list];
     place += count - (priority < count ? priority : count);
-    shape->next = *place;
-    *place = shape;
+    item->next = *place;
+    *place = item;
 }
 
-static void DrawShape(const Shape* shape) {
+static void DrawShape(const Queued* item) {
+    const Shape* shape = (const Shape*)item;
     const unsigned int test = (unsigned int)shape->test;
     DrawStyle style;
     memset(&style, 0, sizeof(style));
@@ -79,19 +80,24 @@ static void DrawShape(const Shape* shape) {
     Draw_Shape(shape->corners, 4, &style);
 }
 
+void Game_QueueShape(Shape* shape, int list, unsigned int priority) {
+    shape->head.draw = DrawShape;
+    Game_Queue(&shape->head, list, priority);
+}
+
 /* The original starts the DMA controller, which sends the lists while the game goes on. Here they have been drawn when
  * this returns. */
 void func_0031A538(int* lists) {
     const int listCount = GameWork_isPal() ? LIST_COUNT : LIST_COUNT - 1;
-    Shape* const* place = sPlaces;
+    Queued* const* place = sPlaces;
     int list, i;
     (void)lists;
     for (list = 0; list < listCount; list++) {
         const int isLeftOut = sIsPartLeftOut && list >= 1 && list <= 3;
         for (i = 0; i < kPlaceCounts[list]; i++, place++) {
-            const Shape* shape;
-            for (shape = isLeftOut ? NULL : *place; shape != NULL; shape = shape->next) {
-                DrawShape(shape);
+            const Queued* item;
+            for (item = isLeftOut ? NULL : *place; item != NULL; item = item->next) {
+                item->draw(item);
             }
         }
     }

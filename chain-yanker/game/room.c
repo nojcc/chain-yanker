@@ -5,10 +5,13 @@
  * func_002BE708 gives a room functions of the port's own instead. */
 #include "game/room.h"
 
+#include "bindings/drawing.h"
 #include "bindings/system.h"
 #include "game/data.h"
 #include "game/fade.h"
+#include "game/lights.h"
 #include "game/outside.h"
+#include "game/scenery.h"
 #include "game/sound.h"
 #include "game/title.h"
 #include "godhand/cCoreSave.h"
@@ -44,8 +47,8 @@ extern void* D_00752C38[LOADED_FILE_COUNT];
 
 /* The objects of the parts that game/outside.c stands in for. They're only passed on. */
 extern char D_00462FC0[], D_00463050[], D_004664A0[], D_00568288[], D_00574380[], D_00580D20[], D_00583EC0[],
-    D_005864F0[], D_00586AB0[], D_00586C00[], D_005CAE50[], D_005E8040[], D_005E8640[], D_005FEA60[], D_00604700[],
-    D_0061A990[], D_007419A0[], D_00747B20[];
+    D_005864F0[], D_00586AB0[], D_00586C00[], D_005CAE50[], D_005E8040[], D_005E8640[], D_005FEA60[], D_0061A990[],
+    D_007419A0[], D_00747B20[];
 extern void *Cockpit, *D_003BD930, *D_003C2380, *D_003C23A4, *D_003C2558, *D_003C2648, *D_003C264C, *D_005CAFF0;
 
 void* SearchData(const void* pack, const char* name, int number);
@@ -126,6 +129,7 @@ static void LoadPlayer(void) {
 /* Loads the room's file and makes the lists and the heaps for its objects. Returns 0 if it can't. */
 static int LoadRoom(cGame* self) {
     GameWork* work = &D_007474A0;
+    Draw_FreeMeshes(); /* they were made from what is in the heap */
     func_002A94F0(&D_00754220);
     work->pack = NULL; /* it stays as it is if there's no file */
     func_0031CC48();
@@ -180,7 +184,7 @@ void func_002A5EC0(cGame* self) {
     func_002B8B50(D_005E8040);
     func_00305A68(D_007419A0);
     func_002993A0(D_00586C00);
-    func_002D6F40(D_00604700);
+    func_002D6F40(&D_00604700);
     func_001509A0(D_004664A0);
     cHookList_callAll(Cockpit);
     func_001FDF88(D_00574380);
@@ -226,7 +230,7 @@ void func_002A5EC0(cGame* self) {
         cNowLoading_exitTask(D_003C2558);
     }
     work->flags &= ~(FLAG_NEW_GAME | FLAG_NO_PICTURE);
-    cWorldLight_Light_curent_set(D_00604700, 0);
+    cWorldLight_Light_curent_set(&D_00604700, 0);
     cSnd_BgmStageChange(&D_005FEE00);
     self->subScrWait = 15;
     work->flags &= ~(0x2 | FLAG_LOADED | FLAG_LEAVING | 0x1000000 | FLAG_CONTINUED);

@@ -25,10 +25,10 @@ cod/0014fe08.c FreeObjectSlot_2018F0
 
 # cHeap, the memory allocator that the queue takes its buffers from.
 cod/0017e058.c Arena_init
-cod/002919c0.c func_002A94F0 func_002A9620 func_002A9860
+cod/002919c0.c func_002A94F0 func_002A9620 func_002A9860 func_002C3190
 cod/00153808.c cHeap_allocFirstFit
 cod/001b7300.c cHeap_free
-cod/00306200.c _MemoryAlloc
+cod/00306200.c _MemoryAlloc CreateObj
 
 # cTaskManager and cTaskWork, which run the game's tasks, each in its own thread.
 cod/002d50c0.c func_002D50C0
@@ -45,12 +45,12 @@ cod/001f6af8.c func_002D5610
 cod/001731b8.c cTaskManager_runAllMatching
 cod/0015a040.c cTaskManager_runTasksWithWait
 cod/00201a00.c cTaskPool_killAll Entry_releaseIfReady
-cod/0014e5d0.c cTaskWork_step
+cod/0014e5d0.c cTaskWork_step Box_growToContain
 cod/00124e68.c cTaskWork_sleep
 cod/system/cTaskWork.c cTaskWork_exit
 cod/0013da98.c TaskFnWork_runAndExit
 cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D5958
-cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk cSndSeVoice_Link func_002A96C0
+cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk cSndSeVoice_Link func_002A96C0 func_001F8A88 func_002C53A8
 cod/00160e78.c func_002D5990
 cod/00138fc8.c cScenario_sleepFrames
 cod/001398d0.c InitSubBufferPool_2C3280 FreeResourceNode_2D3710
@@ -65,7 +65,7 @@ cod/0030b698.c func_0030B698
 cod/0030b728.c func_0030B728
 cod/00306d10.c func_00306D10
 cod/0031c348.c func_0031C348
-cod/00150048.c func_002BDFF8 func_00373F78 func_00373FC8 func_002D9BE0 func_00150098
+cod/00150048.c func_002BDFF8 func_00373F78 func_00373FC8 func_002D9BE0 func_00150098 cBoundingBox__dtor
 cod/001efff8.c System_bringUp
 cod/0031ceb8.c func_0031CEB8
 cod/00140c88.c FileBuf_init
@@ -85,7 +85,7 @@ cod/system/cCoreSave.c cCoreSave_getCostumeNo cCoreSave_stageInit
 cod/001ecaf0.c cRoomSave_systemInit
 
 # The main loop.
-cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30
+cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30 MtxMultiply
 cod/00133330.c func_0030F2B0
 cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
@@ -107,7 +107,7 @@ cod/002c3678.c cScenario_move
 cod/0031cc48.c func_0031CC48
 cod/0028e580.c PtrVec_create
 cod/0030f5f0.c func_0030F5F0
-cod/00147460.c Forward149400_1492E8 Forward149378_1492C8
+cod/00147460.c Forward149400_1492E8 Forward149378_1492C8 GetActiveState_149310
 cod/00150078.c func_00150078
 cod/002a96d8.c func_002A96D8
 cod/002a9790.c func_002A9790
@@ -129,7 +129,7 @@ cod/002d9c10.c func_002D9C10
 cod/002d9ca8.c func_002D9CA8
 cod/002d9d48.c func_002D9D48
 cod/00201a50.c func_00201A50
-cod/000000.c cCoreSave_getVitalMax NoOp_1352F0 Obj0000_Clear_Fields_00_08_0C_0E_10_12_1F6CF8 Obj0000_Set_Short_00_1FFE08 Getplayer cCoreSave_getPrevCostumeNo cCoreSave_resetCostumeNo cCoreSave_getGameDifficulty GetField_110C_2019F8 Tramp_func_0015B0C0_0015B0A0
+cod/000000.c cCoreSave_getVitalMax NoOp_1352F0 Obj0000_Clear_Fields_00_08_0C_0E_10_12_1F6CF8 Obj0000_Set_Short_00_1FFE08 Getplayer cCoreSave_getPrevCostumeNo cCoreSave_resetCostumeNo cCoreSave_getGameDifficulty GetField_110C_2019F8 Tramp_func_0015B0C0_0015B0A0 cModel_getMeshNum cModel_Trans_Extra cObj_Release
 
 # The pads: open them, read them each frame, and turn what they send into the
 # buttons that the game asks for. Then vibration: a moment of it, and sequences.
@@ -140,12 +140,12 @@ cod/0031afe0.c PadRec_update
 cod/0031b410.c func_0031B410 func_0031B4B8
 cod/0031b2e0.c func_0031B2E0
 cod/002da940.c func_002DA940
-cod/0031a0b8.c func_0031AF40
+cod/0031a0b8.c func_0031AF40 func_0031A0B8
 cod/00133408.c func_0031BDC8
 cod/0031bb80.c func_0031BB80
 cod/001f6b78.c func_0031BC98
 cod/0031bd78.c func_0031BD78
-cod/00156488.c classPAD_WORK_Pad_act_all_stop
+cod/00156488.c classPAD_WORK_Pad_act_all_stop F16toF32
 cod/001d0090.c classPAD_WORK_Pad_act_set
 cod/0012c348.c func_0012C348
 cod/001710f0.c cPadVib_init cMovieTrack_stop
@@ -157,7 +157,7 @@ cod/002bdde0.c func_002BDEE8 func_002BDDE0
 cod/002bdf30.c func_002BDF30
 
 # The memory that what's drawn in a frame is described in.
-cod/0015b0c0.c func_0015B0C0
+cod/0015b0c0.c func_0015B0C0 func_0031A088
 
 # The rectangle that a fade draws.
 cod/0015c928.c func_0015C928
@@ -265,7 +265,7 @@ cod/002cc4c8.c cSnd_GetVoice func_002D2DB0
 cod/00372cb0.c func_00372CB0
 cod/00373118.c func_00373118
 cod/00373158.c SetSequenceEntry_373158 UpdateSequenceEntry_373298 UpdateSequenceNode_373430 UpdateSequenceNodeSetFlag_373488 UpdateSequenceNodeWeighted_373560 GetSequenceResult_373770 IsSequenceFlagSet_3737C8 SetSequenceFlags_373810 GetSequenceBlendWeight_373938 SetSequenceBlendWeight_3739A0 SetSequenceParam_373A18 FreeSequenceNode_373D48
-cod/0012cc00.c ResetNodeData_3733C8
+cod/0012cc00.c ResetNodeData_3733C8 MtxInitCoord
 cod/0013dae0.c UpdateStateAndClearFlag_3734F0
 cod/003735e0.c func_003735E0
 cod/003738a0.c func_003738A0
@@ -306,3 +306,40 @@ cod/002d4248.c func_002D4248
 cod/002d3d88.c func_002D3D88
 cod/00309c30.c Tim2CalcBufWidth
 cod/00309d40.c func_00309D40
+
+# A room's scenery: making objects from the room's file, their boxes and matrices, and the light.
+cod/0013c930.c MtxInitTransVec
+cod/00147a08.c MtxInitScaleVec
+cod/00134880.c MtxMulRotVec
+cod/00147bb0.c MtxMulScaleVec
+cod/001495a0.c func_001495A0
+cod/00149eb8.c cModel_calcParts
+cod/0014b640.c cModel_addMesh
+cod/gfx/cModel.c cModel_getMeshPtr
+cod/0014e598.c cObj__ctor
+cod/0014ff80.c func_0014FF80
+cod/00150138.c cParts_calcLocal
+cod/cParts.c cParts_setRotationOrder
+cod/001ee768.c cBoundingBox
+cod/00148358.c func_00148358
+cod/00148f50.c func_00148F50
+cod/00149488.c EntPool_allocClear
+cod/002a97a0.c func_002A97A0
+cod/002d6f40.c func_002D6F40
+cod/002d82a0.c cWorldLight_savePreset
+cod/002d6d80.c func_002D6D80
+cod/00150608.c func_002D9B70 func_00150608
+cod/003182d8.c func_003182D8
+cod/00137ae8.c ForwardGlobalIfFlagSet_149550
+cod/0030fac8.c func_0030FAC8
+cod/0030fb20.c func_0030FB20
+cod/0030fb70.c func_0030FB70
+cod/0030fcc0.c func_0030FCC0
+cod/0030d190.c cObjPtrArrayWrapper_pushBack
+cod/00312e88.c func_00312E88
+cod/00317ff0.c PtrVec_insertAux
+cod/003187d8.c objScroll_init
+cod/00319848.c func_00319848
+cod/00319e00.c func_00319E00
+cod/002fab88.c func_0031D1B0
+cod/0031d2b8.c func_0031D2B8 func_0031D658

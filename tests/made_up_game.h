@@ -233,6 +233,13 @@ inline std::string RoomFile(int room) {
     return path;
 }
 constexpr const char* kSizesTag = "NUM";
+// And what its scenery is called, the textures and the models in that, and its lights.
+constexpr const char* kSceneryTag = "ALL";
+constexpr const char* kTexturesTag = "PIC";
+constexpr const char* kOtherTexturesTag = "OLD";
+constexpr const char* kModelsTag = "MOD";
+constexpr const char* kLightsTag = "LIT";
+constexpr const char* kLightsFormat = "lit1"; // what the lights start with
 
 constexpr const char* kBankTag = "NSE"; // what a bank of effects starts with
 
@@ -295,6 +302,17 @@ inline Item ScreenSize(uint32_t width, uint32_t height) {
 // Where the game's program has its data. The last of its code is just before that.
 constexpr uint32_t kCodeStart = 0x003BBF00, kDataStart = 0x003BBF80, kDataEnd = 0x00460BA0;
 
+// The methods of scenery that the port has, by their numbers. Each has 8 bytes, and the last 4 are its address.
+inline Bytes SceneryMethods() {
+    const uint32_t methods[] = {0,          0,          0x0014A3E8, 0,          0x0014AAB8, 0, 0x00319848,
+                                0x0014E4C8, 0x003187D8, 0x0014E928, 0x00318B58, 0,          0, 0};
+    std::vector<uint32_t> words;
+    for (const uint32_t method : methods) {
+        words.insert(words.end(), {0, method});
+    }
+    return Words(words);
+}
+
 // The changes take the place of what this program has at the same addresses.
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     std::vector<Item> items;
@@ -344,6 +362,17 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044AD60, Text(kSizesTag)},
         {0x00450AF8, Text("f%d")},
         {0x003C3B60, Words(TextColors())},
+        {0x00450EF0, Text(kSceneryTag)},
+        {0x00450EF8, Text(kTexturesTag)},
+        {0x00450F00, Text(kOtherTexturesTag)},
+        {0x00450F08, Text(kModelsTag)},
+        {0x00450CE8, SceneryMethods()},
+        {0x003BD890, Words({0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000})}, // the colour that scenery starts with
+        {0x0044D248, Text(kLightsTag)},
+        {0x0044D250, Text("")},
+        {0x0044D258, Text(kLightsFormat)},
+        {0x0044D260, Text("AR1")},
+        {0x0044D268, Text("AR2")},
         ScreenSize(512, 448),
         {0x003C2380, Words({place(0), place(1), place(2)})},
         {0x003C23A4, Words({place(3)})},
@@ -472,17 +501,28 @@ inline Bytes MakePrepared(int widthPower, int heightPower, int bits, const Bytes
     return data;
 }
 
-// Files with a number each, one after the other.
-inline Bytes MakePack(const std::vector<Bytes>& files, const std::string& tag) {
+// Files one after the other, each with a name of up to three letters.
+inline Bytes MakeNamedPack(const std::vector<std::pair<std::string, Bytes>>& files) {
     const size_t start = (4 + files.size() * 8 + 15) / 16 * 16;
     Bytes data(start);
     Put32(&data, 0, static_cast<uint32_t>(files.size()));
     for (size_t i = 0; i < files.size(); i++) {
+        const std::string& name = files[i].first;
+        data.resize((data.size() + 15) / 16 * 16);
         Put32(&data, 4 + i * 4, static_cast<uint32_t>(data.size()));
-        std::memcpy(&data[4 + files.size() * 4 + i * 4], tag.c_str(), std::min<size_t>(tag.size(), 3));
-        Append(&data, files[i]);
+        std::memcpy(&data[4 + files.size() * 4 + i * 4], name.c_str(), std::min<size_t>(name.size(), 3));
+        Append(&data, files[i].second);
     }
     return data;
+}
+
+// The same with one name for all of them, so that they have a number each.
+inline Bytes MakePack(const std::vector<Bytes>& files, const std::string& tag) {
+    std::vector<std::pair<std::string, Bytes>> named;
+    for (const Bytes& file : files) {
+        named.push_back({tag, file});
+    }
+    return MakeNamedPack(named);
 }
 
 // How many objects a made-up room has space for: scenery, and others.
