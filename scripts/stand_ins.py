@@ -54,7 +54,7 @@ HELPERS = {"ADXT_Destroy", "ADXT_SetOutVol", "ADXT_SetReloadTime", "ADXT_Stop", 
            "SdeVmngOpenForIss", "Sofdec_ReadPacket", "SoundDriver_Reset", "SoundDriver_Run",
            "SoundDriver_SetBank", "SoundMemory_Write", "func_00329438", "func_003297A8",
            "func_0032B188", "func_0032B300", "func_0032BB48", "func_003758E8", "func_00377FA0",
-           "func_003780F8", "func_003781F8", "func_00378398", "sceGsPutDispEnv", "sceGsPutDrawEnv",
+           "func_003781F8", "func_00378398", "sceGsPutDispEnv", "sceGsPutDrawEnv",
            "sceGsSetDefDispEnv", "sceVu0TransMatrix"}
 KINDS = {"pointer", "IOP address", "integer"}
 CONFIDENCE = {"certain", "likely", "unsettled"}

@@ -8,17 +8,12 @@
 
 #include "bindings/cri.h"
 #include "bindings/sde_internal.h"
-#include "copy/files.h"
 #include "godhand/sndBank.h"
 #include "godhand/sndTiming.h"
 #include "ps2/libc.h"
 
 /* The driver's state, besides what its headers declare */
 extern void* D_00773250[SOUND_BANK_NUM];
-
-/* How loud each side is in surround sound, for each degree up to 360. */
-enum { ANGLE_NUM = 361 };
-extern float D_0045A610[ANGLE_NUM][2];
 
 int StoreSoundEntry_3749D8(short a0, void* a1) {
     STAND_IN(StoreSoundEntry_3749D8, ARG(a0), ARG(a1));
@@ -50,7 +45,6 @@ static void Clear(void) {
 }
 
 void sndDrv_start(void) {
-    Copy_ReadProgramData(0x0045A610, D_0045A610, sizeof(D_0045A610));
     Clear();
     SoundDriver_Reset();
 }
@@ -201,12 +195,4 @@ int func_003781F8(short distance, const void* ref, unsigned short* out) {
 
 int func_00378398(short distance, const void* ref, unsigned short* out) {
     return GetFromCurve(1, distance, ref, out);
-}
-
-/* How loud each side is for an angle, in surround sound. */
-void func_003780F8(unsigned short angle, float* left, float* right) {
-    const int isSecondTurn = angle / 360 & 1;
-    const int degrees = isSecondTurn ? 360 - angle % 360 : angle % 360;
-    *left = D_0045A610[degrees][0];
-    *right = isSecondTurn ? -D_0045A610[degrees][1] : D_0045A610[degrees][1];
 }

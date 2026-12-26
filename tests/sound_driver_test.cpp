@@ -86,9 +86,11 @@ static void GetEffect(int number, SndEntryParam* effect) {
     CHECK(SdeIssTblGet(0, static_cast<short>(number), effect) == 0);
 }
 
-static int Play(int number) {
+// The angle is in degrees, and only matters in surround sound.
+static int Play(int number, int angle = 0) {
     Local<SndEntryParam> effect;
     GetEffect(number, effect.Get());
+    effect->pan = static_cast<short>(angle);
     const int id = BuildSoundNode_374DF8(effect.Get(), 0);
     CHECK(id != 0);
     return id;
@@ -169,6 +171,24 @@ static void TestVolume() {
     SdeSystemOutModeSet(0);
     Play(2);
     CHECK(IsNear(RunFrame(), 0x4000 * kFull, 0x4000 * kFull));
+}
+
+// In surround sound a table in the game's program says how loud each side is for each degree. A second turn reads it
+// from the other end, and turns the right side around.
+static void TestSurround() {
+    auto& sides = At<float[361][2]>(0x0045A610);
+    sides[90][0] = 0.5f;
+    sides[90][1] = 0.25f;
+    sides[270][0] = 0.75f;
+    sides[270][1] = 0.125f;
+    Open({{0, 0, 0}}, {{4, 1, true}});
+    SdeSystemOutModeSet(2);
+    const int id = Play(0, 90);
+    CHECK(IsNear(RunFrame(), 0x4000 * kFull / 2, 0x4000 * kFull / 4));
+    func_00375050(id, 0);
+    RunFrame();
+    Play(0, 360 + 90);
+    CHECK(IsNear(RunFrame(), 0x4000 * kFull * 3 / 4, -0x4000 * kFull / 8));
 }
 
 static void TestStop() {
@@ -289,9 +309,11 @@ int main(int, char**) {
     if (!StartPs2()) {
         return 1;
     }
+    At<unsigned>(0x003F2814) = 0x0037D310; // the function that finds a voice, from a table in the game's program
     TestMemory();
     TestPlay();
     TestVolume();
+    TestSurround();
     TestStop();
     TestPriority();
     TestPitch();

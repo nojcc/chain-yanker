@@ -263,7 +263,12 @@ static void TestDamagedData() {
         return std::vector<Item>{{0x003C3CC4, Words({objects})}, {objects, Words(list)}};
     };
     CHECK(!Game_LoadData()); // no program
-    CHECK(DataLoads({}));
+    // The data is loaded, the code isn't, and the other variables are cleared.
+    unsigned& variable = At<unsigned>(0x00460E00);
+    variable = 1;
+    CHECK(DataLoads({{kDataStart, Words({0x01020304})}, {kDataEnd - 4, Words({0x05060708})}}));
+    CHECK(At<unsigned>(kDataStart) == 0x01020304 && At<unsigned>(kDataEnd - 4) == 0x05060708);
+    CHECK(At<unsigned>(kCodeStart) == 0 && At<unsigned>(kDataStart - 4) == 0 && variable == 0);
     CHECK(DataLoads(change({0x601, 0x2A, 0xFFFF})));
     CHECK(D_003C3CC4[0] == 0x601 && D_003C3CC4[1] == 0x2A && D_003C3CC4[2] == 0xFFFF);
     CHECK(!DataLoads(change({0x601, 0x2B, 0xFFFF}))); // a place after the last

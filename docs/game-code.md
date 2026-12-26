@@ -27,9 +27,11 @@ The port has all of these but `func_002A5998`. Its version of that task, in `gam
 
 ## The game's data
 
-The game's code uses tables and names that are part of its executable: which files to load, which objects are always in memory, which buttons mean what. None of them are in this repository. `Game_LoadData`, in `game/data.c`, reads them from the player's `SLUS_215.03` before anything else runs, by their addresses in the PS2's memory. `game/data.h` lists them.
+The game's code uses tables, names and addresses that are part of its executable: which files to load, which objects are always in memory, which buttons mean what. None of them are in this repository. `Game_LoadData`, in `game/data.c`, loads them from the player's `SLUS_215.03` before anything else runs.
 
-It checks what it reads, and the program quits with a message if something isn't where it should be, as in another version of the game. Function names, addresses and the constants inside a function are part of the code, and the port has those.
+It copies three sections of the executable, `.data`, `.sndata` and `.rodata`, to the addresses that they have on the PS2, so tables that point at other data are right as they are. A table of functions works too, as long as the port has the function that the game takes from it. The section with the game's own code, `.text`, is never loaded. The variables after the data, in `.sbss` and `.bss`, start as zeros.
+
+Then it checks the names, the formats and the list of objects that the port's code uses, and the program quits with a message if something isn't what it should be, as in another version of the game. Function names, addresses and the constants inside a function are part of the code, and the port has those.
 
 ## A frame
 
@@ -249,7 +251,6 @@ The edits are for what 4-byte pointers don't solve:
 - **Order.** `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass their arguments in another order than `func_003735E0` declares. That makes no difference on the PS2, which has separate registers for `float`s and counts them on their own.
 - **128 bits.** `long long` has 128 bits in the game's compiler. That matters in one struct, for a packet.
 - **What the port doesn't have.** Effects that CRI's library plays, sequences, the menus and debug messages are left out.
-- **Two tables.** The port doesn't read them from the player's copy, so the edits name the function and the heaps that they lead to.
 
 An update of the decompilation that renames or moves one of these functions, or changes edited code, also stops the build until the lists are updated.
 
@@ -257,15 +258,14 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 391 |
-| The decompilation's code, with edits | 20 |
+| The decompilation's code, unchanged | 395 |
+| The decompilation's code, with edits | 17 |
 | Written for the port: no matching C code | 54 |
 | Written for the port: the matching code depends on something that only the PS2 has | 17 |
 | Written for the port: the matching code also does something the port doesn't have | 6 |
 | Written for the port: the matching code's file doesn't build | 4 |
 | Written for the port: C library | 9 |
 | Written for the port: a switch in place of a fixed answer | 1 |
-| Written for the port: reads a table from the player's copy | 1 |
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The title screen's own code isn't in this table, because the decompilation has none of it. The [vector math](stand-ins.md#vu0-math) isn't either.
 
@@ -287,8 +287,6 @@ A function counts as edited when an edit changes its own lines, not only a decla
 | `printf_2E0DA8` | Finds its arguments by where the PS2's compiler puts them |
 
 **Also does something the port doesn't have:** `func_002C9D20`, `func_002CA040`, `func_002CA220`, `cSnd_update` and `cSnd_LoadStartupBanks` also handle the PS2's second processor, CRI's threads and other kinds of music. `func_00375380` also steps sequences and sound that's streamed from the disc.
-
-**Reads a table from the player's copy:** `func_003780F8` (how loud each side is for an angle).
 
 **C library:** `func_003A52F0`, `func_003A57C4`, `func_003A5678`, `func_003A9470`, `func_003A6C58`, `func_003A7AE8`, `func_003A5BD8`, `func_003A54D8` and `func_003A5DA0` are `memset`, `strcpy`, `strcmp`, `strtok`, `sprintf`, the part of `sprintf` that takes a list of arguments, `strncmp`, `strchr` and `strncpy`. The two for `sprintf` stop at the end of the text's buffer.
 

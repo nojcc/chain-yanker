@@ -167,7 +167,7 @@ inline Bytes Text(const std::string& text) {
     return data;
 }
 
-// What the port reads from the game's program, by address (see game/data.h).
+// What the game's code uses from its program, by address.
 
 inline std::string StartupFile(int i) {
     return "start/file" + std::to_string(i) + ".bin";
@@ -285,8 +285,8 @@ inline Item ScreenSize(uint32_t width, uint32_t height) {
     return {0x003C1180, Words({width, std::bit_cast<uint32_t>(static_cast<float>(width)), 0, height})};
 }
 
-// Where the game's program has its data.
-constexpr uint32_t kDataStart = 0x003BBF80, kDataEnd = 0x00460CE4;
+// Where the game's program has its data. The last of its code is just before that.
+constexpr uint32_t kCodeStart = 0x003BBF00, kDataStart = 0x003BBF80, kDataEnd = 0x00460BA0;
 
 // The changes take the place of what this program has at the same addresses.
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
@@ -339,7 +339,10 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x003C2558, Words({place(4)})},
         {0x003C2648, Words({place(5)})},
         {0x003C2F84, Words({place(6)})},
-        {0x0044D1C8, Words({0, 0, 0, 0, 0, 0x002D5610, 0, 0})}, // the only one of these functions that the port has
+        // Tables of addresses, with the ones that the port has: functions, and the heaps for a movie's buffers.
+        {0x0044D1C8, Words({0, 0, 0, 0, 0, 0x002D5610, 0, 0})},
+        {0x003F2810, Words({0, 0x0037D310})},
+        {0x0044B288, Words({0x00754220, 0x00754210})},
         {0x0045F039, CharacterTable()},
         {0x0041ECC0, Text("ab%d,%d")},
         {0x0041ECD8, Text("%d-%d-%d-%d")},
@@ -389,11 +392,12 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         items.push_back({address, Text("film")});
     }
     items.insert(items.end(), changes.begin(), changes.end());
-    Bytes data(kDataEnd - kDataStart);
+    Bytes data(kDataEnd - kCodeStart);
+    std::fill_n(data.begin(), kDataStart - kCodeStart, static_cast<unsigned char>(0xCC));
     for (const auto& [address, bytes] : items) {
-        std::copy(bytes.begin(), bytes.end(), data.begin() + (address - kDataStart));
+        std::copy(bytes.begin(), bytes.end(), data.begin() + (address - kCodeStart));
     }
-    return MakeProgram({{kDataStart, data}});
+    return MakeProgram({{kCodeStart, data}});
 }
 
 inline void Append(Bytes* data, const Bytes& more) {

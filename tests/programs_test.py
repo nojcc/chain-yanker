@@ -44,7 +44,7 @@ def make_pack(parts):
     return (struct.pack("<I", len(parts)) + places + names).ljust(start, b"\0") + body
 
 
-DATA_START, DATA_END = 0x3BBF80, 0x460CE4  # where the game's program has its data
+DATA_START, DATA_END = 0x3BBF80, 0x460BA0  # where the game's program has its data
 
 
 def make_program():
@@ -79,6 +79,8 @@ def make_program():
     for i, address in enumerate((0x3C23A4, 0x3C2558, 0x3C2648, 0x3C2F84)):
         items[address] = words(0x860000 + i * 0x20000)
     items[0x44D1C8] = words(0, 0, 0, 0, 0, 0x2D5610, 0, 0)
+    items[0x3F2810] = words(0, 0x37D310)
+    items[0x44B288] = words(0x754220, 0x754210)
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
                            (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),

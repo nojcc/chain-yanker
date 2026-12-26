@@ -50,12 +50,6 @@
       "to": "cSeData_LoadNumbered(cSnd_GetSeData(a0, a1), a1, a2)"
     },
     {
-      "file": "cod/001dece0.c",
-      "why": "The table only has the addresses of these two heaps.",
-      "from": "heaps = *(HeapPair *)D_0044B288;",
-      "to": "heaps.heap[0] = &D_00754220; heaps.heap[1] = &D_00754210;"
-    },
-    {
       "file": "cod/0028b148.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "        func_002BDC00();",
@@ -90,18 +84,6 @@
       "why": "Leaves out a debug message.",
       "from": "        if ((D_00747A34 & 0x10000000) != 0)\n            func_003A6A20(D_0044CF78, d->f3C, d->bankId, d->buf->f2C);\n",
       "to": ""
-    },
-    {
-      "file": "cod/0030d358.c",
-      "why": "The port doesn't have the font yet, and the original declares its address as an int.",
-      "from": "(struct FontWork *)D_003C2380",
-      "to": "(struct FontWork *)0"
-    },
-    {
-      "file": "cod/0030d358.c",
-      "why": "The port doesn't have the menus yet, and the original declares their address as an int.",
-      "from": "(struct MenuObj *)D_003C23A4",
-      "to": "(struct MenuObj *)0"
     },
     {
       "file": "cod/00373f38.c",
@@ -152,18 +134,6 @@
       "to": "    {\n"
     },
     {
-      "file": "cod/0037d298.c",
-      "why": "The game always uses the second of the ways to choose a voice.",
-      "from": "extern SeqNode *(*D_003F2810[])(signed char kind);  /* the voice node allocators */",
-      "to": "#include \"bindings/sde_internal.h\"\n"
-    },
-    {
-      "file": "cod/0037d298.c",
-      "why": "The game always uses the second of the ways to choose a voice.",
-      "from": "return D_003F2810[D_0076A7AC](kind);",
-      "to": "return func_0037D310(kind);"
-    },
-    {
       "file": "cod/0037d760.c",
       "why": "The port doesn't play sequences.",
       "from": "    if (n->kind & 8) {\n        UpdateSequenceNode_373430(&D_0076A600[n->id]);\n        ResetNodeData_3733C8(&D_0076A600[n->id]);\n        SdeVmngClose(n);",
@@ -171,7 +141,7 @@
     },
     {
       "file": "cod/00395430.c",
-      "why": "The message is only on the disc.",
+      "why": "Leaves out a message about a wrong argument.",
       "from": "        func_003B1F28(D_0045DC20);\n",
       "to": ""
     }

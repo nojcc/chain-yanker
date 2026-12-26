@@ -47,7 +47,7 @@ Images and lists that come from the game don't belong in the repository.
 The program needs the files from the disc of your own copy of God Hand (NTSC-U, SLUS-21503). Building and testing don't. It reads them from either of these:
 
 - an image of the disc, as an `.iso` file, or
-- a folder with at least `_DATA.AFS`, `GODHAND.FST` and `SLUS_215.03`, which are at the top of the disc. The first two hold the game's files, and the third is its executable, from which the port reads the tables and names that its code needs.
+- a folder with at least `_DATA.AFS`, `GODHAND.FST` and `SLUS_215.03`, which are at the top of the disc. The first two hold the game's files, and the third is its executable, from which the port loads the [data](game-code.md#the-games-data) that the game's code needs. It never loads the code in it.
 
 Set where it is once:
 

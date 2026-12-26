@@ -41,6 +41,5 @@ char* func_0037D220(unsigned char mask, short id);
 void* func_0037D060(int id);
 void* func_0037D100(unsigned short number);
 char* SdeVmngOpenNml(void* req);
-SeqNode* func_0037D310(signed char n);
 
 #endif
