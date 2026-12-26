@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "ps2host/rounding.h"
+
 typedef float Vector[4];
 typedef float Matrix[4][4];
 
@@ -169,6 +171,17 @@ static void TestCamera() {
     // at far 2: z scale = 2 * 1 * (20 - 10) / (2 - 1), offset = (-20 + 20) / 1.
     func_0030AA40(out, 2, 3, 4, 5, 6, 10, 20, 1, 2);
     CHECK_MATRIX(out, {{6, 0, 0, 0}, {0, 8, 0, 0}, {5, 6, 0, 1}, {0, 0, 20, 0}});
+
+    // From 1 at near 1 to 5 at far 4: z scale = 4 * 1 * (5 - 1) / (4 - 1) = 16 / 3, offset = (-5 + 4) / 3.
+    // The game's code calls it with the PS2's rounding, which cuts off both.
+    const float nearest[] = {0x1.555556p+2f, -0x1.555556p-2f}, cutOff[] = {0x1.555554p+2f, -0x1.555554p-2f};
+    func_0030AA40(out, 1, 1, 1, 0, 0, 1, 5, 1, 4);
+    CHECK_MATRIX(out, {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, nearest[1], 1}, {0, 0, nearest[0], 0}});
+    {
+        const Ps2Host::ConsoleRounding rounding;
+        func_0030AA40(out, 1, 1, 1, 0, 0, 1, 5, 1, 4);
+    }
+    CHECK_MATRIX(out, {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, cutOff[1], 1}, {0, 0, cutOff[0], 0}});
 
     // (1, 2, 3, 1) moves to (4, 8, 16, 2) and is divided by 2. In 1/16 units
     // that's (32, 64, 128, 32); w isn't divided.

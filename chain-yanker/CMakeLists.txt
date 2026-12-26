@@ -51,6 +51,7 @@ set_target_properties(ps2 PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 add_library(translated STATIC ps2/translated.cpp ps2/include/ps2/translated.h)
 target_include_directories(translated PUBLIC ps2/include)
 target_link_libraries(translated PUBLIC libps2host PRIVATE SDL3::SDL3)
+target_compile_options(translated PRIVATE ${CHANGES_ROUNDING})
 
 # Files from the decompilation that the port builds as they are. For now, these
 # are functions of the VU0 math library, and bindings/ has the rest of that library.
@@ -70,7 +71,7 @@ if(MSVC)
 else()
     # The game was built by a compiler that didn't merge a multiplication and an
     # addition into one operation, or assume that types never alias.
-    target_compile_options(decomp PRIVATE -w -ffp-contract=off -fno-strict-aliasing -fwrapv
+    target_compile_options(decomp PRIVATE -w ${CHANGES_ROUNDING} -ffp-contract=off -fno-strict-aliasing -fwrapv
         -include "${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h")
 endif()
 
@@ -140,7 +141,8 @@ set(SYMBOLS "${PROJECT_SOURCE_DIR}/god-hand-decomp/config/symbol_addrs.txt")
 set(GAME_INCLUDES . bindings/include ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
 list(TRANSFORM GAME_INCLUDES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/" REGEX "^[^/]")
 set(GAME_OPTIONS SYMBOLS "${SYMBOLS}" INCLUDES ${GAME_INCLUDES} FLAGS -DGODHAND_PORT)
-add_translated_bridge(game-bridge HEADER game/functions.h LINK bindings copy ${GAME_OPTIONS})
+add_translated_bridge(game-bridge HEADER game/functions.h LIKE_PS2 bindings/vu0.h ps2/float.h ps2/vu0.h
+    LINK bindings copy ${GAME_OPTIONS})
 # The game was written for a compiler that let a number be a pointer.
 set(DECOMP_FLAGS -w -Wno-error=implicit-function-declaration -Wno-int-conversion -Wno-return-mismatch
     -Wno-incompatible-function-pointer-types -include ps2/decomp.h -include game/decomp.h)
@@ -285,7 +287,7 @@ if(BUILD_TESTING)
     endforeach()
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
-    target_link_libraries(vu0-math-test PRIVATE bindings)
+    target_link_libraries(vu0-math-test PRIVATE bindings libps2host)
     add_test(NAME vu0-math-test COMMAND vu0-math-test)
 
     add_executable(vu0-test-c89 ../tests/vu0_test.c)

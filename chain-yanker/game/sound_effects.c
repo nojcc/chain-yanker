@@ -36,7 +36,7 @@ static int IsPlayers(int number) {
 static float GetDistance(const cSndSeVoice* voice) {
     const cVecQuad* listener = &D_005FEE00.listenPos;
     const float x = voice->pos[0] - listener->x, y = voice->pos[1] - listener->y, z = voice->pos[2] - listener->z;
-    return sqrtf(x * x + y * y + z * z);
+    return __builtin_sqrtf(x * x + y * y + z * z);
 }
 
 /* Whether the same effect began too short a while ago. If neither has made a sound yet, the

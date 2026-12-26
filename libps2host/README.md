@@ -13,6 +13,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/mpeg.h` | MPEG-2 video: pictures from a stream, and their conversion to colours |
 | `ps2host/memory_card.h` | Two memory cards, which are folders of plain files |
 | `ps2host/memory.h` | The console's memory as one block, in which an address on the console is an offset. A table of functions by their address |
+| `ps2host/rounding.h` | The way the console rounds floats, for the code that needs it |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
 
 The public headers use only the compiler's own types and include no system header, so they can be used next to code that declares its own.
@@ -30,6 +31,14 @@ Only the console's main memory can be used. A program can ask for more of it tha
 - **C++** code can use `Pointer<T>`, a pointer in 4 bytes that converts to and from `T*`, and `Local<T>`, a variable on that stack.
 
 A program doesn't have to use the block. `src/memory/pages_posix.cpp` has what depends on the system, for macOS and Linux. Windows would need its own version.
+
+## Rounding
+
+The console's processor cuts off the part of a result that doesn't fit in a `float`, and takes numbers that are too small for an ordinary exponent as 0. `ConsoleRounding` sets the calling thread's processor to do the same for as long as it exists, and `HostRounding` sets it back, for example to call the host's libraries. There are functions for C too. Code that uses them has to be built with `-frounding-math`.
+
+The console has no infinities, and the host still does. It has instructions for `float` only, so a program that uses `double` should go back to `HostRounding` for that.
+
+It works on 64-bit ARM and x86 processors.
 
 ## Drawing
 

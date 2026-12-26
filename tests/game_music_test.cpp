@@ -3,6 +3,7 @@
 // mixer, so that every sample can be checked.
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <functional>
 #include <string>
 #include <vector>
@@ -18,6 +19,7 @@
 #include "ps2host/time.h"
 
 extern "C" {
+#include "bindings/sound_layer.h"
 #include "game/sound.h"
 #include "godhand/gameWork.h"
 }
@@ -205,6 +207,28 @@ static void TestMenu() {
     CHECK(std::abs(Loudest(Run(10)) - loud) < 0.02 * loud);
 }
 
+// A track's level goes up or down by 0.1 in a frame. The PS2 cuts off what doesn't fit in a number, so after ten of
+// these a level that started at 0 is just under 1, which takes another frame.
+static void TestLevel() {
+    enum { LEVEL_AT = 0x2C };
+    cSndBgmNode* node = D_005FEE00.bgmHead;
+    CHECK(node != nullptr);
+    float level = -1;
+    const auto countFrames = [&](float from, float to) {
+        SetSequenceBlendWeight_3739A0(node, 1, from);
+        SetSequenceBlendWeight_3739A0(node, 0, to);
+        int frames = 0;
+        for (; frames < 20 && level != to; frames++) {
+            func_00372CB0(node);
+            std::memcpy(&level, reinterpret_cast<const char*>(node) + LEVEL_AT, sizeof(level));
+        }
+        return frames;
+    };
+    CHECK(countFrames(0, 1) == 11);
+    CHECK(countFrames(1, 0.55f) == 5);
+    CHECK(countFrames(0.55f, 1) == 5);
+}
+
 // A restart stops the music and loads the table again.
 static void TestRestart() {
     CHECK(!IsSilent(Run(2)));
@@ -227,6 +251,7 @@ int main(int, char**) {
     OpenGame({{MusicTableFile(0), table}, {MusicFile(0), music}});
     TestPlay();
     TestMenu();
+    TestLevel();
     TestRestart();
     CloseGame();
 

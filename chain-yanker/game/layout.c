@@ -119,7 +119,7 @@ static const float (*FindOnPath(const cIDBaseEnt* ent, float t, float* part))[2]
     }
     for (i = 1;; i++) {
         const float dx = points[i][0] - points[i + 1][0], dy = points[i][1] - points[i + 1][1];
-        const float distance = sqrtf(dx * dx + dy * dy);
+        const float distance = __builtin_sqrtf(dx * dx + dy * dy);
         if (target < length + distance || i == count - 3) {
             const float beyond = target - length;
             *part = distance == 0.0f ? 0.0f : beyond < distance ? beyond / distance : 1.0f;

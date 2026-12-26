@@ -4,6 +4,7 @@
 #define PS2_TRANSLATED_H
 
 #include "ps2host/memory.h"
+#include "ps2host/rounding.h"
 
 #ifdef __cplusplus
 #include <type_traits>
@@ -43,6 +44,32 @@ static __inline__ u32 PostAdd(u32* pointer, u32 bytes) {
 /* For a parameter that's a char or a short: the function has to cut off what doesn't fit, as the PS2's compiler makes
  * it do. Some systems leave that to the caller, but one that declares the parameter as an int doesn't know. */
 #define CUT(parameter) __asm__("" : "+r"(parameter));
+
+/* For a function that works with floats: until it returns, they're rounded as on the PS2. */
+#define ENTER_FLOATS                                                                                                   \
+    const Ps2HostRounding rounding_ __attribute__((cleanup(Ps2Host_RestoreRounding))) = Ps2Host_UseConsoleRounding();
+
+/* A number that the compiler works out from others. The PS2's rounded it to the nearest one. */
+#define CONSTANT(type, ...)                                                                                            \
+    (__extension__({                                                                                                   \
+        static const type constant_ = (__VA_ARGS__);                                                                   \
+        constant_;                                                                                                     \
+    }))
+
+/* Math with doubles, for which the PS2 has functions instead of instructions. They round to the nearest number. */
+double Ps2_AddDoubles(double a, double b);
+double Ps2_SubtractDoubles(double a, double b);
+double Ps2_MultiplyDoubles(double a, double b);
+double Ps2_DivideDoubles(double a, double b);
+float Ps2_DoubleToFloat(double value);
+
+/* a += b and the like, if the result is a double until it's converted and stored. */
+#define UPDATE(variable, function, value, convert)                                                                     \
+    (__extension__({                                                                                                   \
+        const double value_ = (value);                                                                                 \
+        __typeof__(variable)* const variable_ = &(variable);                                                           \
+        *variable_ = convert(function(*variable_, value_));                                                            \
+    }))
 
 /* With AddressSanitizer, nothing may use the bytes from the end of each of those variables to the next one. */
 #if defined(__has_feature)

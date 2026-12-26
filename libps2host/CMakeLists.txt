@@ -34,6 +34,7 @@ add_library(libps2host STATIC
     include/ps2host/mpeg.h
     include/ps2host/os.h
     include/ps2host/record.h
+    include/ps2host/rounding.h
     include/ps2host/time.h
     include/ps2host/video.h
     src/audio/audio.cpp
@@ -59,6 +60,7 @@ add_library(libps2host STATIC
     src/memory/pages.h
     src/memory/pages_posix.cpp
     src/memory_card/memory_card.cpp
+    src/os/rounding.cpp
     src/os/scheduler.cpp
     src/record/record.cpp
     src/time/time.cpp

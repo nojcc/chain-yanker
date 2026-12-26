@@ -11,6 +11,7 @@ function(add_cases program)
 endfunction()
 
 add_cases(os_test order semaphores sleep stop)
+add_cases(rounding_test host console small scopes threads)
 add_cases(time_test rate pal late skip)
 add_cases(video_test none scale shrink opacity save quit shape)
 add_cases(drawing_test rectangles triangles blend opacity depth textures sizes)

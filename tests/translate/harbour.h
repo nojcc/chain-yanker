@@ -40,6 +40,16 @@ int Harbour_SumThree(int* a, float b, int c);
 int Harbour_AskHost(const char* text);
 int Harbour_ReadRaw(void* memory);
 int Harbour_Macros(Boat* boat, volatile int* number);
+int Harbour_Fill(float step);
+float Harbour_Add(float a, float b);
+float Harbour_AddOutside(float a, float b);
+float Harbour_AddInside(float a, float b);
+float Harbour_CallBack(float a, float b);
+float Harbour_Root(float value);
+float Harbour_Constant(int which);
+float Harbour_Scale(float value);
+double Harbour_ScaleDouble(double value, int which);
+int Harbour_ScaleInt(int value);
 int Harbour_Tenth(int a, int b, int c, int d, int e, int f, int g, int h, const int* i, const int* j);
 
 int Lighthouse_Judge(const Boat* boat, int value);

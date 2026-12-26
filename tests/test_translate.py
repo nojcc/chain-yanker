@@ -44,7 +44,10 @@ class TranslateTest(unittest.TestCase):
                 ("void g(int*);\nvoid f(int n) {\n    int all[2][n];\n    g(all[0]);\n}", "a.c:3", "all, an array whose length"),
                 ("int f(void) {\n    void* a = &&end;\nend:\n    return a != 0;\n}", "a.c:2", "AddrLabelExpr"),
                 ("void* memset(void*, int, unsigned);\nvoid f(int* a) {\n    memset(a, 0, 4);\n}", "a.c:3", "memset, unless"),
-                ("int atoi(const char* a) { return *a; }", "a.c:1", "atoi, which would replace")):
+                ("int atoi(const char* a) { return *a; }", "a.c:1", "atoi, which would replace"),
+                ("void f(void) {\n    double depth = 1;\n    depth++;\n}", "a.c:3", "++ with a double"),
+                ("float f(long long n) {\n    return n;\n}", "a.c:2", "a number of 8 bytes that becomes a float"),
+                ("double f(unsigned long long n) {\n    return (double)n;\n}", "a.c:2", "that becomes a float")):
             self.write("a.c", text + "\n")
             done = self.run_script("code", "a.c", "out.c")
             self.assertEqual(done.returncode, 1, text)

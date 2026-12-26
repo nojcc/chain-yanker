@@ -45,7 +45,7 @@ The largest number is the one deliberate difference. The rest of the game is com
 
 Loading, storing, moving, minimum and maximum never change a bit pattern, because the registers also carry integers.
 
-These rules only cover the instructions behind the macros. Ordinary float code in the game (`a * b` in C) follows IEEE 754 when compiled for a modern processor.
+These rules cover the instructions behind the macros. Ordinary float code in the game (`a * b` in C) also rounds toward zero and has no denormals, because the port [sets the processor to do that](translated-code.md#floats). But it does have infinities and NaNs.
 
 ## Where results can differ from the hardware
 

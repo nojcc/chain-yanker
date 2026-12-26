@@ -6,6 +6,8 @@
 extern "C" {
 #endif
 
+#include "compass.h"
+
 struct Boat;
 
 int CountLetters(const char* text);
@@ -13,6 +15,8 @@ const char* FindLetter(const char* text, int letter);
 void Repeat(int (*step)(int), int times, int* sum);
 int Note(const char* format, ...);
 double Halve(double value);
+float AddOutside(float a, float b);
+float CallBack(float (*add)(float, float), float a, float b);
 
 #ifdef __cplusplus
 }

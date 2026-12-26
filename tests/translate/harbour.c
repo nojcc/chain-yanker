@@ -258,6 +258,67 @@ int Harbour_Macros(Boat* boat, volatile int* number) {
     return boat->length * 10 + boat->state.deck + boat->state.isAway + (boat->name[0] == 'S') + D_01F00010;
 }
 
+/* Floats, which the PS2 rounds toward zero. */
+
+int Harbour_Fill(float step) {
+    float level = 0.0f;
+    int frames = 0;
+    for (; level < 1.0f; frames++) level += step;
+    return frames;
+}
+
+float Harbour_Add(float a, float b) {
+    return a + b;
+}
+
+float Harbour_AddOutside(float a, float b) {
+    return AddOutside(a, b) + b;
+}
+
+float Harbour_AddInside(float a, float b) {
+    return AddLikeCaller(a, b);
+}
+
+float Harbour_CallBack(float a, float b) {
+    return CallBack(Harbour_Add, a, b);
+}
+
+float Harbour_Root(float value) {
+    return __builtin_sqrtf(value);
+}
+
+/* The compiler rounds what it works out itself to the nearest number, and so do the PS2's functions for doubles. */
+
+enum { PIERS = 3 };
+static const float kPart = 1.0f / PIERS;
+
+float Harbour_Constant(int which) {
+    static const float kParts[] = {1 / (float)PIERS, 0.1};
+    const float part = 0.1;
+    return which == 0 ? -(1.0f / 3.0f) : which == 1 ? part : which < 4 ? kParts[which - 2] : which == 4 ? 1.0f / PIERS : kPart;
+}
+
+float Harbour_Scale(float value) {
+    value *= 0.1;
+    return value;
+}
+
+double Harbour_ScaleDouble(double value, int which) {
+    switch (which) {
+    case 0:
+        return value * 0.1;
+    case 1:
+        return value / 3 - 1;
+    default:
+        return value += 0x3p-54;
+    }
+}
+
+int Harbour_ScaleInt(int value) {
+    value *= 2.5;
+    return value;
+}
+
 /* The last two don't fit in registers everywhere. */
 int Harbour_Tenth(int a, int b, int c, int d, int e, int f, int g, int h, const int* i, const int* j) {
     return a + b + c + d + e + f + g + h + *i * 100 + *j * 1000;

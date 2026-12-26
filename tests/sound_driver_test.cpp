@@ -283,8 +283,9 @@ static void TestDistance() {
         CHECK(func_003781F8(static_cast<short>(distance), effect.Get(), value.Get()) == 0 && *value == loudness);
     }
     CHECK(func_003781F8(-1, effect.Get(), value.Get()) == -1 && *value == 0);
-    CHECK(func_00378398(50, effect.Get(), value.Get()) == 0 && *value == 15);
-    CHECK(UpdateEntryVolume_3751B8(effect.Get(), 15) == 0 && effect->volL == 127 * 80 / 127 && effect->unk1C == 8);
+    // The PS2 cuts off 20 / 100, so 50 times that is just under 10, and 15 times that just under 3.
+    CHECK(func_00378398(50, effect.Get(), value.Get()) == 0 && *value == 5 + 9);
+    CHECK(UpdateEntryVolume_3751B8(effect.Get(), 15) == 0 && effect->volL == 127 * 80 / 127 && effect->unk1C == 5 + 2);
     GetEffect(0, effect.Get());
     effect->unk0E = 1; // it's as loud from everywhere
     CHECK(UpdateEntryVolume_3751B8(effect.Get(), 15) == 0 && effect->volL == 127);

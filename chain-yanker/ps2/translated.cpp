@@ -4,6 +4,33 @@
 
 #include <SDL3/SDL_log.h>
 
+using Ps2Host::HostRounding;
+
+double Ps2_AddDoubles(double a, double b) {
+    const HostRounding rounding;
+    return a + b;
+}
+
+double Ps2_SubtractDoubles(double a, double b) {
+    const HostRounding rounding;
+    return a - b;
+}
+
+double Ps2_MultiplyDoubles(double a, double b) {
+    const HostRounding rounding;
+    return a * b;
+}
+
+double Ps2_DivideDoubles(double a, double b) {
+    const HostRounding rounding;
+    return a / b;
+}
+
+float Ps2_DoubleToFloat(double value) {
+    const HostRounding rounding;
+    return static_cast<float>(value);
+}
+
 int Ps2_AddTranslatedFiles(const Ps2TranslatedFile* const* files, int count) {
     for (const Ps2TranslatedFile* const* place = files; place != files + count; place++) {
         const Ps2TranslatedFile& file = **place;

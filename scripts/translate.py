@@ -17,13 +17,19 @@ ps2/translated.h has those macros. What the code takes the address of has to be 
   - A local variable goes on the thread's stack in the block, if something takes its address.
   - A function has a number instead: its address on the PS2, or one that is made from its name.
 
+A function that works with floats rounds them as the PS2 does while it runs, which ps2host/rounding.h explains. What the
+compiler works out from numbers in the code is rounded to the nearest one, and so is math with doubles, for which the PS2
+has no instructions.
+
 usage: translate.py code   INPUT OUTPUT --number N [OPTIONS] [-- FLAGS]
-       translate.py bridge INPUT OUTPUT --renames FILE [OPTIONS] [-- FLAGS]
+       translate.py bridge INPUT OUTPUT --renames FILE [--like-ps2 HEADER...] [OPTIONS] [-- FLAGS]
        translate.py view   INPUT OUTPUT --renames FILE --root FOLDER... [OPTIONS] [-- FLAGS]
 
-code    Translates a file. N says which place is the file's, so it's different for every file of a program.
+code    Translates a file. N says which place is the file's, so it's different for every file of a program. The compiler
+        needs -frounding-math for what this writes.
 bridge  Writes C++ functions through which translated code calls the ones that the input declares, which aren't
-        translated and take the host's pointers. FILE gets macros that make translated code call them.
+        translated and take the host's pointers. They round as the host does, except those of the headers that are like
+        the PS2. FILE gets macros that make translated code call them.
 view    Translates the headers that the input includes from these folders, for C++ code that isn't translated. It gets a
         Ps2Host::Pointer for each pointer, except in the functions of the bridge. The headers go next to OUTPUT, which
         they include.
@@ -64,6 +70,7 @@ SMALL_TYPES = "char", "signed char", "unsigned char", "short", "unsigned short"
 SEMICOLON = re.compile(r"(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*;")
 ATTRIBUTES = re.compile(r"(?:\s*__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\))*")
 SMALL = ("int", "short", "unsigned short", "char", "signed char", "unsigned char", "_Bool")
+DOUBLE_MATH = {"+": "Ps2_AddDoubles", "-": "Ps2_SubtractDoubles", "*": "Ps2_MultiplyDoubles", "/": "Ps2_DivideDoubles"}
 
 # The functions of C's library that take pointers. The program has the host's, so only a bridge can call them.
 LIBRARY = set("""atof atoi bsearch calloc free malloc memchr memcmp memcpy memmove memset printf puts qsort realloc snprintf
@@ -72,7 +79,7 @@ LIBRARY = set("""atof atoi bsearch calloc free malloc memchr memcmp memcpy memmo
 
 # Parts of the syntax tree that stay as they are, apart from what is in them.
 UNCHANGED = {
-    "BreakStmt", "CaseStmt", "CharacterLiteral", "CompoundStmt", "ConditionalOperator", "ConstantExpr", "ContinueStmt",
+    "BreakStmt", "CaseStmt", "CharacterLiteral", "CompoundStmt", "ConditionalOperator", "ContinueStmt",
     "DefaultStmt", "DoStmt", "FloatingLiteral", "ForStmt", "GCCAsmStmt", "GotoStmt", "IfStmt",
     "ImplicitValueInitExpr", "InitListExpr", "IntegerLiteral", "LabelStmt", "NullStmt", "ParenExpr", "ReturnStmt", "StmtExpr", "StringLiteral",
     "SwitchStmt", "WhileStmt",
@@ -207,6 +214,7 @@ class Translator:
         self.texts = {}      # the names of the texts
         self.shared = set()  # the names of the file's variables that other files can use
         self.numbers = {}    # the functions that need a number
+        self.runs = False    # whether this is in a function, and not in something that has to be a constant
         self.defined = {n["name"] for n in tree["inner"] if n["kind"] == "VarDecl" and n.get("storageClass") != "extern"}
         self.read_types(tree)
 
@@ -253,6 +261,8 @@ class Translator:
     def changes(self, node):
         """The changes to a node's text."""
         kind = node.get("kind")
+        if self.runs and self.float_type(node) and self.is_worked_out(node):
+            return [(*self.span(node), f"CONSTANT({self.float_type(node)}, {self.constant(node)})")]
         if hasattr(self, f"do_{kind}"):
             new = getattr(self, f"do_{kind}")(node)
             if new is not None:
@@ -260,6 +270,46 @@ class Translator:
         elif kind and kind not in UNCHANGED:
             self.fail(node, kind)
         return [change for child in children(node) for change in self.changes(child)]
+
+    def constant(self, node):
+        """The text of something that has to be a constant."""
+        before, self.runs = self.runs, False
+        text = self.text(node)
+        self.runs = before
+        return text
+
+    # Floats
+
+    @staticmethod
+    def float_type(node, field="type"):
+        """"float" or "double", if something has that type."""
+        written = node.get(field, {})
+        kind = QUALIFIER.sub("", written.get("desugaredQualType", written.get("qualType", "")))
+        return kind if kind in ("float", "double") else None
+
+    def has_floats(self, node):
+        return self.float_type(node) == "float" or any(self.has_floats(child) for child in children(node))
+
+    @staticmethod
+    def is_worked_out(node):
+        """Whether the compiler makes a number out of others that are written in the code."""
+
+        def is_written(node):
+            if node["kind"] in ("BinaryOperator", "CStyleCastExpr", "ImplicitCastExpr", "ParenExpr", "UnaryOperator"):
+                return all(is_written(child) for child in children(node))
+            return node["kind"] in ("CharacterLiteral", "FloatingLiteral", "IntegerLiteral", "UnaryExprOrTypeTraitExpr") or \
+                node.get("referencedDecl", {}).get("kind") == "EnumConstantDecl"
+
+        return node["kind"] in ("BinaryOperator", "CStyleCastExpr", "ImplicitCastExpr") and is_written(node)
+
+    def rounded(self, node):
+        """A conversion that the PS2 has no instruction for. It makes the nearest float."""
+        inner = node["inner"][0]
+        if node["castKind"] == "IntegralToFloating" and "long long" in self.resolve(self.type_of(inner)):
+            self.fail(node, "a number of 8 bytes that becomes a float")
+        if self.runs and node["castKind"] == "FloatingCast" and self.float_type(node) == "float":
+            return f"Ps2_DoubleToFloat({self.text(inner)})"
+        return None
 
     # Types
 
@@ -466,7 +516,7 @@ class Translator:
         """Give something a place that belongs to the file. Returns its name there."""
         while not is_global and (name in self.own or name in self.defined):
             name += "_"
-        value = self.text(first) if first else self.own.get(name, (None, None))[1]
+        value = self.constant(first) if first else self.own.get(name, (None, None))[1]
         self.own[name] = self.declare(kind, name) + attributes, value
         return name
 
@@ -493,16 +543,19 @@ class Translator:
         parameters = [n for n in node["inner"] if n["kind"] == "ParmVarDecl"]
         self.locals, self.framed, self.frame, self.moved = set(), set(), {}, []
         self.look_for_variables(body(node))
-        copies = "".join(f" {self.places[p['id']]} = {p['name']};" for p in parameters if p["id"] in self.framed
-                         and self.framed_variable(p, self.parameter(self.type_of(p)), None) == "")
+        copies = [f"{self.places[p['id']]} = {p['name']};" for p in parameters if p["id"] in self.framed
+                  and self.framed_variable(p, self.parameter(self.type_of(p)), None) == ""]
+        self.runs = True
         changes, start = self.changes(body(node)), self.span(body(node))[0]
-        cuts = [f"CUT({p['name']})" for p in parameters if "name" in p and self.resolve(self.type_of(p)) in SMALL_TYPES]
+        self.runs = False
+        first = ["ENTER_FLOATS"] if self.has_floats(body(node)) else []
         if self.frame:
             members = " ".join(f"{written}; GUARD({name})" for name, written in self.frame.items())
-            guards = " ".join(f"GUARD_ON({name})" for name in self.frame)
-            changes.append((start, start + 1, " ".join(["{", *self.moved, f"struct frame_ {{ {members} }}; ENTER_FRAME(struct frame_);", guards, *cuts, copies])))
-        elif cuts:
-            changes.append((start, start + 1, " ".join(["{", *cuts])))
+            first += [*self.moved, f"struct frame_ {{ {members} }}; ENTER_FRAME(struct frame_);"]
+            first += [f"GUARD_ON({name})" for name in self.frame]
+        first += [f"CUT({p['name']})" for p in parameters if "name" in p and self.resolve(self.type_of(p)) in SMALL_TYPES]
+        if first:
+            changes.append((start, start + 1, " ".join(["{", *first, *copies])))
         if node["name"] in LIBRARY:
             self.fail(node, f"{node['name']}, which would replace the one that the host's code uses")
         kind = self.type_of(node)
@@ -526,6 +579,9 @@ class Translator:
             self.framed.add(whole(node["inner"][0]).get("referencedDecl", {}).get("id"))
         for child in children(node):
             self.look_for_variables(child, kind == "ArraySubscriptExpr")
+
+    def do_ConstantExpr(self, node):
+        return self.constant(node["inner"][0])
 
     # Addresses
 
@@ -562,7 +618,7 @@ class Translator:
             return "0"
         if kind not in UNCHANGED_CASTS:
             self.fail(node, f"the conversion {kind}")
-        return None
+        return self.rounded(node)
 
     def function_value(self, node):
         """A function that isn't called: its number, or the address in a pointer to it."""
@@ -580,7 +636,7 @@ class Translator:
         kind = self.type_of(node)
         if self.has_pointer(kind) or "typeof" in node["type"]["qualType"]:
             return f"({self.declare(kind)}){self.text(node['inner'][0])}"
-        return None
+        return self.rounded(node)
 
     # Expressions with pointers
 
@@ -617,11 +673,18 @@ class Translator:
         if operator in ("++", "--") and self.is_pointer(kind):
             size = ("-" if operator == "--" else "") + self.size(self.target(kind))
             return f"PostAdd(&{self.text(inner)}, {size})" if node.get("isPostfix") else f"({self.text(inner)} += {size})"
+        if operator in ("++", "--") and self.float_type(node) == "double":
+            self.fail(node, f"{operator} with a double")
         return None
 
     def do_BinaryOperator(self, node):
         first, second = node["inner"]
         operator, pointers = node["opcode"], [self.is_pointer(self.type_of(n)) for n in (first, second)]
+        if self.runs and self.float_type(node, "computeResultType") == "double":
+            convert = "Ps2_DoubleToFloat" if self.float_type(node) == "float" else ""
+            return f"UPDATE({self.text(first)}, {DOUBLE_MATH[operator[0]]}, {self.text(second)}, {convert})"
+        if self.runs and self.float_type(node) == "double" and operator in DOUBLE_MATH:
+            return f"{DOUBLE_MATH[operator]}({self.text(first)}, {self.text(second)})"
         if operator not in ("+", "-", "+=", "-=") or not any(pointers):
             return None
         if all(pointers):
@@ -708,19 +771,20 @@ class Translator:
                  f"{'sizeof(own_values), &own_values' if values else '0, 0'}}};"]
         return "\n".join([*first, text, *last, ""])
 
-
-    def bridge(self, header):
+    def bridge(self, header, like_ps2):
         """C++ functions that call the ones that the text declares, and macros that make translated code use them."""
         functions, macros, entries = [], [], []
         for name, node in {n["name"]: n for n in self.tree["inner"] if n["kind"] == "FunctionDecl" and not body(n)}.items():
             _, result, parameters, ending = self.type_of(node)
-            called = name
-            if any(self.is_pointer(kind) for kind in [result, *parameters]):
+            called, file = name, "/" + self.where(self.span(node)[0])[0]
+            is_like_ps2 = any(file.endswith("/" + like) for like in like_ps2)
+            if any(self.is_pointer(kind) for kind in [result, *parameters]) or not is_like_ps2:
                 called = BRIDGE + name
                 arguments = ", ".join(f"Ps2Argument{{a{i}}}" if self.is_pointer(kind) else f"a{i}" for i, kind in enumerate(parameters))
                 named = [self.declare(self.parameter(kind), f"a{i}") for i, kind in enumerate(parameters)]
                 head = self.declare(result, f"{called}({', '.join(named + ['...'] * (ending == '...'))})")
-                functions.append(f"{head} {{ return {'Ps2Host::AddressOf' if self.is_pointer(result) else ''}({name}({arguments})); }}")
+                rounding = "" if is_like_ps2 else "const Ps2Host::HostRounding rounding; "
+                functions.append(f"{head} {{ {rounding}return {'Ps2Host::AddressOf' if self.is_pointer(result) else ''}({name}({arguments})); }}")
                 macros.append(f"#define {name} {called}")
             entries.append(f"    {{0x{self.number_of(name):08X}, reinterpret_cast<Ps2HostFunction>({called})}},")
         text = [f'#include "{header}"', '#include "ps2/translated.h"', 'extern "C" {', *functions,
@@ -851,6 +915,7 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--number", type=int, default=0, choices=range(OWN_COUNT), metavar="N")
     parser.add_argument("--renames", metavar="FILE")
+    parser.add_argument("--like-ps2", action="append", default=[], metavar="HEADER")
     parser.add_argument("--root", action="append", default=[], metavar="FOLDER")
     parser.add_argument("--symbols", metavar="FILE", help="the PS2's addresses of names, in lines like: name = 0x00100000;")
     parser.add_argument("--depfile", metavar="FILE", help="gets the names of the files that the output depends on")
@@ -866,7 +931,7 @@ def main():
         if options.mode == "code":
             write(options.output, Translator(*read(options), symbols, options.number).translate())
         elif options.mode == "bridge":
-            text, macros = Translator(*read(options), symbols, options.number).bridge(options.input)
+            text, macros = Translator(*read(options), symbols, options.number).bridge(options.input, options.like_ps2)
             write(options.output, text)
             write(options.renames, macros)
         else:

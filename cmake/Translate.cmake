@@ -9,6 +9,9 @@
 # Each function also takes INCLUDES, the folders to look for headers in, FLAGS for the compiler, and SYMBOLS, a file with
 # the PS2's addresses.
 
+# The code changes how the processor rounds, which a compiler only expects with this.
+set(CHANGES_ROUNDING -frounding-math)
+
 # The syntax tree comes from clang, even if another compiler builds the program.
 if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set(TRANSLATE_CLANG "${CMAKE_C_COMPILER}")
@@ -50,16 +53,19 @@ function(run_translation mode input output)
         VERBATIM)
 endfunction()
 
-# A library with the functions through which translated code calls the ones that a header declares.
+# A library with the functions through which translated code calls the ones that a header declares. LIKE_PS2 names the
+# headers among those that it includes whose functions keep the PS2's rounding.
 function(add_translated_bridge name)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "HEADER;SYMBOLS" "INCLUDES;FLAGS;LINK")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "HEADER;SYMBOLS" "INCLUDES;FLAGS;LINK;LIKE_PS2")
+    list(TRANSFORM arg_LIKE_PS2 PREPEND "--like-ps2=")
     set(folder "${CMAKE_CURRENT_BINARY_DIR}/${name}")
     add_library(${name} STATIC "${folder}/bridge.cpp")
     take_translated_number(${name} number)
     run_translation(bridge "${arg_HEADER}" "${folder}/bridge.cpp" ALSO "${folder}/renames.h"
-        WITH --number ${number} --renames "${folder}/renames.h")
+        WITH --number ${number} --renames "${folder}/renames.h" ${arg_LIKE_PS2})
     set_target_properties(${name} PROPERTIES TRANSLATED_RENAMES "${folder}/renames.h")
     target_include_directories(${name} PRIVATE ${arg_INCLUDES})
+    target_compile_options(${name} PRIVATE ${CHANGES_ROUNDING})
     target_link_libraries(${name} PUBLIC translated PRIVATE ${arg_LINK})
 endfunction()
 
@@ -85,7 +91,8 @@ function(add_translated_library name)
     target_link_libraries(${name} PRIVATE translated)
     # The original compiler didn't merge a multiplication and an addition into one operation, or assume that types never
     # alias. Warnings are about the original text, so the script has shown them.
-    target_compile_options(${name} PRIVATE -std=${arg_STANDARD} -ffp-contract=off -fno-strict-aliasing -fwrapv
+    target_compile_options(${name} PRIVATE -std=${arg_STANDARD} ${CHANGES_ROUNDING} -ffp-contract=off
+        -fno-strict-aliasing -fwrapv
         -fsigned-char -w -Werror=int-conversion -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast
         -Werror=incompatible-pointer-types)
     if(arg_STANDARD STREQUAL "gnu89")
