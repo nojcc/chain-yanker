@@ -271,6 +271,8 @@ float Harbour_Add(float a, float b) {
     return a + b;
 }
 
+float Harbour_AddOnOneLine(float a, float b) {return a + b;}
+
 float Harbour_AddOutside(float a, float b) {
     return AddOutside(a, b) + b;
 }

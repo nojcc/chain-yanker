@@ -43,6 +43,7 @@ static void OpenGame(const Files& banks) {
     Files files = {
         {StartupFile(2), Pattern(300, 1)},    {StartupFile(4), Bytes(400)},           {StartupFile(1), Pattern(500, 3)},
         {ObjectFile(0x100), Pattern(600, 4)}, {ObjectFile(kObject), Pattern(700, 5)}, {kFont, Pattern(100, 6)},
+        {RoomFile(kTitleRoom), MakeRoom()},
     };
     files.insert(files.end(), banks.begin(), banks.end());
     std::vector<std::pair<std::string, uint32_t>> list;

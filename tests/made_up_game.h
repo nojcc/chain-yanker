@@ -224,6 +224,16 @@ inline std::string LayoutFile(const std::string& name, int language) {
     return "lay/" + std::to_string(language) + "/" + name + ".l";
 }
 constexpr const char* kLayoutTag = "SET";
+
+// A room's file, and what the sizes of its lists of objects are called in it.
+constexpr int kTitleRoom = 0x20;
+inline std::string RoomFile(int room) {
+    char path[0x40];
+    std::snprintf(path, sizeof(path), "area%x/%x-%02x.r", room >> 8, room >> 8, room & 0xFF);
+    return path;
+}
+constexpr const char* kSizesTag = "NUM";
+
 constexpr const char* kBankTag = "NSE"; // what a bank of effects starts with
 
 constexpr int kSoundRate = 48000;
@@ -327,13 +337,20 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044E030, Text(std::string("/") + kFont)},
         {0x0044E040, Text(std::string("/") + kOtherFont)},
         {0x00450540, Text("table")},
+        {0x0044AD58, Text("table")},
+        // The table of rooms. The functions are the module's in the original, so there's nothing at these addresses.
+        {0x003C26C0, Words({0xFFFF0000 | kTitleRoom, 0x00112230, 0x00112240, 0x00112250, 1, 0xFFFF})},
+        {0x00450EC0, Text("area%x/%x-%02x.r")},
+        {0x0044AD60, Text(kSizesTag)},
+        {0x00450AF8, Text("f%d")},
         {0x003C3B60, Words(TextColors())},
         ScreenSize(512, 448),
         {0x003C2380, Words({place(0), place(1), place(2)})},
         {0x003C23A4, Words({place(3)})},
         {0x003C2558, Words({place(4)})},
-        {0x003C2648, Words({place(5)})},
+        {0x003C2648, Words({place(5), place(7)})},
         {0x003C2F84, Words({place(6)})},
+        {0x003C2FB0, Words({place(8)})},
         // Tables of addresses, with the ones that the port has: functions, and the heaps for a movie's buffers.
         {0x0044D1C8, Words({0, 0, 0, 0, 0, 0x002D5610, 0, 0})},
         {0x003F2810, Words({0, 0x0037D310})},
@@ -466,6 +483,14 @@ inline Bytes MakePack(const std::vector<Bytes>& files, const std::string& tag) {
         Append(&data, files[i]);
     }
     return data;
+}
+
+// How many objects a made-up room has space for: scenery, and others.
+constexpr uint32_t kSceneryCount = 3, kObjectCount = 5;
+
+// A room's file with nothing in the room.
+inline Bytes MakeRoom() {
+    return MakePack({Words({kSceneryCount | kObjectCount << 16, 0x2000, 0, 0x4000, 2 | 4 << 16})}, kSizesTag);
 }
 
 // A TIM2 file with one picture. The type is 4 for 16 colours and 5 for 256.

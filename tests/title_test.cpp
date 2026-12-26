@@ -188,6 +188,7 @@ static bool WriteGame(const Bytes& module, const Bytes& layout, int language) {
         {StartupFile(1), Pattern(500, 3)},      {ObjectFile(0x100), Pattern(600, 4)},
         {ObjectFile(kObject), Pattern(700, 5)}, {kFont, font},
         {"dll/debugoptimize/r020.rel", module}, {LayoutFile(kLayout, language), layout},
+        {RoomFile(kTitleRoom), MakeRoom()},
     };
     std::vector<std::pair<std::string, uint32_t>> list;
     std::vector<Bytes> contents;

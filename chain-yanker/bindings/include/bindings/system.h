@@ -22,6 +22,10 @@ void Ps2_Log(const char* format, const char* text);
 void Ps2_LogWarning(const char* text);
 void Ps2_LogError(const char* text);
 
+/* Logs that the game called a function that the port only has an empty version of. The program shows these lines with
+ * --list-calls. */
+void Ps2_LogLeftOut(const char* name);
+
 /* Ends every thread but the caller's, and deletes every semaphore. The caller
  * has to be the thread that first used the kernel. */
 void Ps2_StopThreads(void);

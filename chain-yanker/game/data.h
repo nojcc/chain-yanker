@@ -25,8 +25,12 @@ extern char* D_003C3BF8[OBJECT_KIND_COUNT];
 extern int* D_003C3CC4;
 enum { LOADED_FILE_COUNT = 0x2B };
 
-/* func_0030D358: what the id data is called in a language's file. */
-extern char D_00450540[GAME_TEXT_SIZE];
+/* func_0030D358 and func_002A5BB8: what the id data is called in a language's file. */
+extern char D_00450540[GAME_TEXT_SIZE], D_0044AD58[GAME_TEXT_SIZE];
+
+/* func_0031CC48: the format of the path of a room's file. System_initPools: what the sizes of a room's lists are
+ * called in it. MoveObj: the line that it prints. */
+extern char D_00450EC0[GAME_TEXT_SIZE], D_0044AD60[GAME_TEXT_SIZE], D_00450AF8[GAME_TEXT_SIZE];
 
 /* func_001FF858: another name that every folder answers to, the archive, and the
  * list of the files in it. */

@@ -14,6 +14,7 @@
 #include "game/movie.h"
 #include "game/outside.h"
 #include "game/pad.h"
+#include "game/room.h"
 #include "game/sound.h"
 #include "game/text.h"
 #include "game/title.h"

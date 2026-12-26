@@ -31,11 +31,6 @@ static int sIsPartLeftOut; /* lists 1 to 3 aren't drawn */
 
 char* PostInc_D_00566E10_0015B0F0_15B0F0(int size);
 
-/* This one only calls the other. */
-void Tramp_func_0015B0C0_0015B0A0(void) {
-    func_0015B0C0();
-}
-
 void func_0031A0E8(char* lists) {
     func_0031A338(lists);
 }

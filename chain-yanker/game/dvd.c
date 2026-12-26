@@ -62,9 +62,3 @@ void func_00201290(cDvd* self) {
 int func_002018D0(cDvd* self) {
     return func_003244C8(self->cur != NULL ? self->cur->heap : NULL);
 }
-
-/* 0 while the queue isn't counting down. The decompilation's file for this doesn't
- * build. */
-int GetField_110C_2019F8(cDvd* self) {
-    return self->state;
-}

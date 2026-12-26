@@ -224,6 +224,7 @@ static void TestFloats() {
     CHECK(Harbour_Fill(0.1f) == 11); // after 10 it's 0x3F7FFFFD
     CHECK(Bits(Harbour_Add(1, kPart)) == 0x3F800000 && Bits(Harbour_Add(-1, -kPart)) == 0xBF800000);
     CHECK(Harbour_Add(0x1p-126f, -0x3p-127f) == 0); // the result is too small for an ordinary exponent
+    CHECK(Bits(Harbour_AddOnOneLine(1, kPart)) == 0x3F800000);
     CHECK(Bits(Harbour_Root(5)) == 0x400F1BBC);
     const unsigned constants[] = {0xBEAAAAAB, 0x3DCCCCCD, 0x3EAAAAAB, 0x3DCCCCCD, 0x3EAAAAAB, 0x3EAAAAAB};
     for (int i = 0; i < 6; i++) {

@@ -13,6 +13,7 @@
 #include "game/sound.h"
 #include "godhand/cCoreSave.h"
 #include "godhand/cDvd.h"
+#include "godhand/cSubScr.h"
 #include "godhand/classFADE.h"
 #include "godhand/gameWork.h"
 #include "godhand/heapArena.h"
@@ -94,12 +95,9 @@ enum {
 
 Title Game_Title;
 
-void Set_bg_mode(int mode, unsigned char r, unsigned char g, unsigned char b);
+extern void* D_003C2648; /* the screen to load and save */
 
-/* The file that has the function can't be built. */
-int cCoreSave_getGameDifficulty(cCoreSave* self) {
-    return self->data != NULL ? self->data->difficulty : 1;
-}
+void Set_bg_mode(int mode, unsigned char r, unsigned char g, unsigned char b);
 
 static cIDBaseEnt* Entry(Title* title, int id) {
     return cIDBase_getIDWork(&title->layout, id);
@@ -687,7 +685,7 @@ static void MoveMenu(Title* title) {
     case MENU_OPTIONS_ITEM + 1:
         if (IsFadeOver()) {
             IS_TITLE = 0;
-            cSubScr_SubScrOn(&D_003BD930, 5, 0, 0);
+            cSubScr_SubScrOn(D_003BD930, 5, 0, 0);
             GoToPart(title, MENU_OPTIONS_ITEM + 2);
         }
         break;

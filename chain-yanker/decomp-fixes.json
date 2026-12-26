@@ -2,6 +2,12 @@
   "description": "Edits that scripts/decomp_functions.py makes to its copies of the decompilation's files, each with its reason.",
   "fixes": [
     {
+      "file": "cod/000000.c",
+      "why": "These define the standard types again, which isn't C.",
+      "from": "typedef signed char signed char;\ntypedef unsigned char unsigned char;\ntypedef signed short short;\ntypedef unsigned short unsigned short;\ntypedef signed int int;\ntypedef unsigned int unsigned int;\ntypedef signed long long long long;\ntypedef unsigned long long unsigned long long;\n",
+      "to": ""
+    },
+    {
       "file": "cod/0012cc70.c",
       "why": "The port doesn't play effects through CRI's library.",
       "from": "        if (*(unsigned char *)((char *)obj + 0xD) & 8) {\n            if (f & 3) {\n                func_0037C6A0(p);\n            }\n        }\n",
@@ -44,6 +50,18 @@
       "to": "cSeData_LoadNumbered(cSnd_GetSeData(a0, a1), a1, a2)"
     },
     {
+      "file": "cod/001f7900.c",
+      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
+      "from": "    int start = *(volatile int *)CGAME_TIMER_COUNT;\n    int idle;\n    D_00752CF0 = start;\n",
+      "to": "    int idle;\n"
+    },
+    {
+      "file": "cod/001f7900.c",
+      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
+      "from": "    D_00752CF0 = D_00752CF0 - *(volatile int *)CGAME_TIMER_COUNT;\n",
+      "to": ""
+    },
+    {
       "file": "cod/0028b148.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "        func_002BDC00();",
@@ -84,6 +102,36 @@
       "why": "The C library has a function of this name, which can't read these arguments.",
       "from": "extern int vsprintf(char *buf, const char *fmt, char *args);",
       "to": "extern int func_003A7AE8(char *buf, const char *fmt, char *args);\n#define vsprintf func_003A7AE8"
+    },
+    {
+      "file": "cod/0030eee8.c",
+      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
+      "from": "    D_00752D44 = D_00752CF0;\n    D_00752CFC = T0_COUNT;\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0030eee8.c",
+      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
+      "from": "    D_00752CFC -= T0_COUNT;\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0030eee8.c",
+      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
+      "from": "    D_00752D44 -= T0_COUNT;\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0030f090.c",
+      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
+      "from": "    D_00752CF8 = *(volatile int *)CGAME_TIMER_COUNT;\n",
+      "to": ""
+    },
+    {
+      "file": "cod/0030f090.c",
+      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
+      "from": "    D_00752CF8 -= *(volatile int *)CGAME_TIMER_COUNT;\n",
+      "to": ""
     },
     {
       "file": "cod/00373f38.c",

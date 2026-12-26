@@ -34,6 +34,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - [Matched code that compiles](docs/compile-report.md): how much of the decompilation compiles with 4-byte pointers, and why the rest doesn't.
 - [VU0 and FPU instructions](docs/vu0.md): how the port replaces the decompilation's PS2 vector code, and where results can differ.
 - [Game code](docs/game-code.md): how the port runs the game's code, how it builds it, and which functions come from the decompilation.
+- [Functions left empty](docs/left-out.md): what the game's code calls and the port doesn't have yet, by what it's for.
 - [Translated code](docs/translated-code.md): how the game's code keeps the PS2's 4-byte pointers on a 64-bit system.
 - [File formats](docs/formats.md): the game's packs, models and motions.
 - [Images](docs/images.md): the formats of the game's images and layouts.

@@ -52,6 +52,10 @@ extern volatile unsigned int D_00753D80;
 
 void cDvd_init(cDvd* self);
 void cDvd_cancelAll(cDvd* self);
+void func_0030F5F0(void);
+int func_00150078(void);
+int Forward149378_1492C8(void);
+void Set_bg_mode(int mode, unsigned char r, unsigned char g, unsigned char b);
 void func_0030B298(void);
 void func_0030B698(void);
 void func_0030B728(void);
@@ -112,13 +116,17 @@ void func_0030B090(void) {
     }
 }
 
-/* Stops everything for a restart. The PS2's version also stops the parts of the
- * game that the port doesn't have: effects on the picture, the memory card's module, events and
- * effects. */
+/* Stops everything for a restart. The original also stops the parts of the game that the port doesn't have: modules,
+ * events, collisions, hits and lights. */
 void func_0030B420(void) {
     GameWork* work = &D_007474A0;
     sceGsSyncV(0);
     sceGsSyncV(0);
+    /* The lists of a room's objects, before their heap is set up again */
+    func_0030F5F0();
+    func_00150078();
+    Forward149378_1492C8();
+    Set_bg_mode(1, 0, 0, 0);
     cTaskPool_killAll(&D_00752C00);
     cMovie_stopAllTracks(&D_005E79D0);
     while (!cMovie_isIdle(&D_005E79D0)) {
@@ -150,6 +158,20 @@ static void Restart(void) {
     D_007474A0.field = sceGsSyncV(0);
 }
 
+/* The game uses what's in these without a check: effects, the system's data and the texts in English. */
+static int HasStartupFiles(void) {
+    static const int files[] = {1, 2, 4};
+    int i;
+    for (i = 0; i < 3; i++) {
+        const char* name = D_003C3BC8[files[i]];
+        if (!cDvd_FileExist(&D_00583F20, name)) {
+            Ps2_Log("The copy of the game doesn't have %s, which the game can't start without", name);
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int Game_Start(void) {
     if (!Game_LoadData()) {
         return 0;
@@ -157,7 +179,7 @@ int Game_Start(void) {
     __main();
     Game_PlaceChosenMovie();
     func_0030B298();
-    if (D_00580D40.root == NULL) {
+    if (D_00580D40.root == NULL || !HasStartupFiles()) {
         return 0;
     }
     func_0030B698();

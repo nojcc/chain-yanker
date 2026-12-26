@@ -14,7 +14,7 @@ from pathlib import Path
 
 PROGRAM, FILES = "", ""
 
-CONTENTS = {"abc/one.dat": b"first file" * 500, "abc/two.dat": b"", "top.bin": b"third"}
+CONTENTS = {"abc/one.dat": b"first file" * 500, "abc/two.dat": b"", "top.bin": b"third", "start.bin": bytes(64)}
 
 
 def make_afs(files):
@@ -27,8 +27,8 @@ def make_afs(files):
 
 
 def make_list():
-    names = b"abc\0one.dat\0two.dat\0top.bin\0"
-    entries = [(1, 0, 36), (2, 20, 2), (3, 0, 0), (2, 4, 0), (2, 12, 1), (3, 0, 0)]
+    names = b"abc\0one.dat\0two.dat\0top.bin\0start.bin\0\0\0"
+    entries = [(1, 0, 48), (2, 20, 2), (2, 28, 3), (3, 0, 0), (2, 4, 0), (2, 12, 1), (3, 0, 0)]
     head = b"FST\0" + struct.pack("<fII", 1.0, 16, 16 + len(names))
     return head + names + b"".join(struct.pack("<BBHII", kind, 0, 0, name, value) for kind, name, value in entries)
 
@@ -60,7 +60,7 @@ def make_program():
     def words(*values):
         return struct.pack(f"<{len(values)}I", *values)
 
-    items[0x3C3BC8] = words(0, *(text(f"start/{i}") for i in range(10)))
+    items[0x3C3BC8] = words(0, *[text("start.bin")] * 10)
     items[0x3C3BF8] = words(*(text(f"k{i}") for i in range(7)))
     items[0x3C3100] = words(*(text(f"b{i}") for i in range(7)))
     items[0x3C3C18] = b"abcdefghijklmnop"
@@ -75,14 +75,16 @@ def make_program():
     items[0x41EE88] = words(2, 1, 0, 20, 19)
     items[0x3C11AC] = words(0x3000, 0x3000)
     items[0x3C3D50] = words(*(1 << i % 24 for i in range(64))) * 2
+    items[0x3C26C0] = words(0xFFFF0020, 0, 0, 0, 1, 0xFFFF)
     items[0x3C2380] = words(0x800000, 0x820000, 0x840000)
-    for i, address in enumerate((0x3C23A4, 0x3C2558, 0x3C2648, 0x3C2F84)):
+    for i, address in enumerate((0x3C23A4, 0x3C2558, 0x3C2648, 0x3C264C, 0x3C2F84, 0x3C2FB0)):
         items[address] = words(0x860000 + i * 0x20000)
     items[0x44D1C8] = words(0, 0, 0, 0, 0, 0x2D5610, 0, 0)
     items[0x3F2810] = words(0, 0x37D310)
     items[0x44B288] = words(0x754220, 0x754210)
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
+                           (0x44AD58, "table"), (0x450EC0, "%x/%x%02x"), (0x44AD60, "NUM"), (0x450AF8, "%d"),
                            (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),
                            (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44CE28, "x"), (0x44CE30, "y"),
                            (0x44CF68, "%s"), (0x44CFB8, "NSE"), (0x44D010, "%s%d"), (0x44D018, "%s%d"), (0x44D078, "t%d"), (0x44D088, "p%d"),
@@ -233,7 +235,7 @@ class ProgramTest(unittest.TestCase):
 
     def test_list(self):
         everything = [("0", "5000", "abc/one.dat"), ("1", "0", "abc/two.dat"), ("2", "5", "top.bin"),
-                      ("3", "5", "unnamed-00003")]
+                      ("3", "64", "start.bin"), ("4", "5", "unnamed-00004")]
         self.assertEqual(self.listed("--game", self.game, "list"), everything)
         self.assertEqual(self.listed("--game", self.game, "list", "ABC/*.d?t", "2"), everything[:3])
         self.assertEqual(self.files("--game", self.game, "list", "none")[0], 1)
@@ -260,7 +262,7 @@ class ProgramTest(unittest.TestCase):
         out = self.folder / "out" / "deeper"
         self.assertEqual(self.files("--game", self.game, "extract", out)[0], 0)
         found = {path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*") if path.is_file()}
-        self.assertEqual(found, {**CONTENTS, "unnamed-00003": b"extra"})
+        self.assertEqual(found, {**CONTENTS, "unnamed-00004": b"extra"})
         # Nothing is overwritten.
         (out / "top.bin").write_bytes(b"mine")
         self.assertEqual(self.files("--game", self.game, "extract", out, "top.bin")[0], 1)

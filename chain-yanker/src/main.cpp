@@ -38,7 +38,8 @@ static int Usage(const char* program) {
                  "  --movie 1-6        play this one of the game's movies at the start\n"
                  "  --debug-text       show the text that the game prints for its developers\n"
                  "  --fades            fade a coloured screen to black and back, over and over\n"
-                 "  --list-calls       print the calls to PS2 functions that do nothing yet before quitting\n"
+                 "  --list-calls       print the functions that aren't in the port yet when the game calls them, and\n"
+                 "                     the calls to PS2 functions that do nothing yet before quitting\n"
                  "  --strict           stop at the first of those calls\n",
                  program, static_cast<int>(std::strlen(program)), "", static_cast<int>(std::strlen(program)), "",
                  static_cast<int>(std::strlen(program)), "", program);
@@ -108,6 +109,7 @@ int main(int argc, char** argv) {
             repeatsFades = true;
         } else if (std::strcmp(argv[i], "--list-calls") == 0) {
             listCalls = true;
+            SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_DEBUG); // Ps2_LogLeftOut
         } else if (std::strcmp(argv[i], "--strict") == 0) {
             Ps2Host::SetStrict(true);
         } else if (std::strcmp(argv[i], "--save-image") == 0 && i + 1 < argc) {

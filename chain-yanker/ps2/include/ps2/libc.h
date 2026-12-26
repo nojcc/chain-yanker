@@ -19,6 +19,7 @@ int strcmp(const char* a, const char* b);
 int strncmp(const char* a, const char* b, size_t size);
 char* strcpy(char* to, const char* from);
 char* strncpy(char* to, const char* from, size_t size);
+void* memmove(void* to, const void* from, size_t size);
 size_t strspn(const char* text, const char* characters);
 size_t strcspn(const char* text, const char* characters);
 int tolower(int character);

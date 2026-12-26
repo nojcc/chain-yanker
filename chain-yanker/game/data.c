@@ -2,6 +2,7 @@
 
 #include "bindings/system.h"
 #include "copy/files.h"
+#include "game/room.h"
 #include "ps2/libc.h"
 
 /* The sections of the program that hold data: .data, .sndata and .rodata. Its code comes before
@@ -76,13 +77,26 @@ static int AreObjects(const int* object) {
     return 0;
 }
 
+/* Whether it's a table of rooms that has the title screen's. */
+static int AreRooms(const RoomRecord* record) {
+    int i, hasTitle = 0;
+    for (i = 0; i < ROOM_COUNT && record[i].room != NO_ROOM; i++) {
+        hasTitle = hasTitle || record[i].room == ROOM_TITLE;
+    }
+    return i < ROOM_COUNT && hasTitle;
+}
+
 /* Whether the names, formats and objects that the game's code uses are where they should be. */
 static int IsExpected(void) {
     return
         /* func_0030D358 and func_0030D5C8: the files that the startup loads, and what they're called inside a pack */
-        AreTexts(D_003C3BC8 + 1, STARTUP_FILE_COUNT - 1) && IsText(D_00450540) &&
+        AreTexts(D_003C3BC8 + 1, STARTUP_FILE_COUNT - 1) && IsText(D_00450540) && IsText(D_0044AD58) &&
         /* FileNameFromObjId: the folder for each kind of object. func_0030D5C8: the objects it loads */
         AreTexts(D_003C3BF8, OBJECT_KIND_COUNT) && AreObjects(D_003C3CC4) &&
+        /* The rooms, the path of a room's file, and what the sizes of its lists are called in it */
+        AreRooms(D_003C26C0) && IsFormat(D_00450EC0, 3) && IsText(D_0044AD60) &&
+        /* MoveObj: the line it prints */
+        IsFormat(D_00450AF8, 1) &&
         /* FileBuf_init: the two debug fonts */
         IsText(D_0044E030) && IsText(D_0044E040) &&
         /* func_001FF858: the other name of every folder, the archive, and its list. func_001FFA68: what separates the

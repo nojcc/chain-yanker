@@ -42,6 +42,7 @@ int Harbour_ReadRaw(void* memory);
 int Harbour_Macros(Boat* boat, volatile int* number);
 int Harbour_Fill(float step);
 float Harbour_Add(float a, float b);
+float Harbour_AddOnOneLine(float a, float b);
 float Harbour_AddOutside(float a, float b);
 float Harbour_AddInside(float a, float b);
 float Harbour_CallBack(float a, float b);

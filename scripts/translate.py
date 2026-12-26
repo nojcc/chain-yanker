@@ -555,7 +555,7 @@ class Translator:
             first += [f"GUARD_ON({name})" for name in self.frame]
         first += [f"CUT({p['name']})" for p in parameters if "name" in p and self.resolve(self.type_of(p)) in SMALL_TYPES]
         if first:
-            changes.append((start, start + 1, " ".join(["{", *first, *copies])))
+            changes.append((start, start + 1, " ".join(["{", *first, *copies, ""])))
         if node["name"] in LIBRARY:
             self.fail(node, f"{node['name']}, which would replace the one that the host's code uses")
         kind = self.type_of(node)

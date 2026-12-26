@@ -168,12 +168,12 @@ add_translated_library(game-port
         game/movie.c
         game/outside.c
         game/pad.c
+        game/room.c
         game/sound.c
         game/sound_banks.c
         game/sound_effects.c
         game/text.c
         game/title.c
-        game/title_loop.c
     BRIDGE game-bridge
     # Most files need only some of the functions that a header defines.
     ${GAME_OPTIONS} -Wall -Wextra -Wno-unused-function -Wno-unused-parameter)
@@ -276,6 +276,7 @@ if(BUILD_TESTING)
     add_game_test(game-music-test 60)
     add_game_test(game-effects-test 60)
     add_game_test(game-movie-test 120)
+    add_game_test(game-room-test 30)
     add_game_test(game-text-test 30)
     add_game_test(game-screen-test 120)
     add_game_test(sound-driver-test 30)

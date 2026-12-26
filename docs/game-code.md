@@ -4,7 +4,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 
 - the code that starts the game
 - the layouts, which are how the game shows pictures on the screen, such as the title and its menu
-- the main loop
+- the main loop, and the loop that runs [a room](#a-room) inside it
 - the task manager, which runs the game's tasks, each in its own thread
 - the functions that draw, the setup of the screen, and the fades
 - the debug text, from the function that prints it to the picture
@@ -13,7 +13,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie, shows the logos, the title and its menu, and stops there. The [title screen's own code](#the-title-screen) is written for the port.
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie, shows the logos, the title and its menu, and stops there. The [title screen's own code](#the-title-screen) is written for the port. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
 
 ## From start to the title screen
 
@@ -23,7 +23,34 @@ The port builds the game's own code from the decompilation where it can. So far 
 4. That one turns into `func_0030DA08`, which plays [the first movie](movies.md#how-the-game-plays-them). Then it starts `func_002A5998`, the task that runs the title screen and the rest of the game, in slot 0, and `func_0030D5C8` in slot 3.
 5. `func_0030D5C8` loads a file of effects, the objects that are always in memory and the player's files, then ends.
 
-The port has all of these but `func_002A5998`. Its version of that task, in `game/title_loop.c`, runs the [title screen](#the-title-screen) and nothing else.
+The game's code uses the files for the effects, the system and the language without looking whether they're there. So the port's `Game_Start` looks first, and the program quits with a message if one is missing.
+
+## A room
+
+Everything that the player sees after the first movie is a room, from the title screen to each place in a level. `func_002A5998` runs one after another. Each frame it calls the function for what it's doing, which is `state` in `cGame`:
+
+| State | Function | What it does |
+|---:|---|---|
+| 0 | `GameInitObj_start` | Clears the last game's progress |
+| 1 | `func_002A5BB8` | Waits for the startup's files, and sets up what uses them, such as the layouts and the vibration |
+| 2 | `GameLoop_stageClearToState3` | Clears the checkpoint |
+| 3 | `func_002A5EC0` | Starts a room |
+| 4 | `cGame_gameLoop` | Runs a frame of it |
+| 5 | `func_002A67D0` | Leaves it. This one is [empty](left-out.md) in the port |
+
+A room starts in these steps:
+
+1. `func_002C32F0` finds the room's record in a table of the executable, by its number. The record has three functions, for before the room is made, for when it's done, and for every frame. Each can be missing.
+2. `func_0031CC48` loads the room's file. It's a [pack](formats.md) with the room's textures, scenery, lights, enemies and more. It goes into the heap that rooms use, which is emptied first.
+3. `System_initPools` reads from that file how many objects the room needs, and makes the lists and the heaps for them.
+4. Each part of the game takes what it needs from the file.
+
+`cGame_gameLoop` then calls `Move` and `Trans` for each frame. `Move` steps every part of the game in turn, the objects and the room's own function among them. `Trans` draws. Most of what they call is empty in the port, so a room has nothing in it but what its own function shows.
+
+`func_002A5EC0` is in `game/room.c`, with two things that the original doesn't have:
+
+- **The room's own code.** On the disc most rooms have a module with code for that room, and `func_002BE708` puts its functions in the record. The port never runs a module's code. Its `func_002BE708` puts functions of the port in the record instead. Only the [title screen](#the-title-screen) has any.
+- **A room that can't start.** If its file is missing or has no numbers for `System_initPools`, the program logs that and goes on with an empty screen. The original doesn't look.
 
 ## The game's data
 
@@ -71,7 +98,7 @@ Vibration has 32 places, and each holds a moment of it: which motors, how strong
 - **A moment:** `func_0012C348` starts one of 5 kinds. 42 functions of the player's moves call it.
 - **A sequence:** the system's file has a table of them, which `cPadVib_init` finds. Each has points for the big motor and for the small one, with a frame and a strength. `cPadVib_setSeq` starts one, and the main loop calls `func_002BDBD0`, which works out the strengths between the points for each frame. The small motor is only ever on or off, so its strength adds up, and the motor runs for a frame each time that comes to 255.
 
-Nothing starts any vibration in the port yet. It doesn't have the player's moves, or `func_002A5BB8`, which calls `cPadVib_init` after the title screen. Nothing in the main program calls `cPadVib_setSeq`.
+Nothing starts any vibration in the port yet, because it doesn't have the player's moves. Nothing in the main program calls `cPadVib_setSeq`.
 
 ## Drawing
 
@@ -143,14 +170,14 @@ All but one of them read the picture that was drawn before, in another format th
 
 ## The title screen
 
-The game treats its title screen as a room, like a level. The code of a room is in a module that the game loads from the disc, `dll/debugoptimize/r020.rel` for this one, and the decompilation doesn't have it. `game/title.c` is written for the port and follows what the module does:
+The title screen is [a room](#a-room). Its code is in a module that the game loads from the disc, `dll/debugoptimize/r020.rel`, and the decompilation doesn't have it. `game/title.c` is written for the port and follows what the module does:
 
 1. The logos fade in and out. A button cuts one short.
 2. The title waits for a button. Pictures glow by changing their opacity with the sine of an angle.
 3. The menu has three items, which slide when another one is selected. The choice of a level works the same way. Its last item is locked until the game unlocks it.
 4. After a level is chosen, the title fades to black.
 
-What it reads from the player's copy of the module are the name of the layout and two tables, with the place and the size of each item for each selection. If the module or the layout can't be used, the program logs it and goes on without a title screen.
+What it reads from the player's copy of the module are the name of the layout and two tables, with the place and the size of each item for each selection. If the module or the layout can't be used, the program logs it and goes on without a title screen. The title screen has nothing from its room's file, but it starts after that has loaded, as in the original.
 
 Three things lead out of the title screen, to code that the port doesn't have:
 
@@ -160,13 +187,11 @@ Three things lead out of the title screen, to code that the port doesn't have:
 | Loading a game | The screen fades to black, and the menu comes back, as when the player leaves the original's screen without loading |
 | The options | The same. In the original the options' own code fades the menu back in, so the port adds that |
 
-`game/title_loop.c` is temporary. It calls the title screen once per frame, in place of the game's room system, which will replace it.
-
 ## Music
 
 The sound manager, `cSnd`, plays both music and [sound effects](#sound-effects). `docs/sound.md` describes [the files](sound.md#adx) and [the table](sound.md#the-table-of-music) that lists them.
 
-1. `func_002C9D20` sets up the manager when the game starts. The task of the title screen calls `cSnd_LoadStartupBanks`, which loads the first table of music.
+1. `func_002C9D20` sets up the manager when the game starts. `func_0030DA08` calls `cSnd_LoadStartupBanks`, which loads the first table of music.
 2. A piece of music that plays has a node, one of 16. `cSnd_BgmEventSet` makes one that's ready but waits, `cSnd_BgmEventStart` starts it, or makes one that plays at once, and `cSnd_BgmEventFade` fades it. Starting another piece stops the last one.
 3. `cSnd_update` steps every node once per frame: it starts the player, moves the volume along a fade, and frees the node when the music has ended. Then it lets the player [read and decode more](stand-ins.md#playing-music).
 4. Under the nodes is a layer that knows the player and the volumes, from `func_00372CB0` to `func_003741B0`. It's the first few fields of a node, which it reads by their offsets.
@@ -181,7 +206,7 @@ Not in the port are music with several tracks that play together, music that's p
 
 `docs/sound.md` describes [the banks](sound.md#banks-of-effects) and [the driver](sound.md#the-sound-driver).
 
-1. `cSnd_LoadStartupBanks` loads the two banks that are always there, and `func_002CABE8` the one for the room. A room without a bank gets the one for any room. `cSnd_update` steps the loading of each bank once per frame.
+1. `cSnd_LoadStartupBanks` loads the two banks that are always there, and `func_002CABE8` the one for the room when it starts. A room without a bank gets the one for any room. `cSnd_update` steps the loading of each bank once per frame.
 2. `cSnd_SeCall_2CB8A0` plays an effect: a bank, a number, a volume and a pan, which are the effect's own if they're -1, and how many frames to wait. It takes one of 64 places, and returns an ID that `cSnd_SeFadeOut` stops the effect with. An effect whose bank isn't there is left out.
 3. `cSndSeVoice_Setup` decides whether it plays, and which one. An effect can have others that take its place at random, not one that was played a short while ago, and a pause before it plays again. Some numbers of the first bank are the player's, in the other bank.
 4. `cSnd_flushPendingSe` steps the effects once per frame: it starts them, and frees their places when they've ended. Then `func_00375380` steps the driver and `func_00375500` sends its orders.
@@ -190,7 +215,7 @@ The title screen plays effects when a logo appears, when an item is selected, co
 
 A restart stops every effect and loads the banks again. If a bank is missing or can't be used, the port goes on without it.
 
-Not in the port are effects that CRI's library plays, sequences, and a place in the world, which needs the camera and the level: every effect sounds as if it's at the listener. `game/title_loop.c` picks the room's bank, in place of the room system.
+Not in the port are effects that CRI's library plays, sequences, and a place in the world, which needs the camera and the level: every effect sounds as if it's at the listener.
 
 ## Layouts
 
@@ -217,23 +242,13 @@ The port makes up for all three: with the program's `--debug-text` option, with 
 1. `func_002E0C80` formats the text and cuts it off at the edge of the screen.
 2. `func_002E0F18` goes through the characters. For each it calls `func_0015DB30`, which queues a rectangle with one character of the font for [drawing](#drawing).
 
-So far the only text is what the main loop prints itself, five lines about the textures. The textures of the title screen don't count in them, so their figures don't change.
+The text is five lines about the textures from the main loop, whose figures don't count the title screen's textures, and one with the number of objects in the room.
 
 ## What's left out
 
-The startup, the main loop, the sound, the layouts and the title screen call 48 functions that the port doesn't have. `game/outside.c` has an empty version of each, which logs its first call.
+The code in the port calls functions that the port doesn't have. `game/outside.c` has an empty version of each, and [Functions left empty](left-out.md) says what they're for. The `--list-calls` option prints each one the first time the game calls it.
 
-| Part | Functions | Why |
-|---|---:|---|
-| I/O processor and timer | 5 | They restart the PS2's second processor and load its modules, which the port doesn't have |
-| Sound effects at a place | 3 | They need the camera and the level. Only `cSndSeVoice_ckHitSet` is called: it says that the place has no sound of its own, as the original does without a level |
-| Effects that CRI's library plays | 1 | The archives next to the banks aren't loaded. The title screen has no such effects |
-| Kinds of music | 15 | Several tracks at once, music in memory, and music that depends on the place or the fight. Nothing that the port has asks for them |
-| Loadable modules | 5 | The memory card's screens are MIPS code that the game loads from the disc |
-| Fonts, menus and messages | 15 | They convert and draw text and windows, which only the screens after the title have |
-| What the title screen leads to | 4 | The screen to load a game, the options, the first level, and the progress of a new game |
-
-The restart also skips what the original does for those parts, and the loop skips four functions for debugging and screenshots.
+The restart also skips what stops the parts that the port doesn't have: modules, events, collisions, hits and lights. The main loop skips functions for debugging and screenshots.
 
 ## How a file is loaded
 
@@ -264,7 +279,7 @@ The edits are for what 4-byte pointers don't solve:
 
 - **Arguments that only the PS2 passes.** Some functions call another one without an argument that is still in its register. On other systems it's lost, so the edits add it. Nine functions do this.
 - **Order.** `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass their arguments in another order than `func_003735E0` declares. That makes no difference on the PS2, which has separate registers for `float`s and counts them on their own.
-- **What the port doesn't have.** Effects that CRI's library plays, sequences, the menus and debug messages are left out.
+- **What the port doesn't have.** Effects that CRI's library plays, sequences, debug messages and the timer that measures a frame are left out.
 
 An update of the decompilation that renames or moves one of these functions, or changes edited code, also stops the build until the lists are updated.
 
@@ -272,20 +287,17 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 373 |
-| The decompilation's code, with edits | 16 |
-| Written for the port: no matching C code | 47 |
+| The decompilation's code, unchanged | 439 |
+| The decompilation's code, with edits | 19 |
+| Written for the port: no matching C code | 49 |
 | Written for the port: the matching code depends on something that only the PS2 has | 18 |
 | Written for the port: the matching code also does something the port doesn't have | 6 |
-| Written for the port: the matching code's file doesn't build | 3 |
-| Written for the port: C library | 9 |
+| Written for the port: C library | 10 |
 | Written for the port: a switch in place of a fixed answer | 1 |
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The title screen's own code isn't in this table, because the decompilation has none of it. The [vector math](stand-ins.md#vu0-math) isn't either.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
-
-**File doesn't build:** `GetField_110C_2019F8` returns one field of the read queue, `Tramp_func_0015B0C0_0015B0A0` only calls another function, and `cCoreSave_getGameDifficulty` returns the level that was chosen last. The files they're in redefine standard types.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [rooms](#a-room), they are `func_002A5EC0` (start one) and `func_002BE708` (load its module). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
 **Depends on something that only the PS2 has:**
 
@@ -303,8 +315,8 @@ A function counts as edited when an edit changes its own lines, not only a decla
 
 **Also does something the port doesn't have:** `func_002C9D20`, `func_002CA040`, `func_002CA220`, `cSnd_update` and `cSnd_LoadStartupBanks` also handle the PS2's second processor, CRI's threads and other kinds of music. `func_00375380` also steps sequences and sound that's streamed from the disc.
 
-**C library:** `func_003A52F0`, `func_003A57C4`, `func_003A5678`, `func_003A9470`, `func_003A6C58`, `func_003A7AE8`, `func_003A5BD8`, `func_003A54D8` and `func_003A5DA0` are `memset`, `strcpy`, `strcmp`, `strtok`, `sprintf`, the part of `sprintf` that takes a list of arguments, `strncmp`, `strchr` and `strncpy`. The two for `sprintf` stop at the end of the text's buffer.
+**C library:** `func_003A52F0`, `func_003A57C4`, `func_003A5678`, `func_003A9470`, `func_003A6C58`, `func_003A7AE8`, `func_003A5BD8`, `func_003A54D8`, `func_003A5DA0` and `func_003A51F4` are `memset`, `strcpy`, `strcmp`, `strtok`, `sprintf`, the part of `sprintf` that takes a list of arguments, `strncmp`, `strchr`, `strncpy` and `memmove`. The two for `sprintf` stop at the end of the text's buffer.
 
 ## Tests
 
-`tests/game_effects_test.cpp`, `tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_movie_test.cpp`, `tests/game_music_test.cpp`, `tests/game_screen_test.cpp`, `tests/game_text_test.cpp` and `tests/title_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
+`tests/game_effects_test.cpp`, `tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_movie_test.cpp`, `tests/game_music_test.cpp`, `tests/game_room_test.cpp`, `tests/game_screen_test.cpp`, `tests/game_text_test.cpp` and `tests/title_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).

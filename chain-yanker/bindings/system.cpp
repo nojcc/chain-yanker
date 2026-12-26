@@ -34,3 +34,7 @@ void Ps2_LogWarning(const char* text) {
 void Ps2_LogError(const char* text) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", text);
 }
+
+void Ps2_LogLeftOut(const char* name) {
+    SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "Not in the port yet: %s", name);
+}

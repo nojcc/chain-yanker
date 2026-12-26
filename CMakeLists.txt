@@ -62,6 +62,8 @@ if(BUILD_TESTING AND NOT CHAIN_YANKER_SANITIZE)
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stand_ins.py")
     add_test(NAME library-is-generic
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_library.py")
+    add_test(NAME left-out
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/left_out.py")
 endif()
 
 add_custom_target(compile-report
