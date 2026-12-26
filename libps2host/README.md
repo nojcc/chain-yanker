@@ -47,11 +47,13 @@ It works on 64-bit ARM and x86 processors.
 | | Supported | Not yet |
 |---|---|---|
 | Shapes | Strips of triangles, with a depth, a colour and a place in a texture for each corner | Lines and points |
-| Meshes | Triangles in a space of their own, with a matrix, a colour and fog for all of them | Bones and lights |
+| Meshes | Triangles in a space of their own, with a matrix, a colour and fog for all of them. Those of a character also have up to 80 bones and three lights | Lights on a mesh without bones |
 | Textures | 32-bit colours, smoothed or not, repeating or not | Pictures that were drawn before, smaller copies for what is far away |
 | Pixels | Colours that replace what is there, mix with it, add to it, take away from it or make it brighter. Tests of opacity and depth | |
 
 A shape's corners are places in the picture. They're for what a program works out anew for each picture, such as menus. A mesh stays the same from one picture to the next, like the scenery of a level, so `MakeMesh` takes its corners once, and a graphics card keeps them. For each picture, `DrawMesh` gets a matrix that turns the mesh's places into places in the picture, with a distance to divide them by. What is too near or too far away is cut off, and triangles that face away can be left out.
+
+A mesh that bends, like a character, says for each corner which way its surface faces, and up to three bones that move it, with a share for each. `DrawMesh` then gets a matrix for every bone, and up to three lights with a direction each, besides the light that comes from everywhere. The console works these out in its vector unit, from a program that comes with each game. Here a graphics card's shader does it, or the processor.
 
 The colours of a mesh follow its surface, as its texture does. The console changes them evenly across the picture instead, so a colour between two corners at different distances can differ a little.
 

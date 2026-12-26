@@ -49,8 +49,9 @@ class Renderer {
     // Textures and meshes have the numbers that they're given. Making one fails with a reason in the log.
     virtual bool MakeTexture(int number, const uint* colours, int width, int height) = 0;
     virtual void FreeTexture(int number) = 0;
-    virtual bool MakeMesh(int number, const MeshCorner* corners, int cornerCount, const uint* numbers,
-                          int numberCount) = 0;
+    // The bends are null for a mesh that doesn't bend.
+    virtual bool MakeMesh(int number, const MeshCorner* corners, const MeshBend* bends, int cornerCount,
+                          const uint* numbers, int numberCount) = 0;
     virtual void FreeMesh(int number) = 0;
 
     virtual void Start(const Size& size, uint colour) = 0;

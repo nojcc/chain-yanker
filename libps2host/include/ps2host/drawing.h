@@ -72,12 +72,32 @@ struct MeshCorner {
 // number, or 0, after logging why, if that fails.
 int MakeMesh(const MeshCorner* corners, int cornerCount, const unsigned int* numbers, int numberCount);
 
+// What each corner of a mesh that bends has as well: which way its surface faces, and the bones that move it, by their
+// numbers. Each has a share of it, and all three shares add up to 1.
+struct MeshBend {
+    float normal[3];
+    float shares[3];
+    unsigned char bones[3];
+};
+
+constexpr int kMostBones = 80;
+
+// The same for a mesh that bends, like a character. There are as many bends as corners.
+int MakeMesh(const MeshCorner* corners, const MeshBend* bends, int cornerCount, const unsigned int* numbers,
+             int numberCount);
+
 // A picture that it was drawn in keeps it.
 void FreeMesh(int mesh);
 
 // What the parts of a mesh's colours are multiplied by.
 struct Tint {
     float red = 1, green = 1, blue = 1, opacity = 1;
+};
+
+// A light that shines everywhere from the same direction.
+struct Light {
+    float direction[3] = {}; // that it shines in
+    float red = 0, green = 0, blue = 0;
 };
 
 struct MeshStyle {
@@ -87,6 +107,18 @@ struct MeshStyle {
     // and 1 are multiplied by. That gives x, y, the depth and the distance, where the first three are still to be
     // divided by the distance. After that, they are as in a Corner. What isn't between the depths 0 and 1 is left out.
     float matrix[16] = {};
+
+    // For a mesh that bends: a matrix for each of its bones, like the one above. They turn places in the mesh and the
+    // directions that it faces into those of a space that all bones share. The matrix above starts from there. They're
+    // copied.
+    const float* bones = nullptr;
+    int boneCount = 0;
+
+    // The lights on a mesh that bends. Its colours are multiplied by the sum of what comes from everywhere and of each
+    // light, by how much a corner faces it. No part of a colour gets higher than 0xFF.
+    bool isLit = false;
+    Light lights[3];
+    float everywhere[3] = {}; // red, green and blue
 
     bool hidesBacks = false; // leaves out triangles whose corners go counterclockwise in the picture
 

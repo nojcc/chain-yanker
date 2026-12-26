@@ -37,17 +37,59 @@ vertex Inside PlaceCorner(Corner corner [[stage_in]], constant Picture& picture 
     return result;
 }
 
-vertex Inside PlaceMeshCorner(Corner corner [[stage_in]], constant Picture& picture [[buffer(0)]],
-                              constant Placing& placing [[buffer(1)]]) {
-    // The same, but the last part is the distance, which the card divides the others by.
-    const float4 place = placing.matrix * float4(corner.place, 1);
+// The same, but the last part of the place is the distance, which the card divides the others by.
+static Inside PlaceInMesh(float3 from, float2 texturePlace, float4 colour, constant Picture& picture,
+                          constant Placing& placing) {
+    const float4 place = placing.matrix * float4(from, 1);
     const float x = place.x * picture.resolution + (picture.side + 0.5f) * place.w;
     const float y = place.y * picture.resolution + 0.5f * place.w;
     Inside result;
     result.position = float4(x / picture.width * 2 - place.w, place.w - y / picture.height * 2, place.z, place.w);
-    result.texturePlace = corner.texturePlace + placing.move;
-    result.colour = saturate(corner.colour * placing.tint);
+    result.texturePlace = texturePlace + placing.move;
+    result.colour = saturate(colour * placing.tint);
     return result;
+}
+
+vertex Inside PlaceMeshCorner(Corner corner [[stage_in]], constant Picture& picture [[buffer(0)]],
+                              constant Placing& placing [[buffer(1)]]) {
+    return PlaceInMesh(corner.place, corner.texturePlace, corner.colour, picture, placing);
+}
+
+// A corner of a mesh that bends.
+struct BendingCorner {
+    float3 place [[attribute(0)]];
+    float2 texturePlace [[attribute(1)]];
+    float4 colour [[attribute(2)]];
+    float3 normal [[attribute(3)]];
+    float3 shares [[attribute(4)]];
+    uint4 bones [[attribute(5)]];
+};
+
+// The light on it, and three rows for each bone.
+struct Bones {
+    float4 directions[3], colours[3];
+    float4 everywhere;
+    float4 rows[1];
+};
+
+vertex Inside PlaceBendingCorner(BendingCorner corner [[stage_in]], constant Picture& picture [[buffer(0)]],
+                                 constant Placing& placing [[buffer(1)]], constant Bones& bones [[buffer(2)]]) {
+    float4 rows[3] = {float4(0), float4(0), float4(0)};
+    for (uint i = 0; i < 3; i++) {
+        constant float4* const bone = &bones.rows[corner.bones[i] * 3];
+        for (uint row = 0; row < 3; row++) {
+            rows[row] += bone[row] * corner.shares[i];
+        }
+    }
+    const float4 from = float4(corner.place, 1), facing = float4(corner.normal, 0);
+    const float3 normal = float3(dot(rows[0], facing), dot(rows[1], facing), dot(rows[2], facing));
+    const float size = length(normal), scale = size > 0 ? 1 / size : 0;
+    float3 light = bones.everywhere.xyz;
+    for (uint i = 0; i < 3; i++) {
+        light += bones.colours[i].xyz * max(-dot(bones.directions[i].xyz, normal) * scale, 0.0f);
+    }
+    return PlaceInMesh(float3(dot(rows[0], from), dot(rows[1], from), dot(rows[2], from)), corner.texturePlace,
+                       corner.colour * float4(light, 1), picture, placing);
 }
 
 struct Look {

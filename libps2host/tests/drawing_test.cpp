@@ -551,6 +551,62 @@ static void TestMeshes() {
 }
 
 // Places stay the same in a higher resolution, and a wider picture has more on both sides.
+static void TestBends() {
+    Use({1, 4, 3});
+    constexpr uint kFront = 0x80C08040, kBack = 0x302010;
+    // The same square as above, which faces right.
+    const MeshCorner corners[] = {{-0.5f, -0.25f, 2, 0, 0, kFront},
+                                  {0.5f, -0.25f, 2, 0, 0, kFront},
+                                  {-0.5f, 0.25f, 2, 0, 0, kFront},
+                                  {0.5f, 0.25f, 2, 0, 0, kFront}};
+    const uint numbers[] = {0, 1, 2, 2, 1, 3};
+    // Stays, moves right by 4 places, and turns right to down while it gets twice as large.
+    const float bones[] = {1, 0, 0, 0, 0,  1, 0, 0, 0, 0, 1, 0, 0,    0, 0, 1, //
+                           1, 0, 0, 0, 0,  1, 0, 0, 0, 0, 1, 0, 0.5f, 0, 0, 1, //
+                           0, 2, 0, 0, -2, 0, 0, 0, 0, 0, 1, 0, 0,    0, 0, 1};
+    MeshStyle style = View16(0.5f, 100);
+    style.bones = bones;
+    style.boneCount = 3;
+    const auto take = [&](const MeshBend& left, const MeshBend& right) {
+        const MeshBend bends[] = {left, right, left, right};
+        const int mesh = MakeMesh(corners, bends, 4, numbers, 6);
+        StartPicture(16, 8, kBack);
+        DrawMesh(mesh, 0, 2, style);
+        FreeMesh(mesh);
+        return Take(16, 8);
+    };
+    const MeshBend stays = {{1, 0, 0}, {1, 0, 0}, {0, 0, 0}}, moves = {{1, 0, 0}, {1, 0, 0}, {1, 0, 0}};
+    const MeshBend half = {{1, 0, 0}, {0.25f, 0.5f, 0.25f}, {0, 1, 0}}, turns = {{1, 0, 0}, {0, 0, 1}, {0, 0, 2}};
+    CHECK(take(stays, stays).HasOnly(4, 2, 12, 6, kFront & 0xFFFFFF, kBack));
+    CHECK(take(moves, moves).HasOnly(8, 2, 16, 6, kFront & 0xFFFFFF, kBack));
+    CHECK(take(half, half).HasOnly(6, 2, 14, 6, kFront & 0xFFFFFF, kBack));
+    CHECK(take(stays, moves).HasOnly(4, 2, 16, 6, kFront & 0xFFFFFF, kBack));
+    CHECK(take(turns, turns).HasOnly(4, 0, 12, 8, kFront & 0xFFFFFF, kBack));
+
+    // 0.25 from everywhere, and 0.25 of red and 0.5 of blue from the right. The light from the left is behind it.
+    style.isLit = true;
+    std::fill_n(style.everywhere, 3, 0.25f);
+    style.lights[0] = {{-1, 0, 0}, 0.25f, 0, 0.5f};
+    style.lights[2] = {{1, 0, 0}, 1, 1, 1};
+    CHECK(take(stays, stays).HasOnly(4, 2, 12, 6, 0x902020, kBack));
+    // Now it faces down, whatever its size is. From 0.6 to the side, that light has 0.8 of its strength.
+    CHECK(take(turns, turns).HasOnly(4, 0, 12, 8, 0x302010, 0x302010));
+    style.lights[1] = {{0.6f, -0.8f, 0}, 0.625f, 0.625f, 0.625f};
+    CHECK(take(turns, turns).HasOnly(4, 0, 12, 8, 0x906030, kBack));
+    // The tint comes after the light, and nothing gets brighter than full.
+    std::fill_n(style.everywhere, 3, 3.0f);
+    style.tint = {0.5f, 1, 1, 1};
+    CHECK(take(stays, stays).Is(8, 4, 0xFFFF68));
+
+    // Without all of its bones, it isn't drawn.
+    style.boneCount = 1;
+    CHECK(take(moves, moves).HasOnly(0, 0, 0, 0, 0, kBack));
+    style.bones = nullptr;
+    CHECK(take(stays, stays).HasOnly(0, 0, 0, 0, 0, kBack));
+    const MeshBend tooMany[] = {stays, stays, stays, {{1, 0, 0}, {1, 0, 0}, {0, 0, kMostBones}}};
+    CHECK(MakeMesh(corners, tooMany, 4, numbers, 6) == 0);
+}
+
 static void TestSizes() {
     const struct {
         View view;
@@ -635,6 +691,22 @@ static void TestSame() {
             corners.push_back({between(-4, 4), between(-3, 3), between(-1, 9), between(-1, 2), between(-1, 2),
                                static_cast<uint>(random())});
         }
+        // Half of the meshes bend.
+        std::vector<MeshBend> bends;
+        std::vector<float> bones;
+        for (int c = 0; i % 4 == 1 && c < 24; c++) {
+            const float first = between(0, 1), second = between(0, 1 - first);
+            const auto bone = [&] { return static_cast<unsigned char>(pick(kMostBones)); };
+            bends.push_back({{between(-1, 1), between(-1, 1), between(-1, 1)},
+                             {first, second, 1 - first - second},
+                             {bone(), bone(), bone()}});
+        }
+        for (int bone = 0; i % 4 == 1 && bone < kMostBones; bone++) {
+            for (int part = 0; part < 16; part++) {
+                const float rest = part % 5 == 0 ? 1.0f : 0.0f;
+                bones.push_back(part % 4 == 3 ? rest : rest + between(-0.25f, 0.25f));
+            }
+        }
         for (int c = 0; c < 60; c++) {
             numbers.push_back(static_cast<uint>(pick(24)));
         }
@@ -646,6 +718,13 @@ static void TestSame() {
         std::copy(std::begin(matrix), std::end(matrix), look.matrix);
         look.tint = {between(0, 2), between(0, 2), between(0, 2), between(0, 2)};
         look.moveU = between(0, 1);
+        look.bones = bones.data();
+        look.boneCount = static_cast<int>(bones.size() / 16);
+        look.isLit = i % 8 == 1;
+        for (Light& light : look.lights) {
+            light = {{between(-1, 1), between(-1, 1), between(-1, 1)}, between(0, 1), between(0, 1), between(0, 1)};
+        }
+        look.everywhere[1] = 0.5f;
         look.fogStart = 1;
         look.fogEnd = pick(2) != 0 ? 7.0f : 1.0f;
         look.fogColour = 0x907050;
@@ -665,8 +744,9 @@ static void TestSame() {
                 DrawShape(shape.corners.data(), static_cast<int>(shape.corners.size()), style);
             }
             if (i % 2 != 0) {
-                const int mesh = MakeMesh(corners.data(), static_cast<int>(corners.size()), numbers.data(),
-                                          static_cast<int>(numbers.size()));
+                const int mesh =
+                    MakeMesh(corners.data(), bends.empty() ? nullptr : bends.data(), static_cast<int>(corners.size()),
+                             numbers.data(), static_cast<int>(numbers.size()));
                 look.style.texture = look.style.texture != 0 ? texture : 0;
                 DrawMesh(mesh, 0, triangles, look);
                 look.style.texture = look.style.texture != 0 ? 1 : 0;
@@ -739,10 +819,10 @@ static void TestWindow() {
 }
 
 int main(int argc, char** argv) {
-    const TestCase cases[] = {{"rectangles", TestRectangles}, {"triangles", TestTriangles}, {"blend", TestBlend},
-                              {"opacity", TestOpacity},       {"depth", TestDepth},         {"textures", TestTextures},
-                              {"meshes", TestMeshes},         {"sizes", TestSizes},         {"same", TestSame},
-                              {"window", TestWindow}};
+    const TestCase cases[] = {
+        {"rectangles", TestRectangles}, {"triangles", TestTriangles}, {"blend", TestBlend},   {"opacity", TestOpacity},
+        {"depth", TestDepth},           {"textures", TestTextures},   {"meshes", TestMeshes}, {"bends", TestBends},
+        {"sizes", TestSizes},           {"same", TestSame},           {"window", TestWindow}};
     if (argc == 3 && std::strcmp(argv[2], "card") == 0) {
         device = OpenTestDevice(Rendering::kShaderFormat);
         argc = 2;

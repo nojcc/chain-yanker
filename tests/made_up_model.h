@@ -33,8 +33,8 @@ inline Bytes MakePiece(int texture, int vertices, bool hasWeights) {
                         Pair(vertices, texture), 0, 0});
     data.resize(weights + (hasWeights ? round(count * 8) : 0));
     for (uint32_t i = 0; hasWeights && i < count; i++) {
-        // The second bone, then the first: each number is four times the bone's.
-        const unsigned char entry[8] = {4, 0, 0, 0, 60, 40, 0, 0};
+        // The first number isn't used. Then come the second bone and the first: each number is four times the bone's.
+        const unsigned char entry[8] = {0, 4, 0, 0, 60, 40, 0, 0};
         std::memcpy(&data[weights + i * 8], entry, sizeof(entry));
     }
     return data;

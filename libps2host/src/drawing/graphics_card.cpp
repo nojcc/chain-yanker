@@ -38,6 +38,11 @@ struct Placing {
     Tint tint;
     float move[2], unused[2];
 };
+struct Bones {
+    float directions[3][4], colours[3][4];
+    float everywhere[4];
+    float rows[kMostBones][3][4]; // only as many as a mesh needs are sent
+};
 struct Look {
     uint blend, opacityTest, opacity, isSmooth;
     float fogStart, fogEnd;
@@ -45,11 +50,13 @@ struct Look {
     bool operator==(const Look&) const = default;
 };
 
+static_assert(sizeof(Bones) <= 4096 && sizeof(MeshBend) == 28); // cards take no more at once
 static_assert(sizeof(Corner) == sizeof(MeshCorner) && offsetof(Corner, u) == offsetof(MeshCorner, u) &&
               offsetof(Corner, colour) == offsetof(MeshCorner, colour));
 
 struct Mesh {
     SDL_GPUBuffer *corners, *numbers;
+    SDL_GPUBuffer* bends; // or null
 };
 
 // How the card draws. Each combination has a pipeline.
@@ -60,6 +67,7 @@ struct Way {
     bool hidesFarther;
     bool isMesh; // cut where its depth isn't between 0 and 1. A shape's is limited instead
     bool hidesBacks;
+    bool bends;
     bool operator==(const Way&) const = default;
 };
 
@@ -72,7 +80,8 @@ struct Batch {
     Look look;
     std::optional<Mesh> mesh;
     Placing placing;
-    uint first, count; // corners
+    std::vector<float> bones; // the start of a Bones, for a mesh that bends
+    uint first, count;        // corners
 };
 
 bool LogFailure(const char* what) {
@@ -90,7 +99,7 @@ class GraphicsCardRenderer : public Renderer {
 
     bool MakeTexture(int number, const uint* colours, int width, int height) override;
     void FreeTexture(int number) override;
-    bool MakeMesh(int number, const MeshCorner* corners, int cornerCount, const uint* numbers,
+    bool MakeMesh(int number, const MeshCorner* corners, const MeshBend* bends, int cornerCount, const uint* numbers,
                   int numberCount) override;
     void FreeMesh(int number) override;
     void Start(const Size& size, uint colour) override;
@@ -101,8 +110,9 @@ class GraphicsCardRenderer : public Renderer {
 
   private:
     SDL_GPUShader* MakeShader(const std::string& code, const char* name, SDL_GPUShaderStage stage, int uniforms);
-    std::array<SDL_GPUShader*, 7> Shaders() const {
-        return {placeCorner[0], placeCorner[1], draw[0], draw[1], drawStrong[0], drawStrong[1], brighten};
+    std::array<SDL_GPUShader*, 8> Shaders() const {
+        return {placeCorner[0], placeCorner[1], placeBendingCorner, draw[0],
+                draw[1],        drawStrong[0],  drawStrong[1],      brighten};
     }
     SDL_GPUGraphicsPipeline* FindPipeline(const Way& way);
     Batch MakeBatch(const Style& style, bool isStrong) const;
@@ -120,6 +130,7 @@ class GraphicsCardRenderer : public Renderer {
     SDL_GPUDevice* device;
     // For shapes and for meshes
     SDL_GPUShader *placeCorner[2] = {}, *draw[2] = {}, *drawStrong[2] = {}, *brighten = nullptr;
+    SDL_GPUShader* placeBendingCorner = nullptr;
     std::vector<std::pair<Way, SDL_GPUGraphicsPipeline*>> pipelines; // made when they're first needed
     SDL_GPUSampler* samplers[8] = {}; // by whether they smooth, repeat across and repeat down
     SDL_GPUTexture* plain = nullptr;  // leaves colours as they are
@@ -161,11 +172,17 @@ SDL_GPUGraphicsPipeline* GraphicsCardRenderer::FindPipeline(const Way& way) {
             return pipeline;
         }
     }
-    const SDL_GPUVertexBufferDescription buffer = {0, sizeof(Corner), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
+    const SDL_GPUVertexBufferDescription buffers[] = {
+        {0, sizeof(Corner), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0},
+        {1, sizeof(MeshBend), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0},
+    };
     const SDL_GPUVertexAttribute attributes[] = {
         {0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(Corner, x)},
         {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(Corner, u)},
         {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, offsetof(Corner, colour)},
+        {3, 1, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(MeshBend, normal)},
+        {4, 1, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(MeshBend, shares)},
+        {5, 1, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4, offsetof(MeshBend, bones)}, // with the unused byte after them
     };
     SDL_GPUColorTargetDescription target = {};
     target.format = kColourFormat;
@@ -184,11 +201,11 @@ SDL_GPUGraphicsPipeline* GraphicsCardRenderer::FindPipeline(const Way& way) {
     }
     SDL_GPUGraphicsPipelineCreateInfo info = {};
     const int kind = way.isMesh ? 1 : 0;
-    info.vertex_shader = placeCorner[kind];
+    info.vertex_shader = way.bends ? placeBendingCorner : placeCorner[kind];
     info.fragment_shader = way.mixing == Way::kStrong     ? drawStrong[kind]
                            : way.mixing == Way::kBrighter ? brighten
                                                           : draw[kind];
-    info.vertex_input_state = {&buffer, 1, attributes, static_cast<Uint32>(std::size(attributes))};
+    info.vertex_input_state = {buffers, way.bends ? 2u : 1u, attributes, way.bends ? 6u : 3u};
     info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     info.rasterizer_state.enable_depth_clip = way.isMesh;
     info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_CLOCKWISE;
@@ -231,6 +248,7 @@ bool GraphicsCardRenderer::Open() {
     }
     placeCorner[0] = MakeShader(code, "PlaceCorner", SDL_GPU_SHADERSTAGE_VERTEX, 1);
     placeCorner[1] = MakeShader(code, "PlaceMeshCorner", SDL_GPU_SHADERSTAGE_VERTEX, 2);
+    placeBendingCorner = MakeShader(code, "PlaceBendingCorner", SDL_GPU_SHADERSTAGE_VERTEX, 3);
     draw[0] = MakeShader(code, "Draw", SDL_GPU_SHADERSTAGE_FRAGMENT, 1);
     draw[1] = MakeShader(code, "DrawMesh", SDL_GPU_SHADERSTAGE_FRAGMENT, 1);
     drawStrong[0] = MakeShader(code, "DrawStrong", SDL_GPU_SHADERSTAGE_FRAGMENT, 1);
@@ -242,9 +260,10 @@ bool GraphicsCardRenderer::Open() {
     // One with each shader, to see whether the card can do it.
     for (const Way::Mixing mixing : {Way::kOver, Way::kBrighter, Way::kStrong}) {
         for (const bool isMesh : {false, true}) {
-            isDone = isDone && FindPipeline({mixing, DepthTest::kAll, true, isMesh, false});
+            isDone = isDone && FindPipeline({mixing, DepthTest::kAll, true, isMesh, false, false});
         }
     }
+    isDone = isDone && FindPipeline({Way::kOver, DepthTest::kAll, true, true, false, true});
     for (int i = 0; i < 8 && isDone; i++) {
         SDL_GPUSamplerCreateInfo info = {};
         info.min_filter = info.mag_filter = (i & 1) != 0 ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST;
@@ -359,15 +378,19 @@ void GraphicsCardRenderer::FreeTexture(int number) {
     textures.erase(found);
 }
 
-bool GraphicsCardRenderer::MakeMesh(int number, const MeshCorner* newCorners, int cornerCount, const uint* numbers,
-                                    int numberCount) {
+bool GraphicsCardRenderer::MakeMesh(int number, const MeshCorner* newCorners, const MeshBend* bends, int cornerCount,
+                                    const uint* numbers, int numberCount) {
     Mesh mesh = {};
     mesh.corners =
         NewBuffer(newCorners, static_cast<std::size_t>(cornerCount) * sizeof(MeshCorner), SDL_GPU_BUFFERUSAGE_VERTEX);
     mesh.numbers = mesh.corners ? NewBuffer(numbers, static_cast<std::size_t>(numberCount) * sizeof(uint),
                                             SDL_GPU_BUFFERUSAGE_INDEX)
                                 : nullptr;
-    if (!mesh.numbers) {
+    if (mesh.numbers && bends) {
+        mesh.bends =
+            NewBuffer(bends, static_cast<std::size_t>(cornerCount) * sizeof(MeshBend), SDL_GPU_BUFFERUSAGE_VERTEX);
+    }
+    if (!mesh.numbers || (bends && !mesh.bends)) {
         Release(mesh);
         return false;
     }
@@ -384,6 +407,7 @@ void GraphicsCardRenderer::FreeMesh(int number) {
 void GraphicsCardRenderer::Release(const Mesh& mesh) {
     SDL_ReleaseGPUBuffer(device, mesh.corners);
     SDL_ReleaseGPUBuffer(device, mesh.numbers);
+    SDL_ReleaseGPUBuffer(device, mesh.bends);
 }
 
 // Leaves out what wasn't sent to the card.
@@ -426,7 +450,7 @@ Batch GraphicsCardRenderer::MakeBatch(const Style& style, bool isStrong) const {
     Batch batch = {};
     batch.texture = style.texture != 0 ? textures.at(style.texture) : plain;
     batch.sampler = samplers[sampler];
-    batch.way = {mixing, style.depthTest, style.hidesFarther, false, false};
+    batch.way = {mixing, style.depthTest, style.hidesFarther, false, false, false};
     batch.keepsSides = style.keepsSides;
     batch.look.blend = static_cast<uint>(style.blend);
     batch.look.opacityTest = static_cast<uint>(style.opacityTest);
@@ -449,6 +473,26 @@ void GraphicsCardRenderer::Draw(const Shape& shape) {
     batches.back().count = static_cast<uint>(corners.size()) - batches.back().first;
 }
 
+// Gives the part of a Bones that a mesh needs.
+std::vector<float> PackBones(const MeshStyle& look) {
+    Bones bones = {};
+    for (int i = 0; i < 3; i++) {
+        const Light& light = look.lights[i];
+        const float colour[3] = {light.red, light.green, light.blue};
+        std::copy_n(light.direction, 3, bones.directions[i]);
+        std::copy_n(colour, look.isLit ? 3 : 0, bones.colours[i]);
+        bones.everywhere[i] = look.isLit ? look.everywhere[i] : 1.0f;
+    }
+    for (int bone = 0; bone < look.boneCount; bone++) {
+        for (int i = 0; i < 12; i++) {
+            bones.rows[bone][i / 4][i % 4] = look.bones[bone * 16 + i % 4 * 4 + i / 4];
+        }
+    }
+    const float* const first = &bones.directions[0][0];
+    return {first, first + (offsetof(Bones, rows) + static_cast<std::size_t>(look.boneCount) * sizeof(bones.rows[0])) /
+                               sizeof(float)};
+}
+
 void GraphicsCardRenderer::Draw(const MeshPart& part) {
     const MeshStyle& look = part.look;
     Batch batch = MakeBatch(look.style, part.isStrong);
@@ -466,7 +510,11 @@ void GraphicsCardRenderer::Draw(const MeshPart& part) {
     for (int i = 0; i < 3; i++) {
         batch.look.fogColour[i] = static_cast<float>(look.fogColour >> i * 8 & 0xFF) / 255;
     }
-    batches.push_back(batch);
+    if (batch.mesh->bends) {
+        batch.way.bends = true;
+        batch.bones = PackBones(look);
+    }
+    batches.push_back(std::move(batch));
 }
 
 // Copies the corners to the card.
@@ -528,14 +576,19 @@ void GraphicsCardRenderer::DrawBatches(SDL_GPUCommandBuffer* commands) {
         const SDL_GPUTextureSamplerBinding texture = {batch.texture, batch.sampler};
         const int side = batch.keepsSides ? size.side : 0;
         const SDL_Rect area = {side, 0, size.width - side * 2, size.height};
-        const SDL_GPUBufferBinding buffer = {batch.mesh ? batch.mesh->corners : cornerBuffer, 0};
+        const SDL_GPUBufferBinding buffers[] = {{batch.mesh ? batch.mesh->corners : cornerBuffer, 0},
+                                                {batch.way.bends ? batch.mesh->bends : nullptr, 0}};
         SDL_BindGPUGraphicsPipeline(pass, pipeline);
         SDL_SetGPUScissor(pass, &area);
-        SDL_BindGPUVertexBuffers(pass, 0, &buffer, 1);
+        SDL_BindGPUVertexBuffers(pass, 0, buffers, batch.way.bends ? 2 : 1);
         SDL_BindGPUFragmentSamplers(pass, 0, &texture, 1);
         SDL_PushGPUFragmentUniformData(commands, 0, &batch.look, sizeof(batch.look));
         if (batch.mesh) {
             SDL_PushGPUVertexUniformData(commands, 1, &batch.placing, sizeof(batch.placing));
+            if (batch.way.bends) {
+                SDL_PushGPUVertexUniformData(commands, 2, batch.bones.data(),
+                                             static_cast<Uint32>(batch.bones.size() * sizeof(float)));
+            }
             const SDL_GPUBufferBinding numbers = {batch.mesh->numbers, 0};
             SDL_BindGPUIndexBuffer(pass, &numbers, SDL_GPU_INDEXELEMENTSIZE_32BIT);
             SDL_DrawGPUIndexedPrimitives(pass, batch.count, 1, batch.first, 0, 0);

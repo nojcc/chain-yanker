@@ -349,7 +349,7 @@ static bool ReadPiece(Data data, uint64_t offset, size_t bones, Model::Piece* pi
         lists[i] = static_cast<uint32_t>(offset + list);
     }
     for (uint32_t i = 0; hasWeights && i < vertices * 8; i++) {
-        // Four bones, as places in the vector unit's memory, then how much each counts.
+        // Four numbers of bones, each times four, and four percentages.
         const uint32_t bone = data[lists[4] + i];
         if (i % 8 < 4 && (bone % 4 != 0 || bone / 4 >= bones)) {
             return false;
@@ -393,17 +393,26 @@ Triangles UnpackTriangles(Data data, const Model::Piece& piece) {
     // Each vertex has a fourth number next to its position. Its highest bit says that no triangle ends here, and the
     // others say which way the triangle faces.
     Triangles triangles;
-    if (piece.weights != 0) {
-        return triangles;
-    }
+    const bool bends = piece.weights != 0;
     for (int i = 0; i < piece.vertices; i++) {
         const uint64_t n = static_cast<uint64_t>(i);
-        const uint64_t position = piece.positions + n * 8;
+        const uint64_t position = piece.positions + n * (bends ? 16 : 8);
         const uint64_t place = piece.coordinates + n * 4;
-        const uint32_t mark = Read16(data, position + 6);
+        const uint32_t mark = Read16(data, position + (bends ? 12 : 6));
         Triangles::Corner corner = {};
         for (uint64_t k = 0; k < 3; k++) {
-            corner.position[k] = static_cast<float>(ReadSigned16(data, position + k * 2)) / 100.0f;
+            corner.position[k] = bends ? ReadFloat(data, position + k * 4)
+                                       : static_cast<float>(ReadSigned16(data, position + k * 2)) / 100.0f;
+        }
+        if (bends) {
+            Triangles::Bend bend = {};
+            const uint64_t entry = piece.weights + n * 8;
+            for (uint64_t k = 0; k < 3; k++) {
+                bend.normal[k] = static_cast<float>(static_cast<int8_t>(data[piece.normals + n * 4 + k])) / 127.0f;
+                bend.bones[k] = data[entry + 1 + k] / 4; // the first one doesn't count
+                bend.shares[k] = static_cast<float>(data[entry + 4 + k]) / 100.0f;
+            }
+            triangles.bends.push_back(bend);
         }
         corner.u = static_cast<float>(ReadSigned16(data, place)) / 4096.0f;
         corner.v = static_cast<float>(ReadSigned16(data, place + 2)) / 4096.0f;

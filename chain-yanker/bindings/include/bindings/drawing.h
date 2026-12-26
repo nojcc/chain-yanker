@@ -69,6 +69,18 @@ typedef struct DrawMeshStyle {
 void Draw_PrepareMesh(const void* mesh, const void* textures);
 void Draw_Mesh(const void* mesh, const void* textures, const DrawMeshStyle* style);
 
+/* The light on a mesh that bends, in the order of red, green and blue. */
+typedef struct DrawLights {
+    float directions[3][3]; /* that each light shines in */
+    float colors[3][3];
+    float everywhere[3];
+} DrawLights;
+
+/* The same for a mesh that bends. Each bone has a matrix, and the style's comes after them. Without lights, the mesh
+ * keeps its own colors. */
+void Draw_BendingMesh(const void* mesh, const void* textures, const DrawMeshStyle* style, const float* bones,
+                      int boneCount, const DrawLights* lights);
+
 /* Forgets every mesh and their textures. */
 void Draw_FreeMeshes(void);
 

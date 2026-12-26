@@ -14,6 +14,7 @@ namespace {
 struct Mesh {
     int triangles;
     uint highestOpacity;
+    int bones; // how many it needs, or 0 if it doesn't bend
 };
 
 std::unique_ptr<Renderer> renderer;
@@ -121,6 +122,11 @@ void DrawShape(const Corner* corners, int count, const Style& style) {
 }
 
 int MakeMesh(const MeshCorner* corners, int cornerCount, const unsigned int* numbers, int numberCount) {
+    return MakeMesh(corners, nullptr, cornerCount, numbers, numberCount);
+}
+
+int MakeMesh(const MeshCorner* corners, const MeshBend* bends, int cornerCount, const unsigned int* numbers,
+             int numberCount) {
     if (cornerCount < 1 || numberCount < 3 || numberCount % 3 != 0 ||
         std::any_of(
             numbers, numbers + numberCount,
@@ -129,7 +135,15 @@ int MakeMesh(const MeshCorner* corners, int cornerCount, const unsigned int* num
                      cornerCount, numberCount);
         return 0;
     }
-    if (!GetRenderer().MakeMesh(lastMesh + 1, corners, cornerCount, numbers, numberCount)) {
+    int bones = 0;
+    for (int i = 0; bends != nullptr && i < cornerCount; i++) {
+        bones = std::max(bones, *std::max_element(bends[i].bones, bends[i].bones + 3) + 1);
+    }
+    if (bones > kMostBones) {
+        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "A mesh can't have %d bones, only up to %d", bones, kMostBones);
+        return 0;
+    }
+    if (!GetRenderer().MakeMesh(lastMesh + 1, corners, bends, cornerCount, numbers, numberCount)) {
         return 0;
     }
     uint highest = 0;
@@ -137,7 +151,7 @@ int MakeMesh(const MeshCorner* corners, int cornerCount, const unsigned int* num
         highest = std::max(highest, OpacityOf(corners[i].colour));
     }
     lastMesh++;
-    meshes[lastMesh] = {numberCount / 3, highest};
+    meshes[lastMesh] = {numberCount / 3, highest, bones};
     return lastMesh;
 }
 
@@ -152,6 +166,11 @@ void DrawMesh(int mesh, int first, int count, const MeshStyle& look) {
     if (found == meshes.end() || first < 0 || count < 0 || count > found->second.triangles - first) {
         SDL_LogError(SDL_LOG_CATEGORY_RENDER, "There is no mesh %d with triangles from %d to %d", mesh, first,
                      first + count);
+        return;
+    }
+    if (found->second.bones > (look.bones != nullptr ? look.boneCount : 0) || look.boneCount > kMostBones) {
+        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "Mesh %d needs %d bones, but gets %d", mesh, found->second.bones,
+                     look.boneCount);
         return;
     }
     uint textureOpacity;

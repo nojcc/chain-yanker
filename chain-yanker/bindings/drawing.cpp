@@ -211,6 +211,7 @@ static const Mesh& FindMesh(const void* place, const void* pack) {
     }
     const std::vector<int>& numbers = FindPack(pack);
     std::vector<Ps2Host::MeshCorner> corners;
+    std::vector<Ps2Host::MeshBend> bends;
     std::vector<unsigned int> triangles;
     for (const Files::Model::Piece& piece : file.pieces) {
         const Files::Triangles unpacked = Files::UnpackTriangles(data, piece);
@@ -222,13 +223,26 @@ static const Mesh& FindMesh(const void* place, const void* pack) {
             const float* position = corner.position;
             corners.push_back({position[0], position[1], position[2], corner.u, corner.v, corner.color});
         }
+        for (const Files::Triangles::Bend& bend : unpacked.bends) {
+            Ps2Host::MeshBend& result = bends.emplace_back();
+            for (int i = 0; i < 3; i++) {
+                result.normal[i] = bend.normal[i];
+                result.shares[i] = bend.shares[i];
+                result.bones[i] = static_cast<unsigned char>(bend.bones[i]);
+            }
+        }
         for (const int number : unpacked.numbers) {
             triangles.push_back(start + static_cast<unsigned int>(number));
         }
     }
+    if (!bends.empty() && bends.size() != corners.size()) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "A mesh isn't drawn: only a part of it bends");
+        return mesh;
+    }
     if (!triangles.empty()) {
-        mesh.number = Ps2Host::MakeMesh(corners.data(), static_cast<int>(corners.size()), triangles.data(),
-                                        static_cast<int>(triangles.size()));
+        mesh.number =
+            Ps2Host::MakeMesh(corners.data(), bends.empty() ? nullptr : bends.data(), static_cast<int>(corners.size()),
+                              triangles.data(), static_cast<int>(triangles.size()));
     }
     return mesh;
 }
@@ -237,7 +251,9 @@ void Draw_PrepareMesh(const void* mesh, const void* textures) {
     FindMesh(mesh, textures);
 }
 
-void Draw_Mesh(const void* place, const void* textures, const DrawMeshStyle* style) {
+// Without lights, the mesh keeps its own colors.
+static void DrawLitMesh(const void* place, const void* textures, const DrawMeshStyle* style, const float* bones,
+                        int boneCount, const DrawLights* lights) {
     static_assert(static_cast<int>(Ps2Host::Blend::kBrighten) == DRAW_BRIGHTEN);
     static_assert(static_cast<int>(Ps2Host::Blend::kContrast) == DRAW_CONTRAST);
     static_assert(static_cast<int>(Ps2Host::Blend::kAddBehind) == DRAW_ADD_BEHIND);
@@ -258,6 +274,19 @@ void Draw_Mesh(const void* place, const void* textures, const DrawMeshStyle* sty
     result.fogStart = style->fogStart;
     result.fogEnd = style->fogEnd;
     result.fogColour = style->fogColor;
+    result.bones = bones;
+    result.boneCount = boneCount;
+    if (lights != nullptr) {
+        result.isLit = true;
+        std::copy_n(lights->everywhere, 3, result.everywhere);
+        for (int i = 0; i < 3; i++) {
+            Ps2Host::Light& light = result.lights[i];
+            std::copy_n(lights->directions[i], 3, light.direction);
+            light.red = lights->colors[i][0];
+            light.green = lights->colors[i][1];
+            light.blue = lights->colors[i][2];
+        }
+    }
     const auto draw = [&](const Mesh::Piece& piece, Ps2Host::OpacityTest test, bool hidesFarther) {
         result.style.texture = piece.texture;
         result.style.opacityTest = test;
@@ -277,6 +306,15 @@ void Draw_Mesh(const void* place, const void* textures, const DrawMeshStyle* sty
             draw(piece, Ps2Host::OpacityTest::kLessOrSame, false);
         }
     }
+}
+
+void Draw_Mesh(const void* place, const void* textures, const DrawMeshStyle* style) {
+    DrawLitMesh(place, textures, style, nullptr, 0, nullptr);
+}
+
+void Draw_BendingMesh(const void* place, const void* textures, const DrawMeshStyle* style, const float* bones,
+                      int boneCount, const DrawLights* lights) {
+    DrawLitMesh(place, textures, style, bones, boneCount, lights);
 }
 
 void Draw_FreeMeshes(void) {

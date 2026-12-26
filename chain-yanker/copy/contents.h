@@ -89,12 +89,17 @@ struct Triangles {
         float u, v;     // a texture goes from 0 to 1, and repeats
         uint32_t color; // as in UnpackTexture
     };
+    struct Bend {
+        float normal[3];
+        int bones[3];
+        float shares[3]; // of each bone
+    };
 
     std::vector<Corner> corners;
+    std::vector<Bend> bends;  // one for each corner of a piece that can bend, or none
     std::vector<int> numbers; // three corners for each triangle. They go clockwise if the triangle faces the viewer
 };
 
-// Returns none for a piece that can bend.
 Triangles UnpackTriangles(Data data, const Model::Piece& piece);
 
 struct Motion {

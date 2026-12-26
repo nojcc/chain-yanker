@@ -354,7 +354,7 @@ static void TestModels() {
     CHECK(body.bones[0].position[2] == 3.0f && body.bones[1].position[1] == -5.0f);
     const Files::Model::Piece& skin = body.pieces[0];
     CHECK(skin.normals == skin.positions + 9 * 16 && skin.coordinates == skin.normals + 48);
-    CHECK(skin.weights == skin.colors + 48 && good[skin.weights] == 4 && good[skin.weights + 5] == 40);
+    CHECK(skin.weights == skin.colors + 48 && good[skin.weights + 1] == 4 && good[skin.weights + 5] == 40);
 
     const auto refuses = [](const Bytes& data, const char* word) {
         return Mentions(Refusal(Files::ReadModel, data), word);
@@ -442,10 +442,29 @@ static void TestTriangles() {
         CHECK(corner.position[2] == 0 && corner.u == expected[i][2] && corner.v == expected[i][3]);
         CHECK(corner.color == 0x80402010);
     }
-    const Bytes bends =
-        MakeModel({{"a", 0, Words({0, 0, 0, Pair(1, -1), 0, 0, 0, Pair(-1, 0)}), {MakePiece(0, 3, true)}}});
-    CHECK(Files::ReadMesh(Data(bends).subspan(0x20), &mesh, &error));
-    CHECK(Files::UnpackTriangles(Data(bends).subspan(0x20), mesh.pieces[0]).numbers.empty());
+    CHECK(triangles.bends.empty());
+
+    // One that bends has its positions in floats, 16 bytes each, then normals from -127 to 127.
+    Bytes piece = MakePiece(0, 3, true);
+    const float places[3][3] = {{0.5f, 2, -1}, {4, 0.25f, 0}, {0, 0, 8}};
+    for (size_t i = 0; i < 3; i++) {
+        for (size_t k = 0; k < 3; k++) {
+            Put32(&piece, 0x20 + i * 16 + k * 4, Float(places[i][k]));
+        }
+        Put32(&piece, 0x2C + i * 16, i < 2 ? 0x8000 : 1);
+        Put32(&piece, 0x50 + i * 4, i == 1 ? 0x7F : 0x8100); // to the right, or up
+    }
+    const Bytes bending = MakeModel({{"a", 0, Words({0, 0, 0, Pair(1, -1), 0, 0, 0, Pair(-1, 0)}), {piece}}});
+    CHECK(Files::ReadMesh(Data(bending).subspan(0x20), &mesh, &error));
+    const Files::Triangles bent = Files::UnpackTriangles(Data(bending).subspan(0x20), mesh.pieces[0]);
+    CHECK((bent.numbers == std::vector<int>{0, 1, 2}) && bent.corners.size() == 3 && bent.bends.size() == 3);
+    for (size_t i = 0; i < 3 && i < bent.bends.size(); i++) {
+        const Files::Triangles::Bend& bend = bent.bends[i];
+        CHECK(std::equal(places[i], places[i] + 3, bent.corners[i].position));
+        CHECK(bend.normal[0] == (i == 1 ? 1.0f : 0.0f) && bend.normal[1] == (i == 1 ? 0.0f : -1.0f));
+        CHECK(bend.bones[0] == 1 && bend.bones[1] == 0 && bend.shares[0] == 0.6f && bend.shares[1] == 0.4f);
+        CHECK(bend.shares[2] == 0);
+    }
     TryDamage(Bytes(data.begin(), data.end()), [](Data damaged) {
         Files::Model::Mesh result;
         std::string reason;

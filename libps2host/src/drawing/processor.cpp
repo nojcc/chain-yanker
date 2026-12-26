@@ -75,8 +75,42 @@ Colour ReadTexture(const Texture& texture, const Style& style, float u, float v)
 
 struct Mesh {
     std::vector<MeshCorner> corners;
+    std::vector<MeshBend> bends; // as many, or none
     std::vector<uint> numbers;
 };
+
+// Moves a corner with its bones, and multiplies its colour by the light on it.
+void Bend(const MeshBend& bend, const MeshStyle& style, MeshCorner* corner, Colour* colour) {
+    const float from[3] = {corner->x, corner->y, corner->z};
+    float place[3] = {}, normal[3] = {};
+    for (int i = 0; i < 3; i++) {
+        const float* const bone = &style.bones[bend.bones[i] * 16];
+        for (int row = 0; row < 3; row++) {
+            const float *const m = &bone[row], *const n = bend.normal;
+            place[row] += (m[0] * from[0] + m[4] * from[1] + m[8] * from[2] + m[12]) * bend.shares[i];
+            normal[row] += (m[0] * n[0] + m[4] * n[1] + m[8] * n[2]) * bend.shares[i];
+        }
+    }
+    corner->x = place[0];
+    corner->y = place[1];
+    corner->z = place[2];
+    if (!style.isLit) {
+        return;
+    }
+    const float length = std::sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
+    const float scale = length > 0 ? 1 / length : 0;
+    float light[3] = {style.everywhere[0], style.everywhere[1], style.everywhere[2]};
+    for (const Light& one : style.lights) {
+        const float* const d = one.direction;
+        const float share = std::max(-(d[0] * normal[0] + d[1] * normal[1] + d[2] * normal[2]) * scale, 0.0f);
+        light[0] += one.red * share;
+        light[1] += one.green * share;
+        light[2] += one.blue * share;
+    }
+    colour->red *= light[0];
+    colour->green *= light[1];
+    colour->blue *= light[2];
+}
 
 // What changes evenly over a triangle in the picture. In a mesh, that isn't so for the parts after the nearness, which
 // is 1 divided by the distance. Only what they are times the nearness changes evenly.
@@ -114,9 +148,11 @@ class ProcessorRenderer : public Renderer {
     void FreeTexture(int number) override {
         textures.erase(number);
     }
-    bool MakeMesh(int number, const MeshCorner* corners, int cornerCount, const uint* numbers,
+    bool MakeMesh(int number, const MeshCorner* corners, const MeshBend* bends, int cornerCount, const uint* numbers,
                   int numberCount) override {
-        meshes[number] = {{corners, corners + cornerCount}, {numbers, numbers + numberCount}};
+        meshes[number] = {{corners, corners + cornerCount},
+                          {bends, bends + (bends ? cornerCount : 0)},
+                          {numbers, numbers + numberCount}};
         return true;
     }
     void FreeMesh(int number) override {
@@ -217,12 +253,15 @@ void ProcessorRenderer::Draw(const MeshPart& part) {
     const Look look = {style.style,  FindTexture(style.style), style.hidesBacks, style.fogStart,
                        style.fogEnd, ToColour(style.fogColour)};
     const auto place = [&](uint number) {
-        const MeshCorner& corner = mesh.corners[number];
+        MeshCorner corner = mesh.corners[number];
+        Colour colour = ToColour(corner.colour);
+        if (!mesh.bends.empty()) {
+            Bend(mesh.bends[number], style, &corner, &colour);
+        }
         const auto row = [&](int i) {
             const float* const m = &style.matrix[i];
             return double{m[0]} * corner.x + double{m[4]} * corner.y + double{m[8]} * corner.z + double{m[12]};
         };
-        const Colour colour = ToColour(corner.colour);
         return FarPoint{row(0),
                         row(1),
                         row(2),

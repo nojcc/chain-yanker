@@ -92,7 +92,7 @@ What each vertex has depends on whether the piece can bend:
 | Normal | 4 bytes with signs | |
 | Texture coordinates | 2 numbers of 16 bits | 2 numbers of 16 bits |
 | Colour | Red, green, blue and opacity, a byte each. An opacity of 0x80 is fully opaque | The same |
-| Bones | 4 bytes, each four times the number of a bone, then 4 percentages that add up to 100 | |
+| Bones | 4 bytes, each four times the number of a bone, then 4 percentages that add up to 100. Only the last three bones are used, with the first three percentages | |
 
 The vertices of a piece are strips of triangles: each vertex makes one with the two before it. If bit 15 of a position's fourth number is set, that vertex doesn't make a triangle, so a new strip can start. The first two vertices always have it. The other bits say which side of the triangle can be seen: if they're all 0, the first two vertices trade places. The three then go clockwise when the triangle faces the viewer.
 
