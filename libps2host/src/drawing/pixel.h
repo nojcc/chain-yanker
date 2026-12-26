@@ -19,6 +19,7 @@ struct Colour {
 #define BLEND_MIX 1u
 #define BLEND_ADD 2u
 #define BLEND_TAKE_AWAY 3u
+#define BLEND_BRIGHTEN 4u
 
 PIXEL_CODE float Limit(float part) {
     return part < 0.0f ? 0.0f : part > 1.0f ? 1.0f : part;
@@ -31,6 +32,18 @@ PIXEL_CODE Colour Multiply(Colour texel, Colour colour) {
     colour.green = Limit(texel.green * colour.green * full);
     colour.blue = Limit(texel.blue * colour.blue * full);
     colour.opacity = Limit(texel.opacity * colour.opacity * full);
+    return colour;
+}
+
+// How much of a mesh's own colour is left at a distance, with fog from one distance to another.
+PIXEL_CODE float ClearShare(float distance, float start, float end) {
+    return start == end ? 1.0f : Limit((end - distance) / (end - start));
+}
+
+PIXEL_CODE Colour AddFog(Colour colour, Colour fog, float clear) {
+    colour.red = fog.red + (colour.red - fog.red) * clear;
+    colour.green = fog.green + (colour.green - fog.green) * clear;
+    colour.blue = fog.blue + (colour.blue - fog.blue) * clear;
     return colour;
 }
 
@@ -71,6 +84,9 @@ PIXEL_CODE float BlendPart(uint blend, float share, float part, float before) {
 // The picture's colour once a shape's was drawn over it. The picture has no opacity of its own.
 PIXEL_CODE Colour DrawOver(uint blend, Colour colour, Colour before) {
     const float share = ShareOf(blend, colour);
+    if (blend == BLEND_BRIGHTEN) {
+        colour = before; // what's added is a share of what was there
+    }
     before.red = BlendPart(blend, share, colour.red, before.red);
     before.green = BlendPart(blend, share, colour.green, before.green);
     before.blue = BlendPart(blend, share, colour.blue, before.blue);

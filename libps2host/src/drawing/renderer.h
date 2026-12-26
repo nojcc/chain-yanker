@@ -28,7 +28,14 @@ struct Shape {
     const Corner* corners;
     int count;
     Style style;
-    bool isStrong; // its opacity can be above full
+    bool isStrong; // its opacity can be above full, in a way that matters
+};
+
+struct MeshPart {
+    int mesh;
+    int first, count; // triangles
+    const MeshStyle& look;
+    bool isStrong;
 };
 
 class Renderer {
@@ -39,12 +46,16 @@ class Renderer {
 
     const View view;
 
-    // Textures have the numbers that they're given. Making one fails with a reason in the log.
+    // Textures and meshes have the numbers that they're given. Making one fails with a reason in the log.
     virtual bool MakeTexture(int number, const uint* colours, int width, int height) = 0;
     virtual void FreeTexture(int number) = 0;
+    virtual bool MakeMesh(int number, const MeshCorner* corners, int cornerCount, const uint* numbers,
+                          int numberCount) = 0;
+    virtual void FreeMesh(int number) = 0;
 
     virtual void Start(const Size& size, uint colour) = 0;
     virtual void Draw(const Shape& shape) = 0;
+    virtual void Draw(const MeshPart& part) = 0;
     virtual void Show() = 0;
 
     // Reads the picture that was shown last, as colours in rows whose opacity is 0xFF. Returns false if that fails.
@@ -52,7 +63,7 @@ class Renderer {
 };
 
 // The one in use, which is the processor's until another one was set. Setting one, or null for that one again, frees
-// all textures.
+// all textures and meshes.
 Renderer& GetRenderer();
 void SetRenderer(std::unique_ptr<Renderer> renderer);
 

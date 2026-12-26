@@ -11,13 +11,40 @@ namespace Ps2Host {
 namespace Rendering {
 namespace {
 
+struct Mesh {
+    int triangles;
+    uint highestOpacity;
+};
+
 std::unique_ptr<Renderer> renderer;
 std::unordered_map<int, uint> textures; // the highest opacity in each one
-int lastTexture;
+std::unordered_map<int, Mesh> meshes;
+int lastTexture, lastMesh;
 bool hasPicture; // that was started, and not shown yet
 
 uint OpacityOf(uint colour) {
     return colour >> 24;
+}
+
+// Finds the highest opacity that a texture has, or logs that there's no such texture and returns false.
+bool FindOpacity(int texture, uint* opacity) {
+    *opacity = 0x80;
+    if (texture == 0) {
+        return true;
+    }
+    const auto found = textures.find(texture);
+    if (found == textures.end()) {
+        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "There is no texture %d to draw with", texture);
+        return false;
+    }
+    *opacity = found->second;
+    return true;
+}
+
+// Whether an opacity above full makes a difference that a graphics card can't make by itself.
+bool IsStrong(Blend blend, float colourOpacity, uint textureOpacity) {
+    return (blend == Blend::kMix || blend == Blend::kBrighten) &&
+           colourOpacity * static_cast<float>(textureOpacity) > 0x80 * 0x80;
 }
 
 } // namespace
@@ -32,6 +59,7 @@ Renderer& GetRenderer() {
 void SetRenderer(std::unique_ptr<Renderer> newRenderer) {
     renderer = std::move(newRenderer);
     textures.clear();
+    meshes.clear();
     hasPicture = false;
 }
 
@@ -78,23 +106,59 @@ void StartPicture(int width, int height, unsigned int colour) {
 }
 
 void DrawShape(const Corner* corners, int count, const Style& style) {
-    uint textureOpacity = 0x80;
-    if (style.texture != 0) {
-        const auto found = textures.find(style.texture);
-        if (found == textures.end()) {
-            SDL_LogError(SDL_LOG_CATEGORY_RENDER, "There is no texture %d to draw with", style.texture);
-            return;
-        }
-        textureOpacity = found->second;
-    }
-    if (!hasPicture || count < 3 || style.opacityTest == OpacityTest::kNever) {
+    uint textureOpacity;
+    if (!FindOpacity(style.texture, &textureOpacity) || !hasPicture || count < 3 ||
+        style.opacityTest == OpacityTest::kNever) {
         return;
     }
     uint highest = 0;
     for (int i = 0; i < count; i++) {
         highest = std::max(highest, OpacityOf(corners[i].colour));
     }
-    GetRenderer().Draw({corners, count, style, style.blend == Blend::kMix && highest * textureOpacity > 0x80 * 0x80});
+    GetRenderer().Draw({corners, count, style, IsStrong(style.blend, static_cast<float>(highest), textureOpacity)});
+}
+
+int MakeMesh(const MeshCorner* corners, int cornerCount, const unsigned int* numbers, int numberCount) {
+    if (cornerCount < 1 || numberCount < 3 || numberCount % 3 != 0 ||
+        std::any_of(
+            numbers, numbers + numberCount,
+            [&](unsigned int number) { return number >= static_cast<unsigned int>(cornerCount); })) {
+        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "A mesh with %d corners can't have triangles from these %d numbers",
+                     cornerCount, numberCount);
+        return 0;
+    }
+    if (!GetRenderer().MakeMesh(lastMesh + 1, corners, cornerCount, numbers, numberCount)) {
+        return 0;
+    }
+    uint highest = 0;
+    for (int i = 0; i < cornerCount; i++) {
+        highest = std::max(highest, OpacityOf(corners[i].colour));
+    }
+    lastMesh++;
+    meshes[lastMesh] = {numberCount / 3, highest};
+    return lastMesh;
+}
+
+void FreeMesh(int mesh) {
+    if (meshes.erase(mesh) != 0) {
+        GetRenderer().FreeMesh(mesh);
+    }
+}
+
+void DrawMesh(int mesh, int first, int count, const MeshStyle& look) {
+    const auto found = meshes.find(mesh);
+    if (found == meshes.end() || first < 0 || count < 0 || count > found->second.triangles - first) {
+        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "There is no mesh %d with triangles from %d to %d", mesh, first,
+                     first + count);
+        return;
+    }
+    uint textureOpacity;
+    if (!FindOpacity(look.style.texture, &textureOpacity) || !hasPicture || count == 0 ||
+        look.style.opacityTest == OpacityTest::kNever) {
+        return;
+    }
+    const float highest = std::min(static_cast<float>(found->second.highestOpacity) * look.tint.opacity, 255.0f);
+    GetRenderer().Draw({mesh, first, count, look, IsStrong(look.style.blend, highest, textureOpacity)});
 }
 
 void ShowPicture() {

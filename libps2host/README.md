@@ -42,13 +42,18 @@ It works on 64-bit ARM and x86 processors.
 
 ## Drawing
 
-`StartPicture` starts a picture, `DrawShape` draws triangles in it, and `ShowPicture` shows it in the window. This takes the place of the console's graphics chip without being like it: a program's drawing code calls these functions instead of making packets for the chip.
+`StartPicture` starts a picture, `DrawShape` and `DrawMesh` draw triangles in it, and `ShowPicture` shows it in the window. This takes the place of the console's graphics chip without being like it: a program's drawing code calls these functions instead of making packets for the chip.
 
 | | Supported | Not yet |
 |---|---|---|
-| Shapes | Strips of triangles, with a depth, a colour and a place in a texture for each corner | Models, lines and points |
+| Shapes | Strips of triangles, with a depth, a colour and a place in a texture for each corner | Lines and points |
+| Meshes | Triangles in a space of their own, with a matrix, a colour and fog for all of them | Bones and lights |
 | Textures | 32-bit colours, smoothed or not, repeating or not | Pictures that were drawn before, smaller copies for what is far away |
-| Pixels | Colours that replace what is there, mix with it, add to it or take away from it. Tests of opacity and depth | Fog |
+| Pixels | Colours that replace what is there, mix with it, add to it, take away from it or make it brighter. Tests of opacity and depth | |
+
+A shape's corners are places in the picture. They're for what a program works out anew for each picture, such as menus. A mesh stays the same from one picture to the next, like the scenery of a level, so `MakeMesh` takes its corners once, and a graphics card keeps them. For each picture, `DrawMesh` gets a matrix that turns the mesh's places into places in the picture, with a distance to divide them by. What is too near or too far away is cut off, and triangles that face away can be left out.
+
+The colours of a mesh follow its surface, as its texture does. The console changes them evenly across the picture instead, so a colour between two corners at different distances can differ a little.
 
 `SetVideo` chooses what draws, before `OpenWindow`:
 
@@ -57,7 +62,7 @@ It works on 64-bit ARM and x86 processors.
 
 Both can draw in up to 4 times the resolution that a program asks for, and in every shape from 4 by 3 to 4 by 1. The places in a picture stay the same: a wider one has more on both sides of them.
 
-What becomes of a pixel comes from one file, `src/drawing/pixel.h`, which is compiled both as C++ and as part of the shaders. A graphics card mixes colours by itself, except where an opacity is above full, as the console's data allows. There the shader reads the pixel that is already in the picture. The tests have values worked out by hand for both, and compare the two on random shapes: colours can be a level off, and at the edge of a shape or of a texture's pixel a card can round to the other side.
+What becomes of a pixel comes from one file, `src/drawing/pixel.h`, which is compiled both as C++ and as part of the shaders. A graphics card mixes colours by itself, except where an opacity is above full, as the console's data allows. There the shader reads the pixel that is already in the picture. The tests have values worked out by hand for both, and compare the two on random shapes and meshes: colours can be a level off, and at the edge of a shape or of a texture's pixel a card can round to the other side.
 
 Reading the pixel that is already there needs Metal: SDL has no way to do that with Vulkan or Direct3D. Other systems draw on the processor. The shaders are compiled when the window opens.
 

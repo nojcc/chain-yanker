@@ -182,6 +182,10 @@ static void TestBlend() {
         {Blend::kTakeAway, 0x20, 0xC88A32},                                // 50, 137.5, 200
         {Blend::kTakeAway, 0x80, 0xC86400},                                // -100, 100, 200
         {Blend::kTakeAway, 0xC0, 0xC84B00},                                // -200, 75, 200
+        {Blend::kBrighten, 0x00, kBack},                                   // the shape's own colour doesn't matter
+        {Blend::kBrighten, 0x40, 0xFFE196},                                // 150, 225, 300
+        {Blend::kBrighten, 0x80, 0xFFFFC8},                                // 200, 300, 400
+        {Blend::kBrighten, 0xA0, 0xFFFFE1},                                // 225, 337.5, 450
     };
     for (const auto& test : cases) {
         StartPicture(4, 4, kBack);
@@ -285,6 +289,18 @@ static void TestDepth() {
     Rectangle(0, 0, 2, 2, 0x80000002, never, 1);
     Rectangle(0, 0, 2, 1, 0x80000003, nearer, 0.5f);
     CHECK(Take(2, 2).HasOnly(0, 0, 2, 1, 3, 0));
+
+    // A shape that doesn't hide what is farther away is still hidden by what is nearer.
+    StartPicture(2, 2, 0);
+    Style thin = nearer;
+    thin.hidesFarther = false;
+    Rectangle(0, 0, 2, 2, 0x80000001, thin, 0.5f);
+    CHECK(Take(2, 2).HasOnly(0, 0, 2, 2, 1, 0));
+    StartPicture(2, 2, 0);
+    Rectangle(0, 0, 2, 2, 0x80000001, thin, 0.5f);
+    Rectangle(0, 0, 2, 2, 0x80000002, nearer, 0.25f);
+    Rectangle(0, 0, 2, 2, 0x80000003, thin, 0.125f);
+    CHECK(Take(2, 2).HasOnly(0, 0, 2, 2, 2, 0));
 }
 
 static void TestTextures() {
@@ -363,6 +379,170 @@ static void TestTextures() {
     CHECK(other != 0 && other != texture);
 }
 
+// Looks along z from the middle of a picture with 16 by 8 places. At a distance of 1, one unit has 16 places. The depth
+// is 1 at the first distance, and 0 at the second one.
+static MeshStyle View16(float nearest, float farthest) {
+    const float slope = nearest / (farthest - nearest);
+    MeshStyle style;
+    const float matrix[] = {16, 0, 0, 0, 0, 16, 0, 0, 8, 4, -slope, 1, 0, 0, slope * farthest, 0};
+    std::copy(std::begin(matrix), std::end(matrix), style.matrix);
+    return style;
+}
+
+// A wall from one place to another on the ground, 200 units high. The texture goes from 0 to 1 along it.
+static int MakeWall(float x0, float z0, float x1, float z1, uint colour0, uint colour1) {
+    const MeshCorner corners[] = {{x0, -100, z0, 0, 0, colour0},
+                                  {x0, 100, z0, 0, 1, colour0},
+                                  {x1, -100, z1, 1, 0, colour1},
+                                  {x1, 100, z1, 1, 1, colour1}};
+    const uint numbers[] = {0, 1, 2, 2, 1, 3};
+    return MakeMesh(corners, 4, numbers, 6);
+}
+
+static void TestMeshes() {
+    Use({1, 4, 3});
+    constexpr uint kFront = 0x80C08040, kBack = 0x302010;
+    const auto take = [&](int mesh, const MeshStyle& style) {
+        StartPicture(16, 8, kBack);
+        DrawMesh(mesh, 0, 2, style);
+        return Take(16, 8);
+    };
+
+    // 1 by 0.5 units at a distance of 2 have 8 by 4 places. The second triangle has the lower right half of them.
+    const MeshCorner corners[] = {{-0.5f, -0.25f, 2, 0, 0, kFront},
+                                  {0.5f, -0.25f, 2, 0, 0, kFront},
+                                  {-0.5f, 0.25f, 2, 0, 0, kFront},
+                                  {0.5f, 0.25f, 2, 0, 0, kFront}};
+    const uint numbers[] = {0, 1, 2, 2, 1, 3};
+    const int square = MakeMesh(corners, 4, numbers, 6);
+    MeshStyle style = View16(0.5f, 100);
+    CHECK(take(square, style).HasOnly(4, 2, 12, 6, kFront & 0xFFFFFF, kBack));
+    StartPicture(16, 8, kBack);
+    DrawMesh(square, 1, 1, style);
+    Picture picture = Take(16, 8);
+    CHECK(picture.Is(4, 2, kBack) && picture.Is(6, 3, kBack) && picture.Is(11, 5, kFront & 0xFFFFFF));
+
+    // Half the red, 0.74 times the green, which is 94.72, and 1.5 times the blue, which is more than there can be.
+    style.tint = {0.5f, 0.74f, 1.5f, 1};
+    CHECK(take(square, style).Is(8, 4, 0xFF5F20));
+
+    // The fog's share grows with the distance: 0, 1/4, 1/2 and 1 of it.
+    style = View16(0.5f, 100);
+    style.fogColour = 0x20;
+    const struct {
+        float start, end;
+        uint result;
+    } fogs[] = {{2, 4, 0xC08040}, {1, 5, 0x906038}, {1, 3, 0x604030}, {1, 2, 0x000020}, {0.5f, 1, 0x000020}};
+    for (const auto& fog : fogs) {
+        style.fogStart = fog.start;
+        style.fogEnd = fog.end;
+        CHECK(take(square, style).HasOnly(4, 2, 12, 6, fog.result, kBack));
+    }
+    // It leaves the opacity alone: half of 0x906038 and half of what was there.
+    style.fogStart = 1;
+    style.fogEnd = 5;
+    style.tint.opacity = 0.5f;
+    style.style.blend = Blend::kMix;
+    CHECK(take(square, style).HasOnly(4, 2, 12, 6, 0x604024, kBack));
+
+    // One of its triangles goes clockwise, and the other one the other way round. Seen from behind, it's the opposite.
+    const uint both[] = {0, 1, 2, 1, 2, 3};
+    const int mixed = MakeMesh(corners, 4, both, 6);
+    style = View16(0.5f, 100);
+    style.hidesBacks = true;
+    picture = take(mixed, style);
+    CHECK(picture.Is(5, 3, kFront & 0xFFFFFF) && picture.Is(6, 5, kBack) && picture.Is(11, 5, kBack));
+    style.matrix[0] = -16;
+    picture = take(mixed, style);
+    CHECK(picture.Is(11, 3, kBack) && picture.Is(9, 5, kFront & 0xFFFFFF) && picture.Is(4, 5, kFront & 0xFFFFFF));
+    FreeMesh(mixed);
+
+    // What isn't between the nearest and the farthest distance is left out.
+    CHECK(take(square, View16(1.99f, 2.01f)).HasOnly(4, 2, 12, 6, kFront & 0xFFFFFF, kBack));
+    CHECK(take(square, View16(2.01f, 100)).HasOnly(0, 0, 0, 0, 0, kBack));
+    CHECK(take(square, View16(0.5f, 1.99f)).HasOnly(0, 0, 0, 0, 0, kBack));
+
+    // Something nearer hides it, whether that's a shape or a mesh. The depth at 2 is 99 / 98 * 0.5 - 1 / 98 = 0.49.
+    style = View16(1, 99);
+    style.style.depthTest = DepthTest::kNearer;
+    for (const bool isNearer : {false, true}) {
+        StartPicture(16, 8, kBack);
+        Rectangle(0, 0, 8, 8, 0x80000001, {}, isNearer ? 0.5f : 0.49f);
+        DrawMesh(square, 0, 2, style);
+        picture = Take(16, 8);
+        CHECK(picture.Is(5, 3, isNearer ? 1 : 0xC08040) && picture.Is(9, 3, 0xC08040));
+    }
+    FreeMesh(square);
+
+    // A wall from (-0.5, 1) to (2, 4) goes from the left end of the picture to the right one. Halfway through the
+    // picture is a fifth of its length. A quarter is at x = 9.14, a half at 12.8 and three quarters at 14.77. x = 9
+    // counts as the quarter, because a texture is read a little to the right of its place. The red grows with the
+    // length.
+    const int wall = MakeWall(-0.5f, 1, 2, 4, 0x80000000, 0x800000A0);
+    const uint texels[] = {0x80808010, 0x80808020, 0x80808030, 0x80808040};
+    const int texture = MakeTexture(texels, 4, 1);
+    style = View16(0.5f, 100);
+    picture = take(wall, style);
+    CHECK(picture.Is(0, 4, 0) && picture.Is(8, 0, 32) && picture.Is(12, 7, 69) && picture.Is(15, 3, 126));
+    style.style.texture = texture;
+    FreeMesh(wall);
+    const int plain = MakeWall(-0.5f, 1, 2, 4, 0x80808080, 0x80808080);
+    const auto isColumn = [&](int x, uint colour) { return picture.Is(x, 0, colour) && picture.Is(x, 7, colour); };
+    picture = take(plain, style);
+    for (int x = 0; x < 16; x++) {
+        CHECK(isColumn(x, texels[x < 9 ? 0 : x < 13 ? 1 : x < 15 ? 2 : 3] & 0xFFFFFF));
+    }
+    // Moved by half of the texture, which repeats.
+    style.moveU = 0.5f;
+    style.style.repeatsAcross = true;
+    picture = take(plain, style);
+    for (int x = 0; x < 16; x++) {
+        CHECK(isColumn(x, texels[x < 9 ? 2 : x < 13 ? 3 : x < 15 ? 0 : 1] & 0xFFFFFF));
+    }
+
+    // The ground, 1 unit below the viewer, from far behind to a distance of 10. It ends at y = 5.6.
+    const MeshCorner ground[] = {{-900, 1, -50, 0, 0, kFront},
+                                 {900, 1, -50, 0, 0, kFront},
+                                 {-900, 1, 10, 0, 0, kFront},
+                                 {900, 1, 10, 0, 0, kFront}};
+    const int floor = MakeMesh(ground, 4, numbers, 6);
+    CHECK(take(floor, View16(0.1f, 600)).HasOnly(0, 6, 16, 8, kFront & 0xFFFFFF, kBack));
+    CHECK(take(floor, View16(0.00001f, 600)).HasOnly(0, 6, 16, 8, kFront & 0xFFFFFF, kBack));
+
+    // A picture keeps a mesh that's freed before it's shown.
+    StartPicture(16, 8, kBack);
+    DrawMesh(floor, 0, 2, View16(0.1f, 600));
+    FreeMesh(floor);
+    CHECK(Take(16, 8).HasOnly(0, 6, 16, 8, kFront & 0xFFFFFF, kBack));
+    FreeTexture(texture);
+
+    // None of these are drawn.
+    StartPicture(16, 8, kBack);
+    DrawMesh(floor, 0, 2, View16(0.1f, 600));
+    style = View16(0.5f, 100);
+    DrawMesh(plain, 1, 2, style);
+    DrawMesh(plain, -1, 1, style);
+    DrawMesh(plain, 0, 0, style);
+    style.style.texture = texture;
+    DrawMesh(plain, 0, 2, style);
+    CHECK(Take(16, 8).HasOnly(0, 0, 0, 0, 0, kBack));
+    const uint tooHigh[] = {0, 1, 4};
+    CHECK(MakeMesh(ground, 4, tooHigh, 3) == 0 && MakeMesh(ground, 4, numbers, 5) == 0);
+    CHECK(MakeMesh(ground, 0, numbers, 0) == 0);
+    FreeMesh(plain);
+
+    // A wider picture in a higher resolution has more of it on both sides.
+    Use({2, 16, 9});
+    StartPicture(16, 8, kBack);
+    const int wide = MakeMesh(corners, 4, numbers, 6);
+    style = View16(0.5f, 100);
+    style.matrix[0] = 40; // from -2 to 18
+    DrawMesh(wide, 0, 2, style);
+    picture = Take(16, 8);
+    CHECK(picture.size.side == 5 && picture.HasOnly(1, 4, 41, 12, kFront & 0xFFFFFF, kBack));
+    FreeMesh(wide);
+}
+
 // Places stay the same in a higher resolution, and a wider picture has more on both sides.
 static void TestSizes() {
     const struct {
@@ -437,6 +617,36 @@ static void TestSame() {
             }
             shapes.push_back(std::move(shape));
         }
+        // Every other picture also has a mesh, some of it behind the viewer or beside the picture.
+        std::vector<MeshCorner> corners;
+        std::vector<uint> numbers;
+        MeshStyle look;
+        const auto between = [&](float low, float high) {
+            return low + (high - low) * static_cast<float>(pick(4096)) / 4096;
+        };
+        for (int c = 0; c < 24; c++) {
+            corners.push_back({between(-4, 4), between(-3, 3), between(-1, 9), between(-1, 2), between(-1, 2),
+                               static_cast<uint>(random())});
+        }
+        for (int c = 0; c < 60; c++) {
+            numbers.push_back(static_cast<uint>(pick(24)));
+        }
+        look.style = shapes[0].style;
+        look.style.blend = static_cast<Blend>(pick(5));
+        look.style.hidesFarther = pick(2) != 0;
+        look.style.keepsSides = false;
+        const float matrix[] = {120, 0, 0, 0, 0, 120, 0, 0, 80, 56, -0.0125f, 1, 0, 0, 0.1f, 0}; // from 0.1 to 8
+        std::copy(std::begin(matrix), std::end(matrix), look.matrix);
+        look.tint = {between(0, 2), between(0, 2), between(0, 2), between(0, 2)};
+        look.moveU = between(0, 1);
+        look.fogStart = 1;
+        look.fogEnd = pick(2) != 0 ? 7.0f : 1.0f;
+        look.fogColour = 0x907050;
+        // A triangle that makes the picture up to three times as bright does the same to a difference of a level, and
+        // so does the next one that covers it. That's why there's only one.
+        const bool brightens = look.style.blend == Blend::kBrighten;
+        const int triangles = brightens ? 1 : static_cast<int>(numbers.size()) / 3;
+
         const View view = {1 + i % 4, i % 3 == 0 ? 16 : 4, i % 3 == 0 ? 9 : 3};
         const auto draw = [&] {
             Use(view);
@@ -447,15 +657,24 @@ static void TestSame() {
                 style.texture = style.texture != 0 ? texture : 0;
                 DrawShape(shape.corners.data(), static_cast<int>(shape.corners.size()), style);
             }
+            if (i % 2 != 0) {
+                const int mesh = MakeMesh(corners.data(), static_cast<int>(corners.size()), numbers.data(),
+                                          static_cast<int>(numbers.size()));
+                look.style.texture = look.style.texture != 0 ? texture : 0;
+                DrawMesh(mesh, 0, triangles, look);
+                look.style.texture = look.style.texture != 0 ? 1 : 0;
+                FreeMesh(mesh);
+            }
             return Take(kWidth, kHeight);
         };
         const Picture drawn = draw();
         device = nullptr;
         const Picture expected = draw();
         device = card;
+        const int close = i % 2 != 0 && brightens ? 3 : 1;
         std::size_t far = 0;
         for (std::size_t p = 0; p < drawn.colours.size(); p++) {
-            far += Difference(drawn.colours[p], expected.colours[p]) > 1 ? 1 : 0;
+            far += Difference(drawn.colours[p], expected.colours[p]) > close ? 1 : 0;
         }
         std::printf("%d: %.3f%% of the pixels differ\n", i,
                     100.0 * static_cast<double>(far) / static_cast<double>(drawn.colours.size()));
@@ -515,7 +734,8 @@ static void TestWindow() {
 int main(int argc, char** argv) {
     const TestCase cases[] = {{"rectangles", TestRectangles}, {"triangles", TestTriangles}, {"blend", TestBlend},
                               {"opacity", TestOpacity},       {"depth", TestDepth},         {"textures", TestTextures},
-                              {"sizes", TestSizes},           {"same", TestSame},           {"window", TestWindow}};
+                              {"meshes", TestMeshes},         {"sizes", TestSizes},         {"same", TestSame},
+                              {"window", TestWindow}};
     if (argc == 3 && std::strcmp(argv[2], "card") == 0) {
         device = OpenTestDevice(Rendering::kShaderFormat);
         argc = 2;

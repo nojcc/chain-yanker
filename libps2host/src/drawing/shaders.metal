@@ -13,6 +13,13 @@ struct Corner {
     float4 colour [[attribute(2)]];
 };
 
+// What is done to every corner of a mesh.
+struct Placing {
+    float4x4 matrix;
+    float4 tint; // the corners' colours are multiplied by it
+    float2 move; // in the texture
+};
+
 struct Inside {
     float4 position [[position]];
     float2 texturePlace;
@@ -30,8 +37,23 @@ vertex Inside PlaceCorner(Corner corner [[stage_in]], constant Picture& picture 
     return result;
 }
 
+vertex Inside PlaceMeshCorner(Corner corner [[stage_in]], constant Picture& picture [[buffer(0)]],
+                              constant Placing& placing [[buffer(1)]]) {
+    // The same, but the last part is the distance, which the card divides the others by.
+    const float4 place = placing.matrix * float4(corner.place, 1);
+    const float x = place.x * picture.resolution + (picture.side + 0.5f) * place.w;
+    const float y = place.y * picture.resolution + 0.5f * place.w;
+    Inside result;
+    result.position = float4(x / picture.width * 2 - place.w, place.w - y / picture.height * 2, place.z, place.w);
+    result.texturePlace = corner.texturePlace + placing.move;
+    result.colour = saturate(corner.colour * placing.tint);
+    return result;
+}
+
 struct Look {
     uint blend, opacityTest, opacity, isSmooth;
+    float fogStart, fogEnd;
+    float fogRed, fogGreen, fogBlue;
 };
 
 static Colour FindColour(Inside in, constant Look& look, texture2d<float> texture, sampler how) {
@@ -48,22 +70,51 @@ static Colour FindColour(Inside in, constant Look& look, texture2d<float> textur
     return colour;
 }
 
-// The card adds this to what is in the picture, or takes it away. The last part is how much of the picture goes before
-// that.
-fragment float4 Draw(Inside in [[stage_in]], constant Look& look [[buffer(0)]], texture2d<float> texture [[texture(0)]],
-                     sampler how [[sampler(0)]]) {
-    const Colour colour = FindColour(in, look, texture, how);
-    const float share = ShareOf(look.blend, colour);
-    return float4(float3(colour.red, colour.green, colour.blue) * share,
-                  look.blend == BLEND_REPLACE || look.blend == BLEND_MIX ? share : 0.0f);
+static Colour FindMeshColour(Inside in, constant Look& look, texture2d<float> texture, sampler how) {
+    // The last part of a pixel's position is 1 divided by its distance.
+    return AddFog(FindColour(in, look, texture, how), Colour{look.fogRed, look.fogGreen, look.fogBlue, 0},
+                  ClearShare(1 / in.position.w, look.fogStart, look.fogEnd));
 }
 
-// The same for shapes whose opacity can be above full, which a card can't mix by itself. The shader gets what is in the
-// picture, once every shape before this one is done with the pixel.
+// The card adds this to what is in the picture, or takes it away. The last part is how much of the picture goes before
+// that.
+static float4 Weigh(uint blend, Colour colour) {
+    const float share = ShareOf(blend, colour);
+    return float4(float3(colour.red, colour.green, colour.blue) * share,
+                  blend == BLEND_REPLACE || blend == BLEND_MIX ? share : 0.0f);
+}
+
+fragment float4 Draw(Inside in [[stage_in]], constant Look& look [[buffer(0)]], texture2d<float> texture [[texture(0)]],
+                     sampler how [[sampler(0)]]) {
+    return Weigh(look.blend, FindColour(in, look, texture, how));
+}
+
+fragment float4 DrawMesh(Inside in [[stage_in]], constant Look& look [[buffer(0)]],
+                         texture2d<float> texture [[texture(0)]], sampler how [[sampler(0)]]) {
+    return Weigh(look.blend, FindMeshColour(in, look, texture, how));
+}
+
+// To make the picture brighter, the card multiplies this by what is there before it adds it.
+fragment float4 Brighten(Inside in [[stage_in]], constant Look& look [[buffer(0)]],
+                         texture2d<float> texture [[texture(0)]], sampler how [[sampler(0)]]) {
+    return float4(ShareOf(look.blend, FindColour(in, look, texture, how)));
+}
+
+// The same as all of these where the opacity can be above full, which a card can't mix by itself. The shader gets what
+// is in the picture, once everything before this is done with the pixel.
+static float4 MixStrong(uint blend, Colour colour, float4 before) {
+    const Colour after = DrawOver(blend, colour, Colour{before.x, before.y, before.z, before.w});
+    return float4(after.red, after.green, after.blue, after.opacity);
+}
+
 fragment float4 DrawStrong(Inside in [[stage_in]], constant Look& look [[buffer(0)]],
                            texture2d<float> texture [[texture(0)]], sampler how [[sampler(0)]],
                            float4 before [[color(0)]]) {
-    const Colour after =
-        DrawOver(look.blend, FindColour(in, look, texture, how), Colour{before.x, before.y, before.z, before.w});
-    return float4(after.red, after.green, after.blue, after.opacity);
+    return MixStrong(look.blend, FindColour(in, look, texture, how), before);
+}
+
+fragment float4 DrawMeshStrong(Inside in [[stage_in]], constant Look& look [[buffer(0)]],
+                               texture2d<float> texture [[texture(0)]], sampler how [[sampler(0)]],
+                               float4 before [[color(0)]]) {
+    return MixStrong(look.blend, FindMeshColour(in, look, texture, how), before);
 }

@@ -32,8 +32,9 @@ struct Corner {
 };
 
 // What a shape's colour does to the picture, by its opacity: it replaces what is there whatever the opacity is, mixes
-// with it, adds to it, or takes away from it. An opacity above full mixes in less than nothing of the picture.
-enum class Blend { kReplace, kMix, kAdd, kTakeAway };
+// with it, adds to it, or takes away from it. An opacity above full mixes in less than nothing of the picture. The last
+// one makes what is there brighter, up to twice as much at a full opacity, whatever the shape's colour is.
+enum class Blend { kReplace, kMix, kAdd, kTakeAway, kBrighten };
 
 // Which pixels of a shape are drawn, by how their opacity compares with a number from 0 to 0xFF.
 enum class OpacityTest { kNever, kAll, kLess, kLessOrSame, kSame, kMoreOrSame, kMore, kOther };
@@ -49,12 +50,56 @@ struct Style {
     OpacityTest opacityTest = OpacityTest::kAll;
     int opacity = 0;
     DepthTest depthTest = DepthTest::kAll;
-    bool keepsSides = false; // leaves out what is on the sides that only a wide picture has
+    bool hidesFarther = true; // counts for the depth tests of what is drawn after it
+    bool keepsSides = false;  // leaves out what is on the sides that only a wide picture has
 };
 
 // Draws a strip of triangles: each corner from the third on makes one with the two before it. Colours, depths and
 // places in the texture change evenly between the corners. A pixel is drawn if its top left corner is inside.
 void DrawShape(const Corner* corners, int count, const Style& style);
+
+// A mesh is made of triangles in a space of their own. It stays as it is from one picture to the next, like the scenery
+// of a level, and a graphics card keeps it.
+struct MeshCorner {
+    float x, y, z;
+    float u, v;
+    unsigned int colour;
+};
+
+// Makes a mesh, whose parts are copied. Each three of the numbers are the corners of a triangle. Returns the mesh's
+// number, or 0, after logging why, if that fails.
+int MakeMesh(const MeshCorner* corners, int cornerCount, const unsigned int* numbers, int numberCount);
+
+// A picture that it was drawn in keeps it.
+void FreeMesh(int mesh);
+
+// What the parts of a mesh's colours are multiplied by.
+struct Tint {
+    float red = 1, green = 1, blue = 1, opacity = 1;
+};
+
+struct MeshStyle {
+    Style style;
+
+    // Turns a place in the mesh, (x, y, z, 1), into one in the picture. Each four numbers are a column: what x, y, z
+    // and 1 are multiplied by. That gives x, y, the depth and the distance, where the first three are still to be
+    // divided by the distance. After that, they are as in a Corner. What isn't between the depths 0 and 1 is left out.
+    float matrix[16] = {};
+
+    bool hidesBacks = false; // leaves out triangles whose corners go counterclockwise in the picture
+
+    Tint tint;
+    float moveU = 0, moveV = 0; // added to the places in the texture
+
+    // Fog: from the first distance on, a colour takes the place of the mesh's own more and more, until there's nothing
+    // else at the second one. It's clear everywhere if they're the same. The opacity stays.
+    float fogStart = 0, fogEnd = 0;
+    unsigned int fogColour = 0;
+};
+
+// Draws triangles of a mesh, from the first one given on. Colours, places in the texture and the fog are those of the
+// place in the mesh that a pixel shows.
+void DrawMesh(int mesh, int first, int count, const MeshStyle& style);
 
 // Finishes the picture and shows it in the window.
 void ShowPicture();

@@ -14,10 +14,10 @@ add_cases(os_test order semaphores sleep stop)
 add_cases(rounding_test host console small scopes threads)
 add_cases(time_test rate pal late skip)
 add_cases(video_test none scale shrink opacity save quit shape)
-add_cases(drawing_test rectangles triangles blend opacity depth textures sizes)
+add_cases(drawing_test rectangles triangles blend opacity depth textures meshes sizes)
 # The same with a graphics card, which "same" compares with the processor. These are skipped where there is none that
 # can do it.
-foreach(case rectangles triangles blend opacity depth textures sizes same window)
+foreach(case rectangles triangles blend opacity depth textures meshes sizes same window)
     add_test(NAME drawing_test.card.${case} COMMAND drawing_test ${case} card)
     set_tests_properties(drawing_test.card.${case} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endforeach()

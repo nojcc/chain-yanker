@@ -73,12 +73,33 @@ Colour ReadTexture(const Texture& texture, const Style& style, float u, float v)
     return Mix(Mix(read(0, 0), read(1, 0), across), Mix(read(0, 1), read(1, 1), across), down);
 }
 
-// What changes evenly over a triangle.
-enum Part { kDepth, kU, kV, kRed, kGreen, kBlue, kOpacity, kPartCount };
+struct Mesh {
+    std::vector<MeshCorner> corners;
+    std::vector<uint> numbers;
+};
+
+// What changes evenly over a triangle in the picture. In a mesh, that isn't so for the parts after the nearness, which
+// is 1 divided by the distance. Only what they are times the nearness changes evenly.
+enum Part { kDepth, kNearness, kU, kV, kRed, kGreen, kBlue, kOpacity, kPartCount };
 
 struct Point {
     std::int64_t x, y; // in parts of a pixel
     double parts[kPartCount];
+};
+
+// A corner of a mesh before the division by its distance.
+struct FarPoint {
+    double x, y, depth, distance;
+    double parts[kPartCount]; // from kU on
+};
+
+// How triangles are drawn.
+struct Look {
+    const Style& style;
+    const Texture* texture;
+    bool hidesBacks;
+    float fogStart, fogEnd;
+    Colour fog;
 };
 
 class ProcessorRenderer : public Renderer {
@@ -93,6 +114,14 @@ class ProcessorRenderer : public Renderer {
     void FreeTexture(int number) override {
         textures.erase(number);
     }
+    bool MakeMesh(int number, const MeshCorner* corners, int cornerCount, const uint* numbers,
+                  int numberCount) override {
+        meshes[number] = {{corners, corners + cornerCount}, {numbers, numbers + numberCount}};
+        return true;
+    }
+    void FreeMesh(int number) override {
+        meshes.erase(number);
+    }
 
     void Start(const Size& newSize, uint colour) override {
         size = newSize;
@@ -102,6 +131,7 @@ class ProcessorRenderer : public Renderer {
     }
 
     void Draw(const Shape& shape) override;
+    void Draw(const MeshPart& part) override;
 
     void Show() override {
         ShowScreen(reinterpret_cast<const unsigned char*>(picture.data()), size.width, size.height);
@@ -113,16 +143,21 @@ class ProcessorRenderer : public Renderer {
     }
 
   private:
-    void DrawTriangle(const Point& a, const Point& b, const Point& c, const Style& style, const Texture* texture);
+    const Texture* FindTexture(const Style& style) const {
+        return style.texture != 0 ? &textures.at(style.texture) : nullptr;
+    }
+    Point Divide(const FarPoint& far) const;
+    void DrawTriangle(const Point& a, const Point& b, const Point& c, const Look& look);
 
     std::unordered_map<int, Texture> textures;
+    std::unordered_map<int, Mesh> meshes;
     Size size = {};
     std::vector<uint> picture;
     std::vector<float> depths;
 };
 
 void ProcessorRenderer::Draw(const Shape& shape) {
-    const Texture* texture = shape.style.texture != 0 ? &textures.at(shape.style.texture) : nullptr;
+    const Look look = {shape.style, FindTexture(shape.style), false, 0, 0, {}};
     Point points[3];
     for (int i = 0; i < shape.count; i++) {
         const Corner& corner = shape.corners[i];
@@ -135,9 +170,88 @@ void ProcessorRenderer::Draw(const Shape& shape) {
         const Colour colour = ToColour(corner.colour);
         points[i % 3] = {std::llround(x * kParts),
                          std::llround(y * kParts),
-                         {corner.depth, corner.u, corner.v, colour.red, colour.green, colour.blue, colour.opacity}};
+                         {corner.depth, 1, corner.u, corner.v, colour.red, colour.green, colour.blue, colour.opacity}};
         if (i >= 2) {
-            DrawTriangle(points[(i - 2) % 3], points[(i - 1) % 3], points[i % 3], shape.style, texture);
+            DrawTriangle(points[(i - 2) % 3], points[(i - 1) % 3], points[i % 3], look);
+        }
+    }
+}
+
+// Cuts off the part of a flat shape where `inside`, which changes evenly, is below 0.
+template <typename Inside> void Cut(std::vector<FarPoint>& points, std::vector<FarPoint>& result, Inside inside) {
+    result.clear();
+    for (std::size_t i = 0; i < points.size(); i++) {
+        const FarPoint &a = points[i], &b = points[(i + 1) % points.size()];
+        const double first = inside(a), second = inside(b);
+        if (first >= 0) {
+            result.push_back(a);
+        }
+        if ((first >= 0) != (second >= 0)) {
+            const double share = first / (first - second);
+            const auto between = [&](double from, double to) { return from + (to - from) * share; };
+            FarPoint cut = {
+                between(a.x, b.x), between(a.y, b.y), between(a.depth, b.depth), between(a.distance, b.distance), {}};
+            for (int part = kU; part < kPartCount; part++) {
+                cut.parts[part] = between(a.parts[part], b.parts[part]);
+            }
+            result.push_back(cut);
+        }
+    }
+    points.swap(result);
+}
+
+Point ProcessorRenderer::Divide(const FarPoint& far) const {
+    const double nearness = 1 / far.distance;
+    Point point = {std::llround((far.x * nearness * size.resolution + size.side) * kParts),
+                   std::llround(far.y * nearness * size.resolution * kParts),
+                   {far.depth * nearness, nearness}};
+    for (int part = kU; part < kPartCount; part++) {
+        point.parts[part] = far.parts[part] * nearness;
+    }
+    return point;
+}
+
+void ProcessorRenderer::Draw(const MeshPart& part) {
+    const Mesh& mesh = meshes.at(part.mesh);
+    const MeshStyle& style = part.look;
+    const Look look = {style.style,  FindTexture(style.style), style.hidesBacks, style.fogStart,
+                       style.fogEnd, ToColour(style.fogColour)};
+    const auto place = [&](uint number) {
+        const MeshCorner& corner = mesh.corners[number];
+        const auto row = [&](int i) {
+            const float* const m = &style.matrix[i];
+            return double{m[0]} * corner.x + double{m[4]} * corner.y + double{m[8]} * corner.z + double{m[12]};
+        };
+        const Colour colour = ToColour(corner.colour);
+        return FarPoint{row(0),
+                        row(1),
+                        row(2),
+                        row(3),
+                        {0, 0, corner.u + style.moveU, corner.v + style.moveV, Limit(colour.red * style.tint.red),
+                         Limit(colour.green * style.tint.green), Limit(colour.blue * style.tint.blue),
+                         Limit(colour.opacity * style.tint.opacity)}};
+    };
+    // Nothing can be divided by a smaller distance, and places farther out are too large to count in parts of a pixel.
+    static constexpr double kNearest = 1e-6, kReach = 1 << 14;
+    const auto isInside = [](const FarPoint& point) {
+        return point.distance >= kNearest && point.depth >= 0 && point.depth <= point.distance &&
+               std::abs(point.x) <= point.distance * kReach && std::abs(point.y) <= point.distance * kReach;
+    };
+    std::vector<FarPoint> points, rest;
+    const uint* const first = &mesh.numbers[static_cast<std::size_t>(part.first) * 3];
+    for (const uint* numbers = first; numbers != first + part.count * 3; numbers += 3) {
+        points = {place(numbers[0]), place(numbers[1]), place(numbers[2])};
+        if (!std::all_of(points.begin(), points.end(), isInside)) {
+            Cut(points, rest, [](const FarPoint& point) { return point.distance - kNearest; });
+            Cut(points, rest, [](const FarPoint& point) { return point.depth; });
+            Cut(points, rest, [](const FarPoint& point) { return point.distance - point.depth; });
+            Cut(points, rest, [](const FarPoint& point) { return point.distance * kReach - point.x; });
+            Cut(points, rest, [](const FarPoint& point) { return point.distance * kReach + point.x; });
+            Cut(points, rest, [](const FarPoint& point) { return point.distance * kReach - point.y; });
+            Cut(points, rest, [](const FarPoint& point) { return point.distance * kReach + point.y; });
+        }
+        for (std::size_t i = 2; i < points.size(); i++) {
+            DrawTriangle(Divide(points[0]), Divide(points[i - 1]), Divide(points[i]), look);
         }
     }
 }
@@ -147,12 +261,13 @@ std::int64_t DivideUp(std::int64_t top, std::int64_t bottom) {
     return top >= 0 ? (top + bottom - 1) / bottom : -(-top / bottom);
 }
 
-void ProcessorRenderer::DrawTriangle(const Point& a, const Point& b, const Point& c, const Style& style,
-                                     const Texture* texture) {
-    const std::int64_t area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
-    if (area == 0) {
+void ProcessorRenderer::DrawTriangle(const Point& a, const Point& b, const Point& c, const Look& look) {
+    const std::int64_t area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y); // above 0 if clockwise
+    const auto [leftmost, rightmost] = std::minmax({a.x, b.x, c.x});
+    if (area == 0 || (area < 0 && look.hidesBacks) || rightmost < 0 || leftmost > std::int64_t{size.width} * kParts) {
         return;
     }
+    const Style& style = look.style;
     // Clockwise, so that the inside is on the same side of every edge.
     const Point* const points[3] = {&a, area > 0 ? &b : &c, area > 0 ? &c : &b};
 
@@ -166,7 +281,7 @@ void ProcessorRenderer::DrawTriangle(const Point& a, const Point& b, const Point
             (second * static_cast<double>(b.x - a.x) - first * static_cast<double>(c.x - a.x)) * scale);
     }
 
-    const bool isTextured = texture != nullptr;
+    const Texture* const texture = look.texture;
     const uint blend = static_cast<uint>(style.blend), opacityTest = static_cast<uint>(style.opacityTest);
     const uint level = static_cast<uint>(style.opacity);
     const DepthTest depthTest = style.depthTest;
@@ -212,15 +327,20 @@ void ProcessorRenderer::DrawTriangle(const Point& a, const Point& b, const Point
                 (depthTest == DepthTest::kNearerOrSame && depth < oldDepths[i])) {
                 continue;
             }
-            Colour colour = {part(kRed), part(kGreen), part(kBlue), part(kOpacity)};
-            if (isTextured) {
-                colour = Multiply(ReadTexture(*texture, style, part(kU), part(kV)), colour);
+            const float distance = 1.0f / part(kNearness); // 1 in a shape
+            const auto even = [&](Part which) { return part(which) * distance; };
+            Colour colour = {even(kRed), even(kGreen), even(kBlue), even(kOpacity)};
+            if (texture != nullptr) {
+                colour = Multiply(ReadTexture(*texture, style, even(kU), even(kV)), colour);
             }
             if (!PassesOpacityTest(opacityTest, level, colour.opacity)) {
                 continue;
             }
+            colour = AddFog(colour, look.fog, ClearShare(distance, look.fogStart, look.fogEnd));
             colours[i] = ToBytes(DrawOver(blend, colour, ToColour(colours[i])));
-            oldDepths[i] = depth;
+            if (style.hidesFarther) {
+                oldDepths[i] = depth;
+            }
         }
     }
 }
