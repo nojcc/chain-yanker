@@ -23,10 +23,18 @@ add_custom_command(OUTPUT "${SHADERS}"
     DEPENDS cmake/embed_text.cmake src/graphics/pixel.h src/graphics/shaders.metal
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     VERBATIM)
-set_source_files_properties(src/graphics/shaders.metal PROPERTIES HEADER_FILE_ONLY ON)
+set(DRAWING_SHADERS "${CMAKE_CURRENT_BINARY_DIR}/drawing_shaders.cpp")
+add_custom_command(OUTPUT "${DRAWING_SHADERS}"
+    COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${DRAWING_SHADERS}" -DNAME=ps2HostDrawingShaders
+        "-DSOURCES=src/drawing/pixel.h,src/drawing/shaders.metal" -P cmake/embed_text.cmake
+    DEPENDS cmake/embed_text.cmake src/drawing/pixel.h src/drawing/shaders.metal
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    VERBATIM)
+set_source_files_properties(src/graphics/shaders.metal src/drawing/shaders.metal PROPERTIES HEADER_FILE_ONLY ON)
 
 add_library(libps2host STATIC
     include/ps2host/audio.h
+    include/ps2host/drawing.h
     include/ps2host/graphics.h
     include/ps2host/input.h
     include/ps2host/memory.h
@@ -43,6 +51,14 @@ add_library(libps2host STATIC
     src/audio/streams.h
     src/audio/voices.cpp
     src/audio/voices.h
+    src/drawing/drawing.cpp
+    src/drawing/graphics_card.cpp
+    src/drawing/graphics_card.h
+    src/drawing/pixel.h
+    src/drawing/processor.cpp
+    src/drawing/renderer.h
+    src/drawing/shaders.metal
+    "${DRAWING_SHADERS}"
     src/graphics/chip.cpp
     src/graphics/chip.h
     src/graphics/display.cpp

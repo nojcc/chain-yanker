@@ -537,7 +537,7 @@ static void TestWindow() {
 }
 
 int main(int argc, char** argv) {
-    device = OpenTestDevice();
+    device = OpenTestDevice(kShaderFormat);
     if (argc == 3 && std::strcmp(argv[1], "same") == 0) {
         TestSame(std::atoi(argv[2]));
     } else {

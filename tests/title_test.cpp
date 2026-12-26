@@ -580,7 +580,7 @@ static std::vector<std::vector<uint8_t>> RecordFrames() {
 
 static void TestSame() {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    SDL_GPUDevice* device = OpenTestDevice();
+    SDL_GPUDevice* device = OpenTestDevice(Ps2Host::kShaderFormat);
     CHECK(Ps2Host::OpenInput());
     sGamepad = AttachGamepad();
     ReleaseTriggers(sGamepad);

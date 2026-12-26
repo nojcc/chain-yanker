@@ -17,6 +17,14 @@ add_cases(graphics_test memory formats broken display sprite depth short-depth s
           triangle shading fog lines texture texture-formats upper-bits region own-texture palette smooth
           textured-triangle chain image copy-out copy-inside gif)
 
+add_cases(drawing_test rectangles triangles blend opacity depth textures sizes)
+# The same with a graphics card, which "same" compares with the processor. These are skipped where there is none that
+# can do it.
+foreach(case rectangles triangles blend opacity depth textures sizes same)
+    add_test(NAME drawing_test.card.${case} COMMAND drawing_test ${case} card)
+    set_tests_properties(drawing_test.card.${case} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endforeach()
+
 # Cases that need a graphics card. These are skipped where there is none that can do it.
 function(add_graphics_card_cases program)
     foreach(case IN LISTS ARGN)

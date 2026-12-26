@@ -7,6 +7,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/os.h` | Threads and semaphores with the PS2's scheduling: one thread runs at a time, the highest priority first |
 | `ps2host/time.h` | The vertical blank, at the NTSC or the PAL rate |
 | `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture. The settings of the renderer |
+| `ps2host/drawing.h` | Pictures made of triangles with textures, drawn by a graphics card or the processor |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
 | `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
 | `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
@@ -30,6 +31,27 @@ Only the parts that the console has can be used: its main memory, which appears 
 - **C++** code can use `Pointer<T>`, a pointer in 4 bytes that converts to and from `T*`, and `Local<T>`, a variable on that stack.
 
 A program that sends no chains of packets doesn't have to use the block. `src/memory/pages_posix.cpp` has what depends on the system, for macOS and Linux. Windows would need its own version.
+
+## Drawing
+
+`StartPicture` starts a picture, `DrawShape` draws triangles in it, and `ShowPicture` shows it in the window. This takes the place of the console's graphics chip without being like it: a program's drawing code calls these functions instead of making packets for the chip.
+
+| | Supported | Not yet |
+|---|---|---|
+| Shapes | Strips of triangles, with a depth, a colour and a place in a texture for each corner | Models, lines and points |
+| Textures | 32-bit colours, smoothed or not, repeating or not | Pictures that were drawn before, smaller copies for what is far away |
+| Pixels | Colours that replace what is there, mix with it, add to it or take away from it. Tests of opacity and depth | Fog |
+
+`SetVideo` chooses what draws, before `OpenWindow`:
+
+- **A graphics card**, if there is one that can do it.
+- **The processor** if there isn't, and in a program that runs headless. It's slow in high resolutions.
+
+Both can draw in up to 4 times the resolution that a program asks for, and in every shape from 4 by 3 to 4 by 1. The places in a picture stay the same: a wider one has more on both sides of them.
+
+What becomes of a pixel comes from one file, `src/drawing/pixel.h`, which is compiled both as C++ and as part of the shaders. A graphics card mixes colours by itself, except where an opacity is above full, as the console's data allows. There the shader reads the pixel that is already in the picture. The tests have values worked out by hand for both, and compare the two on random shapes: colours can be a level off, and at the edge of a shape or of a texture's pixel a card can round to the other side.
+
+Reading the pixel that is already there needs Metal: SDL has no way to do that with Vulkan or Direct3D. Other systems draw on the processor. The shaders are compiled when the window opens.
 
 ## Graphics
 

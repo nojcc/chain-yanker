@@ -397,7 +397,7 @@ static std::vector<std::vector<uint8_t>> RecordFrames() {
 }
 
 static void TestSame() {
-    SDL_GPUDevice* device = OpenTestDevice();
+    SDL_GPUDevice* device = OpenTestDevice(Ps2Host::kShaderFormat);
     const auto expected = RecordFrames();
     CHECK(expected.front() != expected.back());
     Ps2Host::SetRenderer(Ps2Host::MakeGraphicsCardRenderer(device, {SCALE_ONE, SCALE_ONE}));

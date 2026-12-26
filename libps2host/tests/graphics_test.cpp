@@ -1150,7 +1150,7 @@ static const TestCase drawing[] = {{"sprite", TestSprite},
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::strcmp(argv[1], "all") == 0) {
-        SDL_GPUDevice* device = OpenTestDevice();
+        SDL_GPUDevice* device = OpenTestDevice(kShaderFormat);
         const auto scale = static_cast<std::uint32_t>(std::atoi(argv[2])) * SCALE_ONE;
         SetRenderer(MakeGraphicsCardRenderer(device, {scale, scale}));
         CHECK(GetRenderer().GetScale().across == scale);
