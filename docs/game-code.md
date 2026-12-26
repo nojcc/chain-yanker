@@ -75,7 +75,7 @@ After the camera has moved, `ForwardListEntries_2C5470` goes through the parts t
 - Whether a part is in front of the camera. The original's camera has three more matrices for that. The renderer leaves out the triangles that aren't in the picture, and a wide picture shows more than the original's.
 - Meshes that bend, and lights that shine from a place.
 
-`game/lights.c` reads the room's light, which multiplies the colours of the whole scenery, and its fog and sky. A room has eight settings, and the port uses the first. The original can fade from one to another, and has other fog in some areas.
+`game/lights.c` reads the room's light, which multiplies the colours of the whole scenery, and its fog and sky. A room has eight settings, and the port uses the first. The original can fade from one to another. Some rooms have areas with their own fog. The fog changes by 4% a frame towards the one of the area that the player is in, and the port goes by the camera until it has the player.
 
 ### The camera
 
@@ -329,7 +329,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 538 |
+| The decompilation's code, unchanged | 543 |
 | The decompilation's code, with edits | 23 |
 | Written for the port: no matching C code | 62 |
 | Written for the port: the matching code depends on something that only the PS2 has | 22 |

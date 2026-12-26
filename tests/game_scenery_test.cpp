@@ -94,10 +94,28 @@ static Bytes MakeScenery() {
     return MakeNamedPack({{kTexturesTag, MakeTexturePack(textures)}, {kModelsTag, model}});
 }
 
+// Two areas above the place where most of the tests look from: a circle that the lights have no fog for, and a square.
+static Bytes MakeAreas() {
+    const auto entry = [](uint32_t number, const std::vector<uint32_t>& shape) {
+        Bytes data(0x50);
+        Put32(&data, 0, number << 16);
+        for (uint32_t i = 0; i < shape.size(); i++) {
+            Put32(&data, 0x20 + i * 4, shape[i]);
+        }
+        return data;
+    };
+    const uint32_t low = Float(-1), high = Float(1);
+    Bytes data = Words({2, 0, 0, 0});
+    Append(&data, entry(3, {1 | 2 << 8, Float(0.5f), high, Float(2), Float(10), Float(10)}));
+    Append(&data, entry(7, {1 | 1 << 8, Float(0.5f), high, 0, low, low, low, high, high, high, high, low}));
+    return data;
+}
+
 static Bytes MakeFullRoom() {
     return MakeNamedPack({{kSizesTag, Words({kPartCount | 2 << 16, 0x2000, 0, 0x4000, 2 | kPartCount << 16})},
                           {kSceneryTag, MakeScenery()},
-                          {kLightsTag, MakeLights()}});
+                          {kLightsTag, MakeLights()},
+                          {kAreasTag, MakeAreas()}});
 }
 
 struct List {
@@ -273,6 +291,28 @@ static void TestBlends() {
     }
 }
 
+static void TestAreas() {
+    cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
+    AimCamera();
+    const auto go = [&](float x, float y) {
+        camera.eye = {x, y, 0, 1};
+        camera.target = {x, y, -1, 1};
+        for (int i = 0; i < 400; i++) {
+            cWorldLight_Move(&D_00604700);
+        }
+        RunFrames(2);
+    };
+    go(0, 1);
+    CHECK(D_00604700.areaId == 7 && std::abs(D_00604700.fogNear) < 0.01f && std::abs(D_00604700.fogFar - 40) < 0.01f);
+    CHECK(Is(-60, 12, 0x445235, 2)); // half of it is fog: (75, 100, 40) and (32, 64, 96)
+    go(0, 0);                        // below it
+    CHECK(D_00604700.areaId == 0 && Is(-60, 0, 0x4E6B48, 2));
+    go(1.5f, 1); // beside it
+    CHECK(D_00604700.areaId == 0);
+    go(0, 1.6f); // above it
+    CHECK(D_00604700.areaId == 0);
+}
+
 int main(int, char**) {
     if (!StartPs2()) {
         return 1;
@@ -313,6 +353,7 @@ int main(int, char**) {
     TestTurning();
     TestPulsing();
     TestBlends();
+    TestAreas();
 
     // The room again, after a restart.
     const unsigned left = FreeSize();

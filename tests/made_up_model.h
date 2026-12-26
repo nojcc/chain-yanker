@@ -128,7 +128,8 @@ inline Bytes MakeTexturePack(const std::vector<Bytes>& textures) {
     return pack;
 }
 
-// Eight settings, all the same: half as much red, a sky, and fog between 10 and 50.
+// Eight settings, all the same: half as much red, a sky, and fog between 10 and 50. The fog in area 7 is another one,
+// and goes from 0 to 40.
 inline Bytes MakeLights() {
     Bytes setting(0x70 + 0x104 + 4);
     const std::pair<uint32_t, uint32_t> values[] = {{0x00, Float(0.5f)}, {0x04, Float(1)},   {0x08, Float(1)},
@@ -136,6 +137,10 @@ inline Bytes MakeLights() {
                                                     {0x44, Float(50)}};
     for (const auto& [offset, value] : values) {
         Put32(&setting, offset, value);
+    }
+    const uint32_t areas[] = {1, 0x604020, Float(0), Float(40), 7};
+    for (uint32_t i = 0; i < std::size(areas); i++) {
+        Put32(&setting, 0x70 + i * 4, areas[i]);
     }
     Bytes data = Text(kLightsFormat);
     data.resize(4);

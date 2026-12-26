@@ -194,7 +194,7 @@ cod/002c5ea8.c func_002C5EA8
 
 # The animations of a layout: along a path, in size, turning, and between two colours.
 cod/002abc18.c func_002ABC18
-cod/001f8550.c func_002ABC30
+cod/001f8550.c func_001F8550 func_002ABC30
 cod/002abce8.c func_002ABCE8 func_002ABD30 func_002ABD78
 cod/0013d698.c cIDBase_stepMoveAnim
 cod/002ac1c0.c func_002AC1C0
@@ -340,6 +340,10 @@ cod/00312e88.c func_00312E88
 cod/00317ff0.c PtrVec_insertAux
 cod/003187d8.c objScroll_init
 cod/00319520.c func_00319520
+cod/001573c8.c func_001573C8
+cod/001f83e8.c cArea_HitCheck_1F83E8
+cod/001f8488.c cArea_HitCheckQuad
+cod/002d8eb0.c cWorldLight_getAreaFog
 cod/00319848.c func_00319848
 cod/00319e00.c func_00319E00
 cod/002fab88.c func_0031D1B0
