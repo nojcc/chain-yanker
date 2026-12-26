@@ -1039,7 +1039,7 @@ static void TestBroken() {
     sMemory[0] = Tag(7, 0xFFFF);
     CHECK(!SendChain(kVif1, AddressOf(sMemory))); // past the end of memory
     sMemory[0] = Tag(7, 0);
-    sMemory[1] = 0x40000000; // there is no such code
+    sMemory[1] = 0x14000000; // starts a program of the vector unit
     CHECK(!SendChain(kVif1, AddressOf(sMemory)));
     // The next one starts afresh.
     sMemory[1] = 0;

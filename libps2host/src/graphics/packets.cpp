@@ -1,13 +1,11 @@
-// The way to the graphics chip: the DMA controller follows a chain of packets, and the GIF turns what they send into
-// writes to the chip's registers.
+// The way to the graphics chip: the DMA controller follows a chain of packets, VIF1 reads their codes, and the GIF
+// turns what they send into writes to the chip's registers.
 #include <cstdint>
 #include <cstring>
 
 #include <SDL3/SDL.h>
 
 #include "graphics/chip.h"
-#include "graphics/vector_unit.h"
-#include "graphics/vif.h"
 #include "ps2host/graphics.h"
 #include "ps2host/memory.h"
 
@@ -21,17 +19,15 @@ const unsigned char* Find(std::uint32_t address, std::uint32_t size) {
     return HasMemory(address, size) ? static_cast<const unsigned char*>(PointerTo(address)) : nullptr;
 }
 
-// The GIF. A packet can come in parts, so it goes on where the last part ended. Each of the three ways to the GIF has
-// its own packet.
-struct Packet {
+// The GIF. A packet can come in parts, so it goes on where the last part ended.
+struct {
     std::uint64_t tag, names;
     int loops; // left to do
     int next;  // the next of the registers it names
-};
-Packet fromProgram, fromVif, fromMemory;
+} gif;
 
-int RegisterCount(const Packet& packet) {
-    const int count = static_cast<int>(packet.tag >> 60);
+int RegisterCount() {
+    const int count = static_cast<int>(gif.tag >> 60);
     return count != 0 ? count : 16;
 }
 
@@ -77,46 +73,67 @@ void WritePacked(int name, const std::uint64_t (&data)[2]) {
     }
 }
 
-int NextName(Packet& packet) {
-    const int name = static_cast<int>(packet.names >> (packet.next * 4) & 0xF);
-    if (++packet.next == RegisterCount(packet)) {
-        packet.next = 0;
-        packet.loops--;
+int NextName() {
+    const int name = static_cast<int>(gif.names >> (gif.next * 4) & 0xF);
+    if (++gif.next == RegisterCount()) {
+        gif.next = 0;
+        gif.loops--;
     }
     return name;
 }
 
-// Takes the next 16 bytes of a packet.
-void WritePacket(Packet& packet, const std::uint64_t (&data)[2]) {
-    if (packet.loops == 0) {
-        packet.tag = data[0];
-        packet.names = data[1];
-        packet.loops = static_cast<int>(data[0] & 0x7FFF);
-        packet.next = 0;
-        const int form = static_cast<int>(data[0] >> 58 & 3);
-        if (form == 0 && packet.loops != 0 && (data[0] >> 46 & 1) != 0) {
-            WriteRegister(kPrim, data[0] >> 47 & 0x7FF);
-        }
-        return;
-    }
-    switch (packet.tag >> 58 & 3) {
-    case 0:
-        WritePacked(NextName(packet), data);
+// VIF1. A code and its data can also come in parts.
+struct {
+    int left; // words of data for the last code
+    std::uint32_t words[4];
+    int count;
+    bool isBroken;
+} vif;
+
+void TakeCode(std::uint32_t code) {
+    const int command = static_cast<int>(code >> 24 & 0x7F);
+    const std::uint32_t immediate = code & 0xFFFF;
+    switch (command) {
+    case 0x50: // DIRECT and DIRECTHL: a packet for the chip
+    case 0x51:
+        vif.left = static_cast<int>(immediate != 0 ? immediate : 0x10000) * 4;
         break;
-    case 1:
-        // Two registers of 64 bits. An odd number of them leaves the last half unused.
-        for (int i = 0; i < 2 && packet.loops != 0; i++) {
-            const int name = NextName(packet);
-            if (name < 0xE) {
-                WriteRegister(name, data[i]);
-            }
-        }
+    case 0x00: // nothing, or about how data is unpacked, or waiting for something that has already finished
+    case 0x01:
+    case 0x02:
+    case 0x03:
+    case 0x04:
+    case 0x05:
+    case 0x06:
+    case 0x07:
+    case 0x10:
+    case 0x11:
+    case 0x13:
         break;
     default:
-        WriteImage(data[0]);
-        WriteImage(data[1]);
-        packet.loops--;
+        // Without the second vector unit, what follows has no meaning.
+        LogUnsupported("the second vector unit");
+        vif.isBroken = true;
         break;
+    }
+}
+
+void TakeWords(const unsigned char* data, int count) {
+    for (int i = 0; i < count && !vif.isBroken; i++) {
+        std::uint32_t word;
+        std::memcpy(&word, data + i * 4, sizeof(word));
+        if (vif.left == 0) {
+            TakeCode(word);
+            continue;
+        }
+        vif.left--;
+        vif.words[vif.count++] = word;
+        if (vif.count == 4) {
+            vif.count = 0;
+            const std::uint64_t packet[2] = {vif.words[0] | static_cast<std::uint64_t>(vif.words[1]) << 32,
+                                             vif.words[2] | static_cast<std::uint64_t>(vif.words[3]) << 32};
+            WritePacket(packet);
+        }
     }
 }
 
@@ -129,26 +146,41 @@ bool LogBroken(const char* why, std::uint32_t address) {
 } // namespace
 
 void ResetPackets() {
-    fromProgram = fromVif = fromMemory = {};
-    DropCode();
+    gif = {};
+    vif = {};
 }
 
-void WriteDirectPacket(const std::uint64_t (&data)[2]) {
-    WritePacket(fromVif, data);
-}
-
-void SendVectorPacket(int address) {
-    // It ends with the last loop of a tag that says so. One that is longer than the memory has no end.
-    for (int i = 0; i < kVectorMemorySize; i++) {
-        std::uint64_t data[2];
-        std::memcpy(data, &vectorMemory[(address + i) % kVectorMemorySize], sizeof(data));
-        WritePacket(fromProgram, data);
-        if (fromProgram.loops == 0 && (fromProgram.tag >> 15 & 1) != 0) {
-            return;
+void WritePacket(const std::uint64_t (&data)[2]) {
+    if (gif.loops == 0) {
+        gif.tag = data[0];
+        gif.names = data[1];
+        gif.loops = static_cast<int>(data[0] & 0x7FFF);
+        gif.next = 0;
+        const int form = static_cast<int>(data[0] >> 58 & 3);
+        if (form == 0 && gif.loops != 0 && (data[0] >> 46 & 1) != 0) {
+            WriteRegister(kPrim, data[0] >> 47 & 0x7FF);
         }
+        return;
     }
-    LogUnsupported("a packet of the vector unit that doesn't end");
-    fromProgram = {};
+    switch (gif.tag >> 58 & 3) {
+    case 0:
+        WritePacked(NextName(), data);
+        break;
+    case 1:
+        // Two registers of 64 bits. An odd number of them leaves the last half unused.
+        for (int i = 0; i < 2 && gif.loops != 0; i++) {
+            const int name = NextName();
+            if (name < 0xE) {
+                WriteRegister(name, data[i]);
+            }
+        }
+        break;
+    default:
+        WriteImage(data[0]);
+        WriteImage(data[1]);
+        gif.loops--;
+        break;
+    }
 }
 
 void SendPacket(const void* packet, int size) {
@@ -156,7 +188,7 @@ void SendPacket(const void* packet, int size) {
     for (int i = 0; i < size; i++) {
         std::uint64_t data[2];
         std::memcpy(data, from + i * 16, sizeof(data));
-        WritePacket(fromMemory, data);
+        WritePacket(data);
     }
 }
 
@@ -165,7 +197,7 @@ bool SendChain(Channel channel, unsigned int address) {
     constexpr int kMaxTags = 32 * 1024 * 1024 / 16;
     std::uint32_t returns[2];
     int depth = 0;
-    DropCode();
+    vif = {};
     for (int i = 0; i < kMaxTags; i++) {
         const unsigned char* tag = Find(address, 16);
         if (!tag || address % 16 != 0) {
@@ -215,13 +247,12 @@ bool SendChain(Channel channel, unsigned int address) {
         if (channel == kGif) {
             SendPacket(from, static_cast<int>(size / 16));
         } else {
-            const char* error = TakeWords(tag + 8, 2);
-            if (!error) {
-                error = TakeWords(from, static_cast<int>(size / 4));
-            }
-            if (error) {
-                return LogBroken(error, address);
-            }
+            TakeWords(tag + 8, 2);
+            TakeWords(from, static_cast<int>(size / 4));
+        }
+        if (vif.isBroken) {
+            ResetPackets();
+            return false;
         }
         if (isLast) {
             return true;

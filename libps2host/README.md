@@ -8,7 +8,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/time.h` | The vertical blank, at the NTSC or the PAL rate |
 | `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture. The settings of the renderer |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
-| `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it. The programs of vector unit 1 that make packets |
+| `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
 | `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
 | `ps2host/mpeg.h` | MPEG-2 video, as the image processor and its library decode it: pictures from a stream, and their conversion to pixels |
 | `ps2host/memory_card.h` | Two memory cards, which are folders of plain files |
@@ -43,21 +43,9 @@ A program that sends no chains of packets doesn't have to use the block. `src/me
 | Pixels | The tests of depth and of both opacities, the area to draw in, the mask of bits to keep, blending | Dithering |
 | Buffers | Colour and depth in 32, 24 and both kinds of 16 bits | |
 | Display | One picture | Two on top of each other |
-| Vector unit 1 | Unpacking data into its memory, and running programs, which can send packets | Instructions about the status flags |
+| Vector unit 1 | | Everything. A chain that uses it stops there |
 
 Something that isn't supported is usually logged the first time it comes up. The tests use packets and values worked out by hand. Nothing has been compared with a console. Public documentation doesn't say which pixels a line covers, or how a colour between two corners is rounded, so those may differ by a pixel or a level.
-
-### Vector unit 1
-
-Codes in a chain unpack data into the unit's memory, load programs and start them. A program runs to its end before the chain goes on, and the packets it sends are drawn at once. So the codes that wait for something never have to.
-
-Programs rely on when results arrive. An instruction waits for a register that isn't ready. A quotient or a flag that it reads too early is the one from before, and programs make use of that. The library follows [public documentation](https://israpps.github.io/ps2tek/PS2/VU/Pipelining.html) of the timing. It works that out once for each part of a program, so running the same program again takes less time.
-
-As on the console, results are cut off instead of rounded, and there are no infinities. These things differ:
-
-- The largest number is half of the console's.
-- Sines, angles and powers come from the system's own functions, not from the console's short series.
-- A result that is far too small sets the flag for 0, but not the one for being too small.
 
 ### Renderers
 
