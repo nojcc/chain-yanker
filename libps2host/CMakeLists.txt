@@ -40,6 +40,8 @@ add_library(libps2host STATIC
     src/audio/audio.cpp
     src/audio/mixer.cpp
     src/audio/mixer.h
+    src/audio/sounds.cpp
+    src/audio/sounds.h
     src/audio/streams.cpp
     src/audio/streams.h
     src/audio/voices.cpp

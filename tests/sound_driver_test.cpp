@@ -25,7 +25,7 @@ extern "C" {
 
 using namespace MadeUpBank;
 
-static const int kSamples = 0x5000; // where the bank's sounds are in the sound processor's memory
+static const int kSamples = 0x5000; // the address that the bank's samples go by
 
 struct Sides {
     int left, right;
@@ -54,6 +54,14 @@ static bool IsNear(Sides played, double left, double right) {
     return true;
 }
 
+// Copies a bank to the driver, and returns its table's number.
+static int CopyBank(const Bytes& table, const Bytes& samples, int address) {
+    const int size = static_cast<int>(table.size()), number = SoundDriver_OpenTable(size);
+    CHECK(number != 0 && SoundDriver_WriteTable(number, table.data(), size) == 1);
+    SoundDriver_WriteSamples(address, samples.data(), static_cast<int>(samples.size()));
+    return number;
+}
+
 static void Open(const std::vector<Effect>& effects, const std::vector<Sound>& sounds,
                  const Curve& loudness = {{0, 0x7F}}, const Curve& other = {}) {
     sndDrv_start();
@@ -66,20 +74,12 @@ static void Open(const std::vector<Effect>& effects, const std::vector<Sound>& s
     const Bytes contents = MakeList(effects, loudness, other);
     unsigned char* const list = Make<unsigned char>(contents.size());
     std::copy(contents.begin(), contents.end(), list);
-    const int address = static_cast<int>(AddressOf(sceSifAllocIopHeap(static_cast<int>(table.size()))));
-    CHECK(address != 0);
-    std::memcpy(Iop_Memory(address, static_cast<unsigned>(table.size())), table.data(), table.size());
-    CHECK(Ps2Host::WriteSoundMemory(kSamples, samples.data(), static_cast<int>(samples.size())));
-    func_00374B70(0, list, address, kSamples, nullptr);
+    const int number = CopyBank(table, samples, kSamples);
+    func_00374B70(0, list, number, kSamples, nullptr);
+    CHECK(SoundDriver_CloseTable(number) == 0); // the driver has decoded it
     for (int i = 0; i < 3; i++) {
         CHECK(IsNear(RunFrame(), 0, 0));
     }
-    // The driver has its own copy of nothing, so the table has to stay until the next bank.
-    static int sLast;
-    if (sLast != 0) {
-        CHECK(Tramp_sceSifFreeSysMemory_3B5A50(PointerTo(static_cast<unsigned int>(sLast))) == 0);
-    }
-    sLast = address;
 }
 
 static void GetEffect(int number, SndEntryParam* effect) {
@@ -98,18 +98,48 @@ static int Play(int number, int angle = 0) {
 
 static const double kFull = 0x3F80 / double(0x4000); // the game's loudest
 
-static void TestMemory() {
-    void* first = sceSifAllocIopHeap(1000);
-    void* second = sceSifAllocIopHeap(10);
-    void* third = sceSifAllocIopHeap(256);
-    CHECK(first != nullptr && second > first && third > second);
-    CHECK(sceSifAllocIopHeap(0) == nullptr && sceSifAllocIopHeap(0x200000) == nullptr);
-    CHECK(Tramp_sceSifFreeSysMemory_3B5A50(second) == 0 && Tramp_sceSifFreeSysMemory_3B5A50(second) == -1);
-    CHECK(sceSifAllocIopHeap(257) > third);
-    CHECK(sceSifAllocIopHeap(200) == second); // the first place where it fits
-    const unsigned int address = AddressOf(first);
-    CHECK(Iop_Memory(address, 1000) != nullptr);
-    CHECK(Iop_Memory(0, 1) == nullptr && Iop_Memory(0x1FFFFF, 2) == nullptr && Iop_Memory(0xFFFFFFFF, 1) == nullptr);
+// What the game gets for a table instead of memory.
+static void TestTables() {
+    void *first = sceSifAllocIopHeap(16), *second = sceSifAllocIopHeap(16);
+    CHECK(first != nullptr && second != nullptr && first != second);
+    CHECK(sceSifAllocIopHeap(0) == nullptr && sceSifAllocIopHeap(-16) == nullptr);
+    const int number = static_cast<int>(AddressOf(first));
+    const unsigned char table[17] = {};
+    CHECK(SoundDriver_WriteTable(number, table, 16) == 1 && SoundDriver_WriteTable(number, table, 17) == 0);
+    CHECK(Tramp_sceSifFreeSysMemory_3B5A50(first) == 0 && Tramp_sceSifFreeSysMemory_3B5A50(first) == -1);
+    CHECK(SoundDriver_WriteTable(number, table, 16) == 0);
+    CHECK(Tramp_sceSifFreeSysMemory_3B5A50(second) == 0);
+}
+
+// Another bank takes the place of one whose sound still plays.
+static void TestBanks() {
+    Open({{0, 0, 0}, {1, 1, 1}, {2, 2, 2}, {3, 3, 3}}, {{1, 1, true}});
+    const int first = Play(0);
+    CHECK(IsNear(RunFrame(), 0x1000 * kFull, 0x1000 * kFull));
+    // Its second entry has the first one's sound, the third is empty, and the last one's sound isn't there.
+    Bytes table, samples;
+    MakeSounds({{2, 1, true}}, &table, &samples);
+    table.resize(4 * 16);
+    std::copy_n(table.begin(), 16, table.begin() + 16);
+    std::copy_n(table.begin(), 16, table.begin() + 48);
+    Put(&table, 48, static_cast<uint32_t>(samples.size()), 4);
+    const int other = kSamples + 0x100, number = CopyBank(table, samples, other);
+    SoundDriver_SetBank(0, number, other);
+    CHECK(IsNear(RunFrame(), 0x1000 * kFull, 0x1000 * kFull)); // the voice still has its sound
+    func_00375050(first, 0);
+    RunFrame();
+    // The game can set it again. Without a table or samples, the bank stays as it is.
+    SoundDriver_SetBank(0, number, other);
+    SoundDriver_SetBank(0, number + 1, other);
+    SoundDriver_SetBank(0, number, kSamples);
+    SoundDriver_SetBank(SOUND_BANK_NUM, number, other);
+    CHECK(SoundDriver_CloseTable(number) == 0);
+    for (int i = 0; i < 4; i++) {
+        const int id = Play(i);
+        CHECK(IsNear(RunFrame(), i < 2 ? 0x2000 * kFull : 0, i < 2 ? 0x2000 * kFull : 0));
+        func_00375050(id, 0);
+        RunFrame();
+    }
 }
 
 // An effect plays until its sound ends, and then the driver forgets it.
@@ -311,7 +341,8 @@ int main(int, char**) {
         return 1;
     }
     At<unsigned>(0x003F2814) = 0x0037D310; // the function that finds a voice, from a table in the game's program
-    TestMemory();
+    TestTables();
+    TestBanks();
     TestPlay();
     TestVolume();
     TestSurround();

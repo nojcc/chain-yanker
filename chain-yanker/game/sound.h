@@ -65,8 +65,9 @@ void cSeData_AddLoadBits(cSeData* d, int bits);
 int cSeData_HeapAlloc(cSeData* d, int size);
 void cSeData_HeapFree(cSeData* d, int address);
 
-/* What copies a bank to the I/O processor and the sound processor. The port does that at
- * once, so the queue is only passed on. They return 0 if there's no such place. */
+/* What copies a bank to the I/O processor and the sound processor, which the port's sound driver
+ * stands in for. It takes them at once, so the queue is only passed on. They return 0 if there's
+ * no such place. */
 extern char D_00603A40[1];
 int cSif_allocAndForward(void* queue, int from, int* to, int size);
 int Forward2D2F78_2D3020(void* queue, int from, int to, int size); /* to the I/O processor's memory */

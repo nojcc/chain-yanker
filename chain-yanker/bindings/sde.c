@@ -53,7 +53,7 @@ int func_003758E8(int command) {
     if (command == 2) {
         SoundDriver_Run(D_0076A9C0, D_0076B1C0);
     } else if (command == 3) {
-        SoundDriver_SetBank(D_0076A880.bank, (unsigned int)D_0076A880.sysMem, D_0076A880.size);
+        SoundDriver_SetBank(D_0076A880.bank, D_0076A880.sysMem, D_0076A880.size);
     }
     return 0;
 }

@@ -83,7 +83,7 @@ Sound effects are in banks, one in each file. Two are always loaded, and each ro
 | 0x28, 0x2C | 4 each | Where the samples are, and their size |
 | 0x30 | 4 | Where the name of an archive for CRI's library is, or 0 |
 
-The table of samples goes to the I/O processor's memory and the samples to the sound processor's. The game then keeps only what comes before them. In the port both copies are done at once. The archive isn't loaded.
+On the PS2 the table of samples goes to the I/O processor's memory and the samples to the sound processor's, and the game then keeps only what comes before them. In the port the [sound driver](#the-sound-driver) takes both at once. When the game hands it the bank, it decodes the samples and keeps only those. The archive isn't loaded.
 
 **The list** starts with how many effects there are, then at 0x04 where they start, at 0x10 where the table of curves is, and at 0x14 how many choices of curves that has. An effect is 48 bytes:
 
@@ -109,13 +109,13 @@ The table of samples goes to the I/O processor's memory and the samples to the s
 
 **The table of samples** has 16 bytes for each: where it is among the samples, its rate, and the two words of its envelope, which are those of the sound processor.
 
-**The samples** are in the format of the sound processor. A block is 16 bytes: a byte with a shift and the choice of a filter, a byte with flags, and 28 samples of 4 bits. A flag of 1 ends the sound, 2 makes it repeat, and 4 marks where it goes back to. `libps2host` decodes them.
+**The samples** are in the format of the sound processor. A block is 16 bytes: a byte with a shift and the choice of a filter, a byte with flags, and 28 samples of 4 bits. A flag of 1 ends the sound, 2 makes it repeat, and 4 marks where it goes back to. `libps2host` decodes each sound once, however many entries of the table share it.
 
-**The sound processor's memory** is 2 MB. The game keeps the first half for the two banks that are always loaded, and the second for the room's and its enemies'.
+**The sound processor's memory** is 2 MB. The game keeps the first half for the two banks that are always loaded, and the second for the room's and its enemies'. The port doesn't have that memory. The game still chooses an address in it for each bank, and the driver only uses that to know which samples belong to a bank.
 
 ## The sound driver
 
-Sound effects go through Capcom's sound driver (`Sde*`). On the PS2 one half runs on the main processor and the other on the I/O processor, which is next to the sound processor. The port builds the first half from the decompilation, with the rest of it in `bindings/sde.c`, and `bindings/sound_driver.cpp` replaces the second. [libps2host](../libps2host/README.md) plays the samples.
+Sound effects go through Capcom's sound driver (`Sde*`). On the PS2 one half runs on the main processor and the other on the I/O processor, which is next to the sound processor. The port builds the first half from the decompilation, with the rest of it in `bindings/sde.c`, and `bindings/sound_driver.cpp` replaces the second. That gives [libps2host](../libps2host/README.md#sound) the sound that each voice plays, its rate, its envelope and how loud it is on each side.
 
 **A request** starts, stops or changes a sound. Each frame the first half follows the requests that wait:
 

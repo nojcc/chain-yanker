@@ -1,6 +1,6 @@
-// The sound driver, which the PS2 runs on its I/O processor, as far as effects go. Each frame it
-// gets an order for each voice. It looks up the sample, gives the voice its pitch, its volumes and
-// its envelope, and answers when the sound has ended.
+// The sound driver, which the PS2 runs on its I/O processor, as far as effects go. It decodes the
+// samples of a bank. Then it gets an order for each voice in each frame, plays the sample at the
+// pitch and the volumes that the order says, and answers when the sound has ended.
 //
 // The original driver also streams sounds from the disc and sets up reverb. No effect of the game
 // uses its reverb.
@@ -8,7 +8,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
+#include <map>
+#include <memory>
+#include <vector>
 
 #include <SDL3/SDL_log.h>
 
@@ -29,17 +33,23 @@ enum Flags {
 enum { kEffect = 1 }; // the kind of voice that plays a bank's sample
 
 // An entry of a bank's table of samples
-struct Sample {
+struct Entry {
     uint32_t offset; // from the bank's first sample
     int32_t rate;    // samples a second
     uint16_t attackDecaySustain, sustainRelease;
     uint32_t unused;
 };
-static_assert(sizeof(Sample) == 16);
+static_assert(sizeof(Entry) == 16);
+
+struct Sample {
+    std::shared_ptr<const Ps2Host::Sound> sound; // null if the entry is empty
+    int rate;
+    Ps2Host::Envelope envelope;
+};
 
 struct Bank {
-    unsigned int table;
-    int samples;
+    int address; // of its samples
+    std::vector<Sample> samples;
 };
 
 struct Voice {
@@ -49,40 +59,102 @@ struct Voice {
     unsigned short pitch, left, right;
 };
 
+using Bytes = std::vector<unsigned char>;
+
+// What the game has copied: tables of samples by their number, and samples by their address until
+// they're decoded
+std::map<int, Bytes> tables, copies;
+
 Bank banks[SOUND_BANK_NUM];
 Voice voices[SOUND_VOICE_NUM];
 
+// One that is at its loudest until the voice is stopped, and silent two samples later
+const Ps2Host::Slope kUp = {Ps2Host::kSoundRate / 2.0, false}, kDown = {-kUp.speed, false}, kStill = {0, false};
+const Ps2Host::Envelope kFlat = {kUp, kDown, 1, kStill, kDown};
+
 } // namespace
 
-// The pitch is in steps of 1/128 of a semitone from the sample's own.
-static int GetPitch(int rate, unsigned short pitch) {
+int SoundDriver_OpenTable(int size) {
+    static int sLast;
+    if (size <= 0) {
+        return 0;
+    }
+    tables[++sLast].resize(static_cast<size_t>(size));
+    return sLast;
+}
+
+int SoundDriver_CloseTable(int table) {
+    return tables.erase(table) == 1 ? 0 : -1;
+}
+
+int SoundDriver_WriteTable(int table, const void* data, int size) {
+    const auto found = tables.find(table);
+    if (found == tables.end() || size < 0 || static_cast<size_t>(size) > found->second.size()) {
+        return 0;
+    }
+    std::memcpy(found->second.data(), data, static_cast<size_t>(size));
+    return 1;
+}
+
+void SoundDriver_WriteSamples(int address, const void* data, int size) {
+    const auto* bytes = static_cast<const unsigned char*>(data);
+    copies[address].assign(bytes, bytes + std::max(size, 0));
+}
+
+static std::vector<Sample> Decode(const Bytes& table, const Bytes& data) {
+    std::vector<Sample> samples;
+    std::map<uint32_t, std::shared_ptr<const Ps2Host::Sound>> sounds; // several entries can have the same
+    for (size_t place = 0; place + sizeof(Entry) <= table.size(); place += sizeof(Entry)) {
+        Entry entry;
+        std::memcpy(&entry, &table[place], sizeof(entry));
+        Sample sample = {nullptr, entry.rate, Ps2Host::ReadEnvelope(entry.attackDecaySustain, entry.sustainRelease)};
+        if (entry.rate > 0 && entry.offset < data.size()) {
+            const auto [sound, isNew] = sounds.try_emplace(entry.offset);
+            if (isNew) {
+                const int size = static_cast<int>(data.size() - entry.offset);
+                sound->second = {Ps2Host::DecodeSound(&data[entry.offset], size), Ps2Host::FreeSound};
+            }
+            sample.sound = sound->second;
+        }
+        samples.push_back(sample);
+    }
+    return samples;
+}
+
+void SoundDriver_SetBank(int bank, int table, int address) {
+    const auto entries = tables.find(table), data = copies.find(address);
+    if (bank < 0 || bank >= SOUND_BANK_NUM || entries == tables.end()) {
+        SDL_LogError(SDL_LOG_CATEGORY_AUDIO, "Sound bank %d has no table %d", bank, table);
+    } else if (data != copies.end()) {
+        banks[bank] = {address, Decode(entries->second, data->second)};
+        copies.erase(data);
+    } else if (banks[bank].address != address) { // the game can set the same one again
+        SDL_LogError(SDL_LOG_CATEGORY_AUDIO, "Sound bank %d has no samples at %#x", bank, address);
+    }
+}
+
+// The pitch is in steps of 1/128 of a semitone from the sample's own. The PS2's driver rounds the
+// ratio, and then the rate to a number of 0x1000ths of the sound processor's.
+static double GetRate(int rate, unsigned short pitch) {
     const double ratio = std::exp2(static_cast<short>(pitch) / (128.0 * 12));
-    const double result = std::floor(std::round(ratio * 0x1000) * rate / Ps2Host::kSoundRate);
-    return static_cast<int>(std::clamp(result, 0.0, double(0x3FFF)));
+    const double steps = std::floor(std::round(ratio * 0x1000) * rate / Ps2Host::kSoundRate);
+    return std::clamp(steps, 0.0, double(0x3FFF)) / 0x1000 * Ps2Host::kSoundRate;
 }
 
-// The sound processor takes a volume as 15 bits with a sign.
-static int GetVolume(unsigned short volume) {
+// An order has a volume as 15 bits with a sign.
+static float GetVolume(unsigned short volume) {
     const int value = volume & 0x7FFF;
-    return value >= 0x4000 ? value - 0x8000 : value;
+    return static_cast<float>(value >= 0x4000 ? value - 0x8000 : value) / 0x4000;
 }
 
-static bool FindSample(const SndVoiceOut& order, Sample* sample, int* address) {
+static const Sample* FindSample(const SndVoiceOut& order) {
     const short number = static_cast<short>(order.h10);
-    if (order.b3 != kEffect || order.hC >= SOUND_BANK_NUM || number < 0 || banks[order.hC].table == 0) {
-        return false;
+    if (order.b3 != kEffect || order.hC >= SOUND_BANK_NUM || number < 0) {
+        return nullptr;
     }
-    const Bank& bank = banks[order.hC];
-    const void* entry = Iop_Memory(bank.table + number * sizeof(Sample), sizeof(Sample));
-    if (entry == nullptr) {
-        return false;
-    }
-    std::memcpy(sample, entry, sizeof(*sample));
-    if (sample->rate <= 0 || sample->offset >= static_cast<uint32_t>(Ps2Host::kSoundMemorySize - bank.samples)) {
-        return false;
-    }
-    *address = bank.samples + static_cast<int>(sample->offset);
-    return true;
+    const std::vector<Sample>& samples = banks[order.hC].samples;
+    const size_t index = static_cast<size_t>(number);
+    return index < samples.size() && samples[index].sound ? &samples[index] : nullptr;
 }
 
 static void SetVolumes(int number, const SndVoiceOut& order) {
@@ -93,25 +165,24 @@ static void SetVolumes(int number, const SndVoiceOut& order) {
 
 static void SetPitch(int number, const SndVoiceOut& order) {
     voices[number].pitch = order.h18;
-    Ps2Host::SetVoicePitch(number, GetPitch(voices[number].rate, order.h18));
+    Ps2Host::SetVoiceRate(number, GetRate(voices[number].rate, order.h18));
 }
 
 static void Start(int number, const SndVoiceOut& order) {
     Voice& voice = voices[number];
-    Sample sample;
-    int address;
+    const Sample* sample = FindSample(order);
     voice.owner = order.w4;
     voice.flags = kUsed;
-    if (!FindSample(order, &sample, &address)) {
+    if (!sample) {
         SDL_LogWarn(SDL_LOG_CATEGORY_AUDIO, "Bank %d has no sample %d", order.hC, order.h10);
         voice.flags |= kStopped; // so that the game takes it as ended
         return;
     }
-    voice.rate = sample.rate;
+    voice.rate = sample->rate;
     SetPitch(number, order);
     SetVolumes(number, order);
-    Ps2Host::SetVoiceEnvelope(number, sample.attackDecaySustain, sample.sustainRelease);
-    Ps2Host::StartVoice(number, address);
+    Ps2Host::SetVoiceEnvelope(number, sample->envelope);
+    Ps2Host::StartVoice(number, sample->sound.get());
     voice.flags |= kStarted;
 }
 
@@ -137,7 +208,7 @@ static void Follow(int number, const SndVoiceOut& order) {
             SetPitch(number, order);
         }
         if ((order.flags & kCutOff) && !(voice.flags & kCutOff)) {
-            Ps2Host::SetVoiceEnvelope(number, 0x00FF, 0x5FC0);
+            Ps2Host::SetVoiceEnvelope(number, kFlat);
         }
         if ((order.flags & kStopped) && !(voice.flags & kStopped)) {
             Ps2Host::StopVoice(number);
@@ -146,25 +217,13 @@ static void Follow(int number, const SndVoiceOut& order) {
     voice.flags |= order.flags & (kCutOff | kStopped);
 }
 
-int SoundMemory_Write(int address, const void* data, int size) {
-    return Ps2Host::WriteSoundMemory(address, data, size);
-}
-
 void SoundDriver_Reset() {
     for (int i = 0; i < SOUND_VOICE_NUM; i++) {
-        Ps2Host::SetVoiceEnvelope(i, 0x00FF, 0x5FC0);
+        Ps2Host::SetVoiceEnvelope(i, kFlat);
         Ps2Host::StopVoice(i);
         voices[i] = {};
     }
     std::fill(std::begin(banks), std::end(banks), Bank{});
-}
-
-void SoundDriver_SetBank(int bank, unsigned int table, int samples) {
-    if (bank < 0 || bank >= SOUND_BANK_NUM || samples < 0 || samples >= Ps2Host::kSoundMemorySize) {
-        SDL_LogError(SDL_LOG_CATEGORY_AUDIO, "Sound bank %d can't be at %#x and %#x", bank, table, samples);
-        return;
-    }
-    banks[bank] = {table, samples};
 }
 
 void SoundDriver_Run(const SndVoiceOut* orders, SoundVoiceStatus* status) {

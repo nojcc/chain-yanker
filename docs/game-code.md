@@ -297,7 +297,7 @@ A function counts as edited when an edit changes its own lines, not only a decla
 | `__do_global_ctors` | Calls the functions in a table that the PS2's linker made. The port's calls the constructors of the objects it has |
 | `func_0031A0E8`, `func_0031A338`, `func_0031A538`, `func_0030CAA0`, `func_0030B148` | Make the lists of [packets](#drawing), send them, and show the picture that the graphics chip draws |
 | `sceGsResetGraph` | Writes to the registers of the graphics chip. The port's only chooses between the NTSC and the PAL rate |
-| `Forward2D2F78_2D3020`, `func_002D30E0`, `BankTable_isKeyFree` | Queue copies to the second processor and wait for them. The port copies at once |
+| `Forward2D2F78_2D3020`, `func_002D30E0`, `BankTable_isKeyFree` | Queue copies to the second processor and wait for them. The port's sound driver takes them at once |
 | `sndDrv_start`, `func_003758E8`, `func_00375500` | Start the sound module on the second processor and send it orders |
 | `printf_2E0DA8` | Finds its arguments by where the PS2's compiler puts them |
 

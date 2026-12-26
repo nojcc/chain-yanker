@@ -49,17 +49,41 @@ void PauseSoundStream(SoundStream* stream, bool isPaused);
 // Sets how loud a channel is on each side, from 0 to 1.
 void SetSoundStreamVolume(SoundStream* stream, int channel, float left, float right);
 
-// The sound processor's voices. Each plays one sound from its memory, in its own compressed format, at any pitch and
-// with an envelope. They play together with the streams and the source, and any thread but the source's can call these.
+// A sound for voices to play: samples in one channel, which end or go back to an earlier one.
+struct Sound;
+
+// Decodes a sound in the console's compressed format: a row of 16-byte blocks with 28 samples each. It ends or repeats
+// where a block says so, and ends where the data does. Returns null if there isn't a whole block.
+Sound* DecodeSound(const void* data, int size);
+
+// Frees a sound. A voice that is playing it goes on.
+void FreeSound(Sound* sound);
+
+// How a voice's level moves. A level of 1 is the loudest.
+struct Slope {
+    double speed; // how much the level changes in a second. The voice gets quieter if this is negative
+    // Whether it slows down: on the way up to a quarter of the speed above a level of 3/4, and on the way down along
+    // with the level.
+    bool isCurved;
+};
+
+// How loud a voice is while it plays. The level starts at 0, goes up to 1 and then down to the sustain level. From
+// there it moves as the sustain slope says until the voice is stopped, and then it goes down to 0.
+struct Envelope {
+    Slope attack, decay;
+    double sustainLevel;
+    Slope sustain, release;
+};
+
+// Works out an envelope from the two 16-bit words that describe one in the console's formats.
+Envelope ReadEnvelope(int attackDecaySustain, int sustainRelease);
+
+// The voices, of which there are as many as on the console. Each plays one sound at any rate and with an envelope. They
+// play together with the streams and the source, and any thread but the source's can call these.
 const int kVoiceCount = 48;
-const int kSoundMemorySize = 0x200000;
 
-// Copies compressed samples to the sound processor's memory. Returns false if they don't fit there.
-bool WriteSoundMemory(int address, const void* data, int size);
-
-// Starts a sound from its beginning, whatever the voice played before. A sound is a row of 16-byte blocks. It ends or
-// repeats where a block says so.
-void StartVoice(int voice, int address);
+// Starts a sound from its beginning, whatever the voice played before.
+void StartVoice(int voice, const Sound* sound);
 
 // Lets a sound die away as its envelope says. Until then the voice is still playing.
 void StopVoice(int voice);
@@ -67,14 +91,13 @@ void StopVoice(int voice);
 // Whether a voice was started and its sound hasn't ended. Without an open device, no sound ends.
 bool IsVoicePlaying(int voice);
 
-// Sets how fast a voice plays its samples: 0x1000 is kSoundRate a second, and 0x3FFF is the most.
-void SetVoicePitch(int voice, int pitch);
+// Sets how many of its sound's samples a voice plays in a second. The most is 4 times kSoundRate.
+void SetVoiceRate(int voice, double rate);
 
-// Sets the envelope from the two registers that describe it on the console, ADSR1 and ADSR2.
-void SetVoiceEnvelope(int voice, int attackDecaySustain, int sustainRelease);
+void SetVoiceEnvelope(int voice, const Envelope& envelope);
 
-// Sets how loud a voice is on each side, from -0x4000 to 0x3FFF. A negative volume turns the sound upside down.
-void SetVoiceVolume(int voice, int left, int right);
+// Sets how loud a voice is on each side, from -1 to 1. A negative volume turns the sound upside down.
+void SetVoiceVolume(int voice, float left, float right);
 
 } // namespace Ps2Host
 

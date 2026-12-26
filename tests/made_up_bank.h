@@ -102,8 +102,8 @@ inline void MakeSounds(const std::vector<Sound>& sounds, Bytes* table, Bytes* sa
         const Sound& sound = sounds[i];
         Put(table, i * 16, static_cast<uint32_t>(samples->size()), 4);
         Put(table, i * 16 + 4, sound.rate, 4);
-        Put(table, i * 16 + 8, 0x00FF, 2);
-        Put(table, i * 16 + 10, 0x5FC0, 2);
+        Put(table, i * 16 + 8, 0x000F, 2);     // at its loudest at once
+        Put(table, i * 16 + 10, 0x7F << 6, 2); // until it's stopped, and then silent at once
         Put(table, i * 16 + 12, 0, 4);
         for (int block = 0; block < sound.blocks; block++) {
             const bool isLast = block == sound.blocks - 1;

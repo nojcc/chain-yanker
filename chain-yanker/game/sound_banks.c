@@ -1,10 +1,8 @@
 /* Loads banks of sound effects: the parts that the port can't take from the decompilation.
  * docs/sound.md describes the files. */
-#include "bindings/sif.h"
 #include "bindings/sound_driver.h"
 #include "game/sound.h"
 #include "godhand/gameWork.h"
-#include "ps2/libc.h"
 
 enum { BANK_ROOM = 2 };
 
@@ -42,18 +40,14 @@ int cSndMemHeap_Alloc(cSndMemHeap* heap, int size) {
 }
 
 int Forward2D2F78_2D3020(void* queue, int from, int to, int size) {
-    void* memory = Iop_Memory((unsigned int)to, (unsigned int)size);
     (void)queue;
-    if (memory == NULL) {
-        return 0;
-    }
-    memcpy(memory, (const void*)from, (size_t)size);
-    return 1;
+    return SoundDriver_WriteTable(to, (const void*)from, size);
 }
 
 int func_002D30E0(void* queue, int from, int to, int size) {
     (void)queue;
-    return SoundMemory_Write(to, (const void*)from, size);
+    SoundDriver_WriteSamples(to, (const void*)from, size);
+    return 1;
 }
 
 int BankTable_isKeyFree(void* queue, int id) {

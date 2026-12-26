@@ -9,7 +9,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/video.h` | A window that shows an image, at a whole-number scale when it fits, or a television picture. The settings of the renderer |
 | `ps2host/drawing.h` | Pictures made of triangles with textures, drawn by a graphics card or the processor |
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
-| `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
+| `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from 48 voices that play short sounds |
 | `ps2host/mpeg.h` | MPEG-2 video: pictures from a stream, and their conversion to colours |
 | `ps2host/memory_card.h` | Two memory cards, which are folders of plain files |
 | `ps2host/memory.h` | The console's memory as one block, in which an address on the console is an offset. A table of functions by their address |
@@ -63,14 +63,19 @@ Reading the pixel that is already there needs Metal: SDL has no way to do that w
 
 ## Sound
 
-The sound processor's 48 voices play compressed samples from its 2 MB of memory, which a program fills with `WriteSoundMemory`. Each voice has a pitch, an envelope and a volume on each side.
+`DecodeSound` turns a sound in the console's compressed format into plain samples, once. 48 voices play such sounds, as many as the console has. Each has a rate in samples a second, an envelope and a volume on each side. There's no copy of the console's sound processor behind them, so no registers and no sound memory: a program keeps its sounds, and frees them with `FreeSound`.
 
 | | Supported | Not yet |
 |---|---|---|
-| Voices | Samples that end or repeat, pitch, smoothing between samples, attack, decay, sustain and release | Noise, volumes that slide by themselves, one voice changing another's pitch |
+| Sounds | The console's compressed format, with an end or a part that repeats | |
+| Voices | Any rate up to 192000, smoothing between samples, attack, decay, sustain and release | Noise, volumes that slide by themselves, one voice changing another's pitch |
 | Effects | | Reverb |
 
-Decoding, envelopes and smoothing follow [public documentation](https://psx-spx.consoledev.net/soundprocessingunitspu/) of the first PlayStation's sound processor, whose voices work the same way. The weights of the smoothing come from a formula, a bell curve, instead of the console's table. They differ from the table's by less than 1% of the full scale. Changes to a voice take effect at the next block of 256 samples, about 5 ms.
+- **The format** follows [public documentation](https://psx-spx.consoledev.net/soundprocessingunitspu/) of the first PlayStation's sound processor, which uses the same one. Each sample builds on the two before it, so a part that repeats can sound different the second time. It's decoded until it stays the same.
+- **An envelope** says how much the level changes in a second. `ReadEnvelope` works that out from the two words that describe one in the console's formats, which the same documentation explains. The console moves a level in whole steps, and the library in fractions, so a sound can differ by about 1 level of 32768.
+- **Smoothing** weighs the four samples around a place with a bell curve. The console has a table for that. The weights differ from the table's by less than 1% of the full scale.
+
+Changes to a voice take effect at the next block of 256 samples, about 5 ms.
 
 ## Video
 

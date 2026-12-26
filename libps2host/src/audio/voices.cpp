@@ -2,183 +2,108 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <mutex>
 
+#include "audio/sounds.h"
 #include "ps2host/audio.h"
 
 namespace Ps2Host {
 namespace {
 
-const int kBlockSize = 16;
-const int kBlockSamples = 28;
-const int kPitchOne = 0x1000;
-const int kFullLevel = 0x7FFF;
-
-enum class Phase { Off, Attack, Decay, Sustain, Release };
+// The part of the envelope that a voice is in.
+enum class Part { Off, Attack, Decay, Sustain, Release };
 
 struct Voice {
+    std::shared_ptr<const Recording> recording; // stays until the next one, so that the audio thread never frees it
+    double place;                               // of the first sample that is heard, and how far it is to the next
+    Part part;
+    double level;
+
     // What a program sets.
-    int pitch;
-    int envelope[2]; // ADSR1 and ADSR2
-    int volumes[2];  // on the left and on the right
-
-    // The block that plays, and the one it repeats from.
-    int address;
-    int repeatAddress;
-    int flags;
-    short block[kBlockSamples];
-    int position; // the next sample of the block
-
-    short last[4]; // the samples around the place that is heard, the newest last
-    int step;      // how far that place is between two samples, of kPitchOne
-
-    Phase phase;
-    int level;   // of the envelope, up to kFullLevel
-    int counter; // to the envelope's next change
+    double step; // from one place to the next
+    Envelope envelope;
+    float volumes[2]; // on the left and on the right
 };
 
-// Held only to copy or mix, because the audio thread waits for it.
+// Held only to change or mix, because the audio thread waits for it.
 std::mutex lock;
 Voice voices[kVoiceCount];
-unsigned char memory[kSoundMemorySize];
-
-// The bits of a block's second byte.
-const int kBlockEnds = 1;
-const int kBlockRepeats = 2; // with kBlockEnds
-const int kBlockIsRepeated = 4;
-
-void DecodeBlock(Voice& voice) {
-    static const int kFilters[8][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -60}, {0, 0}, {0, 0}, {0, 0}};
-    const unsigned char* data = &memory[voice.address];
-    const int shift = (data[0] & 15) > 12 ? 9 : data[0] & 15;
-    const int* filter = kFilters[data[0] >> 4 & 7];
-    int old = voice.block[kBlockSamples - 1], older = voice.block[kBlockSamples - 2];
-    for (int i = 0; i < kBlockSamples; i++) {
-        const int bits = data[2 + i / 2] >> (i % 2 * 4) & 15;
-        const int sample = (bits >= 8 ? bits - 16 : bits) * 0x1000 >> shift;
-        const int decoded = sample + ((old * filter[0] + older * filter[1] + 32) >> 6);
-        older = old;
-        old = std::clamp(decoded, -0x8000, 0x7FFF);
-        voice.block[i] = static_cast<short>(old);
-    }
-    voice.flags = data[1];
-    if (voice.flags & kBlockIsRepeated) {
-        voice.repeatAddress = voice.address;
-    }
-    voice.position = 0;
-}
-
-void TakeSample(Voice& voice) {
-    if (voice.position == kBlockSamples) {
-        if (voice.flags & kBlockEnds) {
-            voice.address = voice.repeatAddress;
-            if (!(voice.flags & kBlockRepeats)) {
-                voice.phase = Phase::Off;
-            }
-        } else {
-            voice.address = (voice.address + kBlockSize) % kSoundMemorySize;
-        }
-        DecodeBlock(voice);
-    }
-    std::copy(voice.last + 1, voice.last + 4, voice.last);
-    voice.last[3] = voice.block[voice.position++];
-}
 
 // The weights of the four samples around a place, for 256 places between two samples. They're a bell curve around it.
 struct Weights {
-    float weights[256][4];
+    float weights[256][kHeardSamples];
 
     Weights() {
         const double kWidth = 0.317;
         for (int i = 0; i < 256; i++) {
-            double curve[4], sum = 0;
-            for (int j = 0; j < 4; j++) {
+            double curve[kHeardSamples], sum = 0;
+            for (int j = 0; j < kHeardSamples; j++) {
                 const double distance = 1 + i / 256.0 - j;
                 curve[j] = std::exp(-distance * distance / (2 * kWidth));
                 sum += curve[j];
             }
-            for (int j = 0; j < 4; j++) {
+            for (int j = 0; j < kHeardSamples; j++) {
                 weights[i][j] = static_cast<float>(curve[j] / sum);
             }
         }
     }
 };
 
-float Smooth(const Voice& voice) {
+float Hear(const Recording& recording, double place) {
     static const Weights table;
-    const float* weights = table.weights[voice.step * 256 / kPitchOne];
+    const int first = static_cast<int>(place);
+    const float* weights = table.weights[static_cast<int>((place - first) * 256)];
     float sum = 0;
-    for (int i = 0; i < 4; i++) {
-        sum += voice.last[i] * weights[i];
+    for (int i = 0; i < kHeardSamples; i++) {
+        sum += recording.samples[static_cast<size_t>(first + i)] * weights[i];
     }
     return sum;
 }
 
-// How a part of the envelope changes the level. A higher shift is slower, and so is a higher step.
-struct Slope {
-    int shift;
-    int step;
-    bool isFalling;
-    bool isExponential;
-    bool isStill;
-};
-
-Slope GetSlope(const Voice& voice) {
-    const int first = voice.envelope[0], second = voice.envelope[1];
-    switch (voice.phase) {
-    case Phase::Attack:
-        return {first >> 10 & 31, first >> 8 & 3, false, (first & 0x8000) != 0, (first >> 8 & 0x7F) == 0x7F};
-    case Phase::Decay:
-        return {first >> 4 & 15, 0, true, true, false};
-    case Phase::Sustain:
-        return {second >> 8 & 31, second >> 6 & 3, (second & 0x4000) != 0, (second & 0x8000) != 0,
-                (second >> 6 & 0x7F) == 0x7F};
+const Slope& GetSlope(const Voice& voice) {
+    switch (voice.part) {
+    case Part::Attack:
+        return voice.envelope.attack;
+    case Part::Decay:
+        return voice.envelope.decay;
+    case Part::Sustain:
+        return voice.envelope.sustain;
     default:
-        return {second & 31, 0, true, (second & 0x20) != 0, (second & 31) == 31};
+        return voice.envelope.release;
     }
 }
 
-void StepEnvelope(Voice& voice) {
-    const Slope slope = GetSlope(voice);
-    if (slope.isStill) {
-        return;
+// Moves the level on by one sample.
+void MoveLevel(Voice& voice) {
+    const double kSilent = 1.0 / 0x8000; // too quiet for a 16-bit sample
+    const Slope& slope = GetSlope(voice);
+    double change = slope.speed / kSoundRate;
+    if (slope.isCurved) {
+        change *= change < 0 ? voice.level : voice.level > 0.75 ? 0.25 : 1;
     }
-    int change = (slope.isFalling ? slope.step - 8 : 7 - slope.step) * (1 << std::max(0, 11 - slope.shift));
-    int wait = 0x8000 >> std::max(0, slope.shift - 11);
-    if (slope.isExponential && slope.isFalling) {
-        change = change * voice.level >> 15;
-    } else if (slope.isExponential && voice.level > 0x6000) {
-        // It rises at a quarter of the speed from here.
-        change /= slope.shift < 10 ? 4 : slope.shift == 10 ? 2 : 1;
-        wait /= slope.shift < 10 ? 1 : slope.shift == 10 ? 2 : 4;
+    voice.level = std::clamp(voice.level + change, 0.0, 1.0);
+    if (voice.part == Part::Attack && voice.level == 1) {
+        voice.part = Part::Decay;
     }
-    voice.counter += std::max(wait, 1);
-    if (voice.counter < 0x8000) {
-        return;
+    if (voice.part == Part::Decay && voice.level <= voice.envelope.sustainLevel) {
+        voice.part = Part::Sustain;
     }
-    voice.counter = 0;
-    voice.level = std::clamp(voice.level + change, 0, kFullLevel);
-    if (voice.phase == Phase::Attack && voice.level == kFullLevel) {
-        voice.phase = Phase::Decay;
-    }
-    if (voice.phase == Phase::Decay && voice.level <= ((voice.envelope[0] & 15) + 1) * 0x800) {
-        voice.phase = Phase::Sustain;
-    }
-    if (voice.phase == Phase::Release && voice.level == 0) {
-        voice.phase = Phase::Off;
+    if (voice.part == Part::Release && voice.level < kSilent) {
+        voice.part = Part::Off;
     }
 }
 
 void AddVoice(Voice& voice, float* sums) {
-    for (int i = 0; i < kSoundBlockLength && voice.phase != Phase::Off; i++) {
-        const float sample = Smooth(voice) * static_cast<float>(voice.level) / 0x8000;
-        sums[i * 2] += sample * static_cast<float>(voice.volumes[0]) / 0x4000;
-        sums[i * 2 + 1] += sample * static_cast<float>(voice.volumes[1]) / 0x4000;
-        StepEnvelope(voice);
-        voice.step += voice.pitch;
-        for (; voice.step >= kPitchOne; voice.step -= kPitchOne) {
-            TakeSample(voice);
+    for (int i = 0; i < kSoundBlockLength && voice.part != Part::Off; i++) {
+        const Recording& recording = *voice.recording;
+        const float sample = Hear(recording, voice.place) * static_cast<float>(voice.level);
+        sums[i * 2] += sample * voice.volumes[0];
+        sums[i * 2 + 1] += sample * voice.volumes[1];
+        MoveLevel(voice);
+        voice.place += voice.step;
+        if (voice.place >= recording.end) {
+            voice.place -= recording.repeated;
+            voice.part = recording.repeated > 0 ? voice.part : Part::Off;
         }
     }
 }
@@ -189,64 +114,50 @@ Voice* GetVoice(int voice) {
 
 } // namespace
 
-bool WriteSoundMemory(int address, const void* data, int size) {
-    if (address < 0 || size < 0 || address > kSoundMemorySize || size > kSoundMemorySize - address) {
-        return false;
-    }
-    const std::lock_guard guard(lock);
-    std::memcpy(&memory[address], data, static_cast<size_t>(size));
-    return true;
-}
-
-void StartVoice(int index, int address) {
+void StartVoice(int index, const Sound* sound) {
+    std::shared_ptr<const Recording> recording = sound->recording; // then the one before, to free it without the lock
     const std::lock_guard guard(lock);
     if (Voice* voice = GetVoice(index)) {
-        voice->address = voice->repeatAddress = address & (kSoundMemorySize - 1) & ~(kBlockSize - 1);
-        std::fill_n(voice->block, kBlockSamples, short(0));
-        std::fill_n(voice->last, 4, short(0));
-        DecodeBlock(*voice);
-        voice->step = 0;
-        voice->phase = Phase::Attack;
+        voice->recording.swap(recording);
+        voice->place = 0;
+        voice->part = Part::Attack;
         voice->level = 0;
-        voice->counter = 0;
     }
 }
 
 void StopVoice(int index) {
     const std::lock_guard guard(lock);
     Voice* voice = GetVoice(index);
-    if (voice && voice->phase != Phase::Off) {
-        voice->phase = voice->level > 0 ? Phase::Release : Phase::Off;
-        voice->counter = 0;
+    if (voice && voice->part != Part::Off) {
+        voice->part = voice->level > 0 ? Part::Release : Part::Off;
     }
 }
 
 bool IsVoicePlaying(int index) {
     const std::lock_guard guard(lock);
     const Voice* voice = GetVoice(index);
-    return voice && voice->phase != Phase::Off;
+    return voice && voice->part != Part::Off;
 }
 
-void SetVoicePitch(int index, int pitch) {
+void SetVoiceRate(int index, double rate) {
     const std::lock_guard guard(lock);
     if (Voice* voice = GetVoice(index)) {
-        voice->pitch = std::clamp(pitch, 0, 0x3FFF);
+        voice->step = std::clamp(rate / kSoundRate, 0.0, 4.0);
     }
 }
 
-void SetVoiceEnvelope(int index, int attackDecaySustain, int sustainRelease) {
+void SetVoiceEnvelope(int index, const Envelope& envelope) {
     const std::lock_guard guard(lock);
     if (Voice* voice = GetVoice(index)) {
-        voice->envelope[0] = attackDecaySustain & 0xFFFF;
-        voice->envelope[1] = sustainRelease & 0xFFFF;
+        voice->envelope = envelope;
     }
 }
 
-void SetVoiceVolume(int index, int left, int right) {
+void SetVoiceVolume(int index, float left, float right) {
     const std::lock_guard guard(lock);
     if (Voice* voice = GetVoice(index)) {
-        voice->volumes[0] = std::clamp(left, -0x4000, 0x3FFF);
-        voice->volumes[1] = std::clamp(right, -0x4000, 0x3FFF);
+        voice->volumes[0] = std::clamp(left, -1.0f, 1.0f);
+        voice->volumes[1] = std::clamp(right, -1.0f, 1.0f);
     }
 }
 

@@ -24,7 +24,7 @@ endforeach()
 
 add_cases(input_test keyboard merge describe gamepad taps log)
 add_cases(audio_test blocks replace streams mix volume device)
-add_cases(voices_test memory repeat end pitch filters smoothing volume envelope)
+add_cases(voices_test decode repeat settle end rate filters smoothing volume envelope words)
 add_cases(memory_test parts more-main wild pointers outside functions missing frames full reused threads)
 add_cases(mpeg_test pictures pieces sizes colours broken)
 add_cases(memory_card_test cards files names folders list times space safe format)

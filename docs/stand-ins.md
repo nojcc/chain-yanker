@@ -92,7 +92,7 @@ These are unsettled:
 | `Forward325C98_325DC0` | parameter 1 | pointer | unsettled | Handed to a callback that nothing sets directly; the game passes 0 |
 <!-- end unsettled -->
 
-An IOP address points into the memory of the PS2's I/O processor, not into the main memory, so it must never be dereferenced.
+An IOP address points into the memory of the PS2's I/O processor, not into the main memory, so it must never be dereferenced. The port doesn't have that memory. What it returns there is a number for the table that the game copies to it.
 
 Game code can go on declaring these values as `int`, or not at all, which C treats as `int`: the number is the address. `func_00323918` returns an `int` in the port too, because a header in the decompilation declares it so. The number is the address of a file's handle, as the other file functions take it.
 
@@ -121,7 +121,7 @@ The values describe a console with nothing attached or loaded: requests fail or 
 | Pad | The real pad state. See below. |
 | CD/DVD and files | `sceCdSync` returns 0 (idle) and `sceCdDiskReady` returns 2 (ready). Searches and reads return 0 (failed). `sceOpen` and `sceWrite` return -1 (failed). |
 | Memory card | Real results, from cards that are folders on the player's system. See [below](#memory-cards). |
-| IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns 0 (no memory). The rest return 0. |
+| IOP RPC (SIF) | Transfers, module loads and restarts succeed at once: `SifDmaStat` returns -1 (finished), and `func_003B2148`, `func_003B5E50`, `sceSifLoadModule`, `sceSifSyncIop` and `sceSifRebootIop` return 1. `sceSifAllocIopHeap` returns the number of a new table of samples, which the [sound driver](sound.md#the-sound-driver) takes, and `Tramp_sceSifFreeSysMemory_3B5A50` frees one. The rest return 0. |
 | Kernel | Threads and semaphores work. See [below](#threads). `AddIntcHandler` returns -1: no handler is added. `EnableIntc` returns 0. `func_003B0640`, which writes the processor's cache back to memory, has nothing to do. |
 | CRI ADX and Sofdec | The functions that read files return real results. See [below](#reading-files). So do the players for [music](#playing-music) and [movies](#playing-movies). The rest return 0. |
 | Sound layer above `Sde*` | Real results for [music](game-code.md#music), from the decompilation's code. `func_00372C80` does nothing. `Obj0000_Set_Field_80_372C68` returns its argument, as the original does. |
