@@ -28,6 +28,7 @@ float cosf(float angle);
 float fabsf(float number);
 float sinf(float angle);
 float sqrtf(float number);
+float tanf(float angle);
 #endif
 
 /* vsnprintf for arguments of translated code: %s takes an address of 4 bytes, and %ld a number of

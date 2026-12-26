@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "made_up_game.h"
@@ -75,7 +77,7 @@ inline Bytes MakeModel(const std::vector<MadeUpMesh>& meshes) {
     return data;
 }
 
-// A square in one color that faces -z, with its middle at 0. It has the whole texture on it.
+// A square in one color that faces z, with its middle at 0. It has the whole texture on it.
 inline Bytes MakeQuad(int texture, float half, uint32_t color) {
     Bytes data = MakePiece(texture, 4, false);
     const int size = static_cast<int>(std::lround(half * 100));
@@ -88,6 +90,89 @@ inline Bytes MakeQuad(int texture, float half, uint32_t color) {
         Put32(&data, 0x40 + i * 4, Pair(isRight ? 4096 : 0, isLow ? 4096 : 0));
         Put32(&data, 0x50 + i * 4, color);
     }
+    return data;
+}
+
+constexpr uint32_t kPlain = 0x80808080; // leaves a texture's colors as they are, and has full opacity
+constexpr uint32_t kSky = 0x302010;
+
+// The game's 16-bit floats, for a few values: a sign, 5 bits of exponent and 10 of fraction.
+inline uint32_t Half(float value) {
+    int exponent;
+    const float fraction = std::frexp(value, &exponent);
+    return value == 0 ? 0 : static_cast<uint32_t>((exponent + 14) << 10 | static_cast<int>((fraction * 2 - 1) * 1024));
+}
+
+// A texture of 16 by 16 with one color on its left and one on its right.
+inline Bytes MakeHalves(uint32_t left, uint32_t right) {
+    Bytes pixels(128);
+    for (size_t i = 0; i < pixels.size(); i++) {
+        pixels[i] = i % 8 < 4 ? 0x00 : 0x11;
+    }
+    std::vector<uint32_t> colors(16, right);
+    colors[0] = left;
+    return MakeImage(4, 16, 16, pixels, Words(colors));
+}
+
+// The textures of a room. They all have the same size.
+inline Bytes MakeTexturePack(const std::vector<Bytes>& textures) {
+    const uint32_t count = static_cast<uint32_t>(textures.size()), size = static_cast<uint32_t>(textures[0].size());
+    const uint32_t start = (0x10 + count * 4 + 15) / 16 * 16;
+    Bytes pack = Words({0x00584D54, count, 0, 0});
+    pack.resize(start);
+    for (uint32_t i = 0; i < count; i++) {
+        CHECK(textures[i].size() == size && size % 16 == 0);
+        Put32(&pack, 0x10 + i * 4, start + i * size);
+        Append(&pack, textures[i]);
+    }
+    return pack;
+}
+
+// Eight settings, all the same: half as much red, a sky, and fog between 10 and 50.
+inline Bytes MakeLights() {
+    Bytes setting(0x70 + 0x104 + 4);
+    const std::pair<uint32_t, uint32_t> values[] = {{0x00, Float(0.5f)}, {0x04, Float(1)},   {0x08, Float(1)},
+                                                    {0x30, kSky},        {0x34, 0x00C08040}, {0x40, Float(10)},
+                                                    {0x44, Float(50)}};
+    for (const auto& [offset, value] : values) {
+        Put32(&setting, offset, value);
+    }
+    Bytes data = Text(kLightsFormat);
+    data.resize(4);
+    for (int i = 0; i < 8; i++) {
+        Append(&data, setting);
+    }
+    return data;
+}
+
+// A room with a square of 1 by 1 at this place, with its front to z, and one of half that size 1 further along x.
+constexpr uint32_t kSignColor = 0x402000;
+inline Bytes MakeStreet(float x, float y, float z) {
+    const Bytes bones = Words({0, 0, 0, Pair(-1, -1)});
+    Bytes model =
+        MakeModel({{"part", 0, bones, {MakeQuad(0, 0.5f, kPlain)}}, {"part", 0, bones, {MakeQuad(1, 0.25f, kPlain)}}});
+    for (uint32_t i = 0; i < 2; i++) {
+        uint32_t record;
+        std::memcpy(&record, &model[0x10 + i * 4], 4);
+        const float values[] = {1, 1, 1, 0, 0, 0, x + static_cast<float>(i), y, z};
+        for (uint32_t j = 0; j < std::size(values); j++) {
+            Put32(&model, record + 0x10 + j * 4, Float(values[j]));
+        }
+        Put32(&model, record + 0x44, Float(100)); // how far away it's drawn
+    }
+    const Bytes textures = MakeTexturePack(
+        {MakeHalves(0x80286496, 0x80286496), MakeHalves(0x80000000 | kSignColor, 0x80000000 | kSignColor)});
+    return MakeNamedPack({{kSizesTag, Words({2 | 2 << 16, 0x2000, 0, 0x4000, 2 | 2 << 16})},
+                          {kSceneryTag, MakeNamedPack({{kTexturesTag, textures}, {kModelsTag, model}})},
+                          {kLightsTag, MakeLights()}});
+}
+
+// The table with the places where rooms start: a room that nothing uses, then this one. Both have one place.
+inline Bytes MakePlaces(int room, float x, float y, float z, float angle) {
+    Bytes data = Words({2, 0, 0x20, 0, 0x777 | 1 << 16, static_cast<uint32_t>(room) | 1 << 16 | 1 << 24, 0, 0});
+    data.resize(0x20 + 0x30);
+    Append(&data, Words({Float(x), Float(y), Float(z), Float(angle)}));
+    data.resize(0x20 + 0x30 * 2);
     return data;
 }
 

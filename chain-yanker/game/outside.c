@@ -40,6 +40,7 @@ ZERO(func_002BE240, (void* loader, char* path, int size, int data)) /* starts a 
 NOTHING(func_002BE4E8, (void* loader))                              /* frees the archive */
 NOTHING(func_0030D1F8, (void))                                      /* starts the timer that measures a frame */
 NOTHING(func_002BE6E8, (void* modules))      /* clears the list of modules with code of the game */
+NOTHING(func_002BE818, (void* modules))      /* frees the module of the room */
 NOTHING(SlotIds_sendSetup, (void* card))     /* gives the memory card's module its settings */
 NOTHING(cMc_DllLoad, (void* card, int pump)) /* loads the memory card's module */
 NOTHING(func_0, (void* unused))              /* starts the memory card's module */
@@ -47,10 +48,12 @@ NOTHING(cMc_DllRelease, (void* card))        /* frees the memory card's module *
 char cEvent_nullStr00[1];                    /* what func_0 is called with, address 0 in the original */
 
 /* The player */
-NOTHING(func_0031C4E0, (void))              /* makes the player */
-ZERO(pl00_CkSubScreen, (void* player))      /* finds whether the player can open the menu */
-NOTHING(cHeatSys_Initialize, (void* gauge)) /* empties the player's gauge */
-ZERO(func_002C8EF8, (void* moves))          /* finds the table of the player's moves */
+NOTHING(func_0031C4E0, (void))                /* makes the player */
+NOTHING(pl00_DiscardWeapon, (void* player))   /* makes the player drop a weapon */
+NOTHING(pl00_DiscardThrowObj, (void* player)) /* makes the player drop what can be thrown */
+ZERO(pl00_CkSubScreen, (void* player))        /* finds whether the player can open the menu */
+NOTHING(cHeatSys_Initialize, (void* gauge))   /* empties the player's gauge */
+ZERO(func_002C8EF8, (void* moves))            /* finds the table of the player's moves */
 
 /* Enemies */
 NOTHING(cEmManage_reset, (void* enemies))                      /* removes every enemy when a new game starts */
@@ -60,16 +63,20 @@ NOTHING(cEmSetParam_roomInit, (void* list))                    /* forgets the la
 NOTHING(cEmSetParam_setEmData, (void* list, const void* data)) /* makes the enemies in a room's list */
 
 /* Hits and damage */
-NOTHING(func_001FDEA8, (void* damage)) /* clears the lists of hits when a new game starts */
-NOTHING(func_001FDF88, (void* damage)) /* clears the lists of hits when a room starts */
-NOTHING(func_001FDFD8, (void* damage)) /* goes on with the hits, and holds the game still for a moment after one */
+NOTHING(func_001FDEA8, (void* damage))    /* clears the lists of hits when a new game starts */
+NOTHING(func_001FDF88, (void* damage))    /* clears the lists of hits when a room starts */
+NOTHING(func_001FDFD8, (void* damage))    /* goes on with the hits, and holds the game still for a moment after one */
+NOTHING(InitPools_1FDFA8, (void* damage)) /* clears the lists of hits when a room ends */
 
 /* Collisions */
 NOTHING(func_002B8B50, (void* collisions))           /* sets up which kinds of objects can touch */
 NOTHING(func_002B9D58, (void* collisions))           /* finds the objects that touch */
+NOTHING(RecPool_dispatchUsed, (void* collisions))    /* empties the list of objects that can touch when a room ends */
+ZERO(arrayFree, (void* collisions))                  /* frees that list */
 NOTHING(func_00134690, (void* solids))               /* clears the list of what can't be walked through */
 NOTHING(func_0012E670, (void* ground))               /* finds the floor and the walls in a room's file */
 NOTHING(ListOwner_updateFollowFocus, (void* ground)) /* goes on with the floors and walls that move */
+NOTHING(InitZeroAndSetup_12E800, (void* ground))     /* forgets the floors and walls when a room ends */
 
 /* Finding a way through a room */
 NOTHING(func_002A6C78, (struct cGame * game))           /* clears the list of who is looking for a way */
@@ -83,6 +90,7 @@ NOTHING(cOmSetParam_setOmData, (void* list, const void* data)) /* makes the obje
 NOTHING(ForwardListEntries_2C5470, (int** scenery))            /* moves scenery by an animation */
 NOTHING(func_00307A60, (void* hidden))                /* finds the scenery that can hide the player from the camera */
 NOTHING(func_00307B28, (void* hidden))                /* hides that scenery when it does */
+NOTHING(func_0030F8B0, (void))                        /* removes the objects that asked for it */
 NOTHING(Trans_Clipmatrix_set, (void))                 /* works out what the camera can see */
 NOTHING(func_0031A018, (void* object, int mode))      /* removes a part of the scenery */
 NOTHING(func_0031D2F8, (char* object, int number))    /* gets a part in the background ready for its own program */
@@ -100,14 +108,14 @@ NOTHING(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes 
 /* Files for enemies and objects, which load while the game runs */
 NOTHING(ResetSlotArray_1FE6C8, (void* files, void* heap))               /* clears a list of these files */
 ZERO(cDataManager_addPinnedData, (void* files, int number, void* data)) /* adds a file that stays loaded */
+NOTHING(cDataManager_clear, (void* files))                              /* frees these files when a room ends */
 NOTHING(func_001FE748, (void* files))                                   /* goes on loading these files */
 
 /* Cameras and light */
-NOTHING(cCamManager_setPlCamera, (void* cameras, int isOn))      /* makes the camera follow the player, or stops it */
-NOTHING(ForwardVtableCall_138210, (void* camera))                /* starts the camera again for a room */
 ZERO(cAreaCamManager_SetData, (void* cameras, const void* data)) /* takes the camera's places in a room's file */
-NOTHING(func_00138F98, (void* cameras))      /* moves the camera before everything else, if a flag asks for that */
-NOTHING(cCamManager_update, (void* cameras)) /* moves the camera */
+NOTHING(cAreaCamManager_easeCamera,
+        (void* cameras, void* camera))     /* moves the camera nearer or further by where the player is */
+NOTHING(cCamera_stepState, (void* camera)) /* moves the camera with the player */
 
 /* Effects such as dust and sparks */
 ZERO(func_00150C10, (void* textures, void* data, int mode)) /* takes a file of textures */
@@ -115,29 +123,28 @@ NOTHING(func_001509A0, (void* packets))                     /* makes packets for
 NOTHING(InitEspWork, (void))                                /* clears the list of effects */
 NOTHING(InitEmitterWork, (void))                            /* clears the list of what makes effects */
 NOTHING(func_00305A68, (void* effects))                     /* clears both lists and takes the data for a room */
+NOTHING(func_00305B90, (void* effects))                     /* removes the effects when a room ends */
 NOTHING(MoveEffect, (void))                                 /* moves the effects */
 NOTHING(TransEsp, (void))                                   /* draws the effects */
 
 /* Events, doors and what a place in a room does */
 NOTHING(ResetObjectState_2962B0, (void* event))             /* clears the event */
 NOTHING(func_00296530, (void* event))                       /* goes on with the event */
+NOTHING(func_00296350, (void* event))                       /* ends the event when a room ends */
 NOTHING(cScenario_moveFrame, (struct cScenario * scenario)) /* calls what an event does before the rest of the frame */
 ZERO(cScenario_checkEnd, (struct cScenario * scenario))     /* ends the level when that was asked for */
 NOTHING(cScenario_endMess, (struct cScenario * scenario))   /* ends the messages when the player dies */
-NOTHING(func_001FFE10, (void* door))                        /* goes on through a door */
-NOTHING(cScenario_beginRoomJump_2C4548,
-        (struct cScenario * scenario, unsigned short room, const struct cVec* place, float angle, unsigned char a,
-         unsigned int b, unsigned char c))          /* starts to leave for another room */
-NOTHING(func_002A67D0, (struct cGame * game))       /* leaves a room, and frees what it used */
-NOTHING(func_002C0F90, (void* places))              /* takes the list of these places in a room's file */
-NOTHING(func_002C1618, (void* places))              /* finds the place that the player is at */
-NOTHING(cActionButton_resetEntries, (void* button)) /* forgets what the action button could do */
+NOTHING(func_002C0F90, (void* places))                      /* takes the list of these places in a room's file */
+NOTHING(func_002C1618, (void* places))                      /* finds the place that the player is at */
+NOTHING(SlotOwner_freeSlots, (void* places))                /* frees what these places had */
+NOTHING(cActionButton_resetEntries, (void* button))         /* forgets what the action button could do */
 
 /* What's on the screen during a level: the gauges and counters */
-NOTHING(DispMgr_reset, (void* screen))     /* clears all of it when a new game starts */
-NOTHING(cHookList_callAll, (void* screen)) /* clears all of it when a room starts */
-NOTHING(func_00140E58, (void* screen))     /* goes on with all of it */
-NOTHING(func_001410A8, (void* screen))     /* draws all of it */
+NOTHING(DispMgr_reset, (void* screen))            /* clears all of it when a new game starts */
+NOTHING(cHookList_callAll, (void* screen))        /* clears all of it when a room starts */
+NOTHING(cPlayer_resetWorkRecords, (void* screen)) /* clears a part of it when a room ends */
+NOTHING(func_00140E58, (void* screen))            /* goes on with all of it */
+NOTHING(func_001410A8, (void* screen))            /* draws all of it */
 
 /* Menus, the options among them */
 NOTHING(cMenu_loadDataTables, (void* menu)) /* finds the tables for messages and menus */
@@ -146,6 +153,7 @@ NOTHING(func_0015FEE0, (void* menus))       /* closes every menu when a room sta
 NOTHING(cSubScr_SubScrOn, (void* menus, int id, unsigned char a, unsigned char b)) /* opens a menu */
 NOTHING(func_001601D8, (void* menus))                                              /* goes on with the open menu */
 NOTHING(func_00160B90, (void* menus))                                              /* draws the open menu */
+NOTHING(Tramp_func_0015FF10_001612A8_1612A8, (void* menus)) /* closes the menus when a room ends */
 
 /* Loading, saving and checkpoints */
 NOTHING(cCoreSave_gameInit, (struct cCoreSave * save))   /* sets the player's progress for a new game */
@@ -156,6 +164,8 @@ NOTHING(cSaveLoad_openLoad, (void* screen))              /* opens that screen to
 NOTHING(func_002BF2D0, (void* screen))                   /* goes on with that screen */
 NOTHING(WorkArea_clear, (void* checkpoint))              /* clears the checkpoint */
 NOTHING(func_002BF8F8, (void* checkpoint))               /* sets the checkpoint at the start of a room */
+NOTHING(func_002BF948, (void* checkpoint))               /* goes back to the checkpoint when the player continues */
+NOTHING(func_002C0038, (void* checkpoint))               /* takes the progress back from the checkpoint in some rooms */
 NOTHING(func_002BEBC8, (void* rooms, int room))          /* chooses the part of the progress that is about a room */
 
 /* Fonts, messages and text */

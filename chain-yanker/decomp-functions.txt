@@ -16,7 +16,7 @@ cod/cdvd_fileexist.c cDvd_FileExist
 cod/00201098.c cDvd_Check func_002A9708
 cod/00171a08.c cDvd_step
 cod/001810a0.c cDvd_pollJob
-cod/001aa478.c cDvd_takeFreeJob cDvd_startJobHeap
+cod/001aa478.c cDvd_takeFreeJob cDvd_startJobHeap cSnd_isNoLoopVoice
 cod/0014ea28.c func_00201228 cTaskManager_execute
 cod/001bd178.c func_00201788 cSndBgmNode_Unlink cSndSeVoice_Unlink func_002B4F78
 cod/002011b0.c func_002011B0
@@ -25,7 +25,7 @@ cod/0014fe08.c FreeObjectSlot_2018F0
 
 # cHeap, the memory allocator that the queue takes its buffers from.
 cod/0017e058.c Arena_init
-cod/002919c0.c func_002A94F0 func_002A9620 func_002A9860 func_002C3190
+cod/002919c0.c func_002A94F0 func_002A9620 func_002A9860 func_002C3190 func_002B2400
 cod/00153808.c cHeap_allocFirstFit
 cod/001b7300.c cHeap_free
 cod/00306200.c _MemoryAlloc CreateObj
@@ -49,13 +49,13 @@ cod/0014e5d0.c cTaskWork_step Box_growToContain
 cod/00124e68.c cTaskWork_sleep
 cod/system/cTaskWork.c cTaskWork_exit
 cod/0013da98.c TaskFnWork_runAndExit
-cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D5958
+cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D5958 func_00139090
 cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk cSndSeVoice_Link func_002A96C0 func_001F8A88 func_002C53A8
 cod/00160e78.c func_002D5990
-cod/00138fc8.c cScenario_sleepFrames
-cod/001398d0.c InitSubBufferPool_2C3280 FreeResourceNode_2D3710
+cod/00138fc8.c cScenario_sleepFrames cCamManager_update
+cod/001398d0.c InitSubBufferPool_2C3280 FreeResourceNode_2D3710 InitObjectFields364_1398D0
 cod/00126770.c cDvd_CheckWaitFrame
-cod/002c2138.c ClearActorList_2C32C0 ResetActorState_2C3440
+cod/002c2138.c ClearActorList_2C32C0 ResetActorState_2C3440 cScenario_runRoomExitFunc
 
 # Starting the game.
 cod/0031db50.c __main
@@ -85,7 +85,7 @@ cod/system/cCoreSave.c cCoreSave_getCostumeNo cCoreSave_stageInit
 cod/001ecaf0.c cRoomSave_systemInit
 
 # The main loop.
-cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30 MtxMultiply
+cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30 MtxMultiply func_00200638
 cod/00133330.c func_0030F2B0
 cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
@@ -105,7 +105,7 @@ cod/0015fba8.c Trans
 cod/002c32f0.c func_002C32F0
 cod/002c3678.c cScenario_move
 cod/0031cc48.c func_0031CC48
-cod/0028e580.c PtrVec_create
+cod/0028e580.c PtrVec_create KeyStop
 cod/0030f5f0.c func_0030F5F0
 cod/00147460.c Forward149400_1492E8 Forward149378_1492C8 GetActiveState_149310
 cod/00150078.c func_00150078
@@ -150,7 +150,7 @@ cod/001d0090.c classPAD_WORK_Pad_act_set
 cod/0012c348.c func_0012C348
 cod/001710f0.c cPadVib_init cMovieTrack_stop
 cod/00151630.c cPadVib_setSeq
-cod/001fa6f8.c cPadVib_stopSeq cSnd_SetBgmState
+cod/001fa6f8.c cPadVib_stopSeq cSnd_SetBgmState cRoomJump_setTblAddr
 cod/0028b148.c func_002BDBD0
 cod/002bdc00.c func_002BDC00
 cod/002bdde0.c func_002BDEE8 func_002BDDE0
@@ -175,7 +175,7 @@ cod/0012e990.c func_00150AA8
 # cIDManager, which finds the layouts and textures in a file, and cIDBase, which moves
 # and draws the pictures of a layout.
 cod/00284a90.c cIDManager_systemInit
-cod/00150830.c func_002ACCD8
+cod/00150830.c func_002ACCD8 cScenario_beginRoomJump_2C4548
 cod/002acd78.c func_002ACD78 func_002BDD90
 cod/002ace48.c cIDManager_allocBufRun
 cod/id/cIDManager.c cIDManager_setIDData
@@ -242,7 +242,7 @@ cod/002cd638.c cSndMemHeap_OpenMain
 cod/001b7de8.c cSndMemHeap_OpenRoot
 cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk func_002B4FE8 func_002A9648
 cod/001aad88.c cSndMemHeap_Free
-cod/002cb6e0.c cSndMemHeap_Close
+cod/002cb6e0.c cSndMemHeap_Close cSnd_SeFadeVoicesByKey cSndSeVoice_CheckEnd
 
 # Sound effects that play.
 cod/002cbba0.c cSnd_SeVoiceCallAll cSnd_AllocVoice
@@ -343,3 +343,42 @@ cod/00319848.c func_00319848
 cod/00319e00.c func_00319E00
 cod/002fab88.c func_0031D1B0
 cod/0031d2b8.c func_0031D2B8 func_0031D658
+
+# The camera.
+cod/001380a8.c cCamera
+cod/00138240.c cCamera_reset cCamera_stepVib
+cod/00138358.c cCamera__calcRotation
+cod/camera/cCamera.c cCamera_resetVib
+cod/00138600.c cCamera_move
+cod/00138648.c cCamera_calcViewMatrix
+cod/00138c70.c func_00138C70
+cod/00138ca8.c func_00138CA8
+cod/camera/cCamManager.c cCamManager_setPlCamera
+cod/001352f8.c func_00138F98 func_00139010
+cod/00138be8.c func_00138BE8
+cod/00139bc8.c cPlCamera
+cod/0010c930.c cPlCamera_SetNormalZoomOutMode
+cod/0013b9b8.c cPlCamera_setCamUpdate
+cod/00102ee0.c ForwardVtableCall_138210
+cod/00137a48.c func_00137A48
+cod/00147988.c MtxInitRotY
+
+# Leaving a room: the door that it goes through, and what stops and is freed.
+cod/001ffe10.c func_001FFE10
+cod/001f7cc8.c cDoor_aimJump
+cod/001fff80.c cDoor_setDoorJump
+cod/002006b8.c func_002006B8
+cod/ui/cMessage.c cMessage_closeAll
+cod/cRoomJump.c cRoomJump_setNextPos
+cod/002beaa8.c cRoomJump_findRecord
+cod/00193050.c cRoomJump_getRecord
+cod/002c3858.c cScenario_release
+cod/002c4de0.c cScenario_runExitFunc
+cod/001a80f8.c cScenario_SetRoomExitFunc
+cod/002d73e0.c func_002D73E0
+cod/002ad108.c func_002AD108
+cod/001ddf08.c cSnd_quietAll
+cod/001e3d78.c cSndBgmNode_SetFlagsFadeOut
+cod/002cb070.c func_002CB070
+cod/0013ed28.c cSnd_shutdown
+cod/00159fc8.c cSnd_releaseEmSeAll

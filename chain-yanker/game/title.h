@@ -15,7 +15,7 @@ enum { MENU_START, MENU_LOAD, MENU_OPTIONS };
 enum { ITEM_COUNT = 3 };
 
 /* The parts of the title screen, and the steps of the title. */
-enum { TITLE_WAIT, TITLE_LOGOS, TITLE_DEMO, TITLE_TITLE, TITLE_JUMP };
+enum { TITLE_WAIT, TITLE_LOGOS, TITLE_DEMO, TITLE_TITLE, TITLE_JUMP, TITLE_LEFT };
 enum { STEP_INIT, STEP_PRESS_START, STEP_MENU, STEP_LEVEL, STEP_EXIT };
 
 typedef struct Title {
@@ -45,21 +45,12 @@ enum { GLOW_ALL = 1, GLOW_PRESSED = 2 };
 /* The one title screen, for the tests. */
 extern Title Game_Title;
 
-/* Starts the title screen, which loads its layout. Returns 0, after logging why, if the
- * player's copy doesn't have its files. */
+/* Starts the title screen, which loads its layout. The game frees it when it leaves the room. Returns 0, after logging
+ * why, if the player's copy doesn't have its files. */
 int Title_Start(void);
 
 /* Goes on to the next frame, and queues its pictures. */
 void Title_Move(void);
-
-/* Frees what it loaded. */
-void Title_Quit(void);
-
-/* Whether the game would leave for the first level now. */
-int Title_IsLeaving(void);
-
-/* Goes back to the title, as when it came up after the logos. */
-void Title_ShowAgain(void);
 
 #ifdef __cplusplus
 }

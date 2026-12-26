@@ -32,6 +32,24 @@
       "to": "    idx = KeyRec_findSegment(curve, t, unused, keys);\n"
     },
     {
+      "file": "cod/00150830.c",
+      "why": "This leaves out the angle, which the original leaves in its register.",
+      "from": "extern void cDoor_aimJump();",
+      "to": "extern void cDoor_aimJump(void *, unsigned short, int, float, unsigned char, int, unsigned char);"
+    },
+    {
+      "file": "cod/00150830.c",
+      "why": "This leaves out the angle, which the original leaves in its register.",
+      "from": "void cScenario_beginRoomJump_2C4548(int a0, unsigned short a1, int a2, unsigned char a3,",
+      "to": "void cScenario_beginRoomJump_2C4548(int a0, unsigned short a1, int a2, float angle, unsigned char a3,"
+    },
+    {
+      "file": "cod/00150830.c",
+      "why": "This leaves out the angle, which the original leaves in its register.",
+      "from": "    cDoor_aimJump(D_00583EC0, a1, a2, a3, a4, a5);",
+      "to": "    cDoor_aimJump(D_00583EC0, a1, a2, angle, a3, a4, a5);"
+    },
+    {
       "file": "cod/0016acd0.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "int func_00373D90(void *a0, int a1, void *a2, int a3)",

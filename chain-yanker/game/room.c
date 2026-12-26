@@ -7,6 +7,7 @@
 
 #include "bindings/drawing.h"
 #include "bindings/system.h"
+#include "game/camera.h"
 #include "game/data.h"
 #include "game/fade.h"
 #include "game/lights.h"
@@ -49,7 +50,8 @@ extern void* D_00752C38[LOADED_FILE_COUNT];
 extern char D_00462FC0[], D_00463050[], D_004664A0[], D_00568288[], D_00574380[], D_00580D20[], D_00583EC0[],
     D_005864F0[], D_00586AB0[], D_00586C00[], D_005CAE50[], D_005E8040[], D_005E8640[], D_005FEA60[], D_0061A990[],
     D_007419A0[], D_00747B20[];
-extern void *Cockpit, *D_003BD930, *D_003C2380, *D_003C23A4, *D_003C2558, *D_003C2648, *D_003C264C, *D_005CAFF0;
+extern void *Cockpit, *D_003BD930, *D_003C2380, *D_003C23A4, *D_003C2558, *D_003C2648, *D_003C264C;
+extern struct cCamera* D_005CAFF0;
 
 void* SearchData(const void* pack, const char* name, int number);
 int func_003A6C58(char* to, const char* format, ...); /* sprintf */
@@ -59,8 +61,9 @@ void ResetActorState_2C3440(cScenario* scenario);     /* and its second one */
 void func_002D9BC8(void* clock);
 void func_002CA8C8(cSnd* sound);
 void func_0030D8E0(int file);
-void func_0031CC48(void);    /* loads the room's file */
-void System_initPools(void); /* makes the lists and heaps for its objects */
+void ForwardVtableCall_138210(struct cCamera* camera); /* sets it as it is at first */
+void func_0031CC48(void);                              /* loads the room's file */
+void System_initPools(void);                           /* makes the lists and heaps for its objects */
 void Obj0000_Set_Short_00_1FFE08(void* door);
 
 static RoomRecord* Record(void) {
@@ -78,15 +81,6 @@ static void StartTitle(void) {
     }
 }
 
-static void MoveTitle(void) {
-    Title_Move();
-    if (Title_IsLeaving()) {
-        /* The port has no other room yet, so this goes back to the title. */
-        cScenario_beginRoomJump_2C4548(D_003C2F84, 0, NULL, 0.0f, 0, 0, 0);
-        Title_ShowAgain();
-    }
-}
-
 void func_002BE708(void* modules, int room) {
     RoomRecord* record = Record();
     if (record->room == NO_ROOM) {
@@ -97,7 +91,7 @@ void func_002BE708(void* modules, int room) {
     record->move = NULL;
     if (room == ROOM_TITLE && !Game_AreFadesRepeating()) {
         record->start = StartTitle;
-        record->move = MoveTitle;
+        record->move = Title_Move;
     }
 }
 
@@ -194,6 +188,9 @@ void func_002A5EC0(cGame* self) {
     func_0012E670(D_005CAE50);
     func_00307A60(D_00747B20);
     func_0031C4E0();
+    if (work->room != ROOM_TITLE) {
+        Camera_PlaceAtStart(); /* where the player would be */
+    }
     work->flags598 &= ~0x40;
     work->flags5E4 &= ~0x8000;
     func_002BF8F8(D_003C264C);

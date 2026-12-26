@@ -2,9 +2,13 @@
 
 #include "bindings/system.h"
 #include "copy/files.h"
+#include "game/outside.h"
 #include "game/room.h"
 #include "game/scenery.h"
 #include "ps2/libc.h"
+
+extern cVtEnt D_0041DBB0[]; /* the methods of the player's camera */
+void func_00139090(char* self);
 
 /* The sections of the program that hold data: .data, .sndata and .rodata. Its code comes before
  * them. The room for the variables that start as zeros, .sbss and .bss, comes after them. */
@@ -96,6 +100,12 @@ static int AreSceneryMethods(void) {
            D_00450CE8[SCENERY_START].pfn == (void*)objScroll_init;
 }
 
+/* Whether the player's camera has the methods that the port has or stands in for. */
+static int AreCameraMethods(void) {
+    enum { RESET = 1, MOVE = 2 };
+    return D_0041DBB0[RESET].pfn == (void*)func_00139090 && D_0041DBB0[MOVE].pfn == (void*)cCamera_stepState;
+}
+
 /* Whether the names, formats and objects that the game's code uses are where they should be. */
 static int IsExpected(void) {
     return
@@ -105,9 +115,9 @@ static int IsExpected(void) {
         AreTexts(D_003C3BF8, OBJECT_KIND_COUNT) && AreObjects(D_003C3CC4) &&
         /* The rooms, the path of a room's file, and what the sizes of its lists are called in it */
         AreRooms(D_003C26C0) && IsFormat(D_00450EC0, 3) && IsText(D_0044AD60) &&
-        /* The scenery and the light in a room's file */
+        /* The scenery and the light in a room's file, and the camera */
         IsText(D_00450EF0) && IsText(D_00450EF8) && IsText(D_00450F00) && IsText(D_00450F08) && AreSceneryMethods() &&
-        IsText(D_0044D248) && IsText(D_0044D258) && IsText(D_0044D260) && IsText(D_0044D268) &&
+        IsText(D_0044D248) && IsText(D_0044D258) && IsText(D_0044D260) && IsText(D_0044D268) && AreCameraMethods() &&
         /* MoveObj: the line it prints */
         IsFormat(D_00450AF8, 1) &&
         /* FileBuf_init: the two debug fonts */

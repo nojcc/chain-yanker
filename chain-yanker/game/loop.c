@@ -75,6 +75,7 @@ void func_002D9B70(int isStart, int priority);                 /* lights */
 void func_003182D8(int isStart, int priority);                 /* the lists of objects */
 void ForwardGlobalIfFlagSet_149550(int isStart, int priority); /* where meshes come from */
 void func_00150608(int isStart, int priority);                 /* where bones come from */
+void func_00139010(int isStart, int priority);                 /* the cameras */
 
 /* The constructors of the game's global objects. Only the ones for objects that
  * the port has are here. */
@@ -87,6 +88,7 @@ void __do_global_ctors(void) {
     func_003182D8(1, 0xFFFF);
     ForwardGlobalIfFlagSet_149550(1, 0xFFFF);
     func_00150608(1, 0xFFFF);
+    func_00139010(1, 0xFFFF);
 }
 
 /* Handles a vertical blank. The original also sends the packet that shows the last picture, and with PAL it starts

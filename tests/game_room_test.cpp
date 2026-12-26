@@ -68,14 +68,6 @@ static std::vector<int> RunUntil(int state) {
 }
 
 // The heap that the room's file and lists come from: how much is left in it.
-static unsigned FreeSize() {
-    unsigned size = 0;
-    for (Pointer<cHeapBlk> block = D_00754220.head; block != nullptr; block = block->next) {
-        size += block->freeSize;
-    }
-    return size;
-}
-
 // One of the game's lists of objects, by the addresses of its places. There's none until the room makes it.
 struct List {
     unsigned allocator, begin, end, limit;

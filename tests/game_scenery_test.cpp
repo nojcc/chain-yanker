@@ -20,14 +20,12 @@
 extern "C" {
 #include "game/lights.h"
 #include "game/room.h"
+#include "godhand/cCamera.h"
 #include "godhand/gameWork.h"
-#include "godhand/heapArena.h"
 #include "godhand/objScroll.h"
 }
 
 constexpr int kWidth = 512, kHeight = 448;
-constexpr uint32_t kPlain = 0x80808080; // leaves a texture's colors as they are, and has full opacity
-constexpr uint32_t kSky = 0x302010;
 
 struct Part {
     float x, y, z;
@@ -41,34 +39,16 @@ struct Part {
 
 // Every part is a square of 4 by 4.
 static const Part kParts[] = {
-    {-6, 0, 20, kPlain, 0, 0, 1, 0},    // on the left, in fog
-    {6, 0, 20, kPlain, 0, 0, 0, 0},     // on the right, without
-    {6, 1, 10, 0x40808080, 1, 0, 0, 5}, // in front of that, added to it with half of its opacity
-    {-6, 0, 10, kPlain, 1, CMODEL_MESH_HIDDEN, 0, 0},
-    {0, 0, 150, kPlain, 1, 0, 0, 0, 0, 2, 0.5f}, // turned, but too far away
-    {0, 8, 20, kPlain, 2, 0, 0, 0, 0.25f}, // above, with a texture that moves
+    {-6, 0, -20, kPlain, 0, 0, 1, 0},    // on the left, in fog
+    {6, 0, -20, kPlain, 0, 0, 0, 0},     // on the right, without
+    {6, 1, -10, 0x40808080, 1, 0, 0, 5}, // in front of that, added to it with half of its opacity
+    {-6, 0, -10, kPlain, 1, CMODEL_MESH_HIDDEN, 0, 0},
+    {0, 0, -150, kPlain, 1, 0, 0, 0, 0, 2, 0.5f}, // turned, but too far away
+    {0, 8, -20, kPlain, 2, 0, 0, 0, 0.25f},       // above, with a texture that moves
 };
 constexpr uint32_t kPartCount = std::size(kParts);
 
 static Picture sPicture;
-
-// The game's 16-bit floats, for a few values: a sign, 5 bits of exponent and 10 of fraction.
-static uint32_t Half(float value) {
-    int exponent;
-    const float fraction = std::frexp(value, &exponent);
-    return value == 0 ? 0 : static_cast<uint32_t>((exponent + 14) << 10 | static_cast<int>((fraction * 2 - 1) * 1024));
-}
-
-// A texture of 16 by 16 with one color on its left and one on its right.
-static Bytes MakeTexture(uint32_t left, uint32_t right) {
-    Bytes pixels(128);
-    for (size_t i = 0; i < pixels.size(); i++) {
-        pixels[i] = i % 8 < 4 ? 0x00 : 0x11;
-    }
-    std::vector<uint32_t> colors(16, right);
-    colors[0] = left;
-    return MakeImage(4, 16, 16, pixels, Words(colors));
-}
 
 static Bytes MakeScenery() {
     const Bytes one = Words({0, 0, 0, Pair(-1, -1)});
@@ -91,46 +71,15 @@ static Bytes MakeScenery() {
         Put32(&model, record + 0x3C, static_cast<uint32_t>(part.fog | part.blend << 4) | Half(part.speed) << 16);
         Put32(&model, record + 0x44, Float(100)); // how far away it's drawn
     }
-    const Bytes textures[] = {MakeTexture(0x80286496, 0x80286496), MakeTexture(0x80402000, 0x80402000),
-                              MakeTexture(0x800000FF, 0x8000FF00)};
-    const uint32_t size = static_cast<uint32_t>(textures[0].size());
-    Bytes pack = Words({0x00584D54, 3, 0, 0, 0x20, 0x20 + size, 0x20 + size * 2, 0});
-    for (const Bytes& texture : textures) {
-        CHECK(texture.size() == size && size % 16 == 0);
-        Append(&pack, texture);
-    }
-    return MakeNamedPack({{kTexturesTag, pack}, {kModelsTag, model}});
-}
-
-// Eight settings, all the same: half as much red, a sky, and fog between 10 and 50.
-static Bytes MakeLights() {
-    Bytes setting(0x70 + 0x104 + 4);
-    const std::pair<uint32_t, uint32_t> values[] = {{0x00, Float(0.5f)}, {0x04, Float(1)},   {0x08, Float(1)},
-                                                    {0x30, kSky},        {0x34, 0x00C08040}, {0x40, Float(10)},
-                                                    {0x44, Float(50)}};
-    for (const auto& [offset, value] : values) {
-        Put32(&setting, offset, value);
-    }
-    Bytes data = Text(kLightsFormat);
-    data.resize(4);
-    for (int i = 0; i < 8; i++) {
-        Append(&data, setting);
-    }
-    return data;
+    const std::vector<Bytes> textures = {MakeHalves(0x80286496, 0x80286496), MakeHalves(0x80402000, 0x80402000),
+                                         MakeHalves(0x800000FF, 0x8000FF00)};
+    return MakeNamedPack({{kTexturesTag, MakeTexturePack(textures)}, {kModelsTag, model}});
 }
 
 static Bytes MakeFullRoom() {
     return MakeNamedPack({{kSizesTag, Words({kPartCount | 2 << 16, 0x2000, 0, 0x4000, 2 | kPartCount << 16})},
                           {kSceneryTag, MakeScenery()},
                           {kLightsTag, MakeLights()}});
-}
-
-static unsigned FreeSize() {
-    unsigned size = 0;
-    for (Pointer<cHeapBlk> block = D_00754220.head; block != nullptr; block = block->next) {
-        size += block->freeSize;
-    }
-    return size;
 }
 
 struct List {
@@ -142,14 +91,13 @@ static objScroll& PartOf(uint32_t number) {
     return *At<Pointer<objScroll>>(sScenery->begin + number * 4);
 }
 
-// A camera at 0 that looks along z. A place at a distance of z is 200 / z pixels from the middle for each unit, and its
-// depth goes from 65535 at 1 to 1 at 200. The game keeps the matrix first in the camera.
+// Puts the game's camera at 0, where it looks along -z. A place at a distance of z is 200 / z pixels from the middle
+// for each unit along x, and 224 / 0.96 / z for each along y.
 static void AimCamera() {
-    float* const matrix = Make<float>(0x100);
-    const float slope = 65534.0f * 200 / 199;
-    const float values[16] = {200, 0, 0, 0, 0, -200, 0, 0, 2048, 2048, 65535 - slope, 1, 0, 0, slope, 0};
-    std::copy_n(values, 16, matrix);
-    At<unsigned>(0x005CAFF0) = AddressOf(matrix);
+    cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
+    camera.eye = {0, 0, 0, 1};
+    camera.target = {0, 0, -1, 1};
+    camera.fov = static_cast<float>(std::atan(0.96) * 360 / 3.14159265358979);
 }
 
 static void RunFrames(int count) {
@@ -186,8 +134,6 @@ static void TestObjects() {
 }
 
 static void TestPicture() {
-    RunFrames(3);
-    CHECK(Is(0, 0, kSky)); // nothing is drawn without a camera
     AimCamera();
     for (int i = 0; i < 400; i++) {
         cWorldLight_Move(&D_00604700); // the fog gets closer to the room's in each frame
@@ -196,10 +142,10 @@ static void TestPicture() {
     CHECK(Is(0, 0, kSky));
     // A quarter of the first is fog: (75, 100, 40) and (64, 128, 192). Its middle is 60 pixels to the left.
     CHECK(Is(-60, 0, 0x4E6B48, 2) && Is(-41, 19, 0x4E6B48, 2) && Is(-79, -19, 0x4E6B48, 2));
-    CHECK(Is(-60, 22, kSky) && Is(-38, 0, kSky));
+    CHECK(Is(-60, 26, kSky) && Is(-38, 0, kSky));
     CHECK(Is(60, 15, 0x28644B)); // (75, 100, 40)
-    // The added one is 120 pixels to the right, 20 higher and 80 wide. It has (0, 32, 64) and an opacity of half.
-    CHECK(Is(120, -20, 0x302010 + 0x201000) && Is(120, 22, kSky));
+    // The added one is 120 pixels to the right, 23 higher and 80 wide. It has (0, 32, 64) and an opacity of half.
+    CHECK(Is(120, -20, 0x302010 + 0x201000) && Is(120, 26, kSky));
     CHECK(Is(78, 0, 0x28644B) && Is(81, 0, 0x302010 + 0x201000));
 }
 
@@ -265,6 +211,7 @@ int main(int, char**) {
         CHECK(FreeSize() == left);
         TestObjects();
     }
+    AimCamera(); // it starts again with the room
     RunFrames(3);
     CHECK(Is(60, 15, 0x28644B));
     Game_Stop();

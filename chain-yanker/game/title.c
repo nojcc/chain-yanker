@@ -12,8 +12,11 @@
 #include "game/outside.h"
 #include "game/sound.h"
 #include "godhand/cCoreSave.h"
+#include "godhand/cDoor.h"
 #include "godhand/cDvd.h"
+#include "godhand/cScenario.h"
 #include "godhand/cSubScr.h"
+#include "godhand/cTaskManager.h"
 #include "godhand/classFADE.h"
 #include "godhand/gameWork.h"
 #include "godhand/heapArena.h"
@@ -51,7 +54,13 @@ enum { FIRST_PICTURE, SECOND_PICTURE, MOVING };
 enum { DEBUG_PICTURE = 10, FLAG_DEBUG = 0x800 };
 
 /* Bits of the game work's flags. */
-enum { FLAG_SELECT_LOAD = 0x4, FLAG_LOADED = 0x40, FLAG_LEAVING = 0x200, FLAG_LOGOS_SHOWN = 0x800 };
+enum {
+    FLAG_SELECT_LOAD = 0x4,
+    FLAG_LOADED = 0x40,
+    FLAG_LEAVING = 0x200,
+    FLAG_FILES_READY = 0x400,
+    FLAG_LOGOS_SHOWN = 0x800
+};
 #define FLAG_LAST_LEVEL_OPEN 0x200000 /* UNLOCKED */
 #define FLAG_LOAD_SCREEN 0x40000000   /* flags5E8 */
 #define FLAG_SUB_SCREEN 0x8000000     /* flags5E4 */
@@ -66,6 +75,7 @@ enum { FLAG_SELECT_LOAD = 0x4, FLAG_LOADED = 0x40, FLAG_LEAVING = 0x200, FLAG_LO
 #define HELD (*(long long*)&D_007474A0.pad00C[0x178 - 0x00C]) /* 0x178 */
 #define UNLOCKED (*(int*)&D_007474A0.pad588[0])               /* 0x588 */
 #define FLAGS_5E8 (*(int*)&D_007474A0.pad5E8[0])              /* 0x5E8 */
+#define CHECKPOINT_PLACE (*(char*)&D_007474A0.pad5A0[8])      /* 0x5A8 */
 
 /* Bits of the words that PadRec_update makes. */
 #define BIT_START 0x8000000000ll
@@ -96,8 +106,15 @@ enum {
 Title Game_Title;
 
 extern void* D_003C2648; /* the screen to load and save */
+extern int D_00747A44;   /* the address of the table with the places where each room starts */
 
 void Set_bg_mode(int mode, unsigned char r, unsigned char g, unsigned char b);
+void cRoomJump_setNextPos(void* jump, unsigned short room, unsigned char place, float* found);
+void cScenario_SetRoomExitFunc(cScenario* scenario, void (*function)(void*), void* argument);
+void cScenario_beginRoomJump_2C4548(cScenario* scenario, unsigned short room, const cVec* place, float angle,
+                                    unsigned char placeNumber, unsigned int fade, unsigned char isPlain);
+
+static void Quit(void* owner);
 
 static cIDBaseEnt* Entry(Title* title, int id) {
     return cIDBase_getIDWork(&title->layout, id);
@@ -231,9 +248,10 @@ int Title_Start(void) {
     }
     if (title->layout.ent == NULL) {
         Ps2_Log("The title screen can't be shown: %s has no layout", path);
-        Title_Quit();
+        Quit(title);
         return 0;
     }
+    cScenario_SetRoomExitFunc(D_003C2F84, Quit, title);
     ShowFamily(title, FAMILY_TITLE, 0);
     ShowFamily(title, FAMILY_PRESS_START, 0);
     ShowFamily(title, FAMILY_LEVELS, 0);
@@ -261,8 +279,9 @@ int Title_Start(void) {
     return 1;
 }
 
-void Title_Quit(void) {
-    Title* title = &Game_Title;
+/* Frees what it loaded. The game calls this when it leaves the room. */
+static void Quit(void* owner) {
+    Title* title = owner;
     D_007474A0.flags5E4 &= ~FLAG_TITLE;
     D_007474A0.flags5E0 &= ~HIDDEN | 0x2000000u; /* the original leaves this one set */
     IS_TITLE = 0;
@@ -860,6 +879,25 @@ static void MoveTitle(Title* title) {
     cIDBase_trans(&title->layout);
 }
 
+/* Where a new game starts. */
+enum { FIRST_ROOM = 0x100, FIRST_PLACE = 0 };
+
+/* Leaves for the first room of the game, once every file of the startup is there. */
+static void StartGame(Title* title) {
+    static cRoomJump jump;
+    static cVec place;
+    while (!(D_007474A0.flags & FLAG_FILES_READY)) {
+        cTaskWork_sleep(D_00752C00.cur, 1);
+    }
+    cCoreSave_setGameDifficulty(&D_00569B70, title->level);
+    cCoreSave_gameInit(&D_00569B70);
+    cRoomJump_setTblAddr(&jump, D_00747A44);
+    cRoomJump_setNextPos(&jump, FIRST_ROOM, FIRST_PLACE, &place.x);
+    CHECKPOINT_PLACE = FIRST_PLACE;
+    cScenario_beginRoomJump_2C4548(D_003C2F84, FIRST_ROOM, &place, place.w, 1, 0, 1);
+    GoTo(title, TITLE_LEFT, 0, 0);
+}
+
 void Title_Move(void) {
     Title* title = &Game_Title;
     HideRest();
@@ -873,16 +911,10 @@ void Title_Move(void) {
     case TITLE_TITLE:
         MoveTitle(title);
         break;
+    case TITLE_JUMP:
+        StartGame(title);
+        break;
     default:
         break; /* the demo does nothing in the original either */
     }
-}
-
-int Title_IsLeaving(void) {
-    return Game_Title.state == TITLE_JUMP;
-}
-
-void Title_ShowAgain(void) {
-    D_007474A0.flags &= ~FLAG_LEAVING;
-    GoTo(&Game_Title, TITLE_TITLE, STEP_INIT, 0);
 }

@@ -149,6 +149,18 @@ The light of a room starts with 4 letters for the format. Then come eight settin
 | 0x58, 0x64 | 3 each | The colours of two more kinds of fog |
 | 0x5C, 0x68 | 8 each | Their distances |
 
+## Places
+
+`etc/debugres/RoomJmpTbl.dat` has the places where the player can start in each room. `cRoomJump_getRecord` finds one by the room and the number of the place:
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x00 | 4 | The number of rooms |
+| 0x08 | 4 | Where the records start |
+| 0x10 | 4 each | For each room: its number in 2 bytes, how many places it has, and the number of its first record |
+
+A record has 0x30 bytes, and starts with 4 floats: the position in 3, and the angle that the player faces. An angle of more than half a turn in radians is in degrees.
+
 ## Motions
 
 | Offset | Size | What it is |

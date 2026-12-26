@@ -69,12 +69,13 @@ def make_program():
     items[0x3C3D08] = words(1)
     items[0x3C3D10] = words(0, 1)
     items[0x3C3B60] = words(*[0x80808080] * 8)
-    items[0x3C1180] = struct.pack("<IfII", 512, 512, 0, 448)
+    items[0x3C1180] = struct.pack("<IfIIf", 512, 512, 0, 448, 448)
     items[0x3C3CC8] = words(0, 0, 48)
     items[0x41EE70] = words(2, 1, 0, 20, 19)
     items[0x41EE88] = words(2, 1, 0, 20, 19)
     items[0x3C11AC] = words(0x3000, 0x3000)
     items[0x3C3D50] = words(*(1 << i % 24 for i in range(64))) * 2
+    items[0x41DBB0] = words(0, 0, 0, 0x139090, 0, 0x139C88)
     items[0x3C26C0] = words(0xFFFF0020, 0, 0, 0, 1, 0xFFFF)
     items[0x3C2380] = words(0x800000, 0x820000, 0x840000)
     for i, address in enumerate((0x3C23A4, 0x3C2558, 0x3C2648, 0x3C264C, 0x3C2F84, 0x3C2FB0)):

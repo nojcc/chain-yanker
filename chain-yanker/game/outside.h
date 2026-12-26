@@ -15,14 +15,11 @@ int cSeData_PrepareDecode(struct cSeData* d);
 /* The title screen */
 void cCoreSave_gameInit(struct cCoreSave* save);
 void cSaveLoad_openLoad(void* screen);
-void cScenario_beginRoomJump_2C4548(struct cScenario* scenario, unsigned short room, const struct cVec* place,
-                                    float angle, unsigned char a, unsigned int b, unsigned char c);
 
 /* func_002A5EC0: what else a room is set up with */
 void cNowLoading_executeTask(void* loading);
 void cNowLoading_exitTask(void* loading);
 int cDataManager_addPinnedData(void* files, int number, void* data);
-void ForwardVtableCall_138210(void* camera);
 void func_002BF150(void* screen);
 void InitEspWork(void);
 void InitEmitterWork(void);
@@ -55,5 +52,25 @@ int cAreaCamManager_SetData(void* cameras, const void* data);
 void func_0031BE78(void* paths);
 void func_0031C1D0(void* paths, const void* data);
 void cSnd_BgmStageChange(struct cSnd* sound);
+
+/* A method of the player's camera */
+void cCamera_stepState(void* camera);
+
+/* func_002A67D0: what else a room ends with */
+void func_00305B90(void* effects);
+void func_002C0038(void* checkpoint);
+void func_002BF948(void* checkpoint);
+void func_00296350(void* event);
+void func_002BE818(void* modules);
+void func_0030F8B0(void);
+void InitZeroAndSetup_12E800(void* ground);
+void cPlayer_resetWorkRecords(void* screen);
+void Tramp_func_0015FF10_001612A8_1612A8(void* menus);
+void SlotOwner_freeSlots(void* places);
+void func_001FE748(void* files);
+void cDataManager_clear(void* files);
+void InitPools_1FDFA8(void* damage);
+void RecPool_dispatchUsed(void* collisions);
+int arrayFree(void* collisions);
 
 #endif

@@ -226,7 +226,8 @@ inline std::string LayoutFile(const std::string& name, int language) {
 constexpr const char* kLayoutTag = "SET";
 
 // A room's file, and what the sizes of its lists of objects are called in it.
-constexpr int kTitleRoom = 0x20;
+constexpr int kTitleRoom = 0x20, kFirstRoom = 0x100;
+constexpr int kPlacesFile = 10; // the number of the startup file with the places where rooms start
 inline std::string RoomFile(int room) {
     char path[0x40];
     std::snprintf(path, sizeof(path), "area%x/%x-%02x.r", room >> 8, room >> 8, room & 0xFF);
@@ -294,9 +295,10 @@ inline std::string MovieFile(int number) {
     return "film/" + std::to_string(number) + ".m";
 }
 
-// The size of the screen: its width, the same as a float, a number that nothing uses, and its height.
+// The size of the screen: its width, the same as a float, a number that nothing uses, and the same two for its height.
 inline Item ScreenSize(uint32_t width, uint32_t height) {
-    return {0x003C1180, Words({width, std::bit_cast<uint32_t>(static_cast<float>(width)), 0, height})};
+    return {0x003C1180, Words({width, std::bit_cast<uint32_t>(static_cast<float>(width)), 0, height,
+                               std::bit_cast<uint32_t>(static_cast<float>(height))})};
 }
 
 // Where the game's program has its data. The last of its code is just before that.
@@ -357,7 +359,8 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x00450540, Text("table")},
         {0x0044AD58, Text("table")},
         // The table of rooms. The functions are the module's in the original, so there's nothing at these addresses.
-        {0x003C26C0, Words({0xFFFF0000 | kTitleRoom, 0x00112230, 0x00112240, 0x00112250, 1, 0xFFFF})},
+        {0x003C26C0, Words({0xFFFF0000 | kTitleRoom, 0x00112230, 0x00112240, 0x00112250, 1, 0xFFFF0000 | kFirstRoom,
+                            0x00112260, 0x00112270, 0x00112280, 1, 0xFFFF})},
         {0x00450EC0, Text("area%x/%x-%02x.r")},
         {0x0044AD60, Text(kSizesTag)},
         {0x00450AF8, Text("f%d")},
@@ -367,6 +370,7 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x00450F00, Text(kOtherTexturesTag)},
         {0x00450F08, Text(kModelsTag)},
         {0x00450CE8, SceneryMethods()},
+        {0x0041DBB0, Words({0, 0, 0, 0x00139090, 0, 0x00139C88})},             // the methods of the player's camera
         {0x003BD890, Words({0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000})}, // the colour that scenery starts with
         {0x0044D248, Text(kLightsTag)},
         {0x0044D250, Text("")},

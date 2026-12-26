@@ -171,6 +171,8 @@ add_translated_library(game-port
         game/pad.c
         game/room.c
         game/scenery.c
+        game/camera.c
+        game/room_change.c
         game/sound.c
         game/sound_banks.c
         game/sound_effects.c

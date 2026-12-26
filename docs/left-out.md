@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 133 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 144 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -16,6 +16,7 @@ The port has code of its own in place of all this, so nothing is missing.
 | `func_002BE4E8` | Frees the archive |
 | `func_0030D1F8` | Starts the timer that measures a frame |
 | `func_002BE6E8` | Clears the list of modules with code of the game |
+| `func_002BE818` | Frees the module of the room |
 | `SlotIds_sendSetup` | Gives the memory card's module its settings |
 | `cMc_DllLoad` | Loads the memory card's module |
 | `func_0` | Starts the memory card's module |
@@ -26,6 +27,8 @@ The port has code of its own in place of all this, so nothing is missing.
 | Function | In the game |
 |---|---|
 | `func_0031C4E0` | Makes the player |
+| `pl00_DiscardWeapon` | Makes the player drop a weapon |
+| `pl00_DiscardThrowObj` | Makes the player drop what can be thrown |
 | `pl00_CkSubScreen` | Finds whether the player can open the menu |
 | `cHeatSys_Initialize` | Empties the player's gauge |
 | `func_002C8EF8` | Finds the table of the player's moves |
@@ -47,6 +50,7 @@ The port has code of its own in place of all this, so nothing is missing.
 | `func_001FDEA8` | Clears the lists of hits when a new game starts |
 | `func_001FDF88` | Clears the lists of hits when a room starts |
 | `func_001FDFD8` | Goes on with the hits, and holds the game still for a moment after one |
+| `InitPools_1FDFA8` | Clears the lists of hits when a room ends |
 
 ## Collisions
 
@@ -54,9 +58,12 @@ The port has code of its own in place of all this, so nothing is missing.
 |---|---|
 | `func_002B8B50` | Sets up which kinds of objects can touch |
 | `func_002B9D58` | Finds the objects that touch |
+| `RecPool_dispatchUsed` | Empties the list of objects that can touch when a room ends |
+| `arrayFree` | Frees that list |
 | `func_00134690` | Clears the list of what can't be walked through |
 | `func_0012E670` | Finds the floor and the walls in a room's file |
 | `ListOwner_updateFollowFocus` | Goes on with the floors and walls that move |
+| `InitZeroAndSetup_12E800` | Forgets the floors and walls when a room ends |
 
 ## Finding a way through a room
 
@@ -76,6 +83,7 @@ The port has code of its own in place of all this, so nothing is missing.
 | `ForwardListEntries_2C5470` | Moves scenery by an animation |
 | `func_00307A60` | Finds the scenery that can hide the player from the camera |
 | `func_00307B28` | Hides that scenery when it does |
+| `func_0030F8B0` | Removes the objects that asked for it |
 | `Trans_Clipmatrix_set` | Works out what the camera can see |
 | `func_0031A018` | Removes a part of the scenery |
 | `func_0031D2F8` | Gets a part in the background ready for its own program |
@@ -95,17 +103,16 @@ The port has code of its own in place of all this, so nothing is missing.
 |---|---|
 | `ResetSlotArray_1FE6C8` | Clears a list of these files |
 | `cDataManager_addPinnedData` | Adds a file that stays loaded |
+| `cDataManager_clear` | Frees these files when a room ends |
 | `func_001FE748` | Goes on loading these files |
 
 ## Cameras and light
 
 | Function | In the game |
 |---|---|
-| `cCamManager_setPlCamera` | Makes the camera follow the player, or stops it |
-| `ForwardVtableCall_138210` | Starts the camera again for a room |
 | `cAreaCamManager_SetData` | Takes the camera's places in a room's file |
-| `func_00138F98` | Moves the camera before everything else, if a flag asks for that |
-| `cCamManager_update` | Moves the camera |
+| `cAreaCamManager_easeCamera` | Moves the camera nearer or further by where the player is |
+| `cCamera_stepState` | Moves the camera with the player |
 
 ## Effects such as dust and sparks
 
@@ -116,6 +123,7 @@ The port has code of its own in place of all this, so nothing is missing.
 | `InitEspWork` | Clears the list of effects |
 | `InitEmitterWork` | Clears the list of what makes effects |
 | `func_00305A68` | Clears both lists and takes the data for a room |
+| `func_00305B90` | Removes the effects when a room ends |
 | `MoveEffect` | Moves the effects |
 | `TransEsp` | Draws the effects |
 
@@ -125,14 +133,13 @@ The port has code of its own in place of all this, so nothing is missing.
 |---|---|
 | `ResetObjectState_2962B0` | Clears the event |
 | `func_00296530` | Goes on with the event |
+| `func_00296350` | Ends the event when a room ends |
 | `cScenario_moveFrame` | Calls what an event does before the rest of the frame |
 | `cScenario_checkEnd` | Ends the level when that was asked for |
 | `cScenario_endMess` | Ends the messages when the player dies |
-| `func_001FFE10` | Goes on through a door |
-| `cScenario_beginRoomJump_2C4548` | Starts to leave for another room |
-| `func_002A67D0` | Leaves a room, and frees what it used |
 | `func_002C0F90` | Takes the list of these places in a room's file |
 | `func_002C1618` | Finds the place that the player is at |
+| `SlotOwner_freeSlots` | Frees what these places had |
 | `cActionButton_resetEntries` | Forgets what the action button could do |
 
 ## What's on the screen during a level: the gauges and counters
@@ -141,6 +148,7 @@ The port has code of its own in place of all this, so nothing is missing.
 |---|---|
 | `DispMgr_reset` | Clears all of it when a new game starts |
 | `cHookList_callAll` | Clears all of it when a room starts |
+| `cPlayer_resetWorkRecords` | Clears a part of it when a room ends |
 | `func_00140E58` | Goes on with all of it |
 | `func_001410A8` | Draws all of it |
 
@@ -154,6 +162,7 @@ The port has code of its own in place of all this, so nothing is missing.
 | `cSubScr_SubScrOn` | Opens a menu |
 | `func_001601D8` | Goes on with the open menu |
 | `func_00160B90` | Draws the open menu |
+| `Tramp_func_0015FF10_001612A8_1612A8` | Closes the menus when a room ends |
 
 ## Loading, saving and checkpoints
 
@@ -167,6 +176,8 @@ The port has code of its own in place of all this, so nothing is missing.
 | `func_002BF2D0` | Goes on with that screen |
 | `WorkArea_clear` | Clears the checkpoint |
 | `func_002BF8F8` | Sets the checkpoint at the start of a room |
+| `func_002BF948` | Goes back to the checkpoint when the player continues |
+| `func_002C0038` | Takes the progress back from the checkpoint in some rooms |
 | `func_002BEBC8` | Chooses the part of the progress that is about a room |
 
 ## Fonts, messages and text

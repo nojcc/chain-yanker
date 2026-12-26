@@ -10,6 +10,10 @@
 #include "ps2/translated.h"
 #include "ps2host/memory.h"
 
+extern "C" {
+#include "godhand/heapArena.h"
+}
+
 using Ps2Host::AddressOf;
 using Ps2Host::Local;
 using Ps2Host::Pointer;
@@ -46,6 +50,15 @@ Pointer<Result(Arguments...)> Share(Result (*function)(Arguments...)) {
 // The variable at an address.
 template <typename T> T& At(unsigned address) {
     return *static_cast<T*>(PointerTo(address));
+}
+
+// How much room is left in the heap that rooms use.
+inline unsigned FreeSize() {
+    unsigned size = 0;
+    for (Pointer<cHeapBlk> block = D_00754220.head; block != nullptr; block = block->next) {
+        size += block->freeSize;
+    }
+    return size;
 }
 
 // Gets the PS2 and the game's code ready.

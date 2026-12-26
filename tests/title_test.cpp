@@ -1,5 +1,5 @@
 // Checks the title screen of a small made-up game: its logos, the title, the menu, the
-// choice of a level, and what comes after them. Every picture of its layout is one colour.
+// choice of a level, and the room where the game starts. Every picture of its layout is one colour.
 //
 // With "same", it compares every frame that a graphics card and the processor draw instead,
 // in the full size and with pictures that have more in them.
@@ -17,7 +17,7 @@
 #include "game/draw.h"
 #include "game/game.h"
 #include "game/title.h"
-#include "made_up_game.h"
+#include "made_up_model.h"
 #include "picture.h"
 #include "ps2host/input.h"
 #include "ps2host/time.h"
@@ -26,6 +26,8 @@
 #include "tests/virtual_gamepad.h"
 
 extern "C" {
+#include "game/room.h"
+#include "godhand/cCamera.h"
 #include "godhand/cIDBase.h"
 #include "godhand/cIDBaseAnim.h"
 #include "godhand/gameWork.h"
@@ -43,12 +45,6 @@ constexpr const char* kLayout = "opening";
 constexpr int kPictures = 9; // textures 0 to 8
 
 static SDL_Joystick* sGamepad;
-
-static uint32_t Float(float value) {
-    uint32_t bits;
-    std::memcpy(&bits, &value, 4);
-    return bits;
-}
 
 // The colour of a texture. No part is above 0x80, so that opacity 0x80 leaves it as it is.
 static uint32_t ColorOf(int texture) {
@@ -184,11 +180,17 @@ static Bytes MakeModule() {
 static bool WriteGame(const Bytes& module, const Bytes& layout, int language) {
     const Bytes font = MakeImage(4, 256, 24, Bytes(256 * 24 / 2), Bytes(64));
     const std::vector<std::pair<std::string, Bytes>> files = {
-        {StartupFile(2), Pattern(300, 1)},      {StartupFile(4), Bytes(400)},
-        {StartupFile(1), Pattern(500, 3)},      {ObjectFile(0x100), Pattern(600, 4)},
-        {ObjectFile(kObject), Pattern(700, 5)}, {kFont, font},
-        {"dll/debugoptimize/r020.rel", module}, {LayoutFile(kLayout, language), layout},
+        {StartupFile(2), Pattern(300, 1)},
+        {StartupFile(4), Bytes(400)},
+        {StartupFile(1), Pattern(500, 3)},
+        {ObjectFile(0x100), Pattern(600, 4)},
+        {ObjectFile(kObject), Pattern(700, 5)},
+        {kFont, font},
+        {"dll/debugoptimize/r020.rel", module},
+        {LayoutFile(kLayout, language), layout},
         {RoomFile(kTitleRoom), MakeRoom()},
+        {RoomFile(kFirstRoom), MakeStreet(3.2f, 1.56f, -20)},
+        {StartupFile(kPlacesFile), MakePlaces(kFirstRoom, 3, 0.5f, -20, 180)},
     };
     std::vector<std::pair<std::string, uint32_t>> list;
     std::vector<Bytes> contents;
@@ -446,14 +448,62 @@ static void TestLevels() {
     CHECK(Game_Title.level == 1 && RunUntil([] { return IsAt(STEP_LEVEL, 1); }, 20));
     RunFrames(5);
 
-    // Any other one fades to black. Then the title comes back.
+    // Any other one fades to black and starts the game.
     Press(sButtons.confirm);
     CHECK(RunUntil([] { return Game_Title.step == STEP_EXIT; }, 20));
     CHECK(RunUntil([] { return IsAt(STEP_EXIT, 3); }, 200));
-    CHECK(RunUntil([] { return Game_Title.step != STEP_EXIT; }, 20));
-    CHECK(RunUntil([] { return IsAt(STEP_PRESS_START, 1); }, 10));
+    CHECK(RunUntil([] { return Game_Title.state == TITLE_LEFT; }, 20));
+    CHECK(D_007474A0.nextRoom == kFirstRoom && D_007474A0.room == kTitleRoom);
+}
+
+static bool IsColor(int x, int y, uint32_t color) {
+    const uint32_t found = Screen(kWidth / 2 + x, kHeight / 2 + y);
+    if (Distance(found, color) <= 1) {
+        return true;
+    }
+    SDL_Log("At %d, %d is %06x, not %06x", x, y, found, color);
+    return false;
+}
+
+// The first room, as the player would see it from where the game starts.
+static void TestFirstRoom() {
+    CHECK(RunUntil([] { return D_007474A0.room == kFirstRoom && D_005CAC90.state == GAME_RUN_ROOM; }, 60));
+    CHECK(Game_Title.file == nullptr); // the title is freed
+    CHECK(D_007474A0.startPos[0] == 3 && D_007474A0.startPos[1] == 0.5f && D_007474A0.startPos[2] == -20);
+    CHECK(std::abs(D_007474A0.startAngle - 3.1415927f) < 1e-5f); // the table has degrees
+    // The camera looks at a place 0.2 beside the player and 1.06 above, from 4 away. It's 0.07 radians higher there.
+    const cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
+    const auto isNear = [](float a, float b) { return std::abs(a - b) < 1e-4f; };
+    CHECK(isNear(camera.target.x, 3.2f) && isNear(camera.target.y, 1.56f) && isNear(camera.target.z, -20));
+    CHECK(isNear(camera.eye.x, 3.2f) && isNear(camera.eye.y, 1.56f + 4 * std::sin(0.07f)));
+    CHECK(isNear(camera.eye.z, -20 + 4 * std::cos(0.07f)) && camera.fov == 31);
+    // At a distance of 4, one unit is 224 / tan(15.5 degrees) / 4 = 202 pixels high. The PS2's pixels are 7 / 6 times
+    // as wide, so it's 173 wide. The square in the middle goes 86 to each side.
+    D_003C1180 = kWidth;
+    D_003C118C = kHeight;
+    RunFrames(3);
+    CHECK(IsColor(0, 0, 0x28644B) && IsColor(-82, 0, 0x28644B) && IsColor(82, 0, 0x28644B));
+    CHECK(IsColor(0, -96, 0x28644B) && IsColor(0, 96, 0x28644B));
+    CHECK(IsColor(-92, 0, kSky) && IsColor(92, 0, kSky) && IsColor(0, -106, kSky) && IsColor(0, 106, kSky));
+    // Along x is to the right from here.
+    CHECK(IsColor(173, 0, kSignColor) && IsColor(173, 45, kSignColor) && IsColor(173, 56, kSky));
+    CHECK(IsColor(-173, 0, kSky));
+    D_003C1180 = kCornerWidth;
+    D_003C118C = kCornerHeight;
+}
+
+// The game starts again with the title. A second visit to the room leaves as much memory as the first one.
+static void TestReturn() {
+    const unsigned left = FreeSize();
+    D_007474A0.flags |= 0x8000;
+    CHECK(RunUntil([] { return D_007474A0.room == kTitleRoom && IsAt(STEP_PRESS_START, 1); }, 200));
     RunFrames(20);
     CHECK(Screen(100, 10) == ColorOf(1));
+    Press(sButtons.confirm);
+    CHECK(RunUntil([] { return IsAt(STEP_MENU, 1); }, 40));
+    TestLevels();
+    CHECK(RunUntil([] { return D_007474A0.room == kFirstRoom && D_005CAC90.state == GAME_RUN_ROOM; }, 60));
+    CHECK(FreeSize() == left);
 }
 
 // A picture can show the parts of its texture one after the other, once or over and over.
@@ -627,6 +677,8 @@ int main(int argc, char** argv) {
     TestPlaces();
     TestMenu();
     TestLevels();
+    TestFirstRoom();
+    TestReturn();
     Game_Stop();
     Copy::CloseGame();
     Ps2Host::CloseInput();
