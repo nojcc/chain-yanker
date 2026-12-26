@@ -1,7 +1,7 @@
 # A made-up program that checks what scripts/translate.py writes.
 add_translated_bridge(harbour-bridge HEADER functions.h SYMBOLS symbols.txt)
 add_translated_library(harbour SOURCES harbour.c lighthouse.c BRIDGE harbour-bridge SYMBOLS symbols.txt
-    FLAGS -include weather.h -Wall -Wextra -Wno-unused-function -Wno-null-pointer-subtraction -Wno-deprecated-non-prototype)
+    INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}" FLAGS -include weather.h -Wall -Wextra -Wno-unused-function -Wno-null-pointer-subtraction -Wno-deprecated-non-prototype)
 add_translated_headers(harbour-headers HEADER harbour.h ROOTS . BRIDGE harbour-bridge SYMBOLS symbols.txt)
 
 add_executable(translate-test ../translate_test.cpp)

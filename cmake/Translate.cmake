@@ -42,7 +42,8 @@ function(run_translation mode input output)
     add_custom_command(OUTPUT "${output}" ${run_ALSO}
         COMMAND Python3::Interpreter "${TRANSLATE_SCRIPT}" ${mode} "${input}" "${output}" ${run_WITH}
             --clang "${TRANSLATE_CLANG}" --depfile "${output}.d" -- ${arg_FLAGS} ${arg_INCLUDES}
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        # CMake reads the names in a DEPFILE as relative to this folder.
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
         DEPENDS "${input}" "${TRANSLATE_SCRIPT}" ${symbols} ${renames}
         DEPFILE "${output}.d"
         COMMENT "Translating ${input}"
