@@ -268,3 +268,13 @@ int Harbour_Macros(Boat* boat, volatile int* number) {
 int Harbour_Tenth(int a, int b, int c, int d, int e, int f, int g, int h, const int* i, const int* j) {
     return a + b + c + d + e + f + g + h + *i * 100 + *j * 1000;
 }
+
+/* lighthouse.c passes more than fits. */
+int Harbour_Berth(short pier, unsigned char number, Depth depth) {
+    Depth* deepest = &depth;
+    return pier * 1000 + number + *deepest;
+}
+
+int Harbour_Wind(const char* place) {
+    return place[0] - 'a';
+}

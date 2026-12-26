@@ -1,10 +1,10 @@
 # VU0 and FPU instructions
 
-Hundreds of game functions use the PlayStation 2's vector unit 0 (VU0) directly. The decompilation writes them with macros that hold MIPS inline assembly, in `godhand/vu0.h` and `godhand/fpu.h`. The port has its own versions of those two headers, in portable C.
+Hundreds of game functions use the PlayStation 2's vector unit 0 (VU0) directly. The decompilation writes them with macros that hold MIPS inline assembly, in `godhand/vu0.h` and `godhand/fpu.h`. The port has its own versions of those two headers, in portable C. It also has one of `godhand/sync.h`, whose instructions control the PS2's processor: its caches, its interrupts and the order of its memory accesses. The port has no use for any of those, so the macros in it do nothing.
 
 | Path | Contents |
 |---|---|
-| `chain-yanker/ps2/include/replacements/godhand/` | `vu0.h` and `fpu.h`, with the same macros as the decompilation's |
+| `chain-yanker/ps2/include/replacements/godhand/` | `vu0.h`, `fpu.h` and `sync.h`, with the same macros as the decompilation's |
 | `chain-yanker/ps2/vu0.c` | The VU0 registers and instructions |
 | `chain-yanker/ps2/float.c` | PS2 float arithmetic, in integer code |
 | `tests/vu0_test.c` | Tests with expected values worked out by hand |
@@ -15,7 +15,7 @@ The program also builds the decompilation's own vector math functions with these
 
 Game code includes `"godhand/vu0.h"`. With `ps2/include/replacements` ahead of the decompilation's `include` folder on the include path, it gets the port's header. The decompilation isn't changed.
 
-This works because every header that includes one of the two is itself in `include/godhand/`. A compiler looks next to the including file first, so a header directly in `include/` would still get the decompilation's version.
+This works because every header that includes one of the three is itself in `include/godhand/`. A compiler looks next to the including file first, so a header directly in `include/` would still get the decompilation's version.
 
 If the decompilation adds a macro that the port doesn't have, `scripts/compile_report.py` names it in its result and counts the files that use it as failing.
 

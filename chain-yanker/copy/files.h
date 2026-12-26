@@ -32,6 +32,9 @@ int Copy_ReadGameFile(const GameFile* file, uint64_t offset, void* buffer, size_
  * runs it, or null if it doesn't have them all. They stay until Copy::CloseGame. */
 const void* Copy_GetProgramData(uint32_t address, uint32_t size);
 
+/* Copies those bytes instead. Returns 0, without a change, if the program doesn't have them all. */
+int Copy_ReadProgramData(uint32_t address, void* to, uint32_t size);
+
 /* Opens an AFS archive. Returns null, after logging why, if it isn't one. */
 GameArchive* Copy_OpenArchive(const GameFile* file);
 void Copy_CloseArchive(GameArchive* archive);

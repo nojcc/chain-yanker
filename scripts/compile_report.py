@@ -1,25 +1,18 @@
 #!/usr/bin/env python3
-"""Measure how much of the decompilation's matched C and C++ compiles for a
-64-bit ARM Mac.
+"""Measure how much of the decompilation's matched C and C++ compiles for the
+port.
 
 A function counts as matched when progress/report.json in the decompilation
 gives it a 100% match and its unit is a C or C++ file. Every such file is
 compiled to an object file on its own. If the file compiles, all of its matched
 functions count as compiled. If it doesn't, none of them do.
 
-Each file is compiled three times, from edited copies of the sources written to
-the build directory. The decompilation itself is never modified.
-
-  native   The real measurement. Two things that only serve the matching build
-           are removed: the section attributes that place each function for the
-           original linker script (Mach-O rejects their names), and the struct
-           size and offset checks (`typedef char x[cond ? 1 : -1];`). Padding
-           after a struct that outgrew it is cut to 1 byte. The port's build
-           does the same to the files it takes from the decompilation.
-  checked  Same target with the checks left in, to see which of them fail.
-  ilp32    Checks left in, 4-byte pointers and 8-byte `long`, like the PS2's
-           compiler. It gives the original struct layouts to compare with, and
-           shows errors that the 64-bit errors hide.
+The port gives pointers 4 bytes, like the PS2. The files are compiled for a target
+that does too, the one for which scripts/translate.py reads them. That's done with
+copies in the build directory, which have the same changes as the ones that the
+port builds (see transform). The decompilation itself is never modified. Its
+checks of struct sizes and offsets stay in, so a file where one fails doesn't
+compile.
 
 The headers in chain-yanker/ps2/include/replacements take the place of the
 decompilation's headers with the same names. Files that include one of them are
@@ -43,9 +36,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+from translate import TARGET
+
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = "arm64-apple-macos13.0"
-ILP32_TARGET = "arm64_32-apple-watchos9.0"
 PORT_INCLUDE = ROOT / "chain-yanker" / "ps2" / "include"
 EXCLUDED_FILE = ROOT / "chain-yanker" / "excluded.json"
 PORT_FLAGS = ("-Iport/replacements", "-Iport")
@@ -53,30 +46,24 @@ SOURCE_SUFFIXES = (".c", ".cc", ".cpp")
 HEADER_SUFFIXES = (".h", ".hpp", ".inc")
 
 SECTION_RE = re.compile(r"__attribute__\s*\(\(\s*section\s*\([^()]*\)\s*\)\)")
-CHECK_RE = re.compile(r"typedef\s+char\s+\w+\s*\[[^;{}]*\?\s*1\s*:\s*-\s*1\s*\)?\s*\]\s*;")
-# Padding from a struct to the next field, such as [0x50 - sizeof(cIDBaseObj)].
-PADDING_RE = re.compile(r"\[([^][;]*-\s*sizeof\s*\([^()]*\)(?:\s*\*\s*\w+)?)\s*\]")
 LONG_RE = re.compile(r"\blong\s+long\b|\blong\b(?!\s+double\b)")
+# A number with 64 bits on the PS2, such as 1UL.
+LONG_NUMBER_RE = re.compile(r"(?<![\w.])(0[xX][\da-fA-F]+|\d+)([uU]?)[lL]([uU]?)(?![\w.])")
 DIAG_RE = re.compile(r"^(?P<file>[^\s:][^:]*):(?P<line>\d+):\d+: (?P<kind>error|warning): (?P<text>.*)$")
-LAYOUT_RE = re.compile(r"^Type: (.*)\n\nLayout: (<ASTRecordLayout\n(?:.+\n)*)", re.M)
-
-# Replacing `long` with `long long` can turn two overloads or typedefs into one.
-LONG_SIDE_EFFECT_RE = re.compile(r"class member cannot be redeclared|previous 'long long' declaration")
 
 # A macro without a replacement looks like a call to an undeclared function.
 MISSING_MACRO_RE = re.compile(r"implicit declaration of function '(VU0|FPU|ps2)_")
 INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
 DEFINE_RE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(", re.M)
 
-# Errors that are only errors by default, and that 4-byte pointers make harmless.
-PERMISSIVE = ["-Wno-int-conversion", "-Wno-incompatible-function-pointer-types", "-Wno-return-mismatch"]
-TRUNCATION_FLAGS = ("-Wpointer-to-int-cast", "-Wvoid-pointer-to-int-cast",
-                    "-Wint-to-pointer-cast", "-Wint-to-void-pointer-cast")
+# What the original compiler let pass, and the port's build does too. 4-byte pointers make it harmless.
+PERMISSIVE = ("-Wno-int-conversion", "-Wno-incompatible-function-pointer-types", "-Wno-return-mismatch",
+              "-Wno-error=implicit-function-declaration")
 
 GROUPS = {
     "dialect": "Old GCC 2.95/SN dialect (C and C++)",
     "mips": "MIPS-only code",
-    "pointer": "32-bit assumptions",
+    "size": "Assumptions about the size of types",
     "headers": "PS2 SDK and middleware headers",
     "other": "Anything else",
 }
@@ -87,14 +74,13 @@ CAUSES = {
     "mips-syscall": ("mips", "Inline assembly: EE kernel system calls"),
     "mips-asm": ("mips", "Inline assembly: other MIPS instructions and registers"),
     "int128": ("mips", "128-bit vector types"),
-    "pointer-padding": ("pointer", "Struct padding that goes negative when pointers grow"),
-    "pointer-cast": ("pointer", "Pointers and integers converted into each other"),
-    "size-type": ("pointer", "`size_t` assumed to be `unsigned int`"),
+    "layout": ("size", "Structs with another layout than the original's"),
+    "long-overload": ("size", "Functions for both `long` and `long long`, which are the same type in the port"),
+    "size-type": ("size", "`size_t` assumed to be `unsigned int`"),
     "builtin": ("dialect", "Compiler built-ins that no longer exist"),
     "redeclared": ("dialect", "Conflicting declarations of the same name"),
     "incomplete-array": ("dialect", "Arrays of a struct that isn't defined yet"),
     "typedef-keyword": ("dialect", "Type names redefined through macros"),
-    "loose-types": ("dialect", "Return and function pointer mismatches that were only warnings"),
     "missing-header": ("headers", "Header not found"),
     "other": ("other", "Not classified"),
 }
@@ -140,12 +126,11 @@ def classify(text, block):
     if "__int128" in text or "vector" in text:
         return "int128"
     if "array is too large" in text or "negative size" in text:
-        return "pointer-padding"
+        return "layout"
+    if "class member cannot be redeclared" in text:
+        return "long-overload"
     if "takes type size_t" in text or "non-allocating placement new" in text:
         return "size-type"
-    if ("-Wint-conversion" in text or "cast from pointer to smaller" in text
-            or re.search(r"cannot initialize .* with an rvalue of type 'int'|member reference type 'int' is not a pointer", text)):
-        return "pointer-cast"
     if "__builtin_" in text or "va_list" in text or re.search(r"\bva_start\b", block):
         return "builtin"
     if "incomplete element type" in text:
@@ -154,8 +139,6 @@ def classify(text, block):
         return "typedef-keyword"
     if re.search(r"conflicting types|redeclaration of|redefinition of", text):
         return "redeclared"
-    if "-Wreturn-mismatch" in text or "-Wincompatible-function-pointer-types" in text:
-        return "loose-types"
     return "other"
 
 
@@ -180,48 +163,29 @@ def find_errors(diagnostics):
             or MISSING_MACRO_RE.search(d[3])]
 
 
-def parse_layouts(stdout):
-    layouts = {}
-    for name, body in LAYOUT_RE.findall(stdout):
-        size = re.search(r"^\s*Size:(\d+)", body, re.M)
-        offsets = re.search(r"FieldOffsets: \[(.*)\]", body)
-        layouts[name] = (size and size[1], offsets and offsets[1])
-    return layouts
-
-
 def blank(match):
     """Remove a match but keep its line breaks, so line numbers stay right."""
     return "\n" * match[0].count("\n")
 
 
-def transform(text, variant):
-    text = SECTION_RE.sub(blank, text)
-    if variant == "native":
-        # A struct that outgrew the padding after it leaves none, which C can't
-        # express, so 1 byte stays.
-        text = PADDING_RE.sub(r"[(long long)(\1) > 0 ? (\1) : 1]", CHECK_RE.sub(blank, text))
-    elif variant == "ilp32":
-        text = LONG_RE.sub("long long", text)
-    return text
+def transform(text):
+    """The decompilation's text as the port builds it. macOS rejects the names of the
+    sections that place each function for the original linker script, and the PS2's
+    long has 64 bits."""
+    return LONG_NUMBER_RE.sub(r"\1\2\3LL", LONG_RE.sub("long long", SECTION_RE.sub(blank, text)))
 
 
-def write_trees(decomp, work):
-    for variant in ("native", "checked", "ilp32"):
-        shutil.rmtree(work / variant, ignore_errors=True)
-        shutil.copytree(PORT_INCLUDE, work / variant / "port")
-    made = set()
+def write_copies(decomp, work):
+    for folder in ("src", "include", "port"):
+        shutil.rmtree(work / folder, ignore_errors=True)
+    shutil.copytree(PORT_INCLUDE, work / "port")
     for top in ("src", "include"):
         for path in sorted((decomp / top).rglob("*")):
-            if path.suffix not in SOURCE_SUFFIXES + HEADER_SUFFIXES:
-                continue
-            text = path.read_text(encoding="utf-8", errors="surrogateescape")
-            for variant in ("native", "checked", "ilp32"):
-                out = work / variant / path.relative_to(decomp)
-                if out.parent not in made:
-                    out.parent.mkdir(parents=True, exist_ok=True)
-                    made.add(out.parent)
-                with open(out, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
-                    handle.write(transform(text, variant))
+            if path.suffix in SOURCE_SUFFIXES + HEADER_SUFFIXES:
+                out = work / path.relative_to(decomp)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(transform(path.read_text(encoding="utf-8", errors="surrogateescape")),
+                               encoding="utf-8", errors="surrogateescape", newline="")
 
 
 def port_headers():
@@ -280,15 +244,15 @@ def find_clang(name):
 
 
 @functools.lru_cache(maxsize=None)
-def frontend_command(clang, cxx, target, extra):
+def frontend_command(clang, cxx, extra):
     """Ask the clang driver for the compiler command it would run. Running that
     command directly for each file halves the time a file takes."""
     placeholder = "input.cc" if cxx else "input.c"
     command = [
-        clang, "-###", "-target", target, "-x", "c++" if cxx else "c",
-        "-std=gnu++98" if cxx else "-std=gnu89", "-O0", "-DGODHAND_PORT",
+        clang, "-###", *TARGET, "-x", "c++" if cxx else "c",
+        "-std=gnu++98" if cxx else "-std=gnu89", "-O0", "-DGODHAND_PORT", *PERMISSIVE,
         *extra, "-Iinclude", "-Iinclude/sce", "-ferror-limit=0", "-fno-color-diagnostics",
-        "-Wno-error=implicit-function-declaration", placeholder,
+        "-c", "-o", os.devnull, placeholder,
     ]
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / placeholder).touch()
@@ -304,53 +268,28 @@ def frontend_command(clang, cxx, target, extra):
     return arguments[:-1]
 
 
-def compile_file(clang, tree, source, target, extra):
-    command = frontend_command(clang, not source.endswith(".c"), target, tuple(extra))
-    return subprocess.run([*command, source], cwd=tree, capture_output=True, text=True, errors="replace")
+def compile_file(clang, work, source, extra):
+    """Compile a file, and return its diagnostics and the errors among them."""
+    command = frontend_command(clang, not source.endswith(".c"), extra)
+    done = subprocess.run([*command, source], cwd=work, capture_output=True, text=True, errors="replace")
+    diagnostics = parse_diagnostics(done.stderr)
+    errors = find_errors(diagnostics)
+    if done.returncode != 0 and not errors:
+        raise RuntimeError(f"{source}: the compiler failed without an error:\n{done.stderr[-2000:]}")
+    return diagnostics, errors
 
 
 def measure_file(clang, work, replaced, unit):
     source = unit["file"]
-    dump = ["-c", "-o", os.devnull, "-Xclang", "-fdump-record-layouts-simple"]
-    native = compile_file(clang, work / "native", source, TARGET, [*PORT_FLAGS, *dump])
-    native_diagnostics = parse_diagnostics(native.stderr)
-    native_errors = find_errors(native_diagnostics)
-    if native.returncode != 0 and not native_errors:
-        raise RuntimeError(f"{source}: the compiler failed without an error:\n{native.stderr[-2000:]}")
-    ilp32 = compile_file(clang, work / "ilp32", source, ILP32_TARGET, ["-w", *PERMISSIVE, *PORT_FLAGS, *dump])
-    compiled = not native_errors
-    causes = collections.defaultdict(list)
-    result = {**unit, "compiled": compiled, "compiled_without_replacements": compiled}
-    if source in replaced:
-        original = compile_file(clang, work / "native", source, TARGET, ["-c", "-o", os.devnull])
-        result["compiled_without_replacements"] = not find_errors(parse_diagnostics(original.stderr))
-
-    ilp32_errors = [d for d in find_errors(parse_diagnostics(ilp32.stderr))
-                    if not LONG_SIDE_EFFECT_RE.search(d[3])]
-    result["ilp32_check_failures"] = sum("negative size" in d[3] for d in ilp32_errors)
-
-    if not compiled:
-        for _, file, line, text, block in native_errors:
-            causes[classify(text, block)].append(f"{file}:{line}: {text}")
-        for _, file, line, text, block in ilp32_errors:
-            cause = classify(text, block)
-            if cause not in causes and "negative size" not in text:
-                causes[cause].append(f"{file}:{line}: {text}")
-        result["causes"] = {cause: found[0] for cause, found in sorted(causes.items())}
-        return result
-
-    checked = compile_file(clang, work / "checked", source, TARGET, ["-w", *PORT_FLAGS, "-fsyntax-only"])
-    failed_checks = {(f, n) for k, f, n, t, _ in parse_diagnostics(checked.stderr) if k == "error"}
-    native_layouts = parse_layouts(native.stdout)
-    ilp32_layouts = parse_layouts(ilp32.stdout)
-    result["failed_checks"] = len(failed_checks)
-    result["changed_structs"] = sorted(
-        name for name, layout in native_layouts.items()
-        if name in ilp32_layouts and ilp32_layouts[name] != layout)
-    result["truncates"] = sum(any(flag in d[3] for flag in TRUNCATION_FLAGS) for d in native_diagnostics)
-    result["undeclared_calls"] = sum("implicit declaration of function" in d[3] or
-                                     "implicitly declaring library function" in d[3] for d in native_diagnostics)
-    return result
+    diagnostics, errors = compile_file(clang, work, source, PORT_FLAGS)
+    without = compile_file(clang, work, source, ())[1] if source in replaced else errors
+    causes = {}
+    for _, file, line, text, block in errors:
+        causes.setdefault(classify(text, block), f"{file}:{line}: {text}")
+    return {**unit, "compiled": not errors, "compiled_without_replacements": not without,
+            "causes": dict(sorted(causes.items())),
+            "undeclared_calls": sum("implicit declaration of function" in d[3] or
+                                    "implicitly declaring library function" in d[3] for d in diagnostics)}
 
 
 def load_units(decomp):
@@ -402,7 +341,7 @@ def measure(args):
     results = args.build_dir / "results.json"
     inputs = [Path(__file__), EXCLUDED_FILE, *sorted(PORT_INCLUDE.rglob("*.h"))]
     key = hashlib.sha256("\0".join([
-        *(path.read_text(encoding="utf-8") for path in inputs), commit, version]).encode()).hexdigest()
+        *(path.read_text(encoding="utf-8") for path in inputs), *TARGET, commit, version]).encode()).hexdigest()
     if args.reuse and commit != "unknown" and results.is_file():
         data = json.loads(results.read_text(encoding="utf-8"))
         if data.get("key") == key:
@@ -412,11 +351,11 @@ def measure(args):
     units, excluded, left_out = load_units(args.decomp)
     replaced = files_that_include(args.decomp, port_headers())
     args.build_dir.mkdir(parents=True, exist_ok=True)
-    write_trees(args.decomp, args.build_dir)
+    write_copies(args.decomp, args.build_dir)
     with concurrent.futures.ProcessPoolExecutor(args.jobs) as pool:
         measure_one = functools.partial(measure_file, clang, args.build_dir, replaced)
         files = list(pool.map(measure_one, units, chunksize=16))
-    data = {"key": key, "commit": commit, "compiler": version, "target": TARGET,
+    data = {"key": key, "commit": commit, "compiler": version, "target": TARGET[1],
             "excluded": excluded, "left_out": left_out, "missing_macros": missing_macros(args.decomp), "files": files}
     results.write_text(json.dumps(data), encoding="utf-8")
     return data
@@ -428,26 +367,6 @@ def total(files):
             "bytes": sum(f["bytes"] for f in files)}
 
 
-def summarize(data):
-    files = data["files"]
-    good = [f for f in files if f["compiled"]]
-    checks = [f for f in good if f["failed_checks"]]
-    layout = [f for f in good if f["failed_checks"] or f["changed_structs"]]
-    truncates = [f for f in good if f["truncates"]]
-    undeclared = [f for f in good if f["undeclared_calls"]]
-    affected = {f["file"] for f in layout + truncates + undeclared}
-    return {
-        "matched": total(files),
-        "compiled": total(good),
-        "original": total(f for f in files if f["compiled_without_replacements"]),
-        "checks": total(checks),
-        "layout": total(layout),
-        "truncates": total(truncates),
-        "undeclared": total(undeclared),
-        "clean": total(f for f in good if f["file"] not in affected),
-    }
-
-
 def row(label, part, whole):
     cells = [label]
     for unit in ("bytes", "functions", "files"):
@@ -456,8 +375,8 @@ def row(label, part, whole):
 
 
 def headline_markdown(data):
-    s = summarize(data)
-    head = "| | Bytes | Functions | Files |\n|---|---:|---:|---:|\n"
+    files = data["files"]
+    whole, good = total(files), [f for f in files if f["compiled"]]
     names = ", ".join(f"`{name}`" for name in port_headers())
     left_out, missing = data["left_out"], data["missing_macros"]
     notes = [f"Left out of the port, and of these numbers: {left_out['functions']:,} matched functions "
@@ -465,18 +384,15 @@ def headline_markdown(data):
     if missing:
         notes += ["Macros without a replacement: " + ", ".join(f"`{m}`" for m in missing) + ".", ""]
     return "\n".join([
-        "Matched C and C++ that compiles for 64-bit ARM macOS:", "",
-        head + row("**Compiles**", s["compiled"], s["matched"]) + "\n"
-        + row(f"With the decompilation's own {names}", s["original"], s["matched"]), "",
+        "Matched C and C++ that compiles with 4-byte pointers:", "",
+        "| | Bytes | Functions | Files |", "|---|---:|---:|---:|",
+        row("**Compiles**", total(good), whole),
+        row("- of which C++, which the port can't build yet",
+            total(f for f in good if not f["file"].endswith(".c")), whole),
+        row("- of which calls a function that isn't declared", total(f for f in good if f["undeclared_calls"]), whole),
+        row(f"With the decompilation's own {names}", total(f for f in files if f["compiled_without_replacements"]),
+            whole), "",
         *notes,
-        "Of the code that compiles:", "",
-        head + "\n".join([
-            row("Uses a struct with the wrong layout on 64-bit", s["layout"], s["compiled"]),
-            row("- of which the decompilation's own checks catch", s["checks"], s["compiled"]),
-            row("Casts between pointers and 32-bit integers", s["truncates"], s["compiled"]),
-            row("Calls a function that isn't declared", s["undeclared"], s["compiled"]),
-            row("None of these problems found", s["clean"], s["compiled"]),
-        ]), "",
         f"Decompilation commit `{data['commit'][:12]}`, {data['compiler']}, target `{data['target']}`.", ""])
 
 
@@ -544,7 +460,7 @@ def write_failures(path, data):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Measure how much matched code compiles for 64-bit ARM macOS.")
+    parser = argparse.ArgumentParser(description="Measure how much matched code compiles for the port.")
     parser.add_argument("--decomp", type=Path, default=ROOT / "god-hand-decomp", help="decompilation checkout")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build" / "compile-report", help="working directory")
     parser.add_argument("--cc", default="clang", help="clang to use")

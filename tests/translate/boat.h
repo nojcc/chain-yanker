@@ -23,6 +23,23 @@ struct Boat {
     long long cargo;
     int *logs[LOG_COUNT];
 };
+typedef char Boat_cargo_check[(int)&((Boat *)0)->cargo == 24 ? 1 : -1];
+
+typedef short Depth;
+
+/* What a buoy starts with. */
+#define BUOY_FIELDS \
+    const Boat *moored; \
+    Depth depth, wave;
+
+typedef struct Buoy {
+    BUOY_FIELDS
+    const void* mark;
+} Buoy;
+
+static __inline__ const char* Buoy_Mark(const Buoy* buoy) {
+    return (const char*)buoy->mark;
+}
 
 typedef struct Point {
     float x, y;

@@ -2,7 +2,7 @@
 
 ## macOS (Apple Silicon)
 
-You need Xcode or its command line tools, CMake 3.21 or newer, Ninja and Python 3.9 or newer. With [Homebrew](https://brew.sh):
+You need Xcode or its command line tools, CMake 3.21 or newer, Ninja and Python 3.9 or newer. The build runs Xcode's clang twice on each file of the game's code: once to [translate](translated-code.md) it, and once to compile the result. With [Homebrew](https://brew.sh):
 
 ```bash
 xcode-select --install

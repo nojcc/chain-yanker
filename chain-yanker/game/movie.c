@@ -8,11 +8,11 @@
 
 #include <stddef.h>
 
+#include "bindings/cri.h"
 #include "bindings/kernel.h"
 #include "bindings/movies.h"
 #include "bindings/vu0.h"
 #include "game/data.h"
-#include "game/decomp.h"
 #include "game/draw.h"
 #include "game/game.h"
 #include "game/packet.h"
@@ -23,12 +23,6 @@ _Static_assert(sizeof(MoviePlace) == sizeof(((cMovieTrack*)0)->unk20) &&
                    sizeof(MovieVolume) == sizeof(((cMovieTrack*)0)->unk44) &&
                    sizeof(MovieSettings) == sizeof(((cMovieClip*)0)->unk04),
                "These take the place of bytes in the structs");
-
-cMovie D_005E79D0;
-cMovieTrack D_005E7E30[MOVIE_TRACK_NUM];
-cMovieClip D_005E7BF0[MOVIE_CLIP_COUNT];
-cMovieClip D_005E7D10[MOVIE_CLIP_COUNT];
-volatile int D_003C3CD4;
 
 /* More bits of a movie's flags. */
 enum { FLAG_PLAY = 0x02 /* at once, not paused */, FLAG_CAN_SKIP = 0x40000000 };
@@ -64,6 +58,10 @@ int func_00309D40(int n);
 int Tim2CalcBufWidth(unsigned int psm, int w);
 int SdeSystemOutModeGet(void);
 void func_0031A650(void* lists, int list, unsigned int priority, void* first, void* last);
+
+static MwsfHn* Player(const cMovieTrack* track) {
+    return (MwsfHn*)track->handle;
+}
 
 static MoviePlace* Place(cMovieTrack* track) {
     return (MoviePlace*)(void*)track->unk20;
@@ -153,7 +151,7 @@ int func_002D3C78(cMovieTrack* track, const char** name) {
     }
     track->unk60 = STATE_PLAYING;
     if (!(track->flags & FLAG_PLAY)) {
-        func_00345F48(track->handle, 1);
+        func_00345F48(Player(track), 1);
     }
     return 1;
 }
@@ -304,8 +302,8 @@ static void UpdateVolume(cMovieTrack* track) {
     } else {
         volume->now = volume->full * volume->part;
     }
-    if (track->handle != NULL) {
-        mwPlySetOutVol(track->handle, D_003F2060[(int)volume->now]);
+    if (track->handle != 0) {
+        mwPlySetOutVol(Player(track), D_003F2060[(int)volume->now]);
     }
 }
 
@@ -316,7 +314,7 @@ void func_002D3750(cMovieTrack* track) {
     if ((track->flags & FLAG_CAN_SKIP) && func_002D42B0(track) >= FIRST_TO_SKIP && (D_007474A0.trg & BIT_START)) {
         func_002D42E0(track);
     }
-    track->status = mwPlyGetStat(track->handle);
+    track->status = mwPlyGetStat(Player(track));
     if (track->status == STATUS_FAILED) {
         track->unk60 = STATE_STOP;
     }
@@ -329,8 +327,8 @@ void func_002D3750(cMovieTrack* track) {
         ShowPicture(track);
         break;
     case STATE_STOP:
-        if (track->handle != NULL) {
-            Forward345EE0_345EC8(track->handle, 0, 0, 0);
+        if (track->handle != 0) {
+            Forward345EE0_345EC8(Player(track), 0, 0, 0);
         }
         track->unk60 = STATE_STOPPED;
         ResHolder_release(track);

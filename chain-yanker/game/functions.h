@@ -1,0 +1,18 @@
+/* The functions that the game's code calls and that aren't translated with it. Their pointers have
+ * 8 bytes, so the build makes a function for each one that converts what it takes and returns. */
+#include "bindings/cri.h"
+#include "bindings/files.h"
+#include "bindings/graphics.h"
+#include "bindings/kernel.h"
+#include "bindings/memcard.h"
+#include "bindings/music.h"
+#include "bindings/pad.h"
+#include "bindings/sif.h"
+#include "bindings/sound_driver.h"
+#include "bindings/stand_in.h"
+#include "bindings/system.h"
+#include "bindings/vu0.h"
+#include "copy/files.h"
+#include "ps2/float.h"
+#include "ps2/libc.h"
+#include "ps2/vu0.h"

@@ -18,7 +18,7 @@
 #include "bindings/sofdec.h"
 #include "bindings/system.h"
 #include "ps2host/audio.h"
-#include "ps2host/graphics.h"
+#include "ps2host/memory.h"
 #include "ps2host/mpeg.h"
 
 namespace {
@@ -90,21 +90,16 @@ struct Movie {
 
 Movie movies[kMaxMovies];
 
-// Set by the game
+// Set by the game. The functions and the object are addresses.
 double vblankRate = 60000.0 / 1001;
-void* (*allocateMemory)(void* object, unsigned int size);
-void (*freeMemory)(void* object, void* memory);
-void* memoryObject;
+unsigned int allocateMemory, freeMemory, memoryObject;
 
 } // namespace
 
+// A handle is the movie's place, counted from 1, as an address. Nothing is there.
 static Movie* Find(const void* handle) {
-    for (Movie& movie : movies) {
-        if (&movie == handle && movie.isUsed) {
-            return &movie;
-        }
-    }
-    return nullptr;
+    const unsigned int place = Ps2Host::AddressOf(handle);
+    return place >= 1 && place <= kMaxMovies && movies[place - 1].isUsed ? &movies[place - 1] : nullptr;
 }
 
 static int CountBlocks(int width, int height) {
@@ -317,7 +312,8 @@ static void Update(Movie* movie) {
 
 static void Destroy(Movie* movie) {
     Stop(movie);
-    freeMemory(memoryObject, movie->memory);
+    const auto freeNow = reinterpret_cast<void (*)(unsigned int, unsigned int)>(Ps2Host_GetFunction(freeMemory));
+    freeNow(memoryObject, Ps2Host::AddressOf(movie->memory));
     *movie = Movie();
 }
 
@@ -338,11 +334,11 @@ void mwPlyFinishSfdFx(void) {
     }
 }
 
-// Sets how to get memory and give it back. Both functions are called with a2 first.
+// Sets how to get memory and give it back. Both functions are called with a2 first, then the size or what they gave.
 void mwPlySetMallocFn(void* a0, void* a1, void* a2) {
-    allocateMemory = reinterpret_cast<void* (*)(void*, unsigned int)>(a0);
-    freeMemory = reinterpret_cast<void (*)(void*, void*)>(a1);
-    memoryObject = a2;
+    allocateMemory = Ps2Host::AddressOf(a0);
+    freeMemory = Ps2Host::AddressOf(a1);
+    memoryObject = Ps2Host::AddressOf(a2);
 }
 
 // Which of the PS2's timers to go by. The port has its own way.
@@ -359,7 +355,7 @@ void* func_00343E28(void* a0) {
     MovieLimits limits;
     std::memcpy(&limits, a0, sizeof(limits));
     if (limits.layout != MOVIE_LAYOUT_COLUMNS || limits.pictures < 1 || limits.pictures > kMaxPictures ||
-        limits.width < 1 || limits.height < 1 || !allocateMemory || !freeMemory) {
+        limits.width < 1 || limits.height < 1 || allocateMemory == 0 || freeMemory == 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The game asks for a kind of movie that isn't supported");
         return nullptr;
     }
@@ -368,17 +364,19 @@ void* func_00343E28(void* a0) {
             continue;
         }
         const int blocks = CountBlocks(limits.width, limits.height);
-        void* memory = allocateMemory(memoryObject, static_cast<unsigned int>(limits.pictures * blocks * kBlockPixels) *
-                                                        sizeof(unsigned int));
-        if (!memory) {
+        const unsigned int size = static_cast<unsigned int>(limits.pictures * blocks * kBlockPixels) * 4;
+        const auto allocate =
+            reinterpret_cast<unsigned int (*)(unsigned int, unsigned int)>(Ps2Host_GetFunction(allocateMemory));
+        const unsigned int memory = allocate(memoryObject, size);
+        if (memory == 0) {
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "There's no memory for a movie");
             return nullptr;
         }
         movie.isUsed = true;
-        movie.memory = static_cast<unsigned int*>(memory);
+        movie.memory = static_cast<unsigned int*>(Ps2Host::PointerTo(memory));
         movie.pictureCount = limits.pictures;
         movie.blocksPerPicture = blocks;
-        return &movie;
+        return Ps2Host::PointerTo(static_cast<unsigned int>(&movie - movies) + 1);
     }
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The game has too many movies");
     return nullptr;
@@ -505,7 +503,7 @@ int func_003447A8(void* a0, void* a1, void* a2) {
         movie->isStarted = true;
         UpdatePause(movie);
     }
-    result->address = Ps2_Address(pixels);
+    result->address = Ps2Host::AddressOf(pixels);
     result->id = place;
     result->width = picture.width;
     result->height = picture.height;

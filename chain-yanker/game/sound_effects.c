@@ -1,12 +1,8 @@
 /* Starts a sound effect: cSndSeVoice_Setup, which has no matching code. */
-#include <math.h>
-#include <stddef.h>
-#include <stdint.h>
-
-#include "game/decomp.h"
 #include "game/sound.h"
 #include "godhand/SndEntry.h"
 #include "godhand/gameWork.h"
+#include "ps2/libc.h"
 
 enum { BANK_SYSTEM = 0, BANK_PLAYER = 3 };
 
@@ -66,7 +62,7 @@ static int IsTooSoon(cSndSeVoice* voice, short bank, short number, int pause) {
 /* Takes the next choice after those that were played a short while ago. */
 static short ChooseOther(const cSndSeVoice* voice, short bank, short first, short number, const Options* options) {
     /* It's only compared with others. */
-    const int object = (int)(uintptr_t)voice->obj;
+    const int object = (int)voice->obj;
     const short last = (short)(first + options->choices);
     int i;
     for (i = 0; i < options->choices; i++) {

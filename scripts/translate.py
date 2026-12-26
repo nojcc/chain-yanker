@@ -58,8 +58,10 @@ BRIDGE = "Host_"
 DUMP = ["-x", "c", "-fsyntax-only", "-fno-diagnostics-show-line-numbers", "-Xclang", "-ast-dump=json"]
 
 LINE_MARKER = re.compile(r'^#(?:line)? (\d+) "((?:[^"\\]|\\.)*)".*$', re.M)
-UNNAMED = re.compile(r"\((?:unnamed|anonymous)(?: \w+)? at .*?:(\d+):(\d+)\)")
+UNNAMED = re.compile(r"\((?:unnamed|anonymous)(?: \w+)? at (.*?):(\d+):(\d+)\)")
 QUALIFIER = re.compile(r"\b(?:const|volatile)\b ?")
+SMALL_TYPES = "char", "signed char", "unsigned char", "short", "unsigned short"
+SEMICOLON = re.compile(r"(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*;")
 ATTRIBUTES = re.compile(r"(?:\s*__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\))*")
 SMALL = ("int", "short", "unsigned short", "char", "signed char", "unsigned char", "_Bool")
 
@@ -121,6 +123,11 @@ def whole(node):
         node = inner[0]
 
 
+def unnamed(file, line, column):
+    """A name for a structure or an enumeration that has none. Two headers can have one at the same place."""
+    return "unnamed_{}_{}_{}".format(re.sub(r"\W", "", Path(file).stem), line, column)
+
+
 def parse_type(text):
     """Return a type as clang writes it in parts: a name, ("*", type, qualifiers), ("[", type, count) or
     ("(", type, parameters, ending), where the ending is "()" if nothing is known about the parameters, or "..."."""
@@ -161,7 +168,7 @@ def parse_type(text):
         known = [parse_type(part) for part in parameters if part not in ("", "...", "void")]
         return build(("(", kind, known, ending), rest[:start])
 
-    text = UNNAMED.sub(r"unnamed_\1_\2", text).replace(" __attribute__((noreturn))", "")
+    text = UNNAMED.sub(lambda found: unnamed(*found.groups()), text).replace(" __attribute__((noreturn))", "")
     name = re.match(r"\w+(?:\s+\w+)*", text)
     if not name or "__attribute__" in text:
         raise Unsupported(f"the type {text}")
@@ -204,6 +211,10 @@ class Translator:
         self.read_types(tree)
 
     # The text
+
+    def file(self, _):
+        """The file that clang names in types."""
+        return "<stdin>"
 
     def where(self, offset):
         """The file and the line that a compiler would name."""
@@ -265,7 +276,8 @@ class Translator:
             elif kind in ("RecordDecl", "EnumDecl") and "name" not in child and not following.get("isImplicit"):
                 name = following.get("name")
                 if following.get("kind") != "TypedefDecl" or following["type"]["qualType"].split(" ")[-1] != name:
-                    name = "unnamed_{}_{}".format(*self.position(child["loc"].get("offset", 0)))
+                    offset = child["loc"].get("offset", 0)
+                    name = unnamed(self.file(offset), *self.position(offset))
                 child["tag"] = name
             self.read_types(child)
 
@@ -366,7 +378,9 @@ class Translator:
         if moves_types:
             self.moved += [LINE_MARKER.sub("", text).replace("\n", " ") + ";" for text in types]
             types = []
-        return [(min(self.span(node)[0] for node in nodes), end, "; ".join(filter(None, types + others)))]
+        # If a macro has the declarations, it has the last semicolon too.
+        ending = "" if SEMICOLON.match(self.source, end) else ";"
+        return [(min(self.span(node)[0] for node in nodes), end, "; ".join(filter(None, types + others)) + ending)]
 
     def inside(self, node):
         """The changes to a declaration that stays as it is."""
@@ -482,10 +496,13 @@ class Translator:
         copies = "".join(f" {self.places[p['id']]} = {p['name']};" for p in parameters if p["id"] in self.framed
                          and self.framed_variable(p, self.parameter(self.type_of(p)), None) == "")
         changes, start = self.changes(body(node)), self.span(body(node))[0]
+        cuts = [f"CUT({p['name']})" for p in parameters if "name" in p and self.resolve(self.type_of(p)) in SMALL_TYPES]
         if self.frame:
             members = " ".join(f"{written}; GUARD({name})" for name, written in self.frame.items())
             guards = " ".join(f"GUARD_ON({name})" for name in self.frame)
-            changes.append((start, start + 1, " ".join(["{", *self.moved, f"struct frame_ {{ {members} }}; ENTER_FRAME(struct frame_);", guards, copies])))
+            changes.append((start, start + 1, " ".join(["{", *self.moved, f"struct frame_ {{ {members} }}; ENTER_FRAME(struct frame_);", guards, *cuts, copies])))
+        elif cuts:
+            changes.append((start, start + 1, " ".join(["{", *cuts])))
         if node["name"] in LIBRARY:
             self.fail(node, f"{node['name']}, which would replace the one that the host's code uses")
         kind = self.type_of(node)
@@ -725,8 +742,11 @@ class View(Translator):
             self.starts.append(self.starts[-1] + len(text))
         super().read_types(node)
 
+    def file(self, offset):
+        return list(self.files)[bisect.bisect(self.starts, offset) - 1]
+
     def where(self, offset):
-        return list(self.files)[bisect.bisect(self.starts, offset) - 1], self.position(offset)[0]
+        return self.file(offset), self.position(offset)[0]
 
     def pointer(self, kind, is_result=False):
         return f"Ps2Host::{'Address' if is_result else 'Pointer'}<{self.declare(kind[1])}>"
@@ -738,7 +758,11 @@ class View(Translator):
         return super().declare(kind, name, is_result)
 
     def say(self, node):
-        return None if node["name"] in self.bridged else super().say(node)
+        if node["name"] in self.bridged:
+            return None
+        new = super().say(node)
+        # The size can be worked out with a cast that C++ doesn't allow, from a pointer to an int.
+        return self.plain(node) if new is None and node["kind"] == "TypedefDecl" and self.type_of(node)[0] == "[" else new
 
     def function(self, node):
         return []  # an inline function works with the host's pointers
@@ -749,9 +773,11 @@ class View(Translator):
         name, address = node["name"], self.symbols.address(node["name"])
         array = "({})" if kind[0] == "[" else "{}"
         where = f"{name}_at" if address is None else f"0x{address:08X}"
-        return (f'extern "C" const unsigned int {name}_at; ' if address is None else "") + \
+        # Another header can declare it too.
+        return f"\n#ifndef {name}_here\n#define {name}_here\n" + \
+            (f'extern "C" const unsigned int {name}_at; ' if address is None else "") + \
             f"inline {self.declare(kind, array.format('&' + name))} = " \
-            f"*reinterpret_cast<{self.declare(kind, array.format('*'))}>(PS2HOST_MEMORY + {where})"
+            f"*reinterpret_cast<{self.declare(kind, array.format('*'))}>(PS2HOST_MEMORY + {where});\n#endif\n"
 
     def translate(self):
         """The new text of each file."""
@@ -775,6 +801,10 @@ def run(command, given=None, explain=lambda messages: messages):
 def read(options):
     """Return a file's text after the preprocessor, and its syntax tree."""
     source = run([*options.command, "-E", options.input])
+    command = list(options.command)
+    while "-include" in command:  # the text has those files already
+        position = command.index("-include")
+        del command[position:position + 2]
     # Without the line markers, clang gives each place as an offset into this text.
     text = LINE_MARKER.sub(lambda marker: " " * len(marker[0]), source)
     starts = [0] + [end.end() for end in re.finditer("\n", source)]
@@ -786,7 +816,7 @@ def read(options):
     def explain(messages):
         return re.sub(r"^<stdin>:(\d+)", lambda m: "{}:{}".format(*place(source, starts[int(m[1]) - 1])), messages, flags=re.M)
 
-    return source, json.loads(run([*options.command, *DUMP, "-"], text, explain))
+    return source, json.loads(run([*command, *DUMP, "-"], text, explain))
 
 
 def read_headers(options):

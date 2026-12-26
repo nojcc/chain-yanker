@@ -9,36 +9,35 @@ The VU0 math functions do the real calculations, the pad, memory card, thread an
 ## Signatures
 
 <!-- begin summary -->
-| Library | Stand-ins | Confirmed | Corrected | Unconfirmed: from source files | Unconfirmed: declared nowhere |
-|---|---:|---:|---:|---:|---:|
-| vu0 | 26 | 15 | 0 | 11 | 0 |
-| cri | 56 | 4 | 1 | 51 | 0 |
-| sound-layer | 24 | 1 | 0 | 23 | 0 |
-| sde | 22 | 11 | 0 | 11 | 0 |
-| graphics | 18 | 3 | 0 | 13 | 2 |
-| pad | 11 | 11 | 0 | 0 | 0 |
-| files | 11 | 0 | 0 | 9 | 2 |
-| sif | 13 | 1 | 0 | 11 | 1 |
-| kernel | 19 | 4 | 0 | 15 | 0 |
-| memcard | 17 | 0 | 0 | 0 | 17 |
-| **Total** | **217** | **50** | **1** | **144** | **22** |
+| Library | Stand-ins | Confirmed | Unconfirmed: from source files | Unconfirmed: declared nowhere |
+|---|---:|---:|---:|---:|
+| vu0 | 26 | 15 | 11 | 0 |
+| cri | 56 | 5 | 51 | 0 |
+| sound-layer | 24 | 1 | 23 | 0 |
+| sde | 22 | 11 | 11 | 0 |
+| graphics | 18 | 3 | 13 | 2 |
+| pad | 11 | 11 | 0 | 0 |
+| files | 11 | 0 | 9 | 2 |
+| sif | 13 | 1 | 11 | 1 |
+| kernel | 19 | 4 | 15 | 0 |
+| memcard | 17 | 0 | 0 | 17 |
+| **Total** | **217** | **51** | **144** | **22** |
 <!-- end summary -->
 
 - **Confirmed**: a header in the decompilation declares the function, and the stand-in's signature is the same.
-- **Corrected**: a header declares the function with a type that is wrong in a 64-bit build. The port declares it correctly instead. See [Corrected declarations](#corrected-declarations).
 - **Unconfirmed**: no header does. The stand-in is marked `PS2_UNCONFIRMED`, and its parameters or return type may be wrong.
   - **From source files**: the decompilation's `.c` or `.cc` files define or declare the function. Where they disagree, the definition wins, except for the values under [Pointers](#pointers).
   - **Declared nowhere**: the signature comes from the public documentation of the open-source PS2SDK for the memory card, or from the registers the function reads.
 
 [stand-ins.csv](stand-ins.csv) has every signature, and whether the function works yet. The build makes the list that the program gives to the library from it.
 
-`scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, that unconfirmed ones are marked and agree with its source files, and that `pointers.csv` lists every pointer in an unconfirmed or corrected signature. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
+`scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, that unconfirmed ones are marked and agree with its source files, and that `pointers.csv` lists every pointer in an unconfirmed signature. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
 
 Some functions have a different name in the decompilation's code than in the list. Their headers define the listed name as a macro, so `sceOpen` compiles to `func_003B4220`, the name game code calls.
 
 ## Pointers
 
-A pointer and an `int` are both 4 bytes on the PS2, so the decompilation can call a pointer `int` and still match. In a 64-bit build, that loses half the address. Every parameter and result of the functions in this document was therefore traced through the retail code: whether it's used as an address, what callers pass, and what they do with the result. [pointers.csv](pointers.csv) lists every pointer found, with the evidence and one of these levels:
+Game code in the port has 4-byte pointers, like the PS2 ([Translated code](translated-code.md)), but the stand-ins are ordinary code for the player's system. When the game calls one, each value that the stand-in declares as a pointer is turned from an address in the PS2's memory into a real pointer, and back. So the declaration has to say which values are pointers. The decompilation doesn't always: a pointer and an `int` are both 4 bytes on the PS2, so it can call a pointer `int` and still match. Every parameter and result of the functions in this document was therefore traced through the retail code: whether it's used as an address, what callers pass, and what they do with the result. [pointers.csv](pointers.csv) lists every pointer found, with the evidence and one of these levels:
 
 - **Certain**: the retail code uses the value as an address, or a caller passes one.
 - **Likely**: other evidence points to an address, but nothing in the retail code proves it.
@@ -47,14 +46,13 @@ A pointer and an `int` are both 4 bytes on the PS2, so the decompilation can cal
 The decompilation's code disagrees with these, or with itself:
 
 <!-- begin changed -->
-| Function or struct | Value | Is | Confidence | Evidence |
+| Function | Value | Is | Confidence | Evidence |
 |---|---|---|---|---|
 | `func_00322A68` | parameter 4 | pointer | certain | Dereferenced |
 | `func_00322AF8` | parameter 2 | pointer | certain | Dereferenced |
 | `func_00322AF8` | parameter 4 | pointer | certain | Dereferenced |
 | `func_00323618` | result | pointer | certain | Callers dereference it |
 | `func_00323618` | parameter 1 | pointer | certain | Callers pass an address |
-| `func_00323918` | result | pointer | certain | Callers dereference it |
 | `func_00323E80` | parameter 1 | pointer | certain | Dereferenced |
 | `func_00323E80` | parameter 3 | pointer | certain | Callers pass a buffer they allocated |
 | `func_00324258` | parameter 1 | pointer | certain | Dereferenced |
@@ -82,63 +80,23 @@ The decompilation's code disagrees with these, or with itself:
 | `func_003B5E50` | parameter 3 | pointer | certain | Dereferenced |
 | `sceSifLoadModule` | parameter 3 | pointer | certain | Dereferenced |
 | `func_003B6820` | parameter 1 | integer | certain | The exit status, passed to the kernel |
-| `cDvdJob` | align | pointer | certain | Both functions that set it store the heap; the job's end passes it to the heap's shrink function |
-| `cDvd_ReadToBuffer` | parameter 3 | pointer | certain | Stored in the job as its buffer |
-| `cTaskWork` | unk10 | pointer | certain | Holds what _MemoryAlloc returned to func_002D5790; func_002D5918 passes it to CreateThread as the stack |
-| `cTaskWork` | arg | pointer | certain | Holds the void * that cScenario_taskExec passes to func_002D5580 |
-| `cTaskWork` | unk20 | struct | certain | Passed to CreateThread; func_002D5918 stores the addresses of the thread's function, stack and data in it |
-| `TexUpBlock` | data | PS2 address | certain | 4 bytes in the texture file; func_0015DDF8 turns the offset in it into an address |
-| `cSndBgmNode` | data | pointer | certain | Holds what cSnd_GetBgmData returned to cSndBgmNode_Setup, the address of one of the two cBgmData |
-| `cSnd` | unk40 | pointer | certain | Holds the address of bgmData; cSnd_GetBgmData adds an index times the size of a cBgmData to it |
-| `SndStream` | handle | integer | certain | Holds what func_00329438 and func_003297A8 return, a number in the port |
-| `SndStream` | buf | integer | certain | Holds the PS2 address of what func_0031C8E0 returned; the sound layer reads the fields after it by their offsets on the PS2 |
-| `SeqNode` | parent | integer | certain | Holds the PS2 address of the SeqLink that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2 |
-| `SeqLink` | node | integer | certain | Holds the PS2 address of the SeqNode that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2 |
-| `cSnd` | seEntry | pointer | certain | Holds the address of seTable; cSnd_GetSeData adds an index times the size of a cSeData to it |
-| `cSnd` | seTable | struct | certain | CSnd_GetSeData gives an entry to cSeData_Release and cSeData_Update; those keep pointers to the bank and its heap in it |
-| `cMovieTrack` | handle | pointer | certain | Holds what func_00343E28 returned to func_002D3D88, the address of the player, and goes to CRI's functions as that |
-| `cMovieAlloc` | heap | pointer | certain | Func_002B5AF8 stores the heap that a block came from; FreeEntrySlot_2B5BB8 passes it to the heap's free function |
 <!-- end changed -->
 
 These are unsettled:
 
 <!-- begin unsettled -->
-| Function or struct | Value | Is | Confidence | Evidence |
+| Function | Value | Is | Confidence | Evidence |
 |---|---|---|---|---|
 | `func_00322AF8` | parameter 3 | pointer | unsettled | Handed on to the file device; the game passes 0 |
 | `func_00323618` | parameter 2 | pointer | unsettled | Handed on to the file device; the game passes 0 |
 | `Forward325C98_325DC0` | parameter 1 | pointer | unsettled | Handed to a callback that nothing sets directly; the game passes 0 |
 <!-- end unsettled -->
 
-An IOP address points into the memory of the PS2's I/O processor, not the port's own memory, so it must never be dereferenced.
+An IOP address points into the memory of the PS2's I/O processor, not into the main memory, so it must never be dereferenced.
 
-Game code still declares many of these functions with `int`, or doesn't declare them at all, which C treats as returning `int`. That has to change too when the code is built.
+Game code can go on declaring these values as `int`, or not at all, which C treats as `int`: the number is the address. `func_00323918` returns an `int` in the port too, because a header in the decompilation declares it so. The number is the address of a file's handle, as the other file functions take it.
 
 Two functions also had missing parameters: `Obj3260_Tramp_00336E88_D148` takes two integers and `Obj3290_Tramp_003313F0_9278` takes one. Both only pass them on, so their definitions in the decompilation leave them out.
-
-## Corrected declarations
-
-When the evidence proves that a header in the decompilation declares a function with the wrong type for a 64-bit build, the port overrides that declaration. The decompilation isn't changed.
-
-1. `docs/pointers.csv` lists the wrong value, with the evidence. Its confidence must be certain.
-2. A header of the same name in `chain-yanker/ps2/include/replacements` hides the original declaration, includes the rest of the original header, and declares the function again. Game code gets it through the include path, as it does the port's [`vu0.h` and `fpu.h`](vu0.md).
-
-A header can also take the original's place completely, which it has to do to correct a struct. It then declares everything the original does. `pointers.csv` lists a corrected struct field under the struct's name and the field's.
-
-`scripts/stand_ins.py` checks that a correction changes only values proven in `pointers.csv`, that including the header gives the corrected declaration and not the original, and that the stand-in has the same signature. If the decompilation fixes its header, the script prints a note that the correction can go.
-
-| Header | Name | Correction |
-|---|---|---|
-| `godhand/menuCtl.h` | `func_00323918` | Returns a file handle, a pointer, instead of an `int` |
-| `godhand/cDvd.h` | `cDvd_ReadToBuffer` | Takes its buffer as a pointer instead of an `unsigned int` |
-| `godhand/cDvd.h` | `cDvdJob.align` | Holds a pointer, the heap that the buffer came from, instead of an `int` |
-| `godhand/cTaskWork.h` | `cTaskWork.arg` | Holds a pointer, the task's argument, instead of an `int` |
-| `godhand/cTaskWork.h` | `cTaskWork.unk10` | Holds a pointer, the thread's stack, instead of 4 unknown bytes |
-| `godhand/cTaskWork.h` | `cTaskWork.unk20` | Holds the thread's parameters, of which three are pointers, instead of 0x30 unknown bytes |
-
-`godhand/cTaskManager.h`, `godhand/gameWork.h` and `godhand/PadRec.h` only correct macros: the size of a task, and ones that put an address in an `int`.
-
-This reaches only code that includes the header. The two files outside the sound test menu that call `func_00323918`, `cod/001ff540.c` and `cod/001aa478.c`, don't declare it at all. [Game code](game-code.md) that the port builds gets the declaration from a header that's included ahead of every file.
 
 ## VU0 math
 

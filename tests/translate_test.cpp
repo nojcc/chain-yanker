@@ -13,6 +13,7 @@ using Ps2Host::AddressOf;
 using Ps2Host::Pointer;
 
 static_assert(sizeof(Boat) == 40 && offsetof(Boat, rule) == 8 && offsetof(Boat, cargo) == 24);
+static_assert(sizeof(Buoy) == 12 && offsetof(Buoy, wave) == 6);
 
 static constexpr unsigned kStack = 0x01E00000, kTexts = 0x01E80000, kFunction = 0xD0000000;
 
@@ -163,6 +164,8 @@ static void TestArguments() {
     *second = 3;
     CHECK(Harbour_SumThree(first.Get(), 2.5f, 7) == 11);
     CHECK(Harbour_Tenth(1, 2, 3, 4, 5, 6, 7, 8, AddressOf(first.Get()), AddressOf(second.Get())) == 3236);
+    CHECK(Lighthouse_FindBerth(0x10002, 0x1FF, 0x3FFFF) == 2254);
+    CHECK(Lighthouse_Wind() == 3);
 }
 
 static void TestHost() {
@@ -185,13 +188,18 @@ static void TestMacros() {
     D_01F00010 = 5;
     gBoats[0].state.isAway = 1;
     CHECK(Harbour_Macros(&gBoats[0], number.Get()) == 212 && *number == 16);
+    const Ps2Host::Local<Buoy> buoy;
+    buoy->mark = Text("red");
+    CHECK(std::strcmp(Buoy_Mark(buoy.Get()), "red") == 0);
     CHECK(gBoats[0].cargo == 1LL << 40 && std::strcmp(gBoats[0].name, "Seven!") == 0);
 }
 
 int main(int argc, char** argv) {
-    const TestCase cases[] = {{"lists", TestLists},           {"arrays", TestArrays},       {"variables", TestVariables},
-                              {"functions", TestFunctions},   {"locals", TestLocals},       {"overrun", TestOverrun},
-                              {"structures", TestStructures}, {"sizes", TestSizes},         {"arguments", TestArguments},
-                              {"host", TestHost},             {"numbers", TestNumbers},     {"macros", TestMacros}};
+    const TestCase cases[] = {{"lists", TestLists},           {"arrays", TestArrays},
+                              {"variables", TestVariables},   {"functions", TestFunctions},
+                              {"locals", TestLocals},         {"overrun", TestOverrun},
+                              {"structures", TestStructures}, {"sizes", TestSizes},
+                              {"arguments", TestArguments},   {"host", TestHost},
+                              {"numbers", TestNumbers},       {"macros", TestMacros}};
     return RunCase(cases, argc, argv);
 }

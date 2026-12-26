@@ -1,18 +1,12 @@
 /* The parts of the sound manager that the port can't take from the decompilation: functions
- * with no matching code, and those that find things by their size on the PS2 or also do
- * something the port doesn't have. */
+ * with no matching code, and those that also do something the port doesn't have. */
 #include "game/sound.h"
 
-#include <stddef.h>
-#include <string.h>
-
+#include "bindings/cri.h"
 #include "bindings/graphics.h"
 #include "bindings/sde.h"
 #include "game/data.h"
-#include "game/decomp.h"
 #include "godhand/gameWork.h"
-
-enum { BGM_DATA_NUM = 2 };
 
 /* Bits of flagsAC */
 enum { SND_BGM_EVENT = 0x10000000, SND_FIELD_BGM = 0x200000, SND_FIELD_BGM_OFF = 0x100000 };
@@ -20,67 +14,15 @@ enum { SND_BGM_EVENT = 0x10000000, SND_FIELD_BGM = 0x200000, SND_FIELD_BGM_OFF =
 /* The bit of flags5E4 that a menu over the game sets. */
 enum { SYSFLAG_MENU = 0x8000000 };
 
-cSnd D_005FEE00;
-
 void cScenario_sleepFrames(int frames);
-
-/* These give a table or a node by its number. */
-cBgmData* cSnd_GetBgmData(cSnd* self, int index) {
-    return self->unk40 + index;
-}
-
-cSndBgmNode* func_002D2DB0(cSnd* self, int index) {
-    return self->bgmPool + index;
-}
-
-cSndBgmNode* cSnd_FindBgmNode(cSnd* self, int bank, int reqNo) {
-    cSndBgmNode* node;
-    for (node = self->bgmHead; node != NULL; node = node->next) {
-        if (node->bank - 0x80 == bank && node->reqNo == reqNo) {
-            return node;
-        }
-    }
-    return NULL;
-}
 
 /* Sets up the player for music. The PS2's version also gives CRI's library its memory and
  * threads, which the port's doesn't need. */
-static void SetUpPlayer(void) {
+void func_002CA220(void) {
     func_0032BAF0(D_0044CE20);
     if (SdeSystemOutModeGet() == 0) {
         ADXT_SetOutputMono(1);
     }
-}
-
-/* Leaves out the first group of reverb. */
-void func_002C9F58(cSnd* self) {
-    const unsigned int attributes = 0x80000000;
-    int i;
-    self->f44 = 0;
-    self->voicePool = self->voice;
-    self->bgmPool = self->node;
-    self->seEntry = self->seTable;
-    cSndMemHeap_OpenMain();
-    self->unk40 = (cBgmData*)(void*)self->bgmData;
-    /* the three at 0x50, 0x58 and 0x5C on the PS2: which music may play */
-    memcpy(&self->unk4C[4], &attributes, sizeof(attributes));
-    memcpy(&self->unk4C[0xC], &attributes, sizeof(attributes));
-    memcpy(&self->unk4C[0x10], &attributes, sizeof(attributes));
-    self->f128 = -2;
-    memset(&self->listenPos, 0, sizeof(self->listenPos));
-    self->listenPos.w = 1.0f;
-    memset(self->listenMtx, 0, sizeof(self->listenMtx));
-    for (i = 0; i < 4; i++) {
-        self->listenMtx[i * 5] = 1.0f;
-    }
-    self->listenMode = 0;
-    for (i = 0; i < CSND_SE_RECENT_NUM; i++) {
-        self->recent[i].a = -1;
-        self->recent[i].b = -1;
-        self->recent[i].tick = 0;
-    }
-    self->recentPos = 0;
-    SetUpPlayer();
 }
 
 /* The PS2 has started its sound driver by now, as part of its modules. */
@@ -177,12 +119,7 @@ void cSnd_update(cSnd* self) {
     cSnd_flushPendingSe(self);
     func_00375380();
     func_00375500();
-    for (i = 0; i < CSND_SE_ENTRY_NUM; i++) {
-        cSeData_Update(cSnd_GetSeData(self, i));
-    }
-    for (i = 0; i < BGM_DATA_NUM; i++) {
-        cBgmData_UpdateLoad(cSnd_GetBgmData(self, i));
-    }
+    cSnd_updateLoads(self);
     for (i = 0; i < CSND_SE_STOP_NUM; i++) {
         cSnd_SeFadeOut(self, self->seStop[i], fade);
         self->seStop[i] = 0;

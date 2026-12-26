@@ -34,13 +34,17 @@ target_link_libraries(copy PUBLIC SDL3::SDL3-static)
 # the headers there replace the decompilation's.
 add_library(ps2 STATIC
     ps2/float.c
+    ps2/libc.cpp
     ps2/vu0.c
     ps2/include/ps2/float.h
     ps2/include/ps2/kernel.h
+    ps2/include/ps2/libc.h
     ps2/include/ps2/vu0.h
     ps2/include/replacements/godhand/fpu.h
+    ps2/include/replacements/godhand/sync.h
     ps2/include/replacements/godhand/vu0.h)
 target_include_directories(ps2 PUBLIC ps2/include)
+target_link_libraries(ps2 PRIVATE libps2host)
 set_target_properties(ps2 PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 # What translated code needs (see cmake/Translate.cmake).
@@ -93,34 +97,6 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/scripts/decomp_functions.py" "${PROJECT_SOURCE_DIR}/scripts/compile_report.py"
     ${GAME_DECOMP_ORIGINALS} ${GAME_DECOMP_HEADERS})
 
-# How the copies are compiled.
-function(set_decomp_options target)
-    set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
-    if(MSVC)
-        target_compile_options(${target} PRIVATE /W0 /we4013 /we4047 /we4311 /we4312
-            "/FI${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h" "/FI${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h")
-    else()
-        # Code that puts a pointer in an int, or calls a function without declaring it,
-        # doesn't build, because both lose half of a pointer.
-        target_compile_options(${target} PRIVATE -ffp-contract=off -fno-strict-aliasing -fwrapv
-            -Wno-everything -Werror=implicit-function-declaration -Werror=int-conversion
-            -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast
-            "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/ps2/include/ps2/decomp.h\""
-            "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/game/decomp.h\"")
-        if(CHAIN_YANKER_SANITIZE STREQUAL "address")
-            # The game's loops compare with a pointer to the end of an array, which this
-            # reports although nothing reads from there.
-            target_compile_options(${target} PRIVATE -fno-sanitize=array-bounds)
-        endif()
-    endif()
-endfunction()
-
-add_library(library-decomp OBJECT ${LIBRARY_DECOMP_SOURCES})
-target_include_directories(library-decomp PRIVATE
-    . bindings/include ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-target_compile_definitions(library-decomp PRIVATE GODHAND_PORT)
-set_decomp_options(library-decomp)
-
 # The PS2 library functions that the game calls, under the names it calls them by.
 # libps2host does the work of the ones that do any, and records the calls to the
 # others. scripts/stand_ins.py checks them against docs/platform-calls.csv and the
@@ -144,75 +120,67 @@ add_library(bindings STATIC
     bindings/music.cpp
     bindings/packets.cpp
     bindings/pad.cpp
-    bindings/sde.c
-    bindings/sde_internal.h
     bindings/sif.c
     bindings/sofdec.c
     bindings/sound_driver.cpp
-    bindings/sound_layer.c
     bindings/stand_in.cpp
+    bindings/system.cpp
     bindings/vu0.c
     "${FUNCTION_TABLE_DIR}/function_table.inc"
-    $<TARGET_OBJECTS:decomp>
-    $<TARGET_OBJECTS:library-decomp>)
+    $<TARGET_OBJECTS:decomp>)
 target_include_directories(bindings PUBLIC bindings/include PRIVATE . "${FUNCTION_TABLE_DIR}"
     ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
 target_link_libraries(bindings PUBLIC ps2 PRIVATE libps2host copy)
 set_target_properties(bindings PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
-# The game's own code: functions from the decompilation, and the port's versions of
-# the ones it can't take from there.
-add_library(game-decomp OBJECT ${GAME_DECOMP_SOURCES})
-add_library(game STATIC
-    game/draw.c
-    game/draw.h
-    game/display.c
-    game/dvd.c
-    game/fade.c
-    game/fade.h
-    game/file_table.c
-    game/files.c
-    game/data.c
-    game/data.h
-    game/game_work.c
-    game/heap.c
-    game/layout.c
-    game/layout.h
-    game/libc.c
-    game/loop.c
-    game/movie.c
-    game/movie.h
-    game/outside.c
-    game/packet.h
-    game/pad.c
-    game/sound.c
-    game/sound.h
-    game/sound_banks.c
-    game/sound_effects.c
-    game/tables.c
-    game/text.c
-    game/text.h
-    game/title.c
-    game/title.h
-    game/title_loop.c
-    $<TARGET_OBJECTS:game-decomp>)
-foreach(target game-decomp game)
-    target_include_directories(${target} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}"
-        ps2/include/replacements
-        ps2/include
-        "${GAME_DECOMP_DIR}/include")
-    target_compile_definitions(${target} PRIVATE GODHAND_PORT)
-    target_link_libraries(${target} PRIVATE bindings copy libps2host SDL3::SDL3)
-endforeach()
+# The game's own code, and the parts of the PS2's libraries that work on the game's data:
+# functions from the decompilation, and the port's versions of the ones it can't take from
+# there. Their pointers have 4 bytes, as on the PS2 (see cmake/Translate.cmake).
+set(SYMBOLS "${PROJECT_SOURCE_DIR}/god-hand-decomp/config/symbol_addrs.txt")
+set(GAME_INCLUDES . bindings/include ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
+list(TRANSFORM GAME_INCLUDES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/" REGEX "^[^/]")
+set(GAME_OPTIONS SYMBOLS "${SYMBOLS}" INCLUDES ${GAME_INCLUDES} FLAGS -DGODHAND_PORT)
+add_translated_bridge(game-bridge HEADER game/functions.h LINK bindings copy ${GAME_OPTIONS})
+# The game was written for a compiler that let a number be a pointer.
+set(DECOMP_FLAGS -w -Wno-error=implicit-function-declaration -Wno-int-conversion -Wno-return-mismatch
+    -Wno-incompatible-function-pointer-types -include ps2/decomp.h -include game/decomp.h)
+add_translated_library(library-decomp SOURCES ${LIBRARY_DECOMP_SOURCES} STANDARD gnu89 BRIDGE game-bridge
+    ${GAME_OPTIONS} ${DECOMP_FLAGS})
+add_translated_library(game-decomp SOURCES ${GAME_DECOMP_SOURCES} STANDARD gnu89 BRIDGE game-bridge
+    ${GAME_OPTIONS} ${DECOMP_FLAGS})
+add_translated_library(game-port
+    SOURCES
+        bindings/sde.c
+        bindings/sound_layer.c
+        game/data.c
+        game/display.c
+        game/draw.c
+        game/dvd.c
+        game/fade.c
+        game/file_table.c
+        game/files.c
+        game/heap.c
+        game/layout.c
+        game/libc.c
+        game/loop.c
+        game/movie.c
+        game/outside.c
+        game/pad.c
+        game/sound.c
+        game/sound_banks.c
+        game/sound_effects.c
+        game/text.c
+        game/title.c
+        game/title_loop.c
+    BRIDGE game-bridge
+    # Most files need only some of the functions that a header defines.
+    ${GAME_OPTIONS} -Wall -Wextra -Wno-unused-function -Wno-unused-parameter)
+add_translated_headers(game-headers HEADER game/shared.h
+    ROOTS bindings/include ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include" .
+    BRIDGE game-bridge ${GAME_OPTIONS})
+add_library(game STATIC)
+add_translated_code(game FROM game-bridge library-decomp game-decomp game-port)
 target_include_directories(game INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
-set_target_properties(game PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
-set_decomp_options(game-decomp)
-
-# The functions in here ignore their parameters.
-if(NOT MSVC)
-    set_source_files_properties(game/outside.c PROPERTIES COMPILE_OPTIONS -Wno-unused-parameter)
-endif()
 
 add_executable(chain-yanker src/main.cpp)
 target_link_libraries(chain-yanker PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
@@ -229,7 +197,7 @@ add_custom_command(TARGET chain-yanker POST_BUILD
 add_executable(chain-yanker-files tools/files.cpp)
 target_link_libraries(chain-yanker-files PRIVATE copy)
 
-foreach(target platform copy bindings ps2 game chain-yanker chain-yanker-files)
+foreach(target platform copy bindings ps2 chain-yanker chain-yanker-files)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
@@ -267,51 +235,6 @@ if(BUILD_TESTING)
     add_test(NAME files-test.image COMMAND files-test image)
     set_tests_properties(files-test files-test.image PROPERTIES TIMEOUT 30)
 
-    add_executable(game-files-test ../tests/game_files_test.cpp)
-    target_include_directories(game-files-test PRIVATE
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-files-test PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
-    add_test(NAME game-files-test COMMAND game-files-test)
-    set_tests_properties(game-files-test PROPERTIES TIMEOUT 30)
-
-    add_executable(game-loop-test ../tests/game_loop_test.cpp)
-    target_include_directories(game-loop-test PRIVATE ../libps2host/tests
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-loop-test PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
-    add_test(NAME game-loop-test COMMAND game-loop-test)
-    set_tests_properties(game-loop-test PROPERTIES TIMEOUT 60)
-
-    add_executable(game-pad-test ../tests/game_pad_test.cpp)
-    target_include_directories(game-pad-test PRIVATE ../libps2host/tests
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-pad-test PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
-    add_test(NAME game-pad-test COMMAND game-pad-test)
-    set_tests_properties(game-pad-test PROPERTIES TIMEOUT 30)
-
-    add_executable(game-music-test ../tests/game_music_test.cpp)
-    target_include_directories(game-music-test PRIVATE ../libps2host/src ps2/include/replacements ps2/include
-        "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-music-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME game-music-test COMMAND game-music-test)
-    set_tests_properties(game-music-test PROPERTIES TIMEOUT 60)
-
-    add_executable(game-effects-test ../tests/game_effects_test.cpp)
-    target_include_directories(game-effects-test PRIVATE ../libps2host/src ps2/include/replacements ps2/include
-        "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-effects-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME game-effects-test COMMAND game-effects-test)
-    set_tests_properties(game-effects-test PROPERTIES TIMEOUT 60)
-
-    add_executable(game-movie-test ../tests/game_movie_test.cpp)
-    target_include_directories(game-movie-test PRIVATE ../libps2host/src ../libps2host ../libps2host/tests
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-movie-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME game-movie-test COMMAND game-movie-test)
-    set_tests_properties(game-movie-test PROPERTIES TIMEOUT 120)
-    # Skipped without a graphics card that can do it.
-    add_test(NAME game-movie-test.card COMMAND game-movie-test same)
-    set_tests_properties(game-movie-test.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
-
     add_executable(memcard-test ../tests/memcard_test.cpp)
     target_link_libraries(memcard-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME memcard-test COMMAND memcard-test)
@@ -329,42 +252,37 @@ if(BUILD_TESTING)
     add_test(NAME music-test COMMAND music-test)
     set_tests_properties(music-test PROPERTIES TIMEOUT 30)
 
-    add_executable(sound-driver-test ../tests/sound_driver_test.cpp)
-    target_include_directories(sound-driver-test PRIVATE . ../libps2host/src ../libps2host/tests
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(sound-driver-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME sound-driver-test COMMAND sound-driver-test)
-    set_tests_properties(sound-driver-test PROPERTIES TIMEOUT 30)
-
     add_executable(pad-test ../tests/pad_test.cpp)
     target_include_directories(pad-test PRIVATE ../libps2host/tests)
     target_link_libraries(pad-test PRIVATE bindings copy libps2host SDL3::SDL3-static)
     add_test(NAME pad-test COMMAND pad-test)
     set_tests_properties(pad-test PROPERTIES TIMEOUT 30)
 
-    add_executable(game-text-test ../tests/game_text_test.cpp)
-    target_include_directories(game-text-test PRIVATE ../libps2host/src
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-text-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME game-text-test COMMAND game-text-test)
-    set_tests_properties(game-text-test PROPERTIES TIMEOUT 30)
-
-    add_executable(game-screen-test ../tests/game_screen_test.cpp)
-    target_include_directories(game-screen-test PRIVATE ../libps2host/src
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(game-screen-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME game-screen-test COMMAND game-screen-test)
-    set_tests_properties(game-screen-test PROPERTIES TIMEOUT 120)
-
-    add_executable(title-test ../tests/title_test.cpp)
-    target_include_directories(title-test PRIVATE ../libps2host/src ../libps2host
-        ps2/include/replacements ps2/include "${GAME_DECOMP_DIR}/include")
-    target_link_libraries(title-test PRIVATE game bindings copy libps2host SDL3::SDL3-static)
-    add_test(NAME title-test COMMAND title-test)
-    set_tests_properties(title-test PROPERTIES TIMEOUT 120)
+    # These run the game's code.
+    function(add_game_test name seconds)
+        string(REPLACE "-" "_" file "${name}")
+        add_executable(${name} "../tests/${file}.cpp")
+        target_include_directories(${name} PRIVATE ../libps2host ../libps2host/src ../libps2host/tests)
+        # The headers for C++ have to be found first.
+        target_link_libraries(${name} PRIVATE game-headers game bindings copy libps2host platform SDL3::SDL3-static)
+        add_test(NAME ${name} COMMAND ${name})
+        set_tests_properties(${name} PROPERTIES TIMEOUT ${seconds})
+    endfunction()
+    add_game_test(game-files-test 30)
+    add_game_test(game-loop-test 60)
+    add_game_test(game-pad-test 30)
+    add_game_test(game-music-test 60)
+    add_game_test(game-effects-test 60)
+    add_game_test(game-movie-test 120)
+    add_game_test(game-text-test 30)
+    add_game_test(game-screen-test 120)
+    add_game_test(sound-driver-test 30)
+    add_game_test(title-test 120)
     # Skipped without a graphics card that can do it.
-    add_test(NAME title-test.card COMMAND title-test same)
-    set_tests_properties(title-test.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+    foreach(name game-movie-test title-test)
+        add_test(NAME ${name}.card COMMAND ${name} same)
+        set_tests_properties(${name}.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+    endforeach()
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
     target_link_libraries(vu0-math-test PRIVATE bindings)

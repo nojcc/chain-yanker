@@ -4,11 +4,10 @@
  * frames. */
 #include "game/game.h"
 
-#include <stddef.h>
-#include <string.h>
-
+#include "bindings/graphics.h"
+#include "bindings/kernel.h"
+#include "bindings/system.h"
 #include "game/data.h"
-#include "game/decomp.h"
 #include "game/draw.h"
 #include "game/fade.h"
 #include "game/file_table.h"
@@ -23,7 +22,7 @@
 #include "godhand/cTaskManager.h"
 #include "godhand/gameWork.h"
 #include "godhand/heapArena.h"
-#include "bindings/graphics.h"
+#include "ps2/libc.h"
 
 /* Bits of the game work's flags. */
 enum { FLAG_RESET_HELD = 0x1000, FLAG_LOADING = 0x4000, FLAG_RESET = 0x8000 };
@@ -48,12 +47,11 @@ enum { RESET_BUTTONS = 0x90F, RESET_FRAMES = 15 };
 #define FRAME_RANDOM (*(float*)&D_007474A0.pad601[3])     /* 0x604 */
 
 /* Shared with func_0030B148, which handles the vertical blank. */
-volatile unsigned int D_00753D80; /* vertical blanks since the last frame */
-int D_00753D84;                   /* not 0 while the packet D_00752D80 waits to be sent */
+extern volatile unsigned int D_00753D80; /* vertical blanks since the last frame */
+extern int D_00753D84;                   /* not 0 while the packet D_00752D80 waits to be sent */
 
-int D_003C3CCC; /* 0x40, or 0x50 in PAL mode */
-int D_00752D3C;
-
+void cDvd_init(cDvd* self);
+void cDvd_cancelAll(cDvd* self);
 void func_0030B298(void);
 void func_0030B698(void);
 void func_0030B728(void);
@@ -71,7 +69,7 @@ unsigned int func_0030F348(void);
 /* The constructors of the game's global objects. Only the ones for objects that
  * the port has are here. */
 void __do_global_ctors(void) {
-    InitSlotTable_1FF800(&D_00580D40);
+    InitSlotTable_1FF800((int*)&D_00580D40);
     func_002D50C0(&D_003C2F84->task);
     func_0030E568(1, 0xFFFF);
     func_002B5028(1, 0xFFFF);
@@ -145,7 +143,6 @@ int Game_Start(void) {
     if (!Game_LoadData()) {
         return 0;
     }
-    Game_AddPacketMemory();
     func_0031DB50();
     Game_PlaceChosenMovie();
     func_0030B298();

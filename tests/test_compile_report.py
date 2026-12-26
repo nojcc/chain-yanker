@@ -22,43 +22,29 @@ SECTION = '__attribute__((section(".text.f")))\n'
 SOURCES = {
     "good.c": SECTION + "int f(int a) { return a + 1; }\n",
     "layout.c": '#include "node.h"\n' + SECTION + "int f(Node *n) { return n->value; }\n",
-    "hidden.c": "typedef struct { void *p; void *q; int i; } S;\nint f(S *s) { return s->i; }\n",
-    "truncates.c": "int f(void *p) { return (int)p; }\n",
+    "wrong-layout.c": "typedef struct { void *p; int i; } S;\ntypedef char S_check[sizeof(S) == 12 ? 1 : -1];\n"
+                      "int f(S *s) { return s->i; }\n",
+    "casts.c": "int f(void *p) { return (int)p; }\nchar *g(int a) { return a; }\n",
     "undeclared.c": "int f(void) { return g(); }\n",
     "vu0.c": 'void f(void *p) { __asm__ __volatile__("lqc2 $vf4, 0(%0)" : : "r"(p)); }\n',
     "replaced.c": '#include "godhand/outer.h"\nvoid f(void *p) { VU0_LQC2(4, p, 0); }\n',
     "unreplaced.c": '#include "godhand/vu0.h"\nvoid f(void) { VU0_NEW_MACRO(4); }\n',
     "menu.c": "void menu(void) { syntax error }\n",
     "builtin.c": "void f(void *p) { __builtin_delete(p); }\n",
-    "padding.c": '#include "node.h"\nstruct S { Node n; char pad[0xC - sizeof(Node)]; };\nint f(struct S *s) { return s->pad[0]; }\n',
-    "loose-padding.c": '#include "node.h"\nstruct S { Node n; char pad[0xC - 1 * sizeof(Node)]; };\nint f(struct S *s) { return s->pad[0]; }\n',
-    "implicit.c": "char *f(int a) { return a; }\n",
-    "both.c": 'char *f(int a) { __asm__ __volatile__("vnop"); return a; }\n',
+    "both.c": 'int f(void) { __asm__ __volatile__("vnop"); return h(__builtin_next_arg()); }\n',
+    "class.cc": "class A { public: long f(long); };\nlong A::f(long a) { return a; }\n",
+    "overloads.cc": "class A { public: int f(long); int f(long long); };\n",
 }
 
 
 class TransformTest(unittest.TestCase):
-    def test_removes_sections_and_checks_but_keeps_lines(self):
-        text = SECTION + "typedef char x\n  [sizeof(int) == 4 ? 1 : -1];\nint y;\n"
-        out = cr.transform(text, "native")
-        self.assertNotIn("section", out)
-        self.assertNotIn("typedef", out)
-        self.assertEqual(out.count("\n"), text.count("\n"))
+    def test_removes_sections_but_keeps_lines(self):
+        text = '__attribute__((\n  section(".text.f")))\nint y;\n'
+        self.assertEqual(cr.transform(text), "\n\nint y;\n")
 
-    def test_padding_never_gets_smaller_than_a_byte(self):
-        for size in ("0xC - sizeof(Node)", "0x20 - 8 - sizeof(struct Node) * COUNT"):
-            self.assertEqual(cr.transform(f"char pad[{size}];", "native"),
-                             f"char pad[(long long)({size}) > 0 ? ({size}) : 1];")
-        for other in ("char a[0xC - 4];", "int x[(N - sizeof(T)) / 4];"):
-            self.assertEqual(cr.transform(other, "native"), other)
-        self.assertIn("[0xC - sizeof(Node)]", cr.transform("char pad[0xC - sizeof(Node)];", "checked"))
-
-    def test_checked_variant_keeps_checks(self):
-        self.assertIn("Node_check", cr.transform(HEADER, "checked"))
-
-    def test_ilp32_widens_long_once(self):
-        self.assertEqual(cr.transform("unsigned long a; long long b; long double c;", "ilp32"),
-                         "unsigned long long a; long long b; long double c;")
+    def test_long_has_64_bits(self):
+        self.assertEqual(cr.transform("unsigned long a = 1UL + 0x2l; long long b; long double c;"),
+                         "unsigned long long a = 1ULL + 0x2LL; long long b; long double c;")
 
 
 class MeasureTest(unittest.TestCase):
@@ -74,8 +60,9 @@ class MeasureTest(unittest.TestCase):
         units = [{"name": "asm/raw", "functions": [{"name": "raw", "size": "8", "fuzzy_match_percent": 50.0}]}]
         for name, text in SOURCES.items():
             (base / "decomp/src" / name).write_text(text)
-            units.append({"name": f"src/{name[:-2]}", "functions": [
-                {"name": name[:-2], "size": "8", "fuzzy_match_percent": 100.0}]})
+            stem = name.rsplit(".", 1)[0]
+            units.append({"name": f"src/{stem}", "functions": [
+                {"name": stem, "size": "8", "fuzzy_match_percent": 100.0}]})
         views = {"name": ["menu", "good"], "addr": [cr.excluded_ranges()[0][0], cr.excluded_ranges()[0][1]]}
         (base / "decomp/progress/code_views.json").write_text(json.dumps(views))
         measures = {"matched_functions": len(SOURCES), "matched_code": str(8 * len(SOURCES))}
@@ -95,39 +82,21 @@ class MeasureTest(unittest.TestCase):
         self.assertFalse(self.files[name]["compiled"])
         self.assertEqual(set(self.files[name]["causes"]), set(causes))
 
-    def test_good_file(self):
-        good = self.files["good.c"]
-        self.assertTrue(good["compiled"])
-        self.assertFalse(good["failed_checks"] or good["changed_structs"] or good["truncates"])
+    def test_good_files(self):
+        for name in ("good.c", "layout.c", "casts.c", "class.cc"):
+            self.assertTrue(self.files[name]["compiled"], name)
+            self.assertFalse(self.files[name]["undeclared_calls"], name)
 
-    def test_failed_check_is_a_layout_problem_not_a_compile_failure(self):
-        self.assertTrue(self.files["layout.c"]["compiled"])
-        self.assertEqual(self.files["layout.c"]["failed_checks"], 1)
-        self.assertEqual(self.files["layout.c"]["ilp32_check_failures"], 0)
-
-    def test_outgrown_padding_is_a_layout_problem(self):
-        self.assertTrue(self.files["padding.c"]["compiled"])
-        self.assertTrue(self.files["padding.c"]["failed_checks"])
-        self.assertTrue(self.files["padding.c"]["changed_structs"])
-
-    def test_layout_change_without_a_check(self):
-        self.assertTrue(self.files["hidden.c"]["compiled"])
-        self.assertEqual(self.files["hidden.c"]["failed_checks"], 0)
-        self.assertTrue(self.files["hidden.c"]["changed_structs"])
-
-    def test_other_64_bit_problems(self):
-        self.assertTrue(self.files["truncates.c"]["truncates"])
+    def test_undeclared_calls(self):
         self.assertTrue(self.files["undeclared.c"]["compiled"])
-        self.assertTrue(self.files["undeclared.c"]["undeclared_calls"])
+        self.assertEqual(self.files["undeclared.c"]["undeclared_calls"], 1)
 
     def test_causes(self):
+        self.assertCauses("wrong-layout.c", "layout")
         self.assertCauses("vu0.c", "mips-vu0")
         self.assertCauses("builtin.c", "builtin")
-        self.assertCauses("loose-padding.c", "pointer-padding")
-        self.assertCauses("implicit.c", "pointer-cast")
-
-    def test_assembly_error_hidden_behind_a_pointer_error(self):
-        self.assertCauses("both.c", "mips-vu0", "pointer-cast")
+        self.assertCauses("both.c", "mips-vu0", "builtin")
+        self.assertCauses("overloads.cc", "long-overload")
 
     def test_replacement_header(self):
         self.assertTrue(self.files["replaced.c"]["compiled"])
@@ -143,7 +112,8 @@ class MeasureTest(unittest.TestCase):
         self.assertIn("1 matched functions (8 bytes) of the sound test menu", self.summary)
 
     def test_summary(self):
-        self.assertIn("| **Compiles** | 56 / 104 (53.85%) | 7 / 13 (53.85%) |", self.summary)
+        self.assertIn("| **Compiles** | 48 / 96 (50.00%) | 6 / 12 (50.00%) |", self.summary)
+        self.assertIn("C++, which the port can't build yet | 8 / 96 (8.33%) |", self.summary)
 
 
 if __name__ == "__main__":

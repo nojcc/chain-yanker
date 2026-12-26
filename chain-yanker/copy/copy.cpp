@@ -184,6 +184,15 @@ const void* Copy_GetProgramData(uint32_t address, uint32_t size) {
     return sGame ? sGame->program.Find(address, size) : nullptr;
 }
 
+int Copy_ReadProgramData(uint32_t address, void* to, uint32_t size) {
+    const void* data = Copy_GetProgramData(address, size);
+    if (data == nullptr) {
+        return 0;
+    }
+    std::memcpy(to, data, size);
+    return 1;
+}
+
 GameArchive* Copy_OpenArchive(const GameFile* file) {
     auto archive = std::make_unique<GameArchive>();
     std::string error;

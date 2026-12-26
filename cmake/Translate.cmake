@@ -112,6 +112,8 @@ function(add_translated_headers name)
     add_dependencies(${name} ${name}-files)
     target_include_directories(${name} INTERFACE "${folder}")
     target_link_libraries(${name} INTERFACE translated)
+    # A C function returns Ps2Host::Address in the same way as the number in it.
+    target_compile_options(${name} INTERFACE $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wno-return-type-c-linkage>)
 endfunction()
 
 # Adds translated libraries to a program or a library, and Ps2_AddTranslatedCode, which makes them ready.

@@ -1,9 +1,5 @@
 /* The game's sound: the sound manager (cSnd), and the sound layer that it plays music
- * through. The decompilation's files declare many of these functions with an
- * int in place of a pointer, so the build's copies include this header instead.
- *
- * A node of music starts with a block that the sound layer reads by offset. See
- * godhand/cSnd.h and godhand/sndStream.h in ps2/include/replacements. */
+ * through. */
 #ifndef GAME_SOUND_H
 #define GAME_SOUND_H
 
@@ -21,6 +17,7 @@ void func_002C9D20(cSnd* self); /* set it up */
 void func_002C9F58(cSnd* self); /* the same without the volumes, for a restart */
 void func_002CA040(cSnd* self); /* stop everything */
 void cSnd_update(cSnd* self);
+void cSnd_updateLoads(cSnd* self);                                  /* go on with what's being loaded */
 void cSnd_BgmEventSet(cSnd* self, int reqNo, int wordA, int wordB); /* load music, paused */
 void cSnd_BgmEventFade(cSnd* self, int reqNo, float time, float level, float weight);
 void cSnd_BgmEventStop(cSnd* self, int keep);

@@ -81,9 +81,7 @@ void sceVu0InversMatrix(void* m0, void* m1) {
     ps2_vu0_store(4, row(m0, 3));
 }
 
-/* a0 = the matrix a1, moved by the vector a2. sceVu0CameraMatrix calls it. */
-void sceVu0TransMatrix(void* a0, void* a1, void* a2);
-
+/* a0 = the matrix a1, moved by the vector a2. */
 void sceVu0TransMatrix(void* a0, void* a1, void* a2) {
     ps2_vu0_load(4, a2);
     ps2_vu0_load(5, row(a1, 3));

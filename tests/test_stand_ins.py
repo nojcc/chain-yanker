@@ -1,8 +1,6 @@
 import sys
-import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
@@ -20,7 +18,7 @@ def signature(text):
 
 
 def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symbols=None, pointers=(),
-        built=(), corrections=None):
+        built=()):
     needed = [{"group": "g", "address": f"0x{i:08X}", "name": n} for i, n in enumerate(names)]
 
     def collect(texts):
@@ -30,8 +28,7 @@ def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symb
         return found
 
     return si.check(needed, symbols or {}, [HEADER.format(header)], [source],
-                    collect(decomp_headers), collect(decomp_sources), pointers, built,
-                    {n: signature(text) for n, text in (corrections or {}).items()})
+                    collect(decomp_headers), collect(decomp_sources), pointers, built)
 
 
 def traced(value, kind="pointer", confidence="certain", name="f"):
@@ -109,36 +106,6 @@ class CheckTest(unittest.TestCase):
         for extra in (traced("2"), traced("1", confidence="maybe"), traced("1", name="g")):
             self.assertEqual(len(run(*ours, pointers=[traced("1"), extra])[0]), 1, extra)
 
-    def test_correction(self):
-        ours = ("void* f(int a);", "void* f(int a) {", ["int f(int x);"])
-        fix = {"f": "void* f(int a);"}
-        self.assertTrue(run(*ours)[0])
-        self.assertTrue(run(*ours, corrections=fix)[0])
-        self.assertTrue(run(*ours, corrections=fix, pointers=[traced("result", confidence="likely")])[0])
-        self.assertTrue(run(*ours, corrections=fix, pointers=[dict(traced("result"), evidence="")])[0])
-        problems, notes, rows = run(*ours, corrections=fix, pointers=[traced("result")])
-        self.assertEqual((problems, notes, rows[0]["confirmed"]), ([], [], "no"))
-        self.assertEqual(rows[0]["declared_in"], "corrected header")
-
-    def test_correction_and_stand_in_differ(self):
-        self.assertTrue(run("int f(int a);", "int f(int a) {", ["int f(int x);"],
-                            corrections={"f": "void* f(int a);"}, pointers=[traced("result")])[0])
-
-    def test_correction_changes_only_what_is_proven(self):
-        self.assertTrue(run("void* f(short a);", "void* f(short a) {", ["int f(int x);"],
-                            corrections={"f": "void* f(short a);"}, pointers=[traced("result")])[0])
-
-    def test_correction_of_a_function_without_a_stand_in(self):
-        ours = ("int f(void);", "int f(void) {", ["int f(void);", "int g(int a);"])
-        fix = {"g": "int g(void* a);"}
-        self.assertEqual(run(*ours, corrections=fix, pointers=[traced("1", name="g")])[0], [])
-        self.assertTrue(run(*ours, corrections=fix)[0])
-
-    def test_correction_that_is_no_longer_needed(self):
-        problems, notes, _ = run("void* f(void);", "void* f(void) {", ["void* f(void);"],
-                                 corrections={"f": "void* f(void);"}, pointers=[traced("result")])
-        self.assertEqual((problems, len(notes)), ([], 1))
-
     def test_built_from_the_decompilation(self):
         header, code = "int f(int a);", "int f(int a) { }"
         problems, _, rows = run(header, "", [header], built=[code])
@@ -153,59 +120,6 @@ class CheckTest(unittest.TestCase):
                                  symbols={"0x00000000": "newName"})
         self.assertEqual(problems, [])
         self.assertEqual(len(notes), 2)
-
-
-class StructTest(unittest.TestCase):
-    ORIGINAL = "typedef struct Job { int id; /* x */ char pad[4]; int owner; struct Job *next; } Job;"
-
-    def check(self, text, pointers=()):
-        return si.check_structs(si.structs(text), si.structs(self.ORIGINAL), pointers)
-
-    def test_same(self):
-        self.assertEqual(self.check(self.ORIGINAL), ([], set()))
-
-    def test_proven_correction(self):
-        corrected = self.ORIGINAL.replace("int owner", "void* owner")
-        self.assertEqual(self.check(corrected, [traced("owner", name="Job")]), ([], {("Job", "owner")}))
-        self.assertEqual(len(self.check(corrected)[0]), 1)
-        self.assertEqual(len(self.check(corrected, [traced("owner", confidence="likely", name="Job")])[0]), 1)
-
-    def test_array_of_another_struct(self):
-        self.assertEqual(self.check("typedef struct Job { Old list[4]; } Job;")[0][0][:4], "Job:")
-        original, ours = (si.structs("typedef struct Job { %s list[4]; } Job;" % name) for name in ("Old", "New"))
-        self.assertEqual(si.check_structs(ours, original, [traced("list", name="Job") | {"kind": "struct"}]),
-                         ([], {("Job", "list")}))
-        self.assertEqual(len(si.check_structs(ours, original, [])[0]), 1)
-
-    def test_header_without_functions(self):
-        with tempfile.TemporaryDirectory() as folder:
-            decomp, port = Path(folder) / "decomp", Path(folder) / "job.h"
-            (decomp / "include").mkdir(parents=True)
-            (decomp / "include" / "job.h").write_text(self.ORIGINAL)
-            port.write_text(self.ORIGINAL.replace("int owner", "void* owner"))
-            with mock.patch.object(si, "DECOMP", decomp), mock.patch.object(si, "port_headers", lambda: {"job.h": port}):
-                self.assertEqual(len(si.find_corrections([])[1]), 1)
-                self.assertEqual(si.find_corrections([traced("owner", name="Job")]), ({}, [], {("Job", "owner")}))
-
-    def test_unknown_bytes(self):
-        corrected = self.ORIGINAL.replace("char pad[4]", "Param pad")
-        self.assertEqual(len(self.check(corrected)[0]), 1)
-        self.assertEqual(self.check(corrected, [traced("pad", kind="struct", name="Job")]), ([], {("Job", "pad")}))
-
-    def test_bytes_for_pointers(self):
-        corrected = self.ORIGINAL.replace("char pad[4]", "_Alignas(8) char pad[2 * sizeof(void*)]")
-        self.assertEqual(self.check(corrected), ([], set()))
-
-    def test_pointer_that_is_an_address(self):
-        corrected = self.ORIGINAL.replace("struct Job *next", "unsigned int next")
-        self.assertEqual(len(self.check(corrected)[0]), 1)
-        self.assertEqual(self.check(corrected, [traced("next", kind="PS2 address", name="Job")]),
-                         ([], {("Job", "next")}))
-
-    def test_other_changes(self):
-        for changed in (self.ORIGINAL.replace("pad[4]", "pad[8]"), self.ORIGINAL.replace("int owner;", ""),
-                        self.ORIGINAL.replace("Job;", "Work;").replace("struct Job {", "struct Work {")):
-            self.assertEqual(len(self.check(changed)[0]), 1, changed)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 // The PS2's kernel. The library's threads and semaphores do the work.
 #include "ps2host/os.h"
 
+#include <map>
+
 // bindings/kernel.h gives StartThread another name.
 static bool StartNow(int thread, void* argument) {
     return Ps2Host::StartThread(thread, argument);
@@ -9,8 +11,23 @@ static bool StartNow(int thread, void* argument) {
 #include "bindings/kernel.h"
 #include "bindings/system.h"
 #include "ps2/kernel.h"
+#include "ps2host/memory.h"
 
 using namespace Ps2Host;
+
+// What a thread runs. Its function, its stack and the argument are addresses.
+struct ThreadStart {
+    unsigned int entry, stack;
+    int stackSize;
+    unsigned int argument;
+};
+static std::map<int, ThreadStart> sThreads;
+
+static void Run(void* argument) {
+    const ThreadStart start = *static_cast<const ThreadStart*>(argument);
+    SetStack(start.stack, static_cast<unsigned int>(start.stackSize));
+    reinterpret_cast<void (*)(unsigned int)>(Ps2Host_GetFunction(start.entry))(start.argument);
+}
 
 int AddIntcHandler(int a, void* b, int c) {
     STAND_IN(AddIntcHandler, ARG(a), ARG(b), ARG(c));
@@ -19,7 +36,9 @@ int AddIntcHandler(int a, void* b, int c) {
 
 int CreateThread(void* a0) {
     const Ps2ThreadParam* param = static_cast<Ps2ThreadParam*>(a0);
-    return NewThread(reinterpret_cast<ThreadEntry>(param->entry), param->initPriority);
+    const int thread = NewThread(Run, param->initPriority);
+    sThreads[thread] = {param->entry, param->stack, param->stackSize, 0};
+    return thread;
 }
 
 int DeleteThread(int tid) {
@@ -87,7 +106,11 @@ int EnableIntc(int cause) {
 }
 
 void StartThread(int a0, void* a1) {
-    StartNow(a0, a1);
+    const auto start = sThreads.find(a0);
+    if (start != sThreads.end()) {
+        start->second.argument = AddressOf(a1);
+        StartNow(a0, &start->second);
+    }
 }
 
 void scePrintf(const char* fmt, ...) {

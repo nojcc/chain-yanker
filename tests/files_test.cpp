@@ -17,6 +17,13 @@
 #include "copy/files.h"
 #include "copy/program.h"
 #include "made_up_game.h"
+#include "ps2/translated.h"
+
+// The library's own header declares the function as returning an int, which holds the handle's address.
+static void* OpenByNumber(int partition, int index) {
+    const int handle = func_00323918(partition, index);
+    return handle != 0 ? PTR(void*, handle) : nullptr;
+}
 
 static std::string AfsError(const Bytes& data) {
     std::string error;
@@ -197,8 +204,8 @@ static bool ListIsValid(const Bytes& data) {
 }
 
 static void TestFileList() {
-    // Names: 0 "a", 2 "b.x", 6 "..", 9 "c/d", 13 "e" without an end.
-    const std::string names("a\0b.x\0..\0c/d\0e", 14);
+    // Names: 0 "a", 2 "b.x", 6 "..", 9 "c/d", 13 "eee" without an end.
+    const std::string names("a\0b.x\0..\0c/d\0eee", 16);
     const Bytes good = MakeList(names, {{1, 0, 36}, {2, 2, 7}, {3, 0, 0}, {2, 2, 5}, {3, 0, 0}});
     std::vector<Files::NamedFile> files;
     std::string error;
@@ -213,7 +220,7 @@ static void TestFileList() {
     CHECK(!ListIsValid(MakeList(names, {{1, 0, 0}, {3, 0, 0}})));          // a folder inside itself
     CHECK(!ListIsValid(MakeList(names, {{1, 0, 0xFFFFFFFC}, {3, 0, 0}}))); // a folder out of range
     CHECK(!ListIsValid(MakeList(names, {{4, 0, 0}, {3, 0, 0}})));          // an unknown type
-    for (const uint32_t name : {6u, 9u, 13u, 14u}) {
+    for (const uint32_t name : {6u, 9u, 13u, 16u}) {
         CHECK(!ListIsValid(MakeList(names, {{2, name, 0}, {3, 0, 0}})));
     }
     Bytes bad = good;
@@ -249,7 +256,7 @@ static void TestGameFunctions(bool isImage) {
 
     // Nothing works before the game is open.
     CHECK(func_00323618("GodHand.fst", nullptr) == nullptr);
-    CHECK(func_00323918(0, 0) == nullptr);
+    CHECK(OpenByNumber(0, 0) == nullptr);
     CHECK(func_00322AF8(0, "_DATA.AFS", nullptr, nullptr) == -1);
     CHECK(func_00323000(0) == 4);
     CHECK(Copy_GetProgramData(0x1000, 1) == nullptr);
@@ -286,7 +293,7 @@ static void TestGameFunctions(bool isImage) {
     CHECK(func_00323618(nullptr, nullptr) == nullptr);
 
     // A file in the archive, read in parts.
-    handle = func_00323918(0, 0);
+    handle = OpenByNumber(0, 0);
     CHECK(handle != nullptr);
     CHECK(func_003243C8(handle) == 3);
     CHECK(func_003244C8(handle) == 1);
@@ -319,11 +326,11 @@ static void TestGameFunctions(bool isImage) {
     ADXF_Close(handle);
     ADXF_Close(nullptr);
 
-    CHECK(func_00323918(0, 4) == nullptr);
-    CHECK(func_00323918(0, -1) == nullptr);
-    CHECK(func_00323918(-1, 0) == nullptr);
-    CHECK(func_00323918(5, 0) == nullptr);
-    handle = func_00323918(0, 1);
+    CHECK(OpenByNumber(0, 4) == nullptr);
+    CHECK(OpenByNumber(0, -1) == nullptr);
+    CHECK(OpenByNumber(-1, 0) == nullptr);
+    CHECK(OpenByNumber(5, 0) == nullptr);
+    handle = OpenByNumber(0, 1);
     CHECK(func_003243C8(handle) == 0);
     CHECK(func_00323E80(handle, 1, buffer.data()) == 0);
     ADXF_Close(handle);
@@ -333,7 +340,7 @@ static void TestGameFunctions(bool isImage) {
     CHECK(func_00323000(5) == 4);
     CHECK(func_00322A68(5, 0, 2, nullptr) == 0);
     CHECK(func_00323000(5) == 3);
-    handle = func_00323918(5, 0);
+    handle = OpenByNumber(5, 0);
     CHECK(func_003243C8(handle) == 1);
     CHECK(func_00323E80(handle, 1, buffer.data()) == 1);
     CHECK(Same(buffer.data(), small, 0, 2048));
@@ -342,12 +349,12 @@ static void TestGameFunctions(bool isImage) {
     // There are 16 handles, and closing one frees it.
     void* handles[16];
     for (void*& each : handles) {
-        each = func_00323918(0, 3);
+        each = OpenByNumber(0, 3);
         CHECK(each != nullptr);
     }
-    CHECK(func_00323918(0, 3) == nullptr);
+    CHECK(OpenByNumber(0, 3) == nullptr);
     ADXF_Close(handles[7]);
-    CHECK(func_00323918(0, 3) == handles[7]);
+    CHECK(OpenByNumber(0, 3) == handles[7]);
     for (void* each : handles) {
         ADXF_Close(each);
     }

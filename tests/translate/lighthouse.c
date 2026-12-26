@@ -21,3 +21,15 @@ const char* Lighthouse_FirstName(void) {
     Harbour_Names[2] = "west";
     return *Harbour_Names;
 }
+
+/* This file doesn't know how small the parameters are. */
+extern int Harbour_Berth(int pier, int number, int depth);
+
+int Lighthouse_FindBerth(int pier, int number, int depth) {
+    return Harbour_Berth(pier, number, depth);
+}
+
+/* weather.h declares this function. */
+int Lighthouse_Wind(void) {
+    return Harbour_Wind("d");
+}

@@ -9,7 +9,9 @@
 #include <SDL3/SDL_main.h>
 
 #include "bindings/graphics.h"
+#include "bindings/graphics_packets.h"
 #include "copy/copy.h"
+#include "game_memory.h"
 #include "game/draw.h"
 #include "game/fade.h"
 #include "game/game.h"
@@ -18,12 +20,9 @@
 #include "ps2host/time.h"
 #include "ps2host/video.h"
 
-#include "game/decomp.h"
-
 extern "C" {
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
-void sceGsSetDefDispEnv(unsigned long long* env, short psm, short w, short h, short dx, short dy);
 }
 
 using U64 = unsigned long long;
@@ -79,7 +78,7 @@ static void TestRegisters() {
     D_007474A0.unk57C = 3;
     D_007474A0.unk580 = -2;
     Game_RunFrame();
-    const U64* const all = static_cast<const U64*>(Game_DisplayBuffers());
+    const U64* const all = reinterpret_cast<const U64*>(&D_007474A0.pad218[0x220 - 0x218]);
     for (const int i : {0, 5}) {
         CHECK(all[i] == 0x66 && all[i + 1] == 1 && all[i + 2] == 8 << 9);
         CHECK(all[i + 3] == ((0x27C + 3) | (50 - 2) << 12 | 4 << 23 | 2559ull << 32 | 447ull << 44));
@@ -100,7 +99,7 @@ static void TestRegisters() {
 
 // An image goes into video memory and comes back. The packets are the ones that Sony's library makes.
 static void TestImages() {
-    alignas(16) U64 packet[14];
+    U64* const packet = Make<U64>(14);
     std::vector<unsigned char> image(1024 + 16);
     for (size_t i = 0; i < image.size(); i++) {
         image[i] = static_cast<unsigned char>(i * 7 + i / 256);
@@ -323,6 +322,9 @@ static void TestRepeat() {
 }
 
 int main(int, char**) {
+    if (!StartPs2()) {
+        return 1;
+    }
     Ps2Host::SkipWaits(true);
     Ps2Host::RunHeadless();
     MakeFolder();

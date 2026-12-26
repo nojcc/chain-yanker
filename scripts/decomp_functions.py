@@ -8,14 +8,13 @@ and decomp-library-functions.txt the ones that belong to the PS2's libraries.
 Each copy keeps everything outside functions, and leaves every other function
 blank, so line numbers stay the same.
 
-chain-yanker/decomp-fixes.json lists edits to the copies, for code that's only
-right when a pointer is 4 bytes. Each edit replaces text that must be in the copy
-exactly once, so one that no longer applies stops the build. A file in both lists has
-two copies, and an edit has to be in at least one of them.
+chain-yanker/decomp-fixes.json lists edits to the copies. Each edit replaces text
+that must be in the copy exactly once, so one that no longer applies stops the
+build. A file in both lists has two copies, and an edit has to be in at least one of
+them.
 
-The struct size and offset checks are removed from the copies and from the
-headers, because the structs are larger with 8-byte pointers. The decompilation
-itself is never modified.
+The PS2's long has 64 bits, so it becomes a long long in the copies and in the
+headers. The decompilation itself is never modified.
 
 The copies for the game go in src/, and those for the libraries in library/. Prints
 the path of each copy.
@@ -36,14 +35,6 @@ FIXES = ROOT / "chain-yanker" / "decomp-fixes.json"
 # The decompilation puts this ahead of every function.
 MARK_RE = re.compile(r'__attribute__\s*\(\(\s*section\s*\(\s*"\.text\.(\w+)"\s*\)\s*\)\)')
 SKIP_RE = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'', re.S)
-
-# A long is 64 bits on the PS2 but only 32 on some systems. A long long is 64 on all.
-LONG_RE = re.compile(r"(?<!long )\blong\b(?!\s+(?:long|double)\b)")
-
-
-def native(text):
-    """The text for 8-byte pointers, and with the PS2's 64-bit long."""
-    return LONG_RE.sub("long long", transform(text, "native"))
 
 
 def end_of_function(text, start):
@@ -127,7 +118,7 @@ def main():
     for path in sorted((DECOMP / "include").rglob("*")):
         if path.suffix in HEADER_SUFFIXES:
             text = path.read_text(encoding="utf-8", errors="surrogateescape")
-            write(output / path.relative_to(DECOMP), native(text))
+            write(output / path.relative_to(DECOMP), transform(text))
     for name in wanted:
         text = (DECOMP / "src" / name).read_text(encoding="utf-8", errors="surrogateescape")
         folders = [folder for folder, functions in lists.items() if name in functions]
@@ -137,7 +128,7 @@ def main():
             raise SystemExit(f"error: {name}: {error}")
         for folder, copy in zip(folders, copies):
             path = output / folder / name
-            write(path, native(copy))
+            write(path, transform(copy))
             print(path.as_posix())
 
 

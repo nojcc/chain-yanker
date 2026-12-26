@@ -9,34 +9,16 @@
 #include "graphics/vector_unit.h"
 #include "graphics/vif.h"
 #include "ps2host/graphics.h"
+#include "ps2host/memory.h"
 
 namespace Ps2Host {
 namespace {
 
-constexpr std::uint32_t kAddressMask = 0x0FFFFFFF;
-constexpr std::uint32_t kFirstAddress = 0x01000000;
-constexpr int kMaxRanges = 32;
-
-struct Range {
-    unsigned char* start;
-    std::size_t size;
-    std::uint32_t address;
-};
-Range ranges[kMaxRanges];
-int rangeCount;
-std::uint32_t nextAddress = kFirstAddress;
-
-// Memory at an address, or null if not all of it is in one range.
-const unsigned char* Find(std::uint32_t address, std::size_t size) {
-    address &= kAddressMask;
-    for (int i = 0; i < rangeCount; i++) {
-        const Range& range = ranges[i];
-        if (address >= range.address && address - range.address <= range.size &&
-            size <= range.size - (address - range.address)) {
-            return range.start + (address - range.address);
-        }
-    }
-    return nullptr;
+// What the DMA controller reads at an address, or null if it isn't all there. The controller has no use for the ways
+// around the processor's cache, and to it the top bit means the scratchpad.
+const unsigned char* Find(std::uint32_t address, std::uint32_t size) {
+    address = address >> 31 != 0 ? 0x70000000 | (address & 0x3FFF) : address & 0x0FFFFFFF;
+    return HasMemory(address, size) ? static_cast<const unsigned char*>(PointerTo(address)) : nullptr;
 }
 
 // The GIF. A packet can come in parts, so it goes on where the last part ended. Each of the three ways to the GIF has
@@ -167,39 +149,6 @@ void SendVectorPacket(int address) {
     }
     LogUnsupported("a packet of the vector unit that doesn't end");
     fromProgram = {};
-}
-
-bool AddMemory(void* start, std::size_t size) {
-    if (reinterpret_cast<std::uintptr_t>(start) % 16 != 0 || size == 0) {
-        return false;
-    }
-    for (int i = 0; i < rangeCount; i++) {
-        if (ranges[i].start == start && ranges[i].size == size) {
-            return true;
-        }
-    }
-    if (rangeCount == kMaxRanges || size > kAddressMask - nextAddress) {
-        return false;
-    }
-    ranges[rangeCount++] = {static_cast<unsigned char*>(start), size, nextAddress};
-    // The space between keeps an address just past one range out of the next.
-    nextAddress += static_cast<std::uint32_t>((size + 15) / 16 * 16 + 16);
-    return true;
-}
-
-unsigned int GetAddress(const void* pointer) {
-    const auto place = reinterpret_cast<std::uintptr_t>(pointer);
-    for (int i = 0; i < rangeCount; i++) {
-        const auto start = reinterpret_cast<std::uintptr_t>(ranges[i].start);
-        if (place >= start && place - start < ranges[i].size) {
-            return ranges[i].address + static_cast<std::uint32_t>(place - start);
-        }
-    }
-    return 0;
-}
-
-void* GetPointer(unsigned int address) {
-    return const_cast<unsigned char*>(Find(address, 1));
 }
 
 void SendPacket(const void* packet, int size) {

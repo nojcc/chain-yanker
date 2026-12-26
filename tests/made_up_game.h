@@ -4,6 +4,7 @@
 #define TESTS_MADE_UP_GAME_H
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -64,8 +65,9 @@ struct Entry {
     uint32_t size = 0;
 };
 
-inline Bytes MakeList(const std::string& names, const std::vector<Entry>& entries) {
+inline Bytes MakeList(std::string names, const std::vector<Entry>& entries) {
     Bytes data(16);
+    names.resize((names.size() + 3) / 4 * 4); // the entries start on a word
     std::memcpy(data.data(), "FST", 4);
     Put32(&data, 4, 0x3F800000);
     Put32(&data, 8, 16);
@@ -133,7 +135,6 @@ inline Bytes MakeListOf(const std::vector<std::pair<std::string, uint32_t>>& fil
 // Something in a program's memory, and its address.
 using Item = std::pair<uint32_t, Bytes>;
 
-// If two have the same address, the first one counts.
 inline Bytes MakeProgram(const std::vector<Item>& items) {
     Bytes data(52 + items.size() * 32);
     const unsigned char start[] = {0x7F, 'E', 'L', 'F', 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 8, 0, 1};
@@ -179,9 +180,9 @@ inline std::string ObjectFile(int id) {
     return folder + "/" + folder + kDigits[id >> 4 & 15] + kDigits[id & 15] + ".dat";
 }
 
-// The object that the startup loads besides the player, and its place.
 // How far apart the layers of the picture are, in lines.
 constexpr uint32_t kLayerDistance = 3;
+// The object that the startup loads besides the player, and its place.
 constexpr uint32_t kObject = 0x35F;
 constexpr uint32_t kObjectPlace = 5;
 constexpr const char* kFont = "font/one.tm2";
@@ -260,6 +261,13 @@ inline std::vector<short> VolumeTable() {
     return table;
 }
 
+// For each character, a bit that says whether it's an upper-case letter.
+inline Bytes CharacterTable() {
+    Bytes table(256);
+    std::fill(table.begin() + 'A', table.begin() + 'Z' + 1, static_cast<unsigned char>(1));
+    return table;
+}
+
 inline Bytes Shorts(const std::vector<short>& values) {
     Bytes data(values.size() * 2);
     std::memcpy(data.data(), values.data(), data.size());
@@ -272,10 +280,18 @@ inline std::string MovieFile(int number) {
     return "film/" + std::to_string(number) + ".m";
 }
 
+// The size of the screen: its width, the same as a float, a number that nothing uses, and its height.
+inline Item ScreenSize(uint32_t width, uint32_t height) {
+    return {0x003C1180, Words({width, std::bit_cast<uint32_t>(static_cast<float>(width)), 0, height})};
+}
+
+// Where the game's program has its data.
+constexpr uint32_t kDataStart = 0x003BBF80, kDataEnd = 0x00460CE4;
+
 // The changes take the place of what this program has at the same addresses.
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
-    std::vector<Item> items = changes;
-    uint32_t next = 0x00200000;
+    std::vector<Item> items;
+    uint32_t next = 0x00430000;
     const auto addText = [&](const std::string& text) {
         items.push_back({next, Text(text)});
         next += 0x100;
@@ -289,17 +305,24 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         folders.push_back(addText("k" + std::to_string(i)));
     }
     const std::string digits = kDigits;
+    std::vector<uint32_t> buttons = PadTable(true);
+    for (const uint32_t button : PadTable(false)) {
+        buttons.push_back(button);
+    }
+    const uint32_t objects = next;
+    next += 0x100;
+    // Room for variables that the game only reaches through a pointer in its program.
+    const auto place = [](uint32_t number) { return 0x00800000 + number * 0x20000; };
     const std::vector<Item> tables = {
         {0x003C3BC8, Words(files)},
         {0x003C3BF8, Words(folders)},
         {0x003C3C18, Bytes(digits.begin(), digits.end())},
-        {0x003C3CC4, Words({next})},
-        {next, Words({kObject, kObjectPlace, 0xFFFF})},
+        {0x003C3CC4, Words({objects})},
+        {objects, Words({kObject, kObjectPlace, 0xFFFF})},
         // A Mersenne Twister that isn't seeded, with the values of the C++ library's.
         {0x003C3D08, Words({static_cast<uint32_t>(std::mt19937::state_size + 1)})},
         {0x003C3D10, Words({0, static_cast<uint32_t>(std::mt19937::xor_mask)})},
-        {0x003C3D50, Words(PadTable(true))},
-        {0x003C3E50, Words(PadTable(false))},
+        {0x003C3D50, Words(buttons)},
         {0x0042C6B0, Text("Another")},
         {0x0042C6B8, Text("_DATA.AFS")},
         {0x0042C6C8, Text("GODHAND.FST")},
@@ -308,8 +331,16 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044E040, Text(std::string("/") + kOtherFont)},
         {0x00450540, Text("table")},
         {0x003C3B60, Words(TextColors())},
-        {0x003C3CC8, Words({0})},
-        {0x003C3CD0, Words({kLayerDistance * 16})},
+        ScreenSize(512, 448),
+        {0x003C3CC8, Words({0, 0, kLayerDistance * 16})},
+        {0x003F8560, Words({0, 0})},
+        {0x003C2380, Words({place(0), place(1), place(2)})},
+        {0x003C23A4, Words({place(3)})},
+        {0x003C2558, Words({place(4)})},
+        {0x003C2648, Words({place(5)})},
+        {0x003C2F84, Words({place(6)})},
+        {0x0044D1C8, Words({0, 0, 0, 0, 0, 0x002D5610, 0, 0})}, // the only one of these functions that the port has
+        {0x0045F039, CharacterTable()},
         {0x0041ECC0, Text("ab%d,%d")},
         {0x0041ECD8, Text("%d-%d-%d-%d")},
         {0x0041ED08, Text("c%04X,%X")},
@@ -326,7 +357,7 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0041EE88, Words({2, 1, 0, 20, 19})},
         {0x003BD880, Words({0x40A00000, 0x40C00000, 0x40E00000, 0x41000000})},
         {0x0044E050, Words(std::vector<uint32_t>(16, 0x3E800000))},
-        {0x003C11B0, Words({kTexturePlace})},
+        {0x003C11AC, Words({kTexturePlace, kTexturePlace})},
         {0x0044AF70, Text(kLayoutTag)},
         {0x0044AF78, Text("")},
         {0x0044CE20, Text(kKeyWord)},
@@ -357,7 +388,12 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     for (const uint32_t address : {0x0044D160, 0x0044D170, 0x0044D178, 0x0044D188}) {
         items.push_back({address, Text("film")});
     }
-    return MakeProgram(items);
+    items.insert(items.end(), changes.begin(), changes.end());
+    Bytes data(kDataEnd - kDataStart);
+    for (const auto& [address, bytes] : items) {
+        std::copy(bytes.begin(), bytes.end(), data.begin() + (address - kDataStart));
+    }
+    return MakeProgram({{kDataStart, data}});
 }
 
 inline void Append(Bytes* data, const Bytes& more) {

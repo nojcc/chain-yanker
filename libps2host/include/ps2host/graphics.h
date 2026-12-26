@@ -12,22 +12,12 @@
 
 namespace Ps2Host {
 
-// A packet holds the console's addresses, which have 28 bits. A pointer doesn't fit there, so memory that packets are
-// in or refer to needs an address first. The start has to be a multiple of 16. Returns false if it isn't, or if there's
-// no room. Adding the same memory again does nothing.
-bool AddMemory(void* start, std::size_t size);
-
-// The address of something in that memory, or 0 if it's elsewhere.
-unsigned int GetAddress(const void* pointer);
-
-// The other way round, or null. The top 4 bits, which choose how the console's processor caches it, don't count.
-void* GetPointer(unsigned int address);
-
 // Where the DMA controller sends packets, by the number of its channel. VIF1 also reads the second half of each tag.
 enum Channel { kVif1 = 1, kGif = 2 };
 
-// Sends a chain of packets, as the DMA controller does in source chain mode. The address is the first tag's. Returns
-// false, after logging why, if the chain is broken off.
+// Sends a chain of packets, as the DMA controller does in source chain mode. The address is the first tag's. It and the
+// addresses in the chain are in the block of ps2host/memory.h. Returns false, after logging why, if the chain is broken
+// off.
 bool SendChain(Channel channel, unsigned int address);
 
 // Sends one packet to the GIF, of this many times 16 bytes. It can be anywhere in memory.

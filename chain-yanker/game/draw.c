@@ -1,31 +1,18 @@
 /* The parts of the game's drawing code that the decompilation has no C for, or that
- * write to the PS2's hardware. The packets are the original's, value for value.
- *
- * The addresses in them are the PS2's, so the memory they point at has to be
- * registered with the library first. Ps2_Address and Ps2_Pointer convert them. */
+ * write to the PS2's hardware. The packets are the original's, value for value. */
 #include "game/draw.h"
 
 #include <stddef.h>
-#include <string.h>
 
 #include "bindings/graphics.h"
+#include "bindings/system.h"
 #include "bindings/vu0.h"
 #include "copy/files.h"
-#include "game/decomp.h"
 #include "game/packet.h"
 #include "godhand/drawPrim.h"
 #include "godhand/gameWork.h"
 #include "godhand/tim2.h"
-
-_Alignas(16) char D_00754C80[PACKET_LISTS_SIZE];
-
-/* The packets for two frames. */
-_Alignas(16) char D_004A6E10[2 * PACKET_BUFFER_SIZE];
-char* D_00566E10; /* where the next one goes */
-
-char* Game_PacketBuffer(int odd) {
-    return D_004A6E10 + odd * PACKET_BUFFER_SIZE;
-}
+#include "ps2/libc.h"
 
 /* The packet that copies the font. */
 enum { UPLOAD_SIZE = 0xB0 };
@@ -36,13 +23,6 @@ char* PostInc_D_00566E10_0015B0F0_15B0F0(int size);
 int func_00151630(char* file);
 void func_0031A600(char* lists, int list, int priority, void* packet);
 void func_0031A650(void* lists, int list, unsigned int priority, void* first, void* last);
-
-void Game_AddPacketMemory(void) {
-    Ps2_AddMemory(D_00754C80, sizeof(D_00754C80));
-    Ps2_AddMemory(D_004A6E10, sizeof(D_004A6E10));
-    Ps2_AddMemory(sUpload, sizeof(sUpload));
-    Ps2_AddMemory(D_00752D80, sizeof(D_00752D80));
-}
 
 /* This one only calls the other. */
 void Tramp_func_0015B0C0_0015B0A0(void) {
@@ -57,7 +37,7 @@ void func_0030D258(void) {
  * on. Here they have been drawn when this returns. */
 void func_0031A538(int* lists) {
     const int odd = D_007474A0.frame & 1;
-    Ps2_SendPackets(Ps2_Pointer((unsigned int)lists[odd * 32]));
+    Ps2_SendPackets((const void*)lists[odd * 32]);
 }
 
 static u64 FloatBits(float value) {
@@ -287,7 +267,7 @@ static void MakeUpload(u64* p, int psm, int tbp, int tbw, int w, int h, const vo
     p[11] = GS_TRXDIR;
     p[12] = GIF_IMAGE | GIF_LAST | size;
     p[13] = 0;
-    p[14] = WORDS(DMA_REF | size, Ps2_Address(data));
+    p[14] = WORDS(DMA_REF | size, (unsigned int)data);
     p[15] = WORDS(0, VIF_DIRECT | size);
     p[16] = DMA_CNT | 2;
     p[17] = WORDS(VIF_FLUSH, VIF_DIRECT | 2);

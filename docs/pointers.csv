@@ -32,7 +32,6 @@ func_00323618,result,pointer,certain,yes,callers dereference it
 func_00323618,1,pointer,certain,yes,callers pass an address
 func_00323618,2,pointer,unsettled,yes,handed on to the file device; the game passes 0
 ADXF_Close,1,pointer,certain,no,dereferenced
-func_00323918,result,pointer,certain,yes,callers dereference it
 func_00323E80,1,pointer,certain,yes,dereferenced
 func_00323E80,3,pointer,certain,yes,callers pass a buffer they allocated
 func_00324258,1,pointer,certain,yes,dereferenced
@@ -157,21 +156,3 @@ sceMcRename,3,pointer,certain,no,"copied from or to, or callers pass an address"
 sceMcRename,4,pointer,certain,no,"copied from or to, or callers pass an address"
 sceMcGetEntSpace,3,pointer,certain,no,"copied from or to, or callers pass an address"
 sceMcWriteFast,2,pointer,certain,no,"copied from or to, or callers pass an address"
-cDvdJob,align,pointer,certain,yes,both functions that set it store the heap; the job's end passes it to the heap's shrink function
-cDvd_ReadToBuffer,1,pointer,certain,no,dereferenced
-cDvd_ReadToBuffer,2,pointer,certain,no,read as text
-cDvd_ReadToBuffer,3,pointer,certain,yes,stored in the job as its buffer
-cTaskWork,unk10,pointer,certain,yes,holds what _MemoryAlloc returned to func_002D5790; func_002D5918 passes it to CreateThread as the stack
-cTaskWork,arg,pointer,certain,yes,"holds the void * that cScenario_taskExec passes to func_002D5580"
-cTaskWork,unk20,struct,certain,yes,"passed to CreateThread; func_002D5918 stores the addresses of the thread's function, stack and data in it"
-TexUpBlock,data,PS2 address,certain,yes,"4 bytes in the texture file; func_0015DDF8 turns the offset in it into an address"
-cSndBgmNode,data,pointer,certain,yes,"holds what cSnd_GetBgmData returned to cSndBgmNode_Setup, the address of one of the two cBgmData"
-cSnd,unk40,pointer,certain,yes,holds the address of bgmData; cSnd_GetBgmData adds an index times the size of a cBgmData to it
-SndStream,handle,integer,certain,yes,"holds what func_00329438 and func_003297A8 return, a number in the port"
-SndStream,buf,integer,certain,yes,holds the PS2 address of what func_0031C8E0 returned; the sound layer reads the fields after it by their offsets on the PS2
-SeqNode,parent,integer,certain,yes,holds the PS2 address of the SeqLink that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2
-SeqLink,node,integer,certain,yes,holds the PS2 address of the SeqNode that func_0037BF10 found for it; the sound driver reads the fields after it by their offsets on the PS2
-cSnd,seEntry,pointer,certain,yes,holds the address of seTable; cSnd_GetSeData adds an index times the size of a cSeData to it
-cSnd,seTable,struct,certain,yes,cSnd_GetSeData gives an entry to cSeData_Release and cSeData_Update; those keep pointers to the bank and its heap in it
-cMovieTrack,handle,pointer,certain,yes,"holds what func_00343E28 returned to func_002D3D88, the address of the player, and goes to CRI's functions as that"
-cMovieAlloc,heap,pointer,certain,yes,func_002B5AF8 stores the heap that a block came from; FreeEntrySlot_2B5BB8 passes it to the heap's free function

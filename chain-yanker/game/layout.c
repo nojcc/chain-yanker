@@ -1,15 +1,11 @@
-/* The parts of the layout code that the decompilation has no C for, and its variables. */
+/* The parts of the layout code that the decompilation has no C for. */
 #include "game/layout.h"
 
-#include <math.h>
-#include <stddef.h>
-#include <string.h>
-
 #include "game/data.h"
-#include "game/decomp.h"
 #include "game/draw.h"
 #include "godhand/cIDBaseAnim.h"
 #include "godhand/drawPrim.h"
+#include "ps2/libc.h"
 
 /* Bits of the flags of an entry, and of the record in the file that it comes from. */
 enum { ENTRY_CELLS_ENDED = 0x4000, ENTRY_PAUSED = 0x20, RECORD_LOOPS_CELLS = 0x100000, RECORD_HAS_CELLS = 0x2000000 };
@@ -19,14 +15,8 @@ _Static_assert(sizeof(cIDBaseEnt) == CIDMGR_BUF_SIZE, "a buffer is one entry");
 /* A path has at most this many points in a record. */
 enum { MAX_POINTS = 16 };
 
-/* The system's own manager, and the word that says which one is in use. */
-static cIDManager sManager;
-static cIDManager* sCurrentManager;
-cIDManager* D_003C2388 = &sManager;
-cIDManager** D_003C2384 = &sCurrentManager;
-
 /* What asking for an entry that isn't there gives. */
-cIDBaseEnt D_005CB300;
+extern cIDBaseEnt D_005CB300;
 
 float ESLib_ESCatMullRom(float t, float p0, float p1, float p2, float p3);
 

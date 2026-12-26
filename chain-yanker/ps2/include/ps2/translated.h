@@ -22,8 +22,7 @@ typedef unsigned int u32;
 
 /* How many elements are between two pointers. Like the PS2's compiler, this shifts if the size is a power of 2, which
  * rounds down. */
-#define ELEMENTS(bytes, size)                                                                                          \
-    ((size) & ((size) - 1) ? (int)(bytes) / (int)(size) : (int)(bytes) >> __builtin_ctz(size))
+#define ELEMENTS(bytes, size) ((size) & ((size) - 1) ? (int)(bytes) / (int)(size) : (int)(bytes) >> __builtin_ctz(size))
 
 /* Moves a pointer, and gives what it was before. */
 static __inline__ u32 PostAdd(u32* pointer, u32 bytes) {
@@ -33,13 +32,17 @@ static __inline__ u32 PostAdd(u32* pointer, u32 bytes) {
 }
 
 /* The address of one of a file's own variables or texts, which are together in one structure. */
-#define OWN(name) (OWN_AT + (u32)__builtin_offsetof(struct own_, name))
+#define OWN(name) (OWN_AT + (u32) __builtin_offsetof(struct own_, name))
 
 /* The variables of a function that something takes the address of. */
 #define ENTER_FRAME(type)                                                                                              \
     const Ps2HostFrame frame_ __attribute__((cleanup(Ps2Host_LeaveFrame))) = Ps2Host_EnterFrame(sizeof(type));         \
     type* const FRAME = PTR(type*, frame_.address)
 #define COPY(to, ...) __builtin_memcpy(to, &(__VA_ARGS__), sizeof(__VA_ARGS__))
+
+/* For a parameter that's a char or a short: the function has to cut off what doesn't fit, as the PS2's compiler makes
+ * it do. Some systems leave that to the caller, but one that declares the parameter as an int doesn't know. */
+#define CUT(parameter) __asm__("" : "+r"(parameter));
 
 /* With AddressSanitizer, nothing may use the bytes from the end of each of those variables to the next one. */
 #if defined(__has_feature)

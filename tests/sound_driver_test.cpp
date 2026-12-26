@@ -1,5 +1,6 @@
 // Plays the effects of a made-up bank through the sound driver, and checks what the mixer
 // makes of them. The sounds are flat, so a sample says how loud each side is.
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -8,6 +9,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "audio/mixer.h"
+#include "game_memory.h"
 #include "bindings/sde.h"
 #include "bindings/sif.h"
 #include "bindings/sound_driver.h"
@@ -24,7 +26,6 @@ extern "C" {
 using namespace MadeUpBank;
 
 static const int kSamples = 0x5000; // where the bank's sounds are in the sound processor's memory
-static Bytes sList;
 
 struct Sides {
     int left, right;
@@ -57,37 +58,38 @@ static void Open(const std::vector<Effect>& effects, const std::vector<Sound>& s
                  const Curve& loudness = {{0, 0x7F}}, const Curve& other = {}) {
     sndDrv_start();
     SdeSystemOutModeSet(1);
-    SndSystemVol volumes = {{0x7F, 0x7F}, 0, {0x7F, 0x7F, 0x7F, 0x7F, 0x7F}};
-    SdeSystemVolSet(&volumes);
+    Local<SndSystemVol> volumes;
+    *volumes = {{0x7F, 0x7F}, 0, {0x7F, 0x7F, 0x7F, 0x7F, 0x7F}};
+    SdeSystemVolSet(volumes.Get());
     Bytes table, samples;
     MakeSounds(sounds, &table, &samples);
-    sList = MakeList(effects, loudness, other);
-    const int address =
-        static_cast<int>(reinterpret_cast<uintptr_t>(sceSifAllocIopHeap(static_cast<int>(table.size()))));
+    const Bytes contents = MakeList(effects, loudness, other);
+    unsigned char* const list = Make<unsigned char>(contents.size());
+    std::copy(contents.begin(), contents.end(), list);
+    const int address = static_cast<int>(AddressOf(sceSifAllocIopHeap(static_cast<int>(table.size()))));
     CHECK(address != 0);
     std::memcpy(Iop_Memory(address, static_cast<unsigned>(table.size())), table.data(), table.size());
     CHECK(Ps2Host::WriteSoundMemory(kSamples, samples.data(), static_cast<int>(samples.size())));
-    func_00374B70(0, sList.data(), address, kSamples, nullptr);
+    func_00374B70(0, list, address, kSamples, nullptr);
     for (int i = 0; i < 3; i++) {
         CHECK(IsNear(RunFrame(), 0, 0));
     }
     // The driver has its own copy of nothing, so the table has to stay until the next bank.
     static int sLast;
     if (sLast != 0) {
-        CHECK(Tramp_sceSifFreeSysMemory_3B5A50(reinterpret_cast<void*>(static_cast<uintptr_t>(sLast))) == 0);
+        CHECK(Tramp_sceSifFreeSysMemory_3B5A50(PointerTo(static_cast<unsigned int>(sLast))) == 0);
     }
     sLast = address;
 }
 
-static SndEntryParam GetEffect(int number) {
-    SndEntryParam effect;
-    CHECK(SdeIssTblGet(0, static_cast<short>(number), &effect) == 0);
-    return effect;
+static void GetEffect(int number, SndEntryParam* effect) {
+    CHECK(SdeIssTblGet(0, static_cast<short>(number), effect) == 0);
 }
 
 static int Play(int number) {
-    SndEntryParam effect = GetEffect(number);
-    const int id = BuildSoundNode_374DF8(&effect, 0);
+    Local<SndEntryParam> effect;
+    GetEffect(number, effect.Get());
+    const int id = BuildSoundNode_374DF8(effect.Get(), 0);
     CHECK(id != 0);
     return id;
 }
@@ -103,7 +105,7 @@ static void TestMemory() {
     CHECK(Tramp_sceSifFreeSysMemory_3B5A50(second) == 0 && Tramp_sceSifFreeSysMemory_3B5A50(second) == -1);
     CHECK(sceSifAllocIopHeap(257) > third);
     CHECK(sceSifAllocIopHeap(200) == second); // the first place where it fits
-    const unsigned int address = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(first));
+    const unsigned int address = AddressOf(first);
     CHECK(Iop_Memory(address, 1000) != nullptr);
     CHECK(Iop_Memory(0, 1) == nullptr && Iop_Memory(0x1FFFFF, 2) == nullptr && Iop_Memory(0xFFFFFFFF, 1) == nullptr);
 }
@@ -128,8 +130,8 @@ static void TestPlay() {
     CHECK(IsNear(RunFrame(), -0x3000 * kFull, -0x3000 * kFull));
     CHECK(IsNear(RunFrame(), 0, 0));
     // One that the bank doesn't have.
-    SndEntryParam none;
-    CHECK(SdeIssTblGet(0, 2, &none) == -1 && BuildSoundNode_374DF8(&none, 0) == 0);
+    Local<SndEntryParam> none;
+    CHECK(SdeIssTblGet(0, 2, none.Get()) == -1 && BuildSoundNode_374DF8(none.Get(), 0) == 0);
 }
 
 static void TestVolume() {
@@ -143,20 +145,22 @@ static void TestVolume() {
     const Sides left = RunFrame();
     CHECK(IsNear(left, 0x4000 * kFull, 0x4000 * kFull / 2));
     // A change while it plays
-    SndEntryParam effect = GetEffect(1);
-    effect.dirty = 1;
-    effect.volL = 0x20;
-    CHECK(AddSoundEntry_374F30(id, &effect) == 0);
+    Local<SndEntryParam> effect;
+    GetEffect(1, effect.Get());
+    effect->dirty = 1;
+    effect->volL = 0x20;
+    CHECK(AddSoundEntry_374F30(id, effect.Get()) == 0);
     CHECK(IsNear(RunFrame(), 0x4000 * kFull * 32 / 127, 0x4000 * kFull * 32 / 127 / 2));
     // The game's volume for effects
-    SndSystemVol volumes = {{0x7F, 0x40}, 0, {0x7F, 0x7F, 0x7F, 0x7F, 0x7F}};
-    SdeSystemVolSet(&volumes);
+    Local<SndSystemVol> volumes;
+    *volumes = {{0x7F, 0x40}, 0, {0x7F, 0x7F, 0x7F, 0x7F, 0x7F}};
+    SdeSystemVolSet(volumes.Get());
     SdePlayVolReset(1);
     CHECK(IsNear(RunFrame(), 0x4000 * kFull * 32 / 127 * 64 / 127, 0x4000 * kFull * 32 / 127 * 64 / 127 / 2));
     func_00375050(id, 0);
     RunFrame();
-    volumes.master[1] = 0x7F;
-    SdeSystemVolSet(&volumes);
+    volumes->master[1] = 0x7F;
+    SdeSystemVolSet(volumes.Get());
     // All the way to the right, and then in mono
     id = Play(2);
     CHECK(IsNear(RunFrame(), 0, 0x4000 * kFull));
@@ -236,12 +240,13 @@ static void TestPitch() {
     }
     // Random numbers are from 0 to 255, and a range includes both ends.
     std::set<int> values, pitches;
-    SeqRange range = {};
-    range.min = -3;
-    range.max = 5;
+    Local<SeqRange> range;
+    *range = {};
+    range->min = -3;
+    range->max = 5;
     for (int i = 0; i < 5000; i++) {
         values.insert(func_00377FA0());
-        pitches.insert(SdeVregRndPchGet(&range));
+        pitches.insert(SdeVregRndPchGet(range.Get()));
     }
     CHECK(values.size() > 100 && *values.begin() >= 0 && *values.rbegin() <= 255);
     CHECK(*pitches.begin() == -3 && *pitches.rbegin() == 5 && pitches.size() == 9);
@@ -250,19 +255,20 @@ static void TestPitch() {
 // An effect gets quieter with the distance.
 static void TestDistance() {
     Open({{0, 0, 0}}, {{4, 1, true}}, {{10, 100}, {20, 60}, {40, 0}}, {{0, 5}, {100, 25}});
-    SndEntryParam effect = GetEffect(0);
-    unsigned short value;
+    Local<SndEntryParam> effect;
+    GetEffect(0, effect.Get());
+    Local<unsigned short> value;
     const int wanted[][2] = {{0, 100}, {10, 100}, {15, 80}, {20, 60}, {25, 45}, {40, 0}, {1000, 0}};
     for (const auto& [distance, loudness] : wanted) {
-        CHECK(func_003781F8(static_cast<short>(distance), &effect, &value) == 0 && value == loudness);
+        CHECK(func_003781F8(static_cast<short>(distance), effect.Get(), value.Get()) == 0 && *value == loudness);
     }
-    CHECK(func_003781F8(-1, &effect, &value) == -1 && value == 0);
-    CHECK(func_00378398(50, &effect, &value) == 0 && value == 15);
-    CHECK(UpdateEntryVolume_3751B8(&effect, 15) == 0 && effect.volL == 127 * 80 / 127 && effect.unk1C == 8);
-    effect = GetEffect(0);
-    effect.unk0E = 1; // it's as loud from everywhere
-    CHECK(UpdateEntryVolume_3751B8(&effect, 15) == 0 && effect.volL == 127);
-    CHECK(UpdateEntryParams_3752A0(&effect, 90) == 0 && effect.pitch == 64 && effect.pan == 90);
+    CHECK(func_003781F8(-1, effect.Get(), value.Get()) == -1 && *value == 0);
+    CHECK(func_00378398(50, effect.Get(), value.Get()) == 0 && *value == 15);
+    CHECK(UpdateEntryVolume_3751B8(effect.Get(), 15) == 0 && effect->volL == 127 * 80 / 127 && effect->unk1C == 8);
+    GetEffect(0, effect.Get());
+    effect->unk0E = 1; // it's as loud from everywhere
+    CHECK(UpdateEntryVolume_3751B8(effect.Get(), 15) == 0 && effect->volL == 127);
+    CHECK(UpdateEntryParams_3752A0(effect.Get(), 90) == 0 && effect->pitch == 64 && effect->pan == 90);
 }
 
 // What the port can't play ends at once, and takes no voice.
@@ -280,6 +286,9 @@ static void TestMissing() {
 }
 
 int main(int, char**) {
+    if (!StartPs2()) {
+        return 1;
+    }
     TestMemory();
     TestPlay();
     TestVolume();

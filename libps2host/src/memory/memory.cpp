@@ -25,7 +25,7 @@ namespace {
 
 constexpr std::size_t kBlockSize = std::size_t{1} << 32;
 constexpr unsigned kMegabyte = 1 << 20;
-constexpr unsigned kMainSize = 32 * kMegabyte;
+constexpr unsigned kMostMain = 256 * kMegabyte;
 constexpr unsigned kSystemSize = kMegabyte;
 constexpr unsigned kMirrors[] = {0, 0x20000000, 0x30000000};
 constexpr unsigned kScratchpad = 0x70000000;
@@ -51,9 +51,13 @@ long long DoNothing() {
 
 } // namespace
 
-bool OpenMemory() {
+bool OpenMemory(unsigned int mainSize) {
     if (isOpen) {
         return true;
+    }
+    if (mainSize <= kSystemSize || mainSize > kMostMain || mainSize % kMegabyte != 0) {
+        SDL_LogError(SDL_LOG_CATEGORY_SYSTEM, "Main memory can't have %u bytes", mainSize);
+        return false;
     }
     if (!ReservePages(reinterpret_cast<void*>(PS2HOST_MEMORY), kBlockSize)) {
         SDL_LogError(SDL_LOG_CATEGORY_SYSTEM, "Something else is where the console's memory should go");
@@ -63,18 +67,21 @@ bool OpenMemory() {
     for (std::size_t i = 0; i < std::size(kMirrors); i++) {
         starts[i] = PointerTo(kMirrors[i] + kSystemSize);
     }
-    if (!SharePages(starts, std::size(kMirrors), kMainSize - kSystemSize)) {
+    if (!SharePages(starts, std::size(kMirrors), mainSize - kSystemSize)) {
         SDL_LogError(SDL_LOG_CATEGORY_SYSTEM, "Can't make the console's main memory");
         return false;
     }
     for (const unsigned mirror : kMirrors) {
-        parts.push_back({mirror + kSystemSize, kMainSize - kSystemSize});
+        parts.push_back({mirror + kSystemSize, mainSize - kSystemSize});
     }
     isOpen = AddMemory(kScratchpad, kScratchpadSize);
     return isOpen;
 }
 
 bool AddMemory(unsigned int address, unsigned int size) {
+    if (size != 0 && HasMemory(address, size)) {
+        return true;
+    }
     const std::size_t page = GetPageSize();
     const std::size_t start = address / page * page;
     const std::size_t end = (std::size_t{address} + size + page - 1) / page * page;
@@ -124,6 +131,10 @@ bool AddFunction(unsigned int address, Ps2HostFunction function) {
 void SetStack(unsigned int address, unsigned int size) {
     stackStart = (address + 15) & ~15u;
     stackEnd = std::max((address + size) & ~15u, stackStart);
+#ifdef CHECKS_ADDRESSES
+    // A thread that was stopped never left its frames, so their guards are still here.
+    __asan_unpoison_memory_region(PointerTo(stackStart), stackEnd - stackStart);
+#endif
 }
 
 } // namespace Ps2Host

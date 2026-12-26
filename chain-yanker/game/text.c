@@ -1,22 +1,14 @@
 #include "game/text.h"
 
-#include <stdarg.h>
-#include <stdio.h>
-
-#include <SDL3/SDL_log.h>
-
-#include "game/decomp.h"
+#include "bindings/system.h"
 #include "game/draw.h"
 #include "game/game.h"
 #include "godhand/fileBuf.h"
+#include "ps2/libc.h"
 
 /* The buffer that FileBuf_init loads the font into, and the one that text is
  * formatted in. */
 enum { FONT_SIZE = 0x1000, TEXT_SIZE = 0x200 };
-
-FileBuf D_0061B280;
-char D_0061B298[TEXT_SIZE];
-_Alignas(16) char D_004664A0[TEXTURE_MANAGER_SIZE];
 
 static int sIsShown;
 
@@ -34,7 +26,7 @@ void Game_ShowDebugText(int isShown) {
 
 void Game_LoadFont(void) {
     if (!Game_LoadTexture(D_0061B280.buf, FONT_SIZE, FONT_IMAGE, FONT_PALETTE)) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "The debug text's font can't be read");
+        Ps2_LogWarning("The debug text's font can't be read");
     }
 }
 
@@ -51,7 +43,7 @@ int func_002E0AD8(int group) {
 /* sprintf. This one also stops at the end of the buffer, and returns the length of
  * what's in it. */
 int func_003A7AE8(char* to, const char* format, char* arguments) {
-    const int length = vsnprintf(to, TEXT_SIZE - 1, format, ((Arguments*)arguments)->list);
+    const int length = Ps2_Format(to, TEXT_SIZE - 1, format, ((Arguments*)arguments)->list);
     if (length < 0) {
         to[0] = '\0';
         return 0;

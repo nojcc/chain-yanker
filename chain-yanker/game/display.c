@@ -7,23 +7,12 @@
  *
  * The PAL sizes are left out, and so is a mode that shows half as many lines: it needs
  * a flag that nothing in the decompilation sets. */
-#include <stddef.h>
-
 #include "bindings/graphics.h"
+#include "bindings/graphics_packets.h"
 #include "game/data.h"
-#include "game/decomp.h"
 #include "game/draw.h"
 #include "game/packet.h"
 #include "godhand/gameWork.h"
-
-/* The screen. The game's other code reads these too. */
-enum { SCREEN_WIDTH = 0x200, SCREEN_HEIGHT = 0x1C0 };
-int D_003C1180 = SCREEN_WIDTH;
-int D_003C118C = SCREEN_HEIGHT;
-float D_003C1184 = SCREEN_WIDTH;
-unsigned int D_003C11AC = 0x2800;                      /* a texture that effects draw into */
-int D_00586B80 = GS_WINDOW_CENTER - SCREEN_HEIGHT / 2; /* the top line */
-float D_00586B88 = SCREEN_HEIGHT / 480.0f;             /* the height, as a part of a television's */
 
 /* Where things are in video memory. A texture's address is 32 times this. The buffer
  * that's shown is at the start, where the game's program says. */
@@ -51,9 +40,7 @@ enum { DISPLAY_SIZE = 5, SMODE2 = 1, DISPFB = 2, DISPLAY = 3 };
 static const int kDrawing[2][2] = {{12, 28}, {58, 74}};
 static const int kClearColor[2] = {48, 94};
 enum { FRAME = 0, ZBUF = 2 };
-
-/* The packet that copies the picture. func_0030B148 sends it. */
-_Alignas(16) char D_00752D80[0x1000];
+#define DISPLAY_BUFFERS ((u64*)&D_007474A0.pad218[0x220 - 0x218])
 
 /* The textures that effects draw into. */
 typedef struct Target {
@@ -68,10 +55,8 @@ typedef struct Target {
     u64 unk20[18];
 } Target;
 enum { TARGET_COUNT = 5 };
-Target D_00752780[TARGET_COUNT];
+extern Target D_00752780[TARGET_COUNT];
 
-void func_00396158(void* buffers, short format, short width, short height, short depthTest, short depthFormat,
-                   short clears);
 int func_00309D40(int number); /* the logarithm to base 2, rounded up */
 
 static u64* Put(u64* p, int number, u64 value) {
@@ -98,8 +83,8 @@ static u64* PutCopy(u64* p, int lower) {
     return Put(p, GS_XYZF2, GS_SET_XYZ((left + width) * 16, bottom, depth));
 }
 
-/* Makes the packet that copies the picture. The original can also be asked for half as
- * many lines. */
+/* Makes the packet that copies the picture, and sets what depends on the screen's height. The
+ * original can also be asked for half as many lines, and sets the size itself. */
 void func_0030B870(int isHalf) {
     GameWork* work = &D_007474A0;
     u64* const start = (u64*)D_00752D80;
@@ -108,12 +93,13 @@ void func_0030B870(int isHalf) {
     const int isSmooth = !(work->flags5D8 & 0x8000);
     const int widthUnits = D_003C1180 / 64;
     const unsigned int half = (unsigned int)D_003C3CCC;
-    int i;
+    const int* const drawing = kDrawing[work->field & 1];
+    const float television = 480.0f;
     (void)isHalf;
-    for (i = 0; i < 2; i++) {
-        void* environment = (u64*)Game_DisplayBuffers() + kDrawing[work->field & 1][i];
-        (i == 0 ? sceGsSetHalfOffset : func_003960D0)(environment, GS_WINDOW_CENTER, GS_WINDOW_CENTER, 0);
-    }
+    D_00586B80 = GS_WINDOW_CENTER - D_003C118C / 2;
+    D_00586B88 = (float)D_003C118C / television;
+    sceGsSetHalfOffset(DISPLAY_BUFFERS + drawing[0], GS_WINDOW_CENTER, GS_WINDOW_CENTER, 0);
+    func_003960D0(DISPLAY_BUFFERS + drawing[1], GS_WINDOW_CENTER, GS_WINDOW_CENTER, 0);
 
     p = Put(p, GS_FRAME_2, GS_SET_FRAME(D_003C3CC8[0], widthUnits, D_003C3CC8[1], 0));
     p = Put(p, GS_TEXFLUSH, 0);
@@ -150,7 +136,7 @@ static u64 Replace(u64 value, int first, int count, u64 with) {
  * the game changes. */
 void func_0030CB30(void) {
     const GameWork* work = &D_007474A0;
-    u64* buffers = Game_DisplayBuffers();
+    u64* buffers = DISPLAY_BUFFERS;
     int i, j;
     func_00396158(buffers, 0, (short)D_003C1180, (short)D_003C118C, GS_ZTST_GEQUAL, FORMAT_DEPTH_16, 1);
     for (i = 0; i < 2; i++) {

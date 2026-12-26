@@ -16,6 +16,7 @@
 #include "copy/copy.h"
 #include "game/game.h"
 #include "platform/platform.h"
+#include "ps2/translated.h"
 
 static int Usage(const char* program) {
     std::fprintf(stderr,
@@ -91,7 +92,8 @@ static bool SetVideo(VideoOptions options, const std::string& config, std::strin
 }
 
 int main(int argc, char** argv) {
-    bool listCalls = false;
+    bool listCalls = false, showsDebugText = false, repeatsFades = false;
+    int movie = 1;
     std::string game, newGame, config, image;
     VideoOptions video;
     long frames = 0;
@@ -101,9 +103,9 @@ int main(int argc, char** argv) {
         } else if (std::strcmp(argv[i], "--log-input") == 0) {
             Ps2Host::LogInput(true);
         } else if (std::strcmp(argv[i], "--debug-text") == 0) {
-            Game_ShowDebugText(true);
+            showsDebugText = true;
         } else if (std::strcmp(argv[i], "--fades") == 0) {
-            Game_RepeatFades(true);
+            repeatsFades = true;
         } else if (std::strcmp(argv[i], "--list-calls") == 0) {
             listCalls = true;
         } else if (std::strcmp(argv[i], "--strict") == 0) {
@@ -127,7 +129,7 @@ int main(int argc, char** argv) {
             if (number.size() != 1 || number[0] < '1' || number[0] > '0' + GAME_MOVIE_COUNT) {
                 return Usage(argv[0]);
             }
-            Game_ChooseMovie(number[0] - '0');
+            movie = number[0] - '0';
         } else if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             char* end;
             frames = std::strtol(argv[++i], &end, 10);
@@ -162,7 +164,12 @@ int main(int argc, char** argv) {
         return Fail(error, argv[0]);
     }
 
-    Ps2_InstallFunctions();
+    if (!Ps2_Start() || !Ps2_AddTranslatedCode()) {
+        return 1;
+    }
+    Game_ChooseMovie(movie);
+    Game_ShowDebugText(showsDebugText);
+    Game_RepeatFades(repeatsFades);
     // Next to the settings, so that each settings file has its own saves.
     const std::string cards = config.substr(0, config.find_last_of("/\\") + 1) + "memory-cards";
     Ps2Host::SetMemoryCardFolder(cards.c_str());

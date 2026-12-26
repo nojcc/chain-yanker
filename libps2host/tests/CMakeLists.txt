@@ -13,7 +13,7 @@ endfunction()
 add_cases(os_test order semaphores sleep stop)
 add_cases(time_test rate pal late skip)
 add_cases(video_test none scale shrink opacity save quit shape)
-add_cases(graphics_test memory formats addresses broken display sprite depth short-depth short-colour marks alpha blend
+add_cases(graphics_test memory formats broken display sprite depth short-depth short-colour marks alpha blend
           triangle shading fog lines texture texture-formats upper-bits region own-texture palette smooth
           textured-triangle chain image copy-out copy-inside gif)
 
@@ -39,7 +39,7 @@ add_cases(vif_test formats cycles masks places programs broken)
 add_cases(input_test keyboard merge describe gamepad taps log)
 add_cases(audio_test blocks replace streams mix volume device)
 add_cases(voices_test memory repeat end pitch filters smoothing volume envelope)
-add_cases(memory_test parts mirrors wild pointers outside functions missing frames full threads)
+add_cases(memory_test parts mirrors more-main wild pointers outside functions missing frames full reused threads)
 add_cases(mpeg_test pictures pieces sizes colours broken)
 add_cases(memory_card_test cards files names folders list times space safe format)
 add_cases(record_test table calls summary strict)

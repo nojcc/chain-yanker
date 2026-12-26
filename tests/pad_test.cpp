@@ -10,7 +10,6 @@
 #include "bindings/cri.h"
 #include "bindings/files.h"
 #include "bindings/pad.h"
-#include "bindings/sde.h"
 #include "bindings/sif.h"
 #include "bindings/system.h"
 #include "ps2host/input.h"
@@ -114,7 +113,6 @@ static void TestPadFunctions() {
 // The game waits in a loop on these functions until they return a certain value.
 static void TestWaitsEnd() {
     CHECK(func_003244C8(nullptr) == 3);
-    CHECK(SdeIssEndCheck() != 1);
     CHECK(sceSifLoadModule("", 0, nullptr) >= 0);
     CHECK(SifDmaStat(0) < 0);
 }
@@ -136,7 +134,7 @@ static void TestRecords() {
 
 int main(int, char**) {
     IgnoreRealGamepads();
-    Ps2_InstallFunctions();
+    CHECK(Ps2_Start());
     Ps2Host::RunHeadless();
     CHECK(Ps2Host::OpenWindow("Test") && Ps2Host::OpenInput());
     TestPadFunctions();

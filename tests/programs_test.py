@@ -44,13 +44,16 @@ def make_pack(parts):
     return (struct.pack("<I", len(parts)) + places + names).ljust(start, b"\0") + body
 
 
+DATA_START, DATA_END = 0x3BBF80, 0x460CE4  # where the game's program has its data
+
+
 def make_program():
-    """A PS2 program with made-up tables where the port looks for the game's."""
+    """A PS2 program with made-up tables where the port looks for the game's. The rest of its data is zeros."""
     items, texts = {}, {}
 
     def text(value):
         if value not in texts:
-            texts[value] = 0x200000 + len(texts) * 0x100
+            texts[value] = 0x430000 + len(texts) * 0x100
             items[texts[value]] = value.encode() + b"\0"
         return texts[value]
 
@@ -61,23 +64,21 @@ def make_program():
     items[0x3C3BF8] = words(*(text(f"k{i}") for i in range(7)))
     items[0x3C3100] = words(*(text(f"b{i}") for i in range(7)))
     items[0x3C3C18] = b"abcdefghijklmnop"
-    items[0x3C3CC4] = words(0x300000)
-    items[0x300000] = words(0xFFFF)
+    items[0x3C3CC4] = words(0x438000)
+    items[0x438000] = words(0xFFFF)
     items[0x3C3D08] = words(1)
     items[0x3C3D10] = words(0, 1)
     items[0x3C3B60] = words(*[0x80808080] * 8)
-    items[0x3C3CC8] = words(0)
-    items[0x3C3CD0] = words(48)
+    items[0x3C1180] = struct.pack("<IfII", 512, 512, 0, 448)
+    items[0x3C3CC8] = words(0, 0, 48)
     items[0x41EE70] = words(2, 1, 0, 20, 19)
     items[0x41EE88] = words(2, 1, 0, 20, 19)
-    items[0x3BD880] = words(0, 0, 0, 0)
-    items[0x44E050] = words(*[0] * 16)
-    items[0x3C11B0] = words(0x3000)
-    items[0x44AF78] = b"\0"
-    items[0x44D070] = b"\0"
-    items[0x3F2060] = bytes(256)
-    items[0x456080] = bytes(2048)
-    items[0x3C3D50] = items[0x3C3E50] = words(*(1 << i % 24 for i in range(64)))
+    items[0x3C11AC] = words(0x3000, 0x3000)
+    items[0x3C3D50] = words(*(1 << i % 24 for i in range(64))) * 2
+    items[0x3C2380] = words(0x800000, 0x820000, 0x840000)
+    for i, address in enumerate((0x3C23A4, 0x3C2558, 0x3C2648, 0x3C2F84)):
+        items[address] = words(0x860000 + i * 0x20000)
+    items[0x44D1C8] = words(0, 0, 0, 0, 0, 0x2D5610, 0, 0)
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
                            (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),
@@ -89,13 +90,11 @@ def make_program():
                            *((a, "lay/%s") for a in (0x44AF80, 0x44AF90, 0x44AFA8, 0x44AFC0, 0x44AFD8, 0x44AFF0,
                                                      0x44B008))):
         items[address] = value.encode() + b"\0"
-    head = b"\x7fELF\1\1".ljust(16, b"\0") + struct.pack("<HHIIIIIHHHHHH", 2, 8, 1, 0, 52, 0, 0, 52, 32, len(items), 0, 0, 0)
-    headers, body = b"", b""
-    for address, data in items.items():
-        offset = 52 + 32 * len(items) + len(body)
-        headers += struct.pack("<8I", 1, offset, address, address, len(data), len(data), 0, 0)
-        body += data
-    return head + headers + body
+    data = bytearray(DATA_END - DATA_START)
+    for address, value in items.items():
+        data[address - DATA_START:address - DATA_START + len(value)] = value
+    head = b"\x7fELF\1\1".ljust(16, b"\0") + struct.pack("<HHIIIIIHHHHHH", 2, 8, 1, 0, 52, 0, 0, 52, 32, 1, 0, 0, 0)
+    return head + struct.pack("<8I", 1, 84, DATA_START, DATA_START, len(data), len(data), 0, 0) + data
 
 
 def make_disc(files):
@@ -177,7 +176,7 @@ class ProgramTest(unittest.TestCase):
         self.assertFalse(self.config.exists())
 
     def test_other_version(self):
-        (self.game / "SLUS_215.03").write_bytes(make_program().replace(struct.pack("<I", 0x3C3D50), bytes(4), 2))
+        (self.game / "SLUS_215.03").write_bytes(make_program().replace(b"GODHAND.FST", bytes(11)))
         code, _, error = self.start("--game", self.game)
         self.assertEqual(code, 1)
         self.assertIn("SLUS-21503", error)

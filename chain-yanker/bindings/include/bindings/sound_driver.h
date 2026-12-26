@@ -1,8 +1,8 @@
 /* What the PS2 has on its I/O processor for sound: memory of its own, and a driver that
  * plays samples on the sound processor's voices.
  *
- * An address in the I/O processor's memory is a number. It isn't a place in the port's
- * memory, so only these functions can use it. */
+ * An address in the I/O processor's memory is only good for these functions. The main
+ * processor has that memory somewhere else, which Iop_Memory returns. */
 #ifndef BINDINGS_SOUND_DRIVER_H
 #define BINDINGS_SOUND_DRIVER_H
 

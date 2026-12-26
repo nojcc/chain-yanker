@@ -6,9 +6,16 @@
 #include "ps2host/record.h"
 #include "test.h"
 
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define CHECKS_ADDRESSES
+#include <sanitizer/asan_interface.h>
+#endif
+#endif
+
 using namespace Ps2Host;
 
-static constexpr unsigned kMain = 0x200000;  // in main memory
+static constexpr unsigned kMain = 0x200000;   // in main memory
 static constexpr unsigned kExtra = 0x8000000; // not on the console
 
 static unsigned& Word(unsigned address) {
@@ -39,6 +46,14 @@ static void TestMirrors() {
     Word(0x20000000 | (kMain + 4)) = 2;
     CHECK(Word(kMain + 4) == 2);
     CHECK(HasMemory(0x20000000 | kMain, 4) && !HasMemory(0x20000000, 4) && !HasMemory(0x10000000 | kMain, 4));
+}
+
+static void TestMoreMain() {
+    CHECK(!OpenMemory(1 << 20) && !OpenMemory(257 << 20) && !OpenMemory((32 << 20) + 1));
+    CHECK(OpenMemory(64 << 20));
+    CHECK(HasMemory((64 << 20) - 4, 4) && !HasMemory(64 << 20, 1));
+    Word(0x3000000) = 1;
+    CHECK(Word(0x23000000) == 1 && Word(0x33000000) == 1);
 }
 
 static void Pass(int) {
@@ -147,6 +162,20 @@ static void TestFull() {
     CHECK(false);
 }
 
+// A thread that is stopped never leaves its frames. The next one gets the same stack.
+static void TestReused() {
+    CHECK(OpenMemory());
+    SetStack(kMain, 0x100);
+    const Ps2HostFrame frame = Ps2Host_EnterFrame(0x20);
+#ifdef CHECKS_ADDRESSES
+    __asan_poison_memory_region(PointerTo(frame.address), 0x20);
+#endif
+    CHECK(frame.address == kMain + 0xE0);
+    SetStack(kMain, 0x100);
+    std::memset(PointerTo(kMain), 1, 0x100);
+    CHECK(Ps2Host_EnterFrame(0x100).address == kMain);
+}
+
 static void Fill(void* number) {
     const unsigned value = *static_cast<int*>(number);
     SetStack(kMain + value * 0x1000, 0x1000);
@@ -171,9 +200,9 @@ static void TestThreads() {
 }
 
 int main(int argc, char** argv) {
-    const TestCase cases[] = {{"parts", TestParts},         {"mirrors", TestMirrors}, {"wild", TestWild},
-                              {"pointers", TestPointers},   {"outside", TestOutside}, {"functions", TestFunctions},
-                              {"missing", TestMissing},     {"frames", TestFrames},   {"full", TestFull},
-                              {"threads", TestThreads}};
+    const TestCase cases[] = {{"parts", TestParts},         {"mirrors", TestMirrors},   {"more-main", TestMoreMain},
+                              {"wild", TestWild},           {"pointers", TestPointers}, {"outside", TestOutside},
+                              {"functions", TestFunctions}, {"missing", TestMissing},   {"frames", TestFrames},
+                              {"full", TestFull},           {"reused", TestReused},     {"threads", TestThreads}};
     return RunCase(cases, argc, argv);
 }

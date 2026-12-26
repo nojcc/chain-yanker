@@ -4,6 +4,7 @@
 
 # Finding a file's number by its name.
 cod/001ffa68.c func_001FFA68
+cod/0014d700.c FindEntryValue_1FF9C0
 cod/0013c618.c BuildPackedAddr_1FFD98 SetPackedFields10And18_14FF60
 
 # cDvd, the queue that reads files from the disc.
@@ -19,6 +20,7 @@ cod/001aa478.c cDvd_takeFreeJob cDvd_startJobHeap
 cod/0014ea28.c func_00201228 cTaskManager_execute
 cod/001bd178.c func_00201788 cSndBgmNode_Unlink cSndSeVoice_Unlink func_002B4F78
 cod/002011b0.c func_002011B0
+cod/00201250.c func_00201250
 
 # cHeap, the memory allocator that the queue takes its buffers from.
 cod/0017e058.c Arena_init
@@ -66,7 +68,7 @@ cod/00150048.c func_002BDFF8 func_00373F78 func_00373FC8
 cod/001efff8.c System_bringUp
 cod/0031ceb8.c func_0031CEB8
 cod/00140c88.c FileBuf_init
-cod/001ff540.c LoadEntryByValue_1FFD00
+cod/001ff540.c LoadEntryByValue_1FFD00 InitSlotTable_1FF800
 cod/0030d358.c func_0030D358
 cod/00139c88.c cMc_taskBody
 cod/0030da08.c func_0030DA08
@@ -114,7 +116,7 @@ cod/002bdf30.c func_002BDF30
 
 # The lists of packets for the graphics chip, and the memory the packets are made in.
 cod/001e4010.c func_0031A0E8
-cod/0014fe08.c InitAllocBuffer_14FE08
+cod/0014fe08.c InitAllocBuffer_14FE08 FreeObjectSlot_2018F0
 cod/0031a300.c func_0031A300 func_0031A320 func_0031A338
 cod/0015b0c0.c func_0015B0C0
 cod/0031a650.c func_0031A650
@@ -139,7 +141,7 @@ cod/00309c30.c Tim2CalcBufWidth
 # Debug text.
 cod/002e0f18.c func_002E0F18
 cod/002e0c80.c func_002E0C80
-cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk func_002D42B0
+cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk func_002D42B0 cSnd_FindBgmNode
 cod/002e0b18.c func_002E0B18
 cod/001fd6b8.c sp_char_ck
 cod/002e13d8.c Moji_size_set
@@ -195,11 +197,15 @@ cod/0031c928.c func_0031C928
 cod/002b5bb8.c cSndBgmNode_Resume ClearFlagBits_373858 FreeEntrySlot_2B5BB8
 cod/002af638.c cSndBgmNode_IsActive func_002B5AE8
 cod/002c9e78.c func_002C9E78
+cod/002c9f58.c func_002C9F58
+cod/001347e8.c cSnd_GetBgmData
+cod/00149378.c cSnd_updateLoads
 cod/0028fe58.c cSnd_resetAll
 
 # Banks of sound effects, and the sound processor's memory that they're loaded to.
 cod/002cf310.c cSeData_Update cSeData_Release
 cod/002cf600.c cSeData_LoadFile cSeData_CheckImage cSeData_HasBankKeys
+cod/002cfe68.c cSeData_MakeFileName
 cod/002cfd50.c cSeData_SelectHeap
 cod/00139910.c cSif_allocAndForward
 cod/002bb1f0.c cSnd_SeLoadFile
@@ -207,7 +213,7 @@ cod/002cb778.c cSnd_SeIsLoaded cSndMemHeap_OpenSub
 cod/002cc4b8.c cSnd_GetSeData
 cod/002cd638.c cSndMemHeap_OpenMain
 cod/001b7de8.c cSndMemHeap_OpenRoot
-cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk func_002B4FE8
+cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk func_002B4FE8 func_002A9648
 cod/001aad88.c cSndMemHeap_Free
 cod/002cb6e0.c cSndMemHeap_Close
 
@@ -224,7 +230,7 @@ cod/002cbd10.c func_002CBD10
 cod/002cbf78.c func_002CBF78
 cod/0014a338.c cSndSeVoice_Stop
 cod/002cda38.c cSndSeVoice_IsActive
-cod/002cc4c8.c cSnd_GetVoice
+cod/002cc4c8.c cSnd_GetVoice func_002D2DB0
 
 # The sound layer between the sound manager and CRI's player. Functions that
 # docs/platform-calls.csv lists as the platform's are here too, because they use the

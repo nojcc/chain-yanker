@@ -3,9 +3,6 @@
  * the title screen is one of its rooms. This loop stands in for the room system, and is to
  * be replaced by it. Where the original would leave the title for the first level, this
  * goes back to the title. */
-#include <stddef.h>
-
-#include "game/decomp.h"
 #include "game/fade.h"
 #include "game/outside.h"
 #include "game/sound.h"

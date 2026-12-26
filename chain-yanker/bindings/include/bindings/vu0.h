@@ -33,6 +33,9 @@ PS2_UNCONFIRMED void sceVu0RotTransPers(void* a0, void* a1, void* a2, int a3);
 void sceVu0ScaleVectorXYZ(void* out, void* in, float s);
 PS2_UNCONFIRMED void func_0030ABD8(void);
 
+/* Only sceVu0CameraMatrix calls this. */
+PS2_UNCONFIRMED void sceVu0TransMatrix(void* a0, void* a1, void* a2);
+
 PS2_END_DECLS
 
 #endif

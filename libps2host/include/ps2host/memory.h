@@ -6,7 +6,8 @@
  * Only the parts that the console has can be used, and those that a program adds. Anything else stops the program, as a
  * wild pointer would on the host:
  *
- *   main memory     32 MB, without the first one, which belongs to the console's system
+ *   main memory     32 MB, or more if the program asks for it, without the first one, which belongs to the console's
+ *                   system
  *   0x20000000 on   main memory again. On the console, this way and the next go around the processor's cache
  *   0x30000000 on   main memory again
  *   0x70000000 on   the 16 KB of the scratchpad
@@ -49,9 +50,10 @@ void Ps2Host_LeaveFrame(const Ps2HostFrame* frame);
 
 namespace Ps2Host {
 
-// Makes the block, with the console's memory in it, which starts as zeros. Returns false, after logging why, if it can't.
-// Once it's open, this does nothing.
-bool OpenMemory();
+// Makes the block, with the console's memory in it, which starts as zeros. A program that needs more room than the
+// console has can ask for more main memory, up to 256 MB in whole megabytes. Returns false, after logging why, if it
+// can't. Once it's open, this does nothing.
+bool OpenMemory(unsigned int mainSize = 32 << 20);
 
 // Lets the program use another part of the block, which starts as zeros. It gets whole pages, which can be 16 KB, so
 // there may be more than it asked for. The DMA controller can only reach the first 256 MB of the block. Returns false,
@@ -77,14 +79,17 @@ bool AddFunction(unsigned int address, Ps2HostFunction function);
 // everything else.
 void SetStack(unsigned int address, unsigned int size);
 
-// A pointer as the console has it, in 4 bytes. It converts to the host's pointer. A function that is written in C and
-// returns such a pointer can be declared with this, but not with Pointer: some systems return a class in another way if
-// it has a constructor.
+// A pointer as the console has it, in 4 bytes. It converts to the host's pointer, and with a cast to one of another
+// type. A function that is written in C and returns such a pointer can be declared with this, but not with Pointer:
+// some systems return a class in another way if it has a constructor.
 template <typename T> struct Address {
     unsigned int address;
 
     operator T*() const {
         return static_cast<T*>(PointerTo(address));
+    }
+    template <typename U> explicit operator U*() const {
+        return static_cast<U*>(PointerTo(address));
     }
     T* operator->() const {
         return *this;
@@ -117,7 +122,7 @@ template <typename Result, typename... Arguments> struct Pointer<Result(Argument
 
 // A variable on the calling thread's stack in the block, for as long as this is in scope. It starts as zeros.
 template <typename T> class Local {
-public:
+  public:
     Local() : frame(Ps2Host_EnterFrame(sizeof(T))) {
         for (unsigned int i = 0; i < sizeof(T); i++) {
             static_cast<char*>(PointerTo(frame.address))[i] = 0;
@@ -139,7 +144,7 @@ public:
         return Get();
     }
 
-private:
+  private:
     Ps2HostFrame frame;
 };
 

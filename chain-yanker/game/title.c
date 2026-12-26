@@ -5,13 +5,8 @@
  * Numbers of pictures are ids of entries in the layout. */
 #include "game/title.h"
 
-#include <stddef.h>
-#include <string.h>
-
-#include <SDL3/SDL_log.h>
-
+#include "bindings/system.h"
 #include "game/data.h"
-#include "game/decomp.h"
 #include "game/file_table.h"
 #include "game/layout.h"
 #include "game/outside.h"
@@ -21,6 +16,7 @@
 #include "godhand/classFADE.h"
 #include "godhand/gameWork.h"
 #include "godhand/heapArena.h"
+#include "ps2/libc.h"
 
 /* The module, and where its values are in the file. A table has a row for each item, and
  * in it a number for each item that can be selected. */
@@ -196,7 +192,7 @@ static int ReadModule(const char* data, int size) {
 
 static void* Load(const char* path, int* size) {
     void* data = NULL;
-    FindEntryValue_1FF9C0((char*)&D_00580D40, path, size, NULL);
+    FindEntryValue_1FF9C0(&D_00580D40, path, size);
     cDvd_CheckWait(&D_00583F20, cDvd_ReadAlloc(&D_00583F20, path, &data, &D_00754220, 0, 0, 0, 0));
     return data;
 }
@@ -220,7 +216,7 @@ int Title_Start(void) {
     const int isRead = module != NULL && ReadModule(module, size);
     Free(module);
     if (!isRead) {
-        SDL_Log("The title screen can't be shown: %s isn't what the port expects", kModule);
+        Ps2_Log("The title screen can't be shown: %s isn't what the port expects", kModule);
         return 0;
     }
     Set_bg_mode(1, 0, 0, 0);
@@ -236,7 +232,7 @@ int Title_Start(void) {
         cIDBase_initialize(&title->layout, TITLE_RESOURCE, 0);
     }
     if (title->layout.ent == NULL) {
-        SDL_Log("The title screen can't be shown: %s has no layout", path);
+        Ps2_Log("The title screen can't be shown: %s has no layout", path);
         Title_Quit();
         return 0;
     }

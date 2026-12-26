@@ -1,40 +1,19 @@
-/* The parts of the game's pad code that the decompilation has no C for, and the
- * variables that the pad code uses. */
+/* The parts of the game's pad code that the decompilation has no C for. */
 #include "game/pad.h"
 
-#include <math.h>
 #include <stddef.h>
-#include <stdint.h>
-#include <string.h>
 
-#include "game/decomp.h"
 #include "game/vibration.h"
 #include "godhand/cCamera.h"
 #include "godhand/gameWork.h"
+#include "ps2/libc.h"
 
 _Static_assert(offsetof(PadInput, repeat) == 0x18 && offsetof(PadInput, rawSticks) == 0x60 &&
                    offsetof(PadInput, leftX) == 0x70 && sizeof(PadInput) == 0x7C,
                "PadRec_update reads these by their offsets");
 
-/* The PS2 needs these on a multiple of 64 bytes, but the port only of a word. More
- * than 32 would keep the run-time checks from guarding them. */
-_Alignas(16) unsigned char D_005E8140[PAD_WORK_SIZE];
-
-PadVibSeq D_005E80E0;
-
 /* The current camera, or NULL while there is none. */
-struct cCamera* D_005CAFF0;
-
-/* A recording of a pad to play back: the frame it's at, its length and its data,
- * 32 bytes for each frame. */
-int D_00755800, D_00755804;
-char* D_00755840;
-
-/* The buttons that confirm and cancel, which depend on the language. */
-long long D_003C3D38, D_003C3D40, D_003C3D48;
-
-/* Messages for when the pads can't be opened, which are only passed on. */
-char D_00450D80[1], D_00450D90[1], D_00450DA8[1];
+extern struct cCamera* D_005CAFF0;
 
 int func_0031AF40(void* pads, int pad);
 int func_0031AF70(int value);

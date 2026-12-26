@@ -11,17 +11,15 @@
 
 #include "audio/mixer.h"
 #include "copy/copy.h"
+#include "game_memory.h"
 #include "game/game.h"
 #include "made_up_sound.h"
 #include "ps2host/audio.h"
 #include "ps2host/time.h"
 
-#include "game/decomp.h"
-
 extern "C" {
 #include "game/sound.h"
 #include "godhand/gameWork.h"
-extern int D_003C1180, D_003C118C; // the size of the screen
 }
 
 constexpr int kLength = 40000, kLoopStart = 3200, kLoopEnd = 38000;
@@ -82,7 +80,8 @@ static void OpenGame(const std::vector<std::pair<std::string, Bytes>>& music) {
     }
     Save("_DATA.AFS", MakeAfs(contents));
     Save("GODHAND.FST", MakeListOf(list));
-    Save("SLUS_215.03", MakeGameProgram());
+    // Nothing here looks at the picture, and a small one is drawn quickly.
+    Save("SLUS_215.03", MakeGameProgram({ScreenSize(64, 32)}));
     std::string error;
     CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(Game_Start());
@@ -219,9 +218,9 @@ static void TestRestart() {
 }
 
 int main(int, char**) {
-    // Nothing here looks at the picture, and a small one is drawn quickly.
-    D_003C1180 = 64;
-    D_003C118C = 32;
+    if (!StartPs2()) {
+        return 1;
+    }
     Ps2Host::SkipWaits(true);
     MakeFolder();
     const Bytes table = MakeMusicTable(), music = MakeMusic();

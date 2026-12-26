@@ -12,6 +12,7 @@
 
 #include "audio/mixer.h"
 #include "copy/copy.h"
+#include "game_memory.h"
 #include "game/game.h"
 #include "game/pad.h"
 #include "graphics/graphics_card.h"
@@ -26,16 +27,14 @@
 #include "test_device.h"
 #include "virtual_gamepad.h"
 
-#include "game/decomp.h"
-
 extern "C" {
 #include "bindings/movies.h"
 #include "game/movie.h"
 #include "godhand/cTaskManager.h"
 #include "godhand/cTaskWork.h"
 #include "godhand/gameWork.h"
+#include "godhand/gsPacket.h"
 #include "godhand/heapArena.h"
-extern int D_003C1180, D_003C118C, D_00586B80; // the size of the screen, and its top line
 void SdeSystemOutModeSet(int mode);
 }
 
@@ -46,7 +45,8 @@ constexpr unsigned int kRestartFlag = 0x8000, kLocked = 0xFD800000;
 constexpr int kStartBit = 23;
 
 static SDL_Joystick* sGamepad;
-static std::vector<short> sSound; // of the movie at the start
+static std::vector<short> sSound;   // of the movie at the start
+static int sScreen[2] = {512, 448}; // the size of the screen
 
 static Bytes MakeFirstMovie() {
     AdxOptions options;
@@ -94,7 +94,7 @@ static void OpenGame(First first = kWhole) {
     buttons[kStartBit] = HELD_START;
     Save("_DATA.AFS", MakeAfs(contents));
     Save("GODHAND.FST", MakeListOf(list));
-    Save("SLUS_215.03", MakeGameProgram({{0x003C3E50, Words(buttons)}}));
+    Save("SLUS_215.03", MakeGameProgram({{0x003C3E50, Words(buttons)}, ScreenSize(sScreen[0], sScreen[1])}));
     std::string error;
     CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(Game_Start());
@@ -106,7 +106,7 @@ static void CloseGame() {
 }
 
 static bool IsPlaying() {
-    return D_005E7E30[0].handle != nullptr;
+    return D_005E7E30[0].handle != 0;
 }
 
 // The picture that the last frame drew, or -1 if the movie had no new one.
@@ -172,7 +172,7 @@ static void RunFrames(int count) {
 
 // Whether the task that runs the title screen and the rest of the game was started.
 static bool HasTitle() {
-    return reinterpret_cast<const cTaskWork*>(D_00752C00.works)->running != 0;
+    return static_cast<const cTaskWork*>(D_00752C00.works)->running != 0;
 }
 
 // Whether the game goes on after a movie, with nothing left of it.
@@ -408,6 +408,9 @@ static void TestSame() {
 }
 
 int main(int argc, char** argv) {
+    if (!StartPs2()) {
+        return 1;
+    }
     Ps2Host::SkipWaits(true);
     MakeFolder();
     if (argc == 2 && std::string(argv[1]) == "same") {
@@ -420,9 +423,8 @@ int main(int argc, char** argv) {
     sGamepad = AttachGamepad();
     ReleaseTriggers(sGamepad);
     // A smaller screen is quicker to draw.
-    D_003C1180 = 128;
-    D_003C118C = 64;
-    D_00586B80 = 0x800 - D_003C118C / 2;
+    sScreen[0] = 128;
+    sScreen[1] = 64;
     TestWhole();
     TestSkip();
     TestMissing();

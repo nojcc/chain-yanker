@@ -8,8 +8,15 @@
 extern "C" {
 #endif
 
-/* Gives the library the list of the PS2 functions that the game calls. */
-void Ps2_InstallFunctions(void);
+/* Gets the PS2 ready: its memory, a stack there for the calling thread, and the list of its functions for the library's
+ * record of calls. Returns 0, after logging why, if it can't. Code that scripts/translate.py translated needs
+ * Ps2_AddTranslatedCode after this. */
+int Ps2_Start(void);
+
+/* Write a line to the program's log. The first one takes a format with one %s. */
+void Ps2_Log(const char* format, const char* text);
+void Ps2_LogWarning(const char* text);
+void Ps2_LogError(const char* text);
 
 /* Ends every thread but the caller's, and deletes every semaphore. The caller
  * has to be the thread that first used the kernel. */
@@ -18,24 +25,15 @@ void Ps2_StopThreads(void);
 /* Threads that exist, not counting the main one. */
 int Ps2_ThreadCount(void);
 
-/* The GS's CSR register. Only bit 13, the field being shown, is kept up to date. */
-const volatile unsigned long long* Ps2_GsCsr(void);
-
 /* How many vertical blanks sceGsSyncV has waited for. */
 unsigned int Ps2_VblankCount(void);
 
 /* The graphics library, for code that makes packets or writes to its registers. See
  * ps2host/graphics.h. */
-void Ps2_AddMemory(void* start, unsigned int size);
-unsigned int Ps2_Address(const void* pointer);
-void* Ps2_Pointer(unsigned int address);
 void Ps2_SendPackets(const void* first);
 void Ps2_WriteRegister(int number, unsigned long long value);
 void Ps2_ShowDisplay(void);
 void Ps2_ResetGraphics(void);
-
-/* Timer 0's counter, which nothing advances. */
-extern volatile int Ps2_Timer0Count;
 
 #ifdef __cplusplus
 }

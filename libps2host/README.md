@@ -23,17 +23,17 @@ The library doesn't declare any PS2 function. A program gives it a table of the 
 
 The data of a PS2 program is full of 4-byte addresses, and so are its structures. A pointer on a 64-bit system doesn't fit in them. `OpenMemory` makes a block of 4 GB, always at the same place, that is laid out like the console's memory, so an address on the console is an offset into it. Structures keep the console's layout, and a program can use a file as it was on the disc.
 
-Only the parts that the console has can be used: its main memory, which appears at three places, and the scratchpad. A program can add others with `AddMemory`, for example for its own data. A wild pointer stops the program, as it does with the host's pointers.
+Only the parts that the console has can be used: its main memory, which appears at three places, and the scratchpad. A program can ask for more main memory than the console has, and add other parts with `AddMemory`, for example for its own data. A wild pointer stops the program, as it does with the host's pointers.
 
 - **Functions** aren't in the block. `AddFunction` puts one of the host's functions at an address, and `Ps2Host_GetFunction` finds it for code that keeps the addresses of functions.
 - **Variables** whose address goes into a structure have to be in the block too. A thread can have a second stack there: `SetStack` says where, and `Ps2Host_EnterFrame` and `Ps2Host_LeaveFrame` take room on it and give it back.
 - **C++** code can use `Pointer<T>`, a pointer in 4 bytes that converts to and from `T*`, and `Local<T>`, a variable on that stack.
 
-A library or a program doesn't have to use the block. `src/memory/pages_posix.cpp` has what depends on the system, for macOS and Linux. Windows would need its own version.
+A program that sends no chains of packets doesn't have to use the block. `src/memory/pages_posix.cpp` has what depends on the system, for macOS and Linux. Windows would need its own version.
 
 ## Graphics
 
-`SendChain` follows a chain of packets as the DMA controller, VIF1 and the GIF do. `SendPacket` sends one packet to the GIF, and `WriteRegister` writes one register. `ReadImage` takes an image that the registers say to copy out of video memory. A program first registers the memory that its packets are in with `AddMemory`, because packets hold the console's addresses and those are too small for a pointer. `WriteDisplayRegister` writes the registers that choose what a television would show, and `ShowDisplay` shows that in the window.
+`SendChain` follows a chain of packets as the DMA controller, VIF1 and the GIF do. `SendPacket` sends one packet to the GIF, and `WriteRegister` writes one register. `ReadImage` takes an image that the registers say to copy out of video memory. A chain is in the console's memory, and so is what it refers to. `WriteDisplayRegister` writes the registers that choose what a television would show, and `ShowDisplay` shows that in the window.
 
 | | Supported | Not yet |
 |---|---|---|

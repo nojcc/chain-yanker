@@ -63,17 +63,6 @@ class FixTest(unittest.TestCase):
                 df.fix([text], [{"from": "(int)p", "to": "p"}])
 
 
-class NativeTest(unittest.TestCase):
-    def test_padding_after_a_struct_that_may_have_grown(self):
-        text = df.native("char pad48[0x50 - sizeof(cIDBaseObj)];\nchar pad4C[0x50 - 0x4C];\n")
-        self.assertIn("(0x50 - sizeof(cIDBaseObj)) : 1]", text)
-        self.assertIn("char pad4C[0x50 - 0x4C];", text)
-
-    def test_long_is_64_bits(self):
-        self.assertEqual(df.native("extern unsigned long a; long long b; long double c;"),
-                         "extern unsigned long long a; long long b; long double c;")
-
-
 class ListTest(unittest.TestCase):
     def test_list(self):
         self.assertEqual(df.read_list("# comment\n\na.c f g\nb/c.c h\n"), {"a.c": ["f", "g"], "b/c.c": ["h"]})

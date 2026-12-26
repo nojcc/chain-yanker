@@ -2,10 +2,7 @@
 
 #include <stddef.h>
 
-#include <SDL3/SDL_log.h>
-
-Outside D_003BD930, D_00585038, D_00586C00, D_005E6900, D_005E7510, D_005E8640;
-Outside* D_003C2558;
+#include "bindings/system.h"
 
 /* Logs a function's name the first time it's called. */
 #define LEFT_OUT(name)                                                                                                 \
@@ -13,19 +10,9 @@ Outside* D_003C2558;
         static int called;                                                                                             \
         if (!called) {                                                                                                 \
             called = 1;                                                                                                \
-            SDL_Log("Not in the port yet: %s", #name);                                                                 \
+            Ps2_Log("Not in the port yet: %s", #name);                                                                 \
         }                                                                                                              \
     } while (0)
-
-/* The memory card's screens, the fonts and the messages */
-static Outside sLoadScreen, sFont, sMessages;
-Outside* D_003C2648 = &sLoadScreen;
-void* D_003C2380 = &sFont;
-unsigned char* D_003C23A4 = (unsigned char*)&sMessages;
-
-/* Names and messages that are only passed on. */
-char D_0044C048[1], D_0044C068[1], D_004504D8[1], D_00450518[1], D_00450530[1], cEvent_nullStr00[1], D_0044AF20[1],
-    D_0044AF28[1], D_0044AF30[1];
 
 #define NOTHING(name, parameters)                                                                                      \
     void name parameters {                                                                                             \
@@ -48,7 +35,6 @@ NOTHING(func_0030D1F8, (void))         /* start timer 0 */
 
 /* Sound effects at a place in the world: whether something is in the way, whether it's in a
  * part of the level with its own sound, and how far and in which direction it is */
-char D_00747B20[1];
 ZERO(func_00308DA8, (void* unused, struct cVec* from, struct cVec* to))
 ZERO(cSndSeVoice_ckHitSet, (struct cSnd * sound, float* place))
 void cSnd_CalcListenerPanDist(void* voice, struct cVec* place, short* distance, short* angle) {
@@ -79,6 +65,9 @@ NOTHING(func_003745C0, (void* node, int kind, float volume, int track))
 NOTHING(func_00374720, (void* node, float to, float time, int track))
 ZERO(func_003748A8, (void* node))
 
+/* Reverb */
+NOTHING(cSnd_loadSoundGroup, (struct cSnd * sound, int group))
+
 /* Music in memory, and music that depends on the place or the fight */
 NOTHING(func_0032BDC0, (int player, int memory, int file))
 NOTHING(cSndBgmNode_Fade, (struct cSndBgmNode * node))
@@ -99,6 +88,7 @@ NOTHING(SlotIds_sendSetup, (void* card))
 NOTHING(cMc_DllLoad, (void* card, int pump))
 NOTHING(cMc_DllRelease, (void* card))
 NOTHING(func_0, (void* unused)) /* the module's own function */
+char cEvent_nullStr00[1];       /* what it's called with, address 0 in the original */
 
 /* Fonts, menus and messages */
 NOTHING(func_002A4970, (void* font))

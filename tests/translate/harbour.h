@@ -12,6 +12,7 @@ extern "C" {
 extern Boat gBoats[4];
 extern Boat *gFirst, *gLast;
 extern int D_01F00010;
+extern int D_01F00010; /* like another header that has it too */
 
 /* The program finds room for these. */
 extern int Harbour_Visits;
@@ -45,6 +46,8 @@ int Harbour_Tenth(int a, int b, int c, int d, int e, int f, int g, int h, const 
 int Lighthouse_Judge(const Boat* boat, int value);
 int Lighthouse_KnowsRule(BoatRule rule);
 const char* Lighthouse_FirstName(void);
+int Lighthouse_FindBerth(int pier, int number, int depth);
+int Lighthouse_Wind(void);
 
 #ifdef __cplusplus
 }

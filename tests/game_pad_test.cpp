@@ -8,13 +8,12 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "game_memory.h"
 #include "made_up_game.h"
 #include "ps2host/input.h"
 #include "ps2host/video.h"
 #include "copy/copy.h"
 #include "virtual_gamepad.h"
-
-#include "game/decomp.h"
 
 extern "C" {
 #include "game/data.h"
@@ -24,12 +23,14 @@ extern "C" {
 #include "godhand/cCamera.h"
 #include "godhand/gameWork.h"
 
-void func_0031A718(void* pads);
-extern struct cCamera* D_005CAFF0;
-extern int D_00755800, D_00755804;
-extern char* D_00755840;
-extern long long D_003C3D38, D_003C3D40, D_003C3D48;
+void func_0031A718(Pointer<void> pads);
 }
+
+static Pointer<cCamera>& D_005CAFF0 = At<Pointer<cCamera>>(0x005CAFF0);
+static int &D_00755800 = At<int>(0x00755800), &D_00755804 = At<int>(0x00755804);
+static Pointer<char>& D_00755840 = At<Pointer<char>>(0x00755840);
+static const long long &D_003C3D38 = At<long long>(0x003C3D38), &D_003C3D40 = At<long long>(0x003C3D40),
+                       &D_003C3D48 = At<long long>(0x003C3D48);
 
 static const float kPi = 3.1415927f;
 
@@ -241,8 +242,7 @@ static void TestSticks() {
 
 // The stick's direction in the world depends on where the camera looks.
 static void TestCamera() {
-    static struct cCamera camera;
-    std::memset(&camera, 0, sizeof(camera));
+    cCamera& camera = *Make<cCamera>();
     camera.target.x = 1;
     D_005CAFF0 = &camera;
     PushLeft(0x80, 0);
@@ -304,12 +304,12 @@ static void TestLanguage() {
 
 // A recording takes the place of the first pad until it ends.
 static void TestRecording() {
-    unsigned char recording[2][32] = {};
+    unsigned char (&recording)[2][32] = *Make<unsigned char[2][32]>();
     std::memset(&recording[0][4], 0x80, 4);
     std::memset(&recording[1][4], 0x80, 4);
     recording[0][3] = 0x10;
     recording[1][2] = 0x08;
-    D_00755840 = reinterpret_cast<char*>(recording);
+    D_00755840 = reinterpret_cast<char*>(&recording);
     D_00755800 = 0;
     D_00755804 = 2;
     D_007474A0.flags5D8 |= 0x20;
@@ -398,7 +398,7 @@ static void TestMoments() {
 // The system file has the place of a table with two sequences. The first has one
 // point, for the small motor. The second has two for each: the big one goes from 0x40
 // to 0xC0 in 4 frames, and the small one from 0xFF to 0.
-static struct {
+static const struct SystemFile {
     unsigned int unused, table;
     unsigned short count, unused2;
     struct {
@@ -423,9 +423,11 @@ static void PlaySequence(int number, int flags) {
 // frame whenever that comes to 0xFF.
 static void TestSequences() {
     func_002BDBD0(&D_005E80E0); // there's no table yet
-    D_007474A0.sysData = &sSystemFile;
+    SystemFile* const file = Make<SystemFile>();
+    *file = sSystemFile;
+    D_007474A0.sysData = reinterpret_cast<char*>(file);
     cPadVib_init(&D_005E80E0);
-    CHECK(D_005E80E0.table == reinterpret_cast<unsigned char*>(&sSystemFile.count) && D_005E80E0.motor == nullptr);
+    CHECK(D_005E80E0.table == reinterpret_cast<unsigned char*>(&file->count) && D_005E80E0.motor == nullptr);
     func_002BDBD0(&D_005E80E0); // nothing plays yet
     Frame();
     CHECK(MotorsAre(false, 0));
@@ -484,6 +486,9 @@ static void TestSecondPad() {
 }
 
 int main(int, char**) {
+    if (!StartPs2()) {
+        return 1;
+    }
     IgnoreRealGamepads();
     MakeFolder();
     Save("_DATA.AFS", MakeAfs({}));

@@ -11,19 +11,17 @@
 
 #include "audio/mixer.h"
 #include "copy/copy.h"
+#include "game_memory.h"
 #include "game/game.h"
 #include "made_up_bank.h"
 #include "made_up_game.h"
 #include "ps2host/audio.h"
 #include "ps2host/time.h"
 
-#include "game/decomp.h"
-
 extern "C" {
 #include "game/sound.h"
 #include "godhand/SndEntry.h"
 #include "godhand/gameWork.h"
-extern int D_003C1180, D_003C118C; // the size of the screen
 }
 
 using MadeUpBank::Effect;
@@ -55,7 +53,7 @@ static void OpenGame(const Files& banks) {
     }
     Save("_DATA.AFS", MakeAfs(contents));
     Save("GODHAND.FST", MakeListOf(list));
-    Save("SLUS_215.03", MakeGameProgram());
+    Save("SLUS_215.03", MakeGameProgram({ScreenSize(64, 32)})); // nothing here looks at the picture
     std::string error;
     CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(Game_Start());
@@ -107,11 +105,11 @@ static bool WaitFor(int bank) {
 }
 
 static int Play(int bank, int number) {
-    SndEntryParam effect;
-    if (SdeIssTblGet(static_cast<short>(bank), static_cast<short>(number), &effect) != 0) {
+    Local<SndEntryParam> effect;
+    if (SdeIssTblGet(static_cast<short>(bank), static_cast<short>(number), effect.Get()) != 0) {
         return 0;
     }
-    return BuildSoundNode_374DF8(&effect, 0);
+    return BuildSoundNode_374DF8(effect.Get(), 0);
 }
 
 static void TestBanks() {
@@ -238,7 +236,7 @@ static void TestPlaces() {
 
 // The sound processor's memory: blocks in a row, and gaps that are used again.
 static void TestMemory() {
-    static cSndMemHeap heap, part;
+    cSndMemHeap &heap = *Make<cSndMemHeap>(), &part = *Make<cSndMemHeap>();
     cSndMemHeap_OpenRoot(&heap, 0x1000, 0x400);
     const int a = cSndMemHeap_Alloc(&heap, 0x100), b = cSndMemHeap_Alloc(&heap, 0xF1),
               c = cSndMemHeap_Alloc(&heap, 0x100);
@@ -264,8 +262,9 @@ static void TestRestart() {
 }
 
 int main(int, char**) {
-    D_003C1180 = 64;
-    D_003C118C = 32;
+    if (!StartPs2()) {
+        return 1;
+    }
     Ps2Host::SkipWaits(true);
     MakeFolder();
     // The fourth has a pause of 10 frames, and the fifth can be any of the last four.

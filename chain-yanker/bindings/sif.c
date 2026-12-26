@@ -4,12 +4,11 @@
 #include <string.h>
 
 #include "bindings/sound_driver.h"
+#include "ps2/translated.h"
 
 /* The I/O processor's memory that programs can take, without what its system uses. Address 0
- * is never given out. */
-enum { IOP_START = 0x20000, IOP_SIZE = 0x200000, IOP_BLOCK_NUM = 128 };
-
-static _Alignas(16) unsigned char sIopMemory[IOP_SIZE - IOP_START];
+ * is never given out. The main processor has the memory at IOP_MEMORY. */
+enum { IOP_START = 0x20000, IOP_SIZE = 0x200000, IOP_BLOCK_NUM = 128, IOP_MEMORY = 0x1C000000 };
 
 /* The parts that are taken, in the order of their addresses. */
 static struct IopBlock {
@@ -53,7 +52,7 @@ void* Iop_Memory(unsigned int address, unsigned int size) {
     if (address < IOP_START || address >= IOP_SIZE || size > IOP_SIZE - address) {
         return NULL;
     }
-    return &sIopMemory[address - IOP_START];
+    return PTR(void*, IOP_MEMORY + address);
 }
 
 int func_003A11F8(void) {
@@ -85,11 +84,12 @@ int sceSifInitIopHeap(void) {
 }
 
 void* sceSifAllocIopHeap(int size) {
-    return size > 0 ? (void*)(uintptr_t)Iop_Allocate((unsigned int)size) : NULL;
+    const unsigned int address = size > 0 ? Iop_Allocate((unsigned int)size) : 0;
+    return address != 0 ? PTR(void*, address) : NULL;
 }
 
 int Tramp_sceSifFreeSysMemory_3B5A50(void* a0) {
-    return Iop_Free((unsigned int)(uintptr_t)a0);
+    return Iop_Free(ADDRESS(a0));
 }
 
 int sceSifLoadFileReset(void) {

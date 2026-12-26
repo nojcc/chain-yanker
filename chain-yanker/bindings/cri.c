@@ -8,6 +8,7 @@
 
 #include "bindings/music.h"
 #include "copy/files.h"
+#include "ps2/translated.h"
 
 /* The part of the library that reads files (ADXF). A partition is an AFS archive
  * that files are opened from by number.
@@ -36,7 +37,13 @@ static GameArchive* sPartitions[MAX_PARTITIONS];
 static int sPartition = -1;
 static int sPartitionStatus = STATUS_STOPPED;
 
-static FileHandle* OpenHandle(const GameFile* file) {
+/* What the game gets for a file is its place, counted from 1, as an address. Nothing is there. */
+static FileHandle* FindHandle(const void* handle) {
+    const unsigned int place = ADDRESS(handle);
+    return place >= 1 && place <= MAX_HANDLES ? &sHandles[place - 1] : NULL;
+}
+
+static void* OpenHandle(const GameFile* file) {
     int i;
     for (i = 0; i < MAX_HANDLES; i++) {
         FileHandle* handle = &sHandles[i];
@@ -46,7 +53,7 @@ static FileHandle* OpenHandle(const GameFile* file) {
             handle->position = 0;
             handle->sectors = (int)((file->size + SECTOR_SIZE - 1) / SECTOR_SIZE);
             handle->file = *file;
-            return handle;
+            return PTR(void*, i + 1);
         }
     }
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The game has too many files open");
@@ -118,13 +125,14 @@ void* func_00323618(const char* a0, void* a1) {
 }
 
 /* ADXF_OpenAfs: opens file idx of partition a0. */
-void* func_00323918(int a0, int idx) {
+int func_00323918(int a0, int idx) {
     GameFile file;
-    return Cri_FindPartitionFile(a0, idx, &file) ? OpenHandle(&file) : NULL;
+    void* handle = Cri_FindPartitionFile(a0, idx, &file) ? OpenHandle(&file) : NULL;
+    return handle != NULL ? (int)ADDRESS(handle) : 0;
 }
 
 void ADXF_Close(void* a0) {
-    FileHandle* handle = a0;
+    FileHandle* handle = FindHandle(a0);
     if (handle != NULL) {
         memset(handle, 0, sizeof(*handle));
     }
@@ -133,7 +141,7 @@ void ADXF_Close(void* a0) {
 /* ADXF_ReadNw: reads up to a1 sectors into a2 and moves the position past them.
  * Returns how many. The rest of a file's last sector is zeros. */
 int func_00323E80(void* a0, int a1, void* a2) {
-    FileHandle* handle = a0;
+    FileHandle* handle = FindHandle(a0);
     int count;
     if (handle == NULL || a1 < 0 || a2 == NULL) {
         return ERROR_PARAMETER;
@@ -154,7 +162,7 @@ int func_00323E80(void* a0, int a1, void* a2) {
 
 /* ADXF_StopNw */
 void func_00324008(void* heap) {
-    FileHandle* handle = heap;
+    FileHandle* handle = FindHandle(heap);
     if (handle != NULL) {
         handle->status = STATUS_STOPPED;
     }
@@ -163,7 +171,7 @@ void func_00324008(void* heap) {
 /* ADXF_Seek: moves to sector a1, counted from the start (a2 is 0), the current
  * position (1) or the end (2). Returns the new position. */
 int func_00324258(void* a0, int a1, int a2) {
-    FileHandle* handle = a0;
+    FileHandle* handle = FindHandle(a0);
     int64_t position = a1;
     if (handle == NULL || a2 < 0 || a2 > 2) {
         return ERROR_PARAMETER;
@@ -184,14 +192,14 @@ int func_00324258(void* a0, int a1, int a2) {
 
 /* ADXF_GetFsizeSct: the size in sectors. */
 int func_003243C8(void* a0) {
-    const FileHandle* handle = a0;
+    const FileHandle* handle = FindHandle(a0);
     return handle != NULL ? handle->sectors : 0;
 }
 
 /* ADXF_GetStat. The game doesn't check whether opening a file worked before it
  * waits for the read to finish, so no handle counts as finished. */
 int func_003244C8(void* a0) {
-    const FileHandle* handle = a0;
+    const FileHandle* handle = FindHandle(a0);
     return handle != NULL ? handle->status : STATUS_DONE;
 }
 

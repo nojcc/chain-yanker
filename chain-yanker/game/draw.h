@@ -12,7 +12,9 @@ extern "C" {
  * D_003C1180 by D_003C118C pixels. */
 enum { DRAWN_PICTURE = 0x70 };
 
-/* The height of the screen as a part of a television's 480 lines. */
+/* The screen's top line, and its height as a part of a television's 480 lines, which
+ * func_0030B870 sets for each picture. */
+extern int D_00586B80;
 extern float D_00586B88;
 
 /* The packet that copies that buffer to the one that's shown. */
@@ -33,9 +35,6 @@ extern char D_00754C80[PACKET_LISTS_SIZE];
 
 /* The debug text's font, in video memory, in units of 64 words. */
 enum { FONT_IMAGE = 0x3F00, FONT_PALETTE = 0x3FF0 };
-
-/* Gives the graphics library the memory that packets are made in. */
-void Game_AddPacketMemory(void);
 
 /* Copies a texture from a file to video memory, through the game's packets, and selects
  * it to draw with. Returns 0, and does nothing, if it isn't one that the game's code can

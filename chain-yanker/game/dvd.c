@@ -1,21 +1,18 @@
-/* The parts of cDvd, the queue that reads the game's files, that the port can't
- * take from the decompilation. func_00201290 has no matching C code there. The
- * others use the structs by their offsets on the PS2. */
+/* The parts of cDvd, the queue that reads the game's files, that the port can't take from
+ * the decompilation. */
 #include "godhand/cDvd.h"
 
 #include <stddef.h>
 
-#include "game/decomp.h"
+#include "bindings/cri.h"
 
 /* What cDvd_step does next. */
 enum { STEP_IDLE = 0, STEP_START = 1, STEP_POLL = 2 };
 
-char* func_002A9648(void* heap, char* data, unsigned int size);
+void cDvd_startJobHeap(cDvd* self, cDvdJob* job);
 
-cDvd D_00583F20;
-
-/* Starts the queued job with the highest arg6C, the first one if there are
- * several. */
+/* Starts the queued job with the highest arg6C, the first one if there are several. The
+ * decompilation has no C for this. */
 void func_00201290(cDvd* self) {
     cDvdJob* jobs = self->job;
     int i;
@@ -59,38 +56,11 @@ void func_00201290(cDvd* self) {
     self->queueNum = STEP_POLL;
 }
 
-/* An idle queue starts the next job in the next step if there is one. */
-void func_00201250(cDvd* self) {
-    int i;
-    for (i = 0; i < CDVD_JOB_NUM; i++) {
-        if (self->job[i].state != 0) {
-            self->queueNum = STEP_START;
-            return;
-        }
-    }
-}
-
-/* If the last job's file couldn't be opened, no job is running. The PS2 then
- * reads from address 0x84. func_003244C8 counts no file as finished, which makes
- * the queue go on. */
+/* The status of the running job's file, as func_003244C8 returns it. If the last job's file
+ * couldn't be opened, no job is running. The PS2 then reads from address 0x84, which the port
+ * can't. func_003244C8 counts no file as finished, which makes the queue go on. */
 int func_002018D0(cDvd* self) {
     return func_003244C8(self->cur != NULL ? self->cur->heap : NULL);
-}
-
-/* Finishes the running job: closes its file and shrinks its buffer, which was
- * rounded up to whole sectors, to the file's size. */
-void FreeObjectSlot_2018F0(cDvd* self) {
-    cDvdJob* job = self->cur;
-    if (job == NULL) {
-        return;
-    }
-    ADXF_Close(job->heap);
-    job->heap = NULL;
-    if (job->align != NULL) {
-        func_002A9648(job->align, job->buf, (unsigned int)job->size);
-    }
-    func_00201228(self, job);
-    self->cur = NULL;
 }
 
 /* 0 while the queue isn't counting down. The decompilation's file for this doesn't

@@ -5,15 +5,12 @@
  * each frame. An opacity of 0x80 already hides what's behind it. */
 #include "game/fade.h"
 
-#include <stddef.h>
-#include <string.h>
-
-#include "game/decomp.h"
 #include "game/draw.h"
 #include "game/game.h"
 #include "godhand/cScrSpriteDraw.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
+#include "ps2/libc.h"
 
 /* Bits of `state`. The decompilation names one of them after its number: bit 2, which
  * is FADE_ENDED. */
@@ -27,8 +24,6 @@ enum {
 
 /* The first word of the flags that hide things is flags5E0. This one hides fades. */
 enum { HIDE_FADES = 14 };
-
-classFADE D_00747470;
 
 /* The constructor, which does nothing. */
 void func_003077B0(classFADE* self) {

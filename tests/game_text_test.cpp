@@ -6,6 +6,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "copy/copy.h"
+#include "game_memory.h"
 #include "game/draw.h"
 #include "game/game.h"
 #include "game/text.h"
@@ -13,8 +14,6 @@
 #include "made_up_game.h"
 #include "ps2host/time.h"
 #include "ps2host/video.h"
-
-#include "game/decomp.h"
 
 extern "C" {
 #include "game/data.h"
@@ -97,9 +96,13 @@ static bool IsBlack(int left, int top, int right, int bottom) {
     return true;
 }
 
+static void Print(int x, int y, int color, const std::string& text) {
+    printf_2E0DA8(x, y, color, 0, MakeText(text));
+}
+
 static void TestHidden() {
     for (int i = 0; i < 3; i++) {
-        printf_2E0DA8(40, 200, 0, 0, "Hidden");
+        Print(40, 200, 0, "Hidden");
         Game_RunFrame();
         CHECK(IsBlack(0, 0, kWidth, kHeight));
     }
@@ -108,8 +111,8 @@ static void TestHidden() {
 static void TestShown() {
     Game_ShowDebugText(true);
     Game_RunFrame(); // these figures come from memory that nothing has set
-    printf_2E0DA8(40, 200, 2, 0, "Up %d %s %04X", -12, "to", 0xAB);
-    printf_2E0DA8(41, 217, 11, 0, "clear");
+    printf_2E0DA8(40, 200, 2, 0, MakeText("Up %d %s %04X"), -12, AddressOf(MakeText("to")), 0xAB);
+    Print(41, 217, 11, "clear");
     Game_RunFrame();
     CHECK(Shows("Up -12 to 00AB", 40, 200, 2));
     CHECK(Shows("clear", 41, 217, 11));
@@ -131,29 +134,28 @@ static void TestShown() {
 
 static void TestEdges() {
     // Two whole characters fit on the right, and nothing past it or too far down.
-    printf_2E0DA8(496, 300, 1, 0, "abcdef");
-    printf_2E0DA8(512, 310, 1, 0, "abcdef");
-    printf_2E0DA8(0, -9, 1, 0, "abcdef");
-    printf_2E0DA8(8, 444, 1, 0, "abc");
+    Print(496, 300, 1, "abcdef");
+    Print(512, 310, 1, "abcdef");
+    Print(0, -9, 1, "abcdef");
+    Print(8, 444, 1, "abc");
     Game_RunFrame();
     CHECK(Shows("ab", 496, 300, 1) && IsBlack(0, 308, kWidth, 444) && IsBlack(0, 0, kWidth, 8));
     CHECK(!IsBlack(8, 444, 32, 448) && IsBlack(32, 444, kWidth, 448));
 
     // A new line starts on the left, 8 lines below the last one that did.
     D_0061B280.curY = 300;
-    printf_2E0DA8(100, 290, 1, 0, "one\ntwo\nfour");
+    Print(100, 290, 1, "one\ntwo\nfour");
     Game_RunFrame();
     CHECK(Shows("one", 100, 290, 1) && Shows("two", 0, 308, 1) && Shows("four", 0, 316, 1));
 
     // Longer text than the buffer is cut off.
-    const std::string text(2000, 'x');
-    printf_2E0DA8(0, 400, 1, 0, "%s", text.c_str());
+    printf_2E0DA8(0, 400, 1, 0, MakeText("%s"), AddressOf(MakeText(std::string(2000, 'x'))));
     Game_RunFrame();
     CHECK(Shows(std::string(64, 'x'), 0, 400, 1));
 
     // Another size of character: twice as wide.
     Moji_size_set(16, 8);
-    printf_2E0DA8(0, 400, 1, 0, "Q");
+    Print(0, 400, 1, "Q");
     Moji_size_set(0, 0);
     Game_RunFrame();
     for (int x = 0; x < 16; x++) {
@@ -167,7 +169,7 @@ static void TestLimit() {
     const std::string line(64, 'm');
     for (int frame = 0; frame < 3; frame++) {
         for (int i = 0; i < 33; i++) {
-            printf_2E0DA8(0, 140 + i * 9, 3, 0, "%s", line.c_str());
+            Print(0, 140 + i * 9, 3, line);
         }
         Game_RunFrame();
         CHECK(Shows(line, 0, 140, 3) || frame == 0);
@@ -194,8 +196,7 @@ static void TestWindow() {
 }
 
 static void TestDamaged() {
-    alignas(16) static unsigned char file[0x1000];
-    Ps2_AddMemory(file, sizeof(file));
+    unsigned char* const file = Make<unsigned char>(0x1000);
     const Bytes good = MakeFont();
     const auto loads = [&](const Bytes& data, size_t size) {
         std::memcpy(file, data.data(), data.size());
@@ -231,8 +232,7 @@ static Bytes Arrange(const std::vector<uint32_t>& pixels, int width, int bits) {
 // Loads the three kinds of texture, with the same picture in each, and draws it.
 static void TestKinds() {
     constexpr int kWidth = 128, kImage = 0x2800, kPalette = 0x2C00;
-    alignas(16) static unsigned char file[0x8000];
-    Ps2_AddMemory(file, sizeof(file));
+    unsigned char* const file = Make<unsigned char>(0x8000);
     for (const int bits : {4, 8}) {
         const int height = bits == 4 ? 128 : 64, colors = 1 << bits;
         std::vector<uint32_t> pixels;
@@ -308,6 +308,9 @@ static void TestFormats() {
 }
 
 int main(int, char**) {
+    if (!StartPs2()) {
+        return 1;
+    }
     Ps2Host::SkipWaits(true);
     Ps2Host::RunHeadless();
     MakeFolder();

@@ -1,15 +1,15 @@
-/* The parameters of the PS2 kernel's functions, with room for 8-byte pointers. */
+/* The parameters of the PS2 kernel's functions. */
 #ifndef PS2_KERNEL_H
 #define PS2_KERNEL_H
 
 /* What CreateThread takes. The PS2's version has more fields, which only
- * ReferThreadStatus fills in. */
+ * ReferThreadStatus fills in. The function, the stack and gp are addresses. */
 typedef struct Ps2ThreadParam {
     int status;
-    void* entry;
-    void* stack;
+    unsigned int entry;
+    unsigned int stack;
     int stackSize;
-    void* gp;
+    unsigned int gp;
     int initPriority;
 } Ps2ThreadParam;
 

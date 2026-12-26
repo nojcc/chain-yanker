@@ -24,15 +24,17 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 | `chain-yanker/` | The port: the program in `src/`, the game's own code in `game/`, the PS2 functions the game calls in `bindings/`, the reader of your copy in `copy/`, portable versions of PS2 hardware in `ps2/`, code for each operating system in `platform/`, the program that lists and extracts files in `tools/` |
 | `external/` | Third-party libraries, as git submodules, and `mpeg2/`, which builds one of them for the port |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |
-| `scripts/` | The measurement and listing scripts, and one that tests the port with run-time checks |
-| `tests/` | Tests for the scripts, the PS2 instructions, the vector math, the pads, memory cards, sound, movies, and the game's code, on small made-up games |
+| `scripts/` | The script that translates the game's code for the build, the measurement and listing scripts, and one that tests the port with run-time checks |
+| `cmake/` | The part of the build that runs the translation |
+| `tests/` | Tests for the scripts, the translated code, the PS2 instructions, the vector math, the pads, memory cards, sound, movies, and the game's code, on small made-up games |
 | `docs/` | Build instructions and reports |
 
 ## Reports
 
-- [Matched code that compiles](docs/compile-report.md): how much of the decompilation compiles for 64-bit ARM macOS, and why the rest doesn't.
+- [Matched code that compiles](docs/compile-report.md): how much of the decompilation compiles with 4-byte pointers, and why the rest doesn't.
 - [VU0 and FPU instructions](docs/vu0.md): how the port replaces the decompilation's PS2 vector code, and where results can differ.
-- [Game code](docs/game-code.md): how the port builds code from the decompilation, which functions it builds, and what 8-byte pointers break.
+- [Game code](docs/game-code.md): how the port runs the game's code, how it builds it, and which functions come from the decompilation.
+- [Translated code](docs/translated-code.md): how the game's code keeps the PS2's 4-byte pointers on a 64-bit system.
 - [File formats](docs/formats.md): the game's packs, models and motions.
 - [Images](docs/images.md): the formats of the game's images and layouts.
 - [Sound](docs/sound.md): the formats of the game's music and sound effects, and what replaces its sound driver.

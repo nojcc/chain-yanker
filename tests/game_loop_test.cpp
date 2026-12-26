@@ -8,6 +8,7 @@
 #include "game/game.h"
 #include "bindings/kernel.h"
 #include "bindings/system.h"
+#include "game_memory.h"
 #include "made_up_game.h"
 #include "ps2host/input.h"
 #include "ps2host/time.h"
@@ -15,34 +16,34 @@
 #include "copy/copy.h"
 #include "virtual_gamepad.h"
 
-#include "game/decomp.h"
-
 extern "C" {
 #include "game/data.h"
 #include "game/file_table.h"
 #include "game/pad.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
+#include "godhand/cTaskWork.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
 #include "godhand/heapArena.h"
 
 void func_0030ECF8(int keep);
-void EntTable_init(void* manager, int count, int stackSize, int firstPriority);
-void TaskPool_runAll(void* manager);
-void* func_002D50C0(void* manager);
-int func_002D5580(cTaskManager* manager, void* entry, void* arg, int slot);
-void cTaskManager_runAllMatching(cTaskManager* manager);
-void cTaskManager_runTasksWithWait(cTaskManager* manager);
-void cTaskPool_killAll(void* manager);
-void cTaskWork_kill(cTaskWork* task);
+void EntTable_init(Pointer<void> manager, int count, int stackSize, int firstPriority);
+void TaskPool_runAll(Pointer<void> manager);
+Ps2Host::Address<void> func_002D50C0(Pointer<void> manager);
+int func_002D5580(Pointer<cTaskManager> manager, Pointer<void(Pointer<int>)> entry, unsigned argument, int slot);
+void cTaskManager_runAllMatching(Pointer<cTaskManager> manager);
+void cTaskManager_runTasksWithWait(Pointer<cTaskManager> manager);
+void cTaskPool_killAll(Pointer<void> manager);
+void cTaskWork_kill(Pointer<cTaskWork> task);
 unsigned int func_0030F348(void);
 void func_0031CEB8(void);
 void func_0030B090(void);
 void cScenario_sleepFrames(unsigned short frames);
-extern void* D_00752C38[];
-extern unsigned int D_00754250[];
 }
+
+static Pointer<void>* const D_00752C38 = &At<Pointer<void>>(0x00752C38);
+static const unsigned int& D_00754250 = At<unsigned int>(0x00754250);
 
 using Log = std::vector<int>;
 
@@ -51,24 +52,26 @@ using Log = std::vector<int>;
 static Log sLog;
 static int sSema;
 
-static int NewThread(void (*entry)(void*), int priority, void* arg) {
+static int NewThread(void (*entry)(Pointer<int>), int priority, int* arg) {
     Ps2ThreadParam param = {};
-    param.entry = reinterpret_cast<void*>(entry);
+    param.entry = Share(entry).address;
+    param.stackSize = 0x1000;
+    param.stack = AddressOf(Make<char>(0x1000));
     param.initPriority = priority;
     const int tid = CreateThread(&param);
     StartThread(tid, arg);
     return tid;
 }
 
-static void WaitTwice(void* number) {
+static void WaitTwice(Pointer<int> number) {
     for (int i = 0; i < 2; i++) {
         WaitSema(sSema);
-        sLog.push_back(*static_cast<int*>(number) + i);
+        sLog.push_back(*number + i);
     }
     ExitDeleteThread();
 }
 
-static void SleepTwice(void*) {
+static void SleepTwice(Pointer<int>) {
     for (int i = 0; i < 2; i++) {
         SleepThread();
         sLog.push_back(i);
@@ -77,7 +80,10 @@ static void SleepTwice(void*) {
 }
 
 static void TestKernel() {
-    int numbers[] = {10, 20, 30};
+    int* const numbers = Make<int>(3);
+    for (int i = 0; i < 3; i++) {
+        numbers[i] = 10 + i * 10;
+    }
     Ps2SemaParam param = {};
     param.maxCount = 1;
     sSema = CreateSema(&param);
@@ -140,11 +146,15 @@ static void TestKernel() {
 
 enum { SLOTS = 4 };
 
-static cTaskManager sTasks;
+static cTaskManager& sTasks = *Make<cTaskManager>();
 static int sRuns[SLOTS];
 
 static cTaskWork* Task(cTaskManager* manager, int slot) {
-    return reinterpret_cast<cTaskWork*>(manager->works) + slot;
+    return static_cast<cTaskWork*>(manager->works) + slot;
+}
+
+static int Execute(cTaskManager* manager, void (*task)(), int slot) {
+    return cTaskManager_execute(manager, Share(task), slot);
 }
 
 static void CountFrames() {
@@ -173,12 +183,12 @@ static void EndItself() {
     sRuns[sTasks.curNo] = -1000; // not reached
 }
 
-static void AddTo(void* number) {
-    ++*static_cast<int*>(number);
+static void AddTo(Pointer<int> number) {
+    ++*number;
 }
 
 static void StartAnother() {
-    cTaskManager_execute(&sTasks, CountFrames, 3);
+    Execute(&sTasks, CountFrames, 3);
 }
 
 static void SetUpTasks() {
@@ -201,28 +211,30 @@ static void TestTasks() {
     SetUpTasks();
     for (int i = 0; i < SLOTS; i++) {
         CHECK(Task(&sTasks, i)->tid == TASKWORK_NO_THREAD);
-        CHECK(Task(&sTasks, i)->unk10 != nullptr);
+        unsigned int stack;
+        std::memcpy(&stack, Task(&sTasks, i)->unk10, 4);
+        CHECK(stack != 0);
     }
 
     // A task starts when the manager next runs, then runs once per frame.
-    CHECK(cTaskManager_execute(&sTasks, CountFrames, 0) == 0);
-    CHECK(cTaskManager_execute(&sTasks, CountFrames, 0) == TASKMGR_NONE); // taken
+    CHECK(Execute(&sTasks, CountFrames, 0) == 0);
+    CHECK(Execute(&sTasks, CountFrames, 0) == TASKMGR_NONE); // taken
     CHECK(sRuns[0] == 0 && Ps2_ThreadCount() == 0);
-    CHECK(cTaskManager_execute(&sTasks, CountEveryThird, 2) == 2);
-    CHECK(cTaskManager_execute(&sTasks, EndAfterTwo, -1) == 1); // the first free slot
+    CHECK(Execute(&sTasks, CountEveryThird, 2) == 2);
+    CHECK(Execute(&sTasks, EndAfterTwo, -1) == 1); // the first free slot
     RunTasks(7);
     CHECK(sRuns[0] == 7 && sRuns[2] == 3 && sRuns[1] == 2);
 
     // The one that ended is gone, and its slot can be used again.
     CHECK(Ps2_ThreadCount() == 2);
     CHECK(Task(&sTasks, 1)->running == 0 && Task(&sTasks, 1)->tid == TASKWORK_NO_THREAD);
-    int number = 0; // on the stack, so its address doesn't fit in 32 bits
-    CHECK(func_002D5580(&sTasks, reinterpret_cast<void*>(AddTo), &number, -1) == 1);
-    CHECK(cTaskManager_execute(&sTasks, EndItself, -1) == 3);
-    CHECK(cTaskManager_execute(&sTasks, EndItself, -1) == TASKMGR_NONE); // full
-    CHECK(cTaskManager_execute(&sTasks, EndItself, SLOTS) == TASKMGR_NONE);
+    Local<int> number;
+    CHECK(func_002D5580(&sTasks, Share(AddTo), AddressOf(number.Get()), -1) == 1);
+    CHECK(Execute(&sTasks, EndItself, -1) == 3);
+    CHECK(Execute(&sTasks, EndItself, -1) == TASKMGR_NONE); // full
+    CHECK(Execute(&sTasks, EndItself, SLOTS) == TASKMGR_NONE);
     RunTasks(3);
-    CHECK(number == 1 && sRuns[3] == 1);
+    CHECK(*number == 1 && sRuns[3] == 1);
     CHECK(Ps2_ThreadCount() == 2);
 
     // A killed task doesn't run again, and the others do.
@@ -238,14 +250,14 @@ static void TestTasks() {
     // A task that another one starts gets its attributes. It runs in the same
     // frame if its slot comes later.
     std::memset(sRuns, 0, sizeof(sRuns));
-    CHECK(cTaskManager_execute(&sTasks, StartAnother, 1) == 1);
+    CHECK(Execute(&sTasks, StartAnother, 1) == 1);
     Task(&sTasks, 1)->attr = 2;
     RunTasks(1);
     CHECK(Task(&sTasks, 3)->attr == 2 && sRuns[3] == 1);
 
     // The manager's flags leave out tasks without an attribute.
     Task(&sTasks, 0)->attr = 1;
-    CHECK(cTaskManager_execute(&sTasks, CountFrames, 0) == 0);
+    CHECK(Execute(&sTasks, CountFrames, 0) == 0);
     sTasks.flags = 1;
     RunTasks(2);
     CHECK(sRuns[0] == 2 && sRuns[3] == 1);
@@ -325,8 +337,8 @@ static void TestLoop() {
     }
 
     sLog.clear();
-    CHECK(cTaskManager_execute(&D_00752C00, RunScripts, 1) == 1);
-    CHECK(cTaskManager_execute(&D_003C2F84->task, Script, -1) == 0);
+    CHECK(Execute(&D_00752C00, RunScripts, 1) == 1);
+    CHECK(Execute(&D_003C2F84->task, Script, -1) == 0);
     RunFrames(10);
     CHECK((sLog == Log{101, 106}));
 
@@ -381,8 +393,8 @@ static void TestInput() {
     ReleaseTriggers(joystick);
     CHECK(Game_Start());
     RunFrames(40); // the startup clears the script tasks
-    CHECK(cTaskManager_execute(&D_00752C00, RunScripts, 1) == 1);
-    CHECK(cTaskManager_execute(&D_003C2F84->task, CountStart, -1) == 0);
+    CHECK(Execute(&D_00752C00, RunScripts, 1) == 1);
+    CHECK(Execute(&D_003C2F84->task, CountStart, -1) == 0);
     for (int frame = 0; frame < 40; frame++) {
         // Held in frames 15 to 19 and 30 to 34.
         SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_START, frame % 15 < 5 && frame >= 15);
@@ -424,30 +436,30 @@ static void TestFrameRate() {
 
 // The game's random numbers are a Mersenne Twister's.
 static void TestRandom() {
-    CHECK(Game_LoadData());
     func_0031CEB8();
-    std::mt19937 expected(D_00754250[0]); // the seed
+    std::mt19937 expected(D_00754250); // the seed
     for (int i = 0; i < 2000; i++) {
         CHECK(func_0030F348() == expected());
     }
 }
 
 int main(int, char**) {
-    // The size of the screen makes no difference here, and a small one is drawn quickly even with every memory access
-    // checked.
-    D_003C1180 = 64;
-    D_003C118C = 32;
+    if (!StartPs2()) {
+        return 1;
+    }
     Ps2Host::SkipWaits(true);
     TestKernel();
-    TestTasks();
 
     MakeFolder();
     const Bytes font = Pattern(100, 6); // not an image, so there is no text
     Save("_DATA.AFS", MakeAfs({sFiles[0], sFiles[1], sFiles[2], sFiles[3], sFiles[4], font}));
     Save("GODHAND.FST", GameList(font));
-    Save("SLUS_215.03", MakeGameProgram());
+    // The size of the screen makes no difference here, and a small one is drawn quickly even with every memory access
+    // checked.
+    Save("SLUS_215.03", MakeGameProgram({ScreenSize(64, 32)}));
     std::string error;
-    CHECK(Copy::OpenGame(sFolder.string(), &error));
+    CHECK(Copy::OpenGame(sFolder.string(), &error) && Game_LoadData());
+    TestTasks();
     TestRandom();
     TestLoop();
     TestInput();

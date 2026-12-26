@@ -5,24 +5,20 @@
 #include "bindings/sde.h"
 
 #include <stddef.h>
-#include <string.h>
 
 #include "bindings/cri.h"
 #include "bindings/sde_internal.h"
 #include "copy/files.h"
 #include "godhand/sndBank.h"
 #include "godhand/sndTiming.h"
+#include "ps2/libc.h"
 
-/* The driver's state. Ps2_AddMemory needs the tables that hold addresses to be aligned. */
-SndTiming D_0076A790;
-SndBankCmd D_0076A880;
-SndBank D_0076DF10[SOUND_BANK_NUM], D_0076EA50[SOUND_BANK_NUM];
-void* D_00773250[SOUND_BANK_NUM];
-SeqCmd D_0076B9C0[SEQCMD_NUM];
-_Alignas(16) SeqLink D_0076C8C0[SEQ_NUM];
-_Alignas(16) SeqNode D_0076CF20[SEQ_NUM];
-SndVoiceOut D_0076A9C0[64];
-SoundVoiceStatus D_0076B1C0[SOUND_VOICE_NUM];
+/* The driver's state, besides what its headers declare */
+extern void* D_00773250[SOUND_BANK_NUM];
+
+/* How loud each side is in surround sound, for each degree up to 360. */
+enum { ANGLE_NUM = 361 };
+extern float D_0045A610[ANGLE_NUM][2];
 
 int StoreSoundEntry_3749D8(short a0, void* a1) {
     STAND_IN(StoreSoundEntry_3749D8, ARG(a0), ARG(a1));
@@ -47,15 +43,14 @@ static void Clear(void) {
     memset(&D_0076A880, 0, sizeof(D_0076A880));
     memset(D_0076A9C0, 0, sizeof(D_0076A9C0));
     memset(D_0076B1C0, 0, sizeof(D_0076B1C0));
-    memset(D_0076EA50, 0, sizeof(D_0076EA50));
+    memset(D_0076EA50, 0, sizeof(SndBank) * SOUND_BANK_NUM);
     memset(D_00773250, 0, sizeof(D_00773250));
-    memset(D_0076DF10, 0, sizeof(D_0076DF10));
+    memset(D_0076DF10, 0, sizeof(SndBank) * SOUND_BANK_NUM);
     func_00377ED0();
 }
 
 void sndDrv_start(void) {
-    Ps2_AddMemory(D_0076C8C0, sizeof(D_0076C8C0));
-    Ps2_AddMemory(D_0076CF20, sizeof(D_0076CF20));
+    Copy_ReadProgramData(0x0045A610, D_0045A610, sizeof(D_0045A610));
     Clear();
     SoundDriver_Reset();
 }
@@ -137,7 +132,7 @@ char* SdeVmngOpenForIss(void* req) {
         }
     }
     if (oldest != NULL) {
-        func_0037D8B8(Ps2_Pointer((unsigned int)oldest->node), -1);
+        func_0037D8B8(oldest->node, -1);
     }
     return (char*)oldest;
 }
@@ -208,15 +203,10 @@ int func_00378398(short distance, const void* ref, unsigned short* out) {
     return GetFromCurve(1, distance, ref, out);
 }
 
-/* How loud each side is for an angle, in surround sound. The table, one pair for each degree up
- * to 360, is in the game's program. */
+/* How loud each side is for an angle, in surround sound. */
 void func_003780F8(unsigned short angle, float* left, float* right) {
-    const float(*sides)[2] = Copy_GetProgramData(0x0045A610, 361 * sizeof(*sides));
     const int isSecondTurn = angle / 360 & 1;
     const int degrees = isSecondTurn ? 360 - angle % 360 : angle % 360;
-    *left = *right = 1.0f;
-    if (sides != NULL) {
-        *left = sides[degrees][0];
-        *right = isSecondTurn ? -sides[degrees][1] : sides[degrees][1];
-    }
+    *left = D_0045A610[degrees][0];
+    *right = isSecondTurn ? -D_0045A610[degrees][1] : D_0045A610[degrees][1];
 }

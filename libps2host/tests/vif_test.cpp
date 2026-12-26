@@ -10,6 +10,7 @@
 #include "graphics/renderer.h"
 #include "graphics/vector_unit.h"
 #include "ps2host/graphics.h"
+#include "ps2host/memory.h"
 #include "test.h"
 
 using namespace Ps2Host;
@@ -17,7 +18,8 @@ using namespace Assembler;
 
 using Words = std::vector<std::uint32_t>;
 
-alignas(16) static std::uint32_t sMemory[0x4000];
+constexpr std::size_t kWords = 0x4000;
+static std::uint32_t* const sMemory = static_cast<std::uint32_t*>(PointerTo(0x200000));
 
 static std::uint32_t Command(std::uint32_t command, std::uint32_t value = 0, std::uint32_t count = 0) {
     return command << 24 | count << 16 | value;
@@ -37,11 +39,11 @@ static bool Send(Words words) {
     while (words.size() % 4 != 2) {
         words.push_back(0);
     }
-    CHECK(words.size() + 2 <= std::size(sMemory));
+    CHECK(words.size() + 2 <= kWords);
     sMemory[0] = 7u << 28 | static_cast<std::uint32_t>(words.size() / 4);
     sMemory[1] = 0;
     std::memcpy(&sMemory[2], words.data(), words.size() * 4);
-    return SendChain(kVif1, GetAddress(sMemory));
+    return SendChain(kVif1, AddressOf(sMemory));
 }
 
 // Sends them in as many transfers as it takes with 2 words in each tag and nothing after it.
@@ -56,12 +58,12 @@ static bool SendInParts(Words words) {
         tag[2] = words[i];
         tag[3] = words[i + 1];
     }
-    return SendChain(kVif1, GetAddress(sMemory));
+    return SendChain(kVif1, AddressOf(sMemory));
 }
 
 static void Start() {
     ResetGraphics();
-    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    CHECK(OpenMemory());
     CHECK(Send({Cycle(1, 1)}));
     // So that a field that stays as it was can be told from one that is set to 0.
     std::memset(vectorMemory, 0xEE, sizeof(vectorMemory));

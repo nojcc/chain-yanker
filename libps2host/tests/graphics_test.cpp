@@ -15,6 +15,7 @@
 #include "graphics/chip.h"
 #include "graphics/graphics_card.h"
 #include "graphics/memory.h"
+#include "ps2host/memory.h"
 #include "ps2host/video.h"
 #include "test.h"
 #include "test_device.h"
@@ -951,29 +952,18 @@ static void TestAlphaTest() {
 
 // Packets, in a chain.
 
-alignas(16) static U64 sMemory[512];
+// The last 512 of the console's main memory.
+static U64* const sMemory = static_cast<U64*>(PointerTo((32 << 20) - 512 * 8));
 
 static U64 Tag(int id, int quadwords, const void* to = nullptr) {
-    return static_cast<U64>(quadwords) | static_cast<U64>(id) << 28 | static_cast<U64>(to ? GetAddress(to) : 0) << 32;
+    return static_cast<U64>(quadwords) | static_cast<U64>(id) << 28 | static_cast<U64>(AddressOf(to)) << 32;
 }
 static U64 Direct(int quadwords) {
     return 0x11000000 | static_cast<U64>(0x50000000 | quadwords) << 32;
 }
 
-static void TestAddresses() {
-    alignas(16) static unsigned char other[64];
-    CHECK(GetAddress(sMemory) == 0);
-    CHECK(AddMemory(sMemory, sizeof(sMemory)) && AddMemory(other, sizeof(other)));
-    const unsigned int address = GetAddress(sMemory);
-    CHECK(address != 0 && address % 16 == 0 && AddMemory(sMemory, sizeof(sMemory)) && GetAddress(sMemory) == address);
-    CHECK(GetAddress(&sMemory[3]) == address + 24 && GetPointer(address + 24) == &sMemory[3]);
-    CHECK(GetPointer(address + 24 + 0x20000000) == &sMemory[3]);
-    CHECK(GetPointer(GetAddress(other)) == other && GetPointer(address + sizeof(sMemory)) == nullptr);
-    CHECK(!AddMemory(other + 1, 16) && !AddMemory(other, 0) && GetPointer(0) == nullptr);
-}
-
 static void TestChain() {
-    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    CHECK(OpenMemory());
     Start();
     // cnt: a packet that sets the shape and colour, whose registers are named one by one.
     U64* p = sMemory;
@@ -985,9 +975,9 @@ static void TestChain() {
     *p++ = kPrim;
     *p++ = 0; // an empty packet
     *p++ = 0;
-    // ref: corners from elsewhere, in the packed form, two at a time.
-    U64* corners = &sMemory[100];
-    *p++ = Tag(3, 4, corners);
+    // ref: corners from the scratchpad, in the packed form, two at a time.
+    U64* corners = static_cast<U64*>(PointerTo(0x70000100));
+    *p++ = Tag(3, 4) | 0x80000100ull << 32;
     *p++ = Direct(4);
     corners[0] = 1 | 3ull << 60;
     corners[1] = 0x551;
@@ -1007,20 +997,20 @@ static void TestChain() {
     last[4] = 0xAB;
     last[5] = At(8, 8);
     last[6] = At(9, 9);
-    CHECK(SendChain(kVif1, GetAddress(sMemory) | 0x20000000));
+    CHECK(SendChain(kVif1, AddressOf(sMemory) | 0x20000000));
     CHECK(PixelAt(1, 2) == 0x80332211 && PixelAt(2, 3) == 0x80332211 && PixelAt(3, 3) == 0 && PixelAt(0, 2) == 0);
     CHECK(PixelAt(8, 8) == 0xAB && PixelAt(9, 8) == 0);
 }
 
 // The GIF gets no second half of the tags, and can be sent a packet by itself.
 static void TestGif() {
-    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    CHECK(OpenMemory());
     Start();
     const U64 packet[] = {4 | 1ull << 60, 0xE, 6, kPrim, 0x99, kRgbaq, At(3, 3), kXyz2, At(4, 4), kXyz2};
     sMemory[0] = Tag(7, 5);
     sMemory[1] = 0x14000000; // would start a program of the vector unit
     std::memcpy(&sMemory[2], packet, sizeof(packet));
-    CHECK(SendChain(kGif, GetAddress(sMemory)));
+    CHECK(SendChain(kGif, AddressOf(sMemory)));
     CHECK(PixelAt(3, 3) == 0x99);
     Start();
     SendPacket(packet, 5);
@@ -1028,7 +1018,7 @@ static void TestGif() {
 }
 
 static void TestImagePacket() {
-    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    CHECK(OpenMemory());
     Start();
     // 4 by 1 pixels, with the image in a part of its own.
     const U64 parts[] = {Tag(1, 6),      Direct(6), 4 | 1ull << 60,           0xE,       1ull << 48, kBitBltBuf,
@@ -1037,28 +1027,28 @@ static void TestImagePacket() {
     std::memcpy(sMemory, parts, sizeof(parts));
     sMemory[100] = 0x0000000200000001;
     sMemory[101] = 0x0000000400000003;
-    CHECK(SendChain(kVif1, GetAddress(sMemory)));
+    CHECK(SendChain(kVif1, AddressOf(sMemory)));
     CHECK(PixelAt(1, 0) == 0 && PixelAt(2, 0) == 1 && PixelAt(3, 0) == 2 && PixelAt(5, 0) == 4 && PixelAt(6, 0) == 0);
 }
 
 static void TestBroken() {
-    CHECK(AddMemory(sMemory, sizeof(sMemory)));
+    CHECK(OpenMemory());
     CHECK(!SendChain(kVif1, 0x10));
     sMemory[0] = Tag(2, 0, sMemory);
-    CHECK(!SendChain(kVif1, GetAddress(sMemory))); // a loop
+    CHECK(!SendChain(kVif1, AddressOf(sMemory))); // a loop
     sMemory[0] = Tag(7, 0xFFFF);
-    CHECK(!SendChain(kVif1, GetAddress(sMemory))); // past the end of memory
+    CHECK(!SendChain(kVif1, AddressOf(sMemory))); // past the end of memory
     sMemory[0] = Tag(7, 0);
     sMemory[1] = 0x40000000; // there is no such code
-    CHECK(!SendChain(kVif1, GetAddress(sMemory)));
+    CHECK(!SendChain(kVif1, AddressOf(sMemory)));
     // The next one starts afresh.
     sMemory[1] = 0;
-    CHECK(SendChain(kVif1, GetAddress(sMemory)));
+    CHECK(SendChain(kVif1, AddressOf(sMemory)));
     // call and ret
     sMemory[0] = Tag(5, 0, &sMemory[20]);
     sMemory[2] = Tag(7, 0);
     sMemory[20] = Tag(6, 0);
-    CHECK(SendChain(kVif1, GetAddress(sMemory)));
+    CHECK(SendChain(kVif1, AddressOf(sMemory)));
 }
 
 // The size of what the window shows, and the colours at places in it.
@@ -1177,10 +1167,7 @@ int main(int argc, char** argv) {
             return 0;
         }
     }
-    const TestCase cases[] = {{"memory", TestMemory},
-                              {"formats", TestFormats},
-                              {"addresses", TestAddresses},
-                              {"broken", TestBroken},
-                              {"display", TestDisplay}};
+    const TestCase cases[] = {
+        {"memory", TestMemory}, {"formats", TestFormats}, {"broken", TestBroken}, {"display", TestDisplay}};
     return RunCase(cases, argc, argv);
 }

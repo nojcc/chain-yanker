@@ -16,6 +16,7 @@
 #include "copy/copy.h"
 #include "made_up_movie.h"
 #include "ps2host/audio.h"
+#include "ps2host/memory.h"
 #include "ps2host/mpeg.h"
 #include "ps2host/time.h"
 
@@ -50,23 +51,23 @@ static void MakeGame() {
                   MakeMovie(MakeMovieVideo(kWidth + 16, kHeight, 3), {})}));
 }
 
-// The game's memory
-alignas(16) static unsigned char sMemory[64][0x40000];
+// The game's memory: where it is, and which parts of it are in use. The player calls these two by their addresses.
+constexpr unsigned int kMemory = 0x01000000, kPartSize = 0x40000, kAllocate = 0x00100000, kFree = 0x00100004;
 static bool sIsUsed[64];
 
-static void* Allocate(void* object, unsigned int size) {
-    CHECK(object == sMemory && size <= sizeof(sMemory[0]));
-    int i = 0;
+static unsigned int Allocate(unsigned int object, unsigned int size) {
+    CHECK(object == kMemory && size <= kPartSize);
+    unsigned int i = 0;
     while (sIsUsed[i]) {
         i++;
     }
     sIsUsed[i] = true;
-    return sMemory[i];
+    return kMemory + i * kPartSize;
 }
 
-static void Free(void* object, void* memory) {
-    const auto i = (static_cast<unsigned char*>(memory) - sMemory[0]) / static_cast<ptrdiff_t>(sizeof(sMemory[0]));
-    CHECK(object == sMemory && sIsUsed[i]);
+static void Free(unsigned int object, unsigned int memory) {
+    const unsigned int i = (memory - kMemory) / kPartSize;
+    CHECK(object == kMemory && sIsUsed[i]);
     sIsUsed[i] = false;
 }
 
@@ -84,7 +85,7 @@ static void* Create() {
 }
 
 static bool HasColours(const MoviePicture& picture) {
-    const unsigned int* pixels = static_cast<const unsigned int*>(Ps2_Pointer(picture.address));
+    const unsigned int* pixels = static_cast<const unsigned int*>(Ps2Host::PointerTo(picture.address));
     for (int column = 0; column < kWidth / 16; column++) {
         for (int row = 0; row < kHeight / 16; row++) {
             const std::array<int, 3> colour = MovieColour(picture.number, column, row);
@@ -413,6 +414,7 @@ static void TestPackets() {
 }
 
 int main(int, char**) {
+    CHECK(Ps2_Start());
     MakeFolder();
     MakeGame();
     Save("_DATA.AFS", MakeAfs({}));
@@ -422,10 +424,11 @@ int main(int, char**) {
     CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(func_00322AF8(kPartition, "movies.afs", nullptr, nullptr) == 0);
     Ps2Host::SkipWaits(true);
-    Ps2_AddMemory(sMemory, sizeof(sMemory));
+    Ps2Host::AddFunction(kAllocate, reinterpret_cast<Ps2HostFunction>(Allocate));
+    Ps2Host::AddFunction(kFree, reinterpret_cast<Ps2HostFunction>(Free));
     const float setup[8] = {59.94f};
     func_003452D8(const_cast<float*>(setup));
-    mwPlySetMallocFn(reinterpret_cast<void*>(Allocate), reinterpret_cast<void*>(Free), sMemory);
+    mwPlySetMallocFn(Ps2Host::PointerTo(kAllocate), Ps2Host::PointerTo(kFree), Ps2Host::PointerTo(kMemory));
     TestPackets();
     TestWhole();
     TestTogether();

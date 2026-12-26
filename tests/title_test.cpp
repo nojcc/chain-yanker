@@ -12,6 +12,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "copy/copy.h"
+#include "game_memory.h"
 #include "game/draw.h"
 #include "game/game.h"
 #include "game/title.h"
@@ -25,17 +26,14 @@
 #include "tests/test_device.h"
 #include "tests/virtual_gamepad.h"
 
-#include "game/decomp.h"
-
 extern "C" {
 #include "godhand/cIDBase.h"
 #include "godhand/cIDBaseAnim.h"
 #include "godhand/gameWork.h"
-extern unsigned int D_003C11AC;                // where textures start
-extern int D_003C1180, D_003C118C, D_00586B80; // the size of the screen, and its top line
-void func_002ABDC0(cIDBaseObj* self, cIDBaseEnt* ent);
-int func_002AC6E0(cIDBaseObj* self, float t, float* x, float* y, cIDBaseEnt* ent);
-int func_002AC878(cIDBaseObj* self, float t, float* x, float* y, cIDBaseEnt* ent);
+#include "godhand/gsPacket.h"
+void func_002ABDC0(Pointer<cIDBaseObj> self, Pointer<cIDBaseEnt> ent);
+int func_002AC6E0(Pointer<cIDBaseObj> self, float t, Pointer<float> x, Pointer<float> y, Pointer<cIDBaseEnt> ent);
+int func_002AC878(Pointer<cIDBaseObj> self, float t, Pointer<float> x, Pointer<float> y, Pointer<cIDBaseEnt> ent);
 }
 
 constexpr int kWidth = 512;
@@ -457,9 +455,9 @@ static void TestLevels() {
 
 // A picture can show the parts of its texture one after the other, once or over and over.
 static void TestCells() {
-    cIDBaseObj layout{};
-    cIDBaseSrc record{};
-    cIDBaseEnt entry{};
+    cIDBaseObj& layout = *Make<cIDBaseObj>();
+    cIDBaseSrc& record = *Make<cIDBaseSrc>();
+    cIDBaseEnt& entry = *Make<cIDBaseEnt>();
     entry.src = &record;
     auto* cells = reinterpret_cast<cIDBaseSrcAnim*>(&record);
     cells->uvRate = 2; // frames for each
@@ -492,9 +490,9 @@ static void TestCells() {
 
 // A path goes from its second point to the last but one.
 static void TestPaths() {
-    cIDBaseObj layout{};
-    cIDBaseSrc record{};
-    cIDBaseEnt entry{};
+    cIDBaseObj& layout = *Make<cIDBaseObj>();
+    cIDBaseSrc& record = *Make<cIDBaseSrc>();
+    cIDBaseEnt& entry = *Make<cIDBaseEnt>();
     entry.src = &record;
     const float points[5][2] = {{-9, -9}, {10, 20}, {13, 24}, {13, 39}, {90, 90}}; // 5 long, then 15
     const float length = 20;
@@ -504,19 +502,20 @@ static void TestPaths() {
     const short count = 5;
     std::memcpy(&record.unk67[7], &count, sizeof(count));
     const auto isAt = [&](float part, float x, float y) {
-        float at[2] = {};
-        return func_002AC878(&layout, part, &at[0], &at[1], &entry) && std::abs(at[0] - x) < 1e-4f &&
-               std::abs(at[1] - y) < 1e-4f;
+        Local<float> atX, atY;
+        return func_002AC878(&layout, part, atX.Get(), atY.Get(), &entry) && std::abs(*atX - x) < 1e-4f &&
+               std::abs(*atY - y) < 1e-4f;
     };
     CHECK(isAt(0, 10, 20) && isAt(0.125f, 11.5f, 22) && isAt(0.25f, 13, 24) && isAt(0.5f, 13, 29) && isAt(1, 13, 39));
-    float x = 7, y = 7;
-    CHECK(!func_002AC878(&layout, 1.5f, &x, &y, &entry) && x == 7);
+    Local<float> x, y;
+    *x = *y = 7;
+    CHECK(!func_002AC878(&layout, 1.5f, x.Get(), y.Get(), &entry) && *x == 7);
     // Every number in the made-up matrix for curves is a quarter.
-    CHECK(func_002AC6E0(&layout, 0, &x, &y, &entry));
-    CHECK(std::abs(x - (-9 + 10 + 13 + 13) / 4.0f) < 1e-4f && std::abs(y - (-9 + 20 + 24 + 39) / 4.0f) < 1e-4f);
+    CHECK(func_002AC6E0(&layout, 0, x.Get(), y.Get(), &entry));
+    CHECK(std::abs(*x - (-9 + 10 + 13 + 13) / 4.0f) < 1e-4f && std::abs(*y - (-9 + 20 + 24 + 39) / 4.0f) < 1e-4f);
     const short tooFew = 3;
     std::memcpy(&record.unk67[7], &tooFew, sizeof(tooFew));
-    CHECK(!func_002AC878(&layout, 0, &x, &y, &entry) && !func_002AC6E0(&layout, 0, &x, &y, &entry));
+    CHECK(!func_002AC878(&layout, 0, x.Get(), y.Get(), &entry) && !func_002AC6E0(&layout, 0, x.Get(), y.Get(), &entry));
 }
 
 // Files that can't be a title screen leave the game waiting without one.
@@ -558,7 +557,6 @@ static std::vector<std::vector<uint8_t>> RecordFrames() {
     if (kIsChecked) {
         D_003C1180 = kWidth / 2;
         D_003C118C = 0xE0;
-        D_00586B80 = 0x800 - D_003C118C / 2;
     }
     CHECK(FindButtons());
     Game_Title.state = TITLE_LOGOS;
@@ -605,6 +603,9 @@ static void TestSame() {
 }
 
 int main(int argc, char** argv) {
+    if (!StartPs2()) {
+        return 1;
+    }
     Ps2Host::SkipWaits(true);
     if (argc == 2 && std::string(argv[1]) == "same") {
         MakeFolder();
@@ -624,7 +625,6 @@ int main(int argc, char** argv) {
     CHECK(Game_Start());
     D_003C1180 = kCornerWidth;
     D_003C118C = kCornerHeight;
-    D_00586B80 = 0x800 - kCornerHeight / 2;
     CHECK(FindButtons());
     // The buttons have cut the logos short, so this starts them again.
     Game_Title.state = TITLE_LOGOS;

@@ -72,6 +72,16 @@ class TranslateTest(unittest.TestCase):
         self.translate('#include "a.h"\n')
         self.assertEqual(self.read("out.d").replace("\\\n", " ").split(), ["out.c:", "a.c", "a.h"])
 
+    def test_unnamed_types(self):
+        """Two headers can have one at the same place."""
+        self.write("a.h", "enum { SAIL };\nextern struct { int* log; } gFirst;\n")
+        self.write("b.h", "enum { OAR };\nextern struct { int* log; } gLast;\n")
+        self.write("c.h", '#include "a.h"\n#include "b.h"\n')
+        self.assertEqual(self.run_script("view", "c.h", "view/all.h", "--renames", "renames.h", "--root", ".").returncode, 0)
+        self.assertIn("enum unnamed_a_1_1 { SAIL };", self.read("view/a.h"))
+        self.assertIn("enum unnamed_b_1_1 { OAR };", self.read("view/b.h"))
+        self.assertIn("struct unnamed_b_2_8 &gLast", self.read("view/b.h"))
+
     def test_headers(self):
         """The headers that didn't change aren't written again, and the one that all of them include says if any did."""
         self.write("a.h", "struct Boat;\nstruct Boat* First(void);\nstruct Boat* Last(void);\n")
