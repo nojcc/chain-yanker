@@ -5,7 +5,7 @@
 # Finding a file's number by its name.
 cod/001ffa68.c func_001FFA68
 cod/0014d700.c FindEntryValue_1FF9C0
-cod/0013c618.c BuildPackedAddr_1FFD98 SetPackedFields10And18_14FF60
+cod/0013c618.c BuildPackedAddr_1FFD98
 
 # cDvd, the queue that reads files from the disc.
 cod/001b1860.c cDvd_init
@@ -21,6 +21,7 @@ cod/0014ea28.c func_00201228 cTaskManager_execute
 cod/001bd178.c func_00201788 cSndBgmNode_Unlink cSndSeVoice_Unlink func_002B4F78
 cod/002011b0.c func_002011B0
 cod/00201250.c func_00201250
+cod/0014fe08.c FreeObjectSlot_2018F0
 
 # cHeap, the memory allocator that the queue takes its buffers from.
 cod/0017e058.c Arena_init
@@ -84,9 +85,8 @@ cod/system/cCoreSave.c cCoreSave_getCostumeNo
 cod/001ecaf0.c cRoomSave_systemInit
 
 # The main loop.
-cod/0030b148.c func_0030B148
 cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30
-cod/00133330.c func_0030F2B0 func_0014FE78
+cod/00133330.c func_0030F2B0
 cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
 
@@ -108,35 +108,18 @@ cod/00156488.c classPAD_WORK_Pad_act_all_stop
 cod/001d0090.c classPAD_WORK_Pad_act_set
 cod/0012c348.c func_0012C348
 cod/001710f0.c cPadVib_init cMovieTrack_stop
+cod/00151630.c cPadVib_setSeq
 cod/001fa6f8.c cPadVib_stopSeq
 cod/0028b148.c func_002BDBD0
 cod/002bdc00.c func_002BDC00
 cod/002bdde0.c func_002BDEE8 func_002BDDE0
 cod/002bdf30.c func_002BDF30
 
-# The lists of packets for the graphics chip, and the memory the packets are made in.
-cod/001e4010.c func_0031A0E8
-cod/0014fe08.c InitAllocBuffer_14FE08 FreeObjectSlot_2018F0
-cod/0031a300.c func_0031A300 func_0031A320 func_0031A338
+# The memory that what's drawn in a frame is described in.
 cod/0015b0c0.c func_0015B0C0
-cod/0031a650.c func_0031A650
-cod/0014ff00.c func_0014FF00
-
-cod/001c8f30.c func_0031A600 cIDManager_getTexAddr
-
-# Showing the picture, and starting the next one.
-cod/0030caa0.c func_0030CAA0
-cod/00309d40.c func_00309D40
 
 # Matrices, for the rectangle that a fade draws.
 cod/00147728.c MtxInitRotVec
-
-# Copying an image to video memory.
-cod/0015e0a0.c func_0015E0A0 func_0015E2E0
-cod/0015e708.c func_0015E708
-cod/0015ddf8.c func_0015DDF8
-cod/00151630.c func_00151630 cPadVib_setSeq
-cod/00309c30.c Tim2CalcBufWidth
 
 # Debug text.
 cod/002e0f18.c func_002E0F18
@@ -154,6 +137,7 @@ cod/00150830.c func_002ACCD8
 cod/002acd78.c func_002ACD78 func_002BDD90
 cod/002ace48.c cIDManager_allocBufRun
 cod/id/cIDManager.c cIDManager_setIDData
+cod/001c8f30.c cIDManager_getTexAddr
 cod/002acfa8.c cIDManager_getLocalFileName
 cod/id/cIDBase.c cIDBase_initialize cIDBase cIDBase_setDispFamily cIDBase_move cIDBase_trans
 cod/002a9df8.c cIDBase_clear
@@ -277,3 +261,5 @@ cod/002d4210.c func_002D4210
 cod/002d42e0.c func_002D42E0
 cod/002d4248.c func_002D4248
 cod/002d3d88.c func_002D3D88
+cod/00309c30.c Tim2CalcBufWidth
+cod/00309d40.c func_00309D40

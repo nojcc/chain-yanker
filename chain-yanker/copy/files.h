@@ -42,9 +42,6 @@ void Copy_CloseArchive(GameArchive* archive);
 /* Finds a file in an archive by its number. Returns 0 if there is none. */
 int Copy_FindArchiveFile(const GameArchive* archive, int index, GameFile* file);
 
-/* Whether data is a texture that the game's code can load, with everything it needs. */
-int Copy_IsTexture(const void* data, size_t size);
-
 #ifdef __cplusplus
 }
 #endif

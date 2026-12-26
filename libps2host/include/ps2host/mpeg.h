@@ -35,10 +35,9 @@ void EndMpegVideo(MpegVideo* video);
 // logged.
 bool GetMpegPicture(MpegVideo* video, MpegPicture* picture);
 
-// Converts a block of 16 by 16 pixels, by its place in the picture, which starts at 0 and counts blocks. It gives 256
-// pixels of 32 bits in the console's format, row by row, as the image processor does. They're opaque, which is 0x80 on
-// the console. Beyond the picture's edge, its last row and column are repeated.
-void ConvertMpegBlock(const MpegPicture& picture, int column, int row, unsigned int* pixels);
+// Converts a picture to colours with 4 bytes, row by row from the top left on. They're opaque, and in the format of
+// ps2host/drawing.h. Each row starts rowLength colours after the one before it.
+void ConvertMpegPicture(const MpegPicture& picture, unsigned int* colours, int rowLength);
 
 } // namespace Ps2Host
 

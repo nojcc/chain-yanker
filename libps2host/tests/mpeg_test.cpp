@@ -323,7 +323,7 @@ static void TestColours() {
     for (const auto& each : kColours) {
         const std::vector<unsigned char> brightness(256, each.brightness), blue(64, each.blue), red(64, each.red);
         unsigned int pixels[256];
-        ConvertMpegBlock({16, 16, brightness.data(), blue.data(), red.data(), 30, 1}, 0, 0, pixels);
+        ConvertMpegPicture({16, 16, brightness.data(), blue.data(), red.data(), 30, 1}, pixels, 16);
         for (const unsigned int pixel : pixels) {
             CHECK(pixel >> 24 == 0x80);
             for (int i = 0; i < 3; i++) {
@@ -341,7 +341,7 @@ static void TestColours() {
         std::fill(blue.begin(), blue.end(), static_cast<unsigned char>(i));
         std::fill(red.begin(), red.end(), static_cast<unsigned char>(i >> 8));
         unsigned int pixels[256];
-        ConvertMpegBlock({16, 16, brightness.data(), blue.data(), red.data(), 30, 1}, 0, 0, pixels);
+        ConvertMpegPicture({16, 16, brightness.data(), blue.data(), red.data(), 30, 1}, pixels, 16);
         const double b = ((i & 0xFF) - 128) / 224.0, r = ((i >> 8) - 128) / 224.0;
         for (int j = 0; j < 256; j++) {
             const double y = (j - 16) / 219.0;
@@ -353,8 +353,8 @@ static void TestColours() {
         }
     }
 
-    // The places of blocks and pixels, and the edges. Each pixel has its own brightness, and each four have one colour.
-    constexpr int kWidth = 40, kHeight = 20;
+    // The places of pixels. Each one has its own brightness, and each four have one colour. What's after a row stays.
+    constexpr int kWidth = 40, kHeight = 20, kRowLength = 50;
     brightness.resize(kWidth * kHeight);
     blue.assign(kWidth * kHeight / 4, 128);
     red.assign(kWidth * kHeight / 4, 128);
@@ -363,17 +363,17 @@ static void TestColours() {
         brightness[i] = static_cast<unsigned char>(gray(i % kWidth, i / kWidth));
     }
     red[5 * (kWidth / 2) + 17] = 200; // at 34, 10
-    for (int row = 0; row < 2; row++) {
-        for (int column = 0; column < 3; column++) {
-            unsigned int pixels[256];
-            ConvertMpegBlock({kWidth, kHeight, brightness.data(), blue.data(), red.data(), 30, 1}, column, row, pixels);
-            for (int i = 0; i < 256; i++) {
-                const int x = std::min(column * 16 + i % 16, kWidth - 1), y = std::min(row * 16 + i / 16, kHeight - 1);
-                const double value = (gray(x, y) - 16) * 255 / 219.0;
-                CHECK(std::abs(static_cast<int>(pixels[i] >> 16 & 0xFF) - value) < 0.51);
-                CHECK(((pixels[i] & 0xFF) == (pixels[i] >> 16 & 0xFF)) != (x / 2 == 17 && y / 2 == 5));
-            }
+    std::vector<unsigned int> pixels(kRowLength * kHeight, 1234);
+    ConvertMpegPicture({kWidth, kHeight, brightness.data(), blue.data(), red.data(), 30, 1}, pixels.data(), kRowLength);
+    for (int i = 0; i < kRowLength * kHeight; i++) {
+        const int x = i % kRowLength, y = i / kRowLength;
+        if (x >= kWidth) {
+            CHECK(pixels[i] == 1234);
+            continue;
         }
+        const double value = (gray(x, y) - 16) * 255 / 219.0;
+        CHECK(std::abs(static_cast<int>(pixels[i] >> 16 & 0xFF) - value) < 0.51);
+        CHECK(((pixels[i] & 0xFF) == (pixels[i] >> 16 & 0xFF)) != (x / 2 == 17 && y / 2 == 5));
     }
 }
 

@@ -266,23 +266,22 @@ bool GetMpegPicture(MpegVideo* video, MpegPicture* picture) {
     }
 }
 
-void ConvertMpegBlock(const MpegPicture& picture, int column, int row, unsigned int* pixels) {
+void ConvertMpegPicture(const MpegPicture& picture, unsigned int* colours, int rowLength) {
     // The conversion of ITU-R BT.601, for a brightness from 16 to 235 and colours from 16 to 240. The factors are
     // multiplied by 65536.
     constexpr int kBrightness = 76309, kRedInRed = 104597, kRedInGreen = 53279, kBlueInGreen = 25675,
                   kBlueInBlue = 132201;
     const auto round = [](int value) { return static_cast<unsigned int>(std::clamp((value + 0x8000) >> 16, 0, 255)); };
-    for (int i = 0; i < 16; i++) {
-        const int y = std::min(row * 16 + i, picture.height - 1);
-        for (int j = 0; j < 16; j++) {
-            const int x = std::min(column * 16 + j, picture.width - 1);
-            const int colour = y / 2 * (picture.width / 2) + x / 2;
+    for (int y = 0; y < picture.height; y++) {
+        for (int x = 0; x < picture.width; x++) {
+            const int place = y / 2 * (picture.width / 2) + x / 2;
             const int brightness = (picture.brightness[y * picture.width + x] - 16) * kBrightness;
-            const int blue = picture.blue[colour] - 128, red = picture.red[colour] - 128;
-            *pixels++ = round(brightness + red * kRedInRed) |
-                        round(brightness - red * kRedInGreen - blue * kBlueInGreen) << 8 |
-                        round(brightness + blue * kBlueInBlue) << 16 | 0x80000000;
+            const int blue = picture.blue[place] - 128, red = picture.red[place] - 128;
+            colours[x] = round(brightness + red * kRedInRed) |
+                         round(brightness - red * kRedInGreen - blue * kBlueInGreen) << 8 |
+                         round(brightness + blue * kBlueInBlue) << 16 | 0x80000000;
         }
+        colours += rowLength;
     }
 }
 

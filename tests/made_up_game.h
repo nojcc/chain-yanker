@@ -180,8 +180,6 @@ inline std::string ObjectFile(int id) {
     return folder + "/" + folder + kDigits[id >> 4 & 15] + kDigits[id & 15] + ".dat";
 }
 
-// How far apart the layers of the picture are, in lines.
-constexpr uint32_t kLayerDistance = 3;
 // The object that the startup loads besides the player, and its place.
 constexpr uint32_t kObject = 0x35F;
 constexpr uint32_t kObjectPlace = 5;
@@ -226,8 +224,7 @@ inline std::string LayoutFile(const std::string& name, int language) {
     return "lay/" + std::to_string(language) + "/" + name + ".l";
 }
 constexpr const char* kLayoutTag = "SET";
-constexpr const char* kBankTag = "NSE";    // what a bank of effects starts with
-constexpr uint32_t kTexturePlace = 0x3000; // in video memory
+constexpr const char* kBankTag = "NSE"; // what a bank of effects starts with
 
 constexpr int kSoundRate = 48000;
 // What a key to the music is made from.
@@ -332,8 +329,6 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x00450540, Text("table")},
         {0x003C3B60, Words(TextColors())},
         ScreenSize(512, 448),
-        {0x003C3CC8, Words({0, 0, kLayerDistance * 16})},
-        {0x003F8560, Words({0, 0})},
         {0x003C2380, Words({place(0), place(1), place(2)})},
         {0x003C23A4, Words({place(3)})},
         {0x003C2558, Words({place(4)})},
@@ -349,7 +344,6 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0041ED08, Text("c%04X,%X")},
         {0x0041ED28, Text("d%04X,%X")},
         {0x0041ED48, Text("e%04X,%X")},
-        {0x0041EE70, Words({2, 1, 0, 20, 19})}, // the graphics chip's numbers for these formats
     };
     items.insert(items.end(), tables.begin(), tables.end());
     const uint32_t formats[] = {0x0044AF80, 0x0044AF90, 0x0044AFA8, 0x0044AFC0, 0x0044AFD8, 0x0044AFF0, 0x0044B008};
@@ -357,10 +351,8 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         items.push_back({formats[i], Text(LayoutFile("%s", i))});
     }
     const std::vector<Item> layouts = {
-        {0x0041EE88, Words({2, 1, 0, 20, 19})},
         {0x003BD880, Words({0x40A00000, 0x40C00000, 0x40E00000, 0x41000000})},
         {0x0044E050, Words(std::vector<uint32_t>(16, 0x3E800000))},
-        {0x003C11AC, Words({kTexturePlace, kTexturePlace})},
         {0x0044AF70, Text(kLayoutTag)},
         {0x0044AF78, Text("")},
         {0x0044CE20, Text(kKeyWord)},
@@ -404,7 +396,7 @@ inline void Append(Bytes* data, const Bytes& more) {
     data->insert(data->end(), more.begin(), more.end());
 }
 
-// One transfer to video memory: the registers for it, then the pixels.
+// A copy to video memory in a T32 file: the values of the chip's registers for it, then the pixels.
 inline Bytes MakeUpload(uint32_t format, uint32_t bufferWidth, uint32_t width, uint32_t height, const Bytes& pixels) {
     const uint32_t units = static_cast<uint32_t>(pixels.size() / 16);
     Bytes data = Words({4,

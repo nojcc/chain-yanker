@@ -1,6 +1,5 @@
 /* The headers that the game's code shares with C++ code. The build gives C++ code versions of them
  * in which every pointer has the PS2's 4 bytes. */
-#include "bindings/graphics_packets.h"
 #include "bindings/sde.h"
 #include "bindings/sde_internal.h"
 #include "bindings/sound_layer.h"
@@ -14,7 +13,6 @@
 #include "game/layout.h"
 #include "game/movie.h"
 #include "game/outside.h"
-#include "game/packet.h"
 #include "game/pad.h"
 #include "game/sound.h"
 #include "game/text.h"
@@ -30,6 +28,7 @@
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
 #include "godhand/cTaskWork.h"
+#include "godhand/drawPrim.h"
 #include "godhand/fileBuf.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"

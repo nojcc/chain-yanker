@@ -35,17 +35,9 @@ extern char D_0042C6B0[GAME_TEXT_SIZE], D_0042C6B8[GAME_TEXT_SIZE], D_0042C6C8[G
 /* func_001FFA68: what separates the folders in a path. */
 extern char D_0042C750[GAME_TEXT_SIZE];
 
-/* func_0030B870: the address and the format of the buffer that's shown, and how far apart
- * the layers of the picture are, in sixteenths of a line. */
-extern unsigned char D_003C3CC8[2];
-extern int D_003C3CD0;
-
 /* func_00150AA8: the formats of the lines it prints. */
 extern char D_0041ECC0[GAME_TEXT_SIZE], D_0041ECD8[GAME_TEXT_SIZE], D_0041ED08[GAME_TEXT_SIZE],
     D_0041ED28[GAME_TEXT_SIZE], D_0041ED48[GAME_TEXT_SIZE];
-
-/* func_002C5EA8: where a layout's textures go in video memory. */
-extern int D_003C11B0;
 
 /* cIDManager_setIDData: what layouts and textures are called in a file. */
 extern char D_0044AF70[GAME_TEXT_SIZE];

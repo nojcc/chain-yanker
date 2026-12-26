@@ -59,8 +59,8 @@ void func_002D3750(cMovieTrack* track);
 /* Sets a track up for a movie, one of the lists' entries. Returns 0 if it can't. */
 int func_002D3C78(cMovieTrack* track, const char** clip);
 
-/* Makes the packet that draws the movie in frames with an even or an odd number, except for
- * the addresses of its pixels, which func_002D4340 puts in before it queues the packet. */
+/* Makes the shape that draws the movie in frames with an even or an odd number, except for
+ * the address of its pixels, which func_002D4340 puts in before it queues the shape. */
 void func_002D45B0(cMovieTrack* track, int odd);
 void func_002D4340(cMovieTrack* track);
 

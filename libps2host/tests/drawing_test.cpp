@@ -226,6 +226,33 @@ static void TestOpacity() {
             }
         }
     }
+
+    // Every opacity of a texture times every one of a shape. What counts is the whole part of the result, at most 0xFF.
+    uint colours[256];
+    for (uint i = 0; i < 256; i++) {
+        colours[i] = 0x808080 | i << 24;
+    }
+    const int texture = MakeTexture(colours, 256, 1);
+    for (const int level : {1, 2, 0x7F, 0x80, 0xFF}) {
+        StartPicture(256, 256, 0);
+        Style style;
+        style.texture = texture;
+        style.opacityTest = OpacityTest::kMoreOrSame;
+        style.opacity = level;
+        for (uint row = 0; row < 256; row++) {
+            const float top = static_cast<float>(row);
+            Rectangle(0, top, 256, top + 1, 0xFF | row << 24, style);
+        }
+        const Picture picture = Take(256, 256);
+        int wrong = 0;
+        for (int y = 0; y < 256; y++) {
+            for (int x = 0; x < 256; x++) {
+                wrong += ((picture.At(x, y) & 0xFF) > 0x80) != (std::min(x * y / 0x80, 0xFF) >= level);
+            }
+        }
+        CHECK(wrong == 0);
+    }
+    FreeTexture(texture);
 }
 
 static void TestDepth() {

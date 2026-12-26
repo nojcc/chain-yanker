@@ -1,14 +1,12 @@
 #include "game/text.h"
 
 #include "bindings/system.h"
-#include "game/draw.h"
 #include "game/game.h"
 #include "godhand/fileBuf.h"
 #include "ps2/libc.h"
 
-/* The buffer that FileBuf_init loads the font into, and the one that text is
- * formatted in. */
-enum { FONT_SIZE = 0x1000, TEXT_SIZE = 0x200 };
+/* The buffer that text is formatted in. */
+enum { TEXT_SIZE = 0x200 };
 
 static int sIsShown;
 
@@ -22,12 +20,6 @@ void func_002E0C80(int x, int y, int color, int group, int depth, const char* fo
 
 void Game_ShowDebugText(int isShown) {
     sIsShown = isShown;
-}
-
-void Game_LoadFont(void) {
-    if (!Game_LoadTexture(D_0061B280.buf, FONT_SIZE, FONT_IMAGE, FONT_PALETTE)) {
-        Ps2_LogWarning("The debug text's font can't be read");
-    }
 }
 
 void Game_ResetText(void) {

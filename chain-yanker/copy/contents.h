@@ -29,11 +29,20 @@ struct Texture {
     int width = 0;
     int height = 0;
     int bits = 0;     // for each pixel, 4 or 8
-    int pictures = 0; // a T32 file can have several, and this is the first one's size
+    int pictures = 0; // a T32 file can have several, and this is the first one
+
+    // As the file has them. Its pixels are either in rows, or in pages, of which this many are next to each other.
+    Data pixels;
+    Data palette;
+    int pagesAcross = 0;
 };
 
 // Reads one texture, of any of the three kinds.
 bool ReadTexture(Data data, Texture* texture, std::string* error);
+
+// Gives the colour of each pixel, row by row from the top left on: red, green, blue and opacity, from the lowest byte
+// to the highest. An opacity of 0x80 is full. Pixels that the file leaves out are 0.
+std::vector<uint32_t> UnpackTexture(const Texture& texture);
 
 // Textures have a kind of pack of their own.
 bool ReadTexturePack(Data data, std::vector<Texture>* textures, std::string* error);

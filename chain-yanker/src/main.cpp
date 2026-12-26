@@ -29,7 +29,7 @@ static int Usage(const char* program) {
                  "  --game PATH        use this copy of the game instead of the saved one\n"
                  "  --config FILE      use this settings file\n"
                  "  --renderer NAME    draw with the graphics card (gpu) or the processor\n"
-                 "  --resolution 1-4   draw in this many times the PS2's resolution, with a graphics card\n"
+                 "  --resolution 1-4   draw in this many times the PS2's resolution\n"
                  "  --aspect W:H       the shape of the picture, from 4:3 to 4:1\n"
                  "  --headless         run without a window or sound hardware\n"
                  "  --log-input        print what the keyboard and gamepads do\n"

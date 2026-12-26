@@ -1,179 +1,42 @@
-/* Setting up the display. The decompilation has no C for these functions.
+/* Setting up the display and starting each picture. The decompilation has no C for these functions, or it writes to the
+ * PS2's registers.
  *
- * The game draws each picture into one buffer. At a vertical blank, a packet copies it
- * into another one, which is the one that's shown. The copy is made of three layers: the
- * picture at half its brightness, and at a quarter a little higher and a little lower. That
- * evens out neighbouring lines, so that they don't flicker on an interlaced television.
+ * The game draws each picture into one buffer. At a vertical blank it copies the picture into another one, which is the
+ * one that's shown, and makes it a little softer on the way, so that thin lines don't flicker on an interlaced
+ * television. The port's renderer has buffers of its own and shows a picture as it is.
  *
- * The PAL sizes are left out, and so is a mode that shows half as many lines: it needs
- * a flag that nothing in the decompilation sets. */
-#include "bindings/graphics.h"
-#include "bindings/graphics_packets.h"
+ * The PAL sizes are left out. */
 #include "game/data.h"
 #include "game/draw.h"
-#include "game/packet.h"
 #include "godhand/gameWork.h"
+#include "godhand/gsPacket.h"
 
-/* Where things are in video memory. A texture's address is 32 times this. The buffer
- * that's shown is at the start, where the game's program says. */
-enum { PICTURE = DRAWN_PICTURE, DEPTH = 0xF8 };
+/* The colour that the next picture starts with. */
+static unsigned int sBackground;
 
-enum { FORMAT_DEPTH_16 = 0x3A };
-
-/* Registers that the decompilation's headers don't name. This code uses the second
- * context, so that it leaves alone what the game draws with. */
-enum {
-    GS_XYZF2 = 0x04,
-    GS_TEX0_2 = 0x07,
-    GS_TEX1_2 = 0x15,
-    GS_XYOFFSET_2 = 0x19,
-    GS_ALPHA_2 = 0x43,
-    GS_TEST_2 = 0x48,
-    GS_PABE = 0x49
-};
-enum { SECOND = 0x200 };
-
-/* The registers for a picture, in 8-byte words from the start of the block. There are two
- * sets, for frames with an even and an odd number. What's drawn with has a set for each
- * of the chip's contexts, whose registers are in pairs of a value and a number. */
-enum { DISPLAY_SIZE = 5, SMODE2 = 1, DISPFB = 2, DISPLAY = 3 };
-static const int kDrawing[2][2] = {{12, 28}, {58, 74}};
-static const int kClearColor[2] = {48, 94};
-enum { FRAME = 0, ZBUF = 2 };
-#define DISPLAY_BUFFERS ((u64*)&D_007474A0.pad218[0x220 - 0x218])
-
-/* The textures that effects draw into. */
-typedef struct Target {
-    unsigned char isUsed;
-    unsigned char unk01;
-    unsigned char unk02;
-    unsigned short width;
-    unsigned short height;
-    int unk08;
-    u64 unk10;
-    u64 tex0;
-    u64 unk20[18];
-} Target;
-enum { TARGET_COUNT = 5 };
-extern Target D_00752780[TARGET_COUNT];
-
-int func_00309D40(int number); /* the logarithm to base 2, rounded up */
-
-static u64* Put(u64* p, int number, u64 value) {
-    p[0] = value;
-    p[1] = (u64)number;
-    return p + 2;
+/* Clears the video memory, which the port doesn't have. */
+void func_0030D258(void) {
 }
 
-static u64 Gray(unsigned int level) {
-    return level | level << 8 | level << 16 | 0x80000000u;
-}
-
-/* Copies the picture, this many sixteenths of a line lower. */
-static u64* PutCopy(u64* p, int lower) {
-    const int width = D_003C1180, height = D_003C118C;
-    const int left = GS_WINDOW_CENTER - width / 2;
-    const u64 top = (u64)((GS_WINDOW_CENTER - height / 2) * 16 + lower);
-    const u64 bottom = top + (u64)height * 16;
-    const u64 depth = 0x100;
-    p = Put(p, GS_SCISSOR_2, GS_SET_SCISSOR(0, width - 1, 0, height - 1));
-    p = Put(p, GS_UV, GS_SET_UV(8, 8));
-    p = Put(p, GS_XYZF2, GS_SET_XYZ(left * 16, top, depth));
-    p = Put(p, GS_UV, GS_SET_UV(width * 16 + 8, height * 16 + 8));
-    return Put(p, GS_XYZF2, GS_SET_XYZ((left + width) * 16, bottom, depth));
-}
-
-/* Makes the packet that copies the picture, and sets what depends on the screen's height. The
- * original can also be asked for half as many lines, and sets the size itself. */
+/* Sets what depends on the screen's height. The original also makes the packet that copies the picture. */
 void func_0030B870(int isHalf) {
-    GameWork* work = &D_007474A0;
-    u64* const start = (u64*)D_00752D80;
-    u64* p = start + 4;
-    const int shape = SPRITE | TEXTURED | IN_PIXELS | SECOND;
-    const int isSmooth = !(work->flags5D8 & 0x8000);
-    const int widthUnits = D_003C1180 / 64;
-    const unsigned int half = (unsigned int)D_003C3CCC;
-    const int* const drawing = kDrawing[work->field & 1];
     const float television = 480.0f;
     (void)isHalf;
     D_00586B80 = GS_WINDOW_CENTER - D_003C118C / 2;
     D_00586B88 = (float)D_003C118C / television;
-    sceGsSetHalfOffset(DISPLAY_BUFFERS + drawing[0], GS_WINDOW_CENTER, GS_WINDOW_CENTER, 0);
-    func_003960D0(DISPLAY_BUFFERS + drawing[1], GS_WINDOW_CENTER, GS_WINDOW_CENTER, 0);
-
-    p = Put(p, GS_FRAME_2, GS_SET_FRAME(D_003C3CC8[0], widthUnits, D_003C3CC8[1], 0));
-    p = Put(p, GS_TEXFLUSH, 0);
-    p = Put(p, GS_TEX1_2, 0);
-    p = Put(p, GS_PABE, 0);
-    p = Put(p, GS_ALPHA_2, GS_SET_ALPHA(1, 2, 2, 0, 0x80)); /* add */
-    p = Put(p, GS_TEST_2, GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTST_ALWAYS));
-    p = Put(p, GS_TEX0_2, GS_SET_TEX0(PICTURE * 32, widthUnits, 0, 9, 9, 1, 0, 0, 0, 0, 0, 0));
-    p = Put(p, GS_PRIM, (u64)shape);
-    p = Put(p, GS_RGBAQ, Gray(isSmooth ? half : 0x80));
-    p = Put(p, GS_XYOFFSET_2,
-            GS_SET_XYOFFSET((GS_WINDOW_CENTER - D_003C1180 / 2) * 16, (GS_WINDOW_CENTER - D_003C118C / 2) * 16));
-    p = PutCopy(p, 0);
-    if (isSmooth) {
-        p = Put(p, GS_PRIM, (u64)(shape | BLENDED));
-        p = Put(p, GS_RGBAQ, Gray((0x80 - half) / 2));
-        p = PutCopy(p, -D_003C3CD0);
-        p = PutCopy(p, D_003C3CD0);
-    }
-    p = Put(p, GS_TEST_2, GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTST_GEQUAL));
-
-    start[0] = DMA_END | (u64)((p - start) / 2 - 1);
-    start[1] = 0;
-    start[2] = GIF_ONE_REGISTER | GIF_LAST | (u64)((p - start) / 2 - 2);
-    start[3] = ANY_REGISTER;
 }
 
-static u64 Replace(u64 value, int first, int count, u64 with) {
-    const u64 mask = ((1ull << count) - 1) << first;
-    return (value & ~mask) | (with << first & mask);
-}
-
-/* Fills in the registers for both pictures: the defaults of the PS2's library, then what
- * the game changes. */
+/* Takes the colour for the next picture from the game work. The original fills in all of the display's registers. */
 void func_0030CB30(void) {
-    const GameWork* work = &D_007474A0;
-    u64* buffers = DISPLAY_BUFFERS;
-    int i, j;
-    func_00396158(buffers, 0, (short)D_003C1180, (short)D_003C118C, GS_ZTST_GEQUAL, FORMAT_DEPTH_16, 1);
-    for (i = 0; i < 2; i++) {
-        u64* shown = buffers + i * DISPLAY_SIZE;
-        shown[SMODE2] = Replace(shown[SMODE2], 1, 1, 0);
-        shown[DISPFB] = Replace(shown[DISPFB], 0, 9, 0);
-        shown[DISPFB] = Replace(shown[DISPFB], 15, 5, D_003C3CC8[1]);
-        /* Two fields of the game work move the picture on the television. */
-        shown[DISPLAY] = Replace(shown[DISPLAY], 0, 12, shown[DISPLAY] + (u64)(long long)work->unk57C);
-        shown[DISPLAY] = Replace(shown[DISPLAY], 12, 11, (shown[DISPLAY] >> 12) + (u64)(long long)work->unk580);
-        for (j = 0; j < 2; j++) {
-            u64* drawing = buffers + kDrawing[i][j];
-            drawing[FRAME] = Replace(drawing[FRAME], 0, 9, PICTURE);
-            drawing[FRAME] = Replace(drawing[FRAME], 24, 6, 0);
-            drawing[ZBUF] = Replace(drawing[ZBUF], 0, 9, DEPTH);
-        }
-        buffers[kClearColor[i]] = (u64)((unsigned int)work->bgColor & 0xFFFFFF) | 0x3F800000ull << 32;
-    }
+    sBackground = (unsigned int)D_007474A0.bgColor & 0xFFFFFF;
 }
 
-/* Describes the textures that effects draw into. */
+void func_0030CAA0(void) {
+    func_0030B870(0);
+    Draw_StartPicture(D_003C1180, D_003C118C, sBackground);
+    func_0030CB30();
+}
+
+/* Describes the textures that effects draw into. The port doesn't have any of those effects yet. */
 void func_0030CF10(void) {
-    /* The address, the format and the logarithm of the height. */
-    const unsigned int kinds[TARGET_COUNT][3] = {
-        {0, 0, 8}, {PICTURE * 32, 0, 8}, {0x1F00, 0xA, 4}, {D_003C11AC, 0, 8}, {0x1B00, 0, 8}};
-    const int widthUnits = (D_003C1180 + 63) / 64;
-    int i;
-    for (i = 0; i < TARGET_COUNT; i++) {
-        Target* target = &D_00752780[i];
-        target->isUsed = 1;
-        target->unk01 = 0xFF;
-        target->unk02 = 0;
-        target->width = (unsigned short)D_003C1180;
-        target->height = (unsigned short)D_003C118C;
-        target->unk08 = 0;
-        target->tex0 = GS_SET_TEX0(kinds[i][0], widthUnits, kinds[i][1], func_00309D40(D_003C1180), kinds[i][2], 1, 0,
-                                   0, 0, 0, 0, 0);
-        target->unk20[0] = 0;
-    }
 }

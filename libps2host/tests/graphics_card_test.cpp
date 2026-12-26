@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
 #include <initializer_list>
 #include <random>
 #include <string>
@@ -482,76 +481,20 @@ static void TestMany() {
     CHECK(PixelAt(0, 2) == 400 && PixelAt(199, 2) == 599);
 }
 
-// In a window, the picture goes from the card straight to the screen, in all of its pixels.
-// Whether the window changes pictures only between two of the display's.
-static bool WaitsForDisplay() {
-    SDL_Window** windows = SDL_GetWindows(nullptr);
-    CHECK(windows && windows[0]);
-    int interval = 0;
-    CHECK(SDL_GetRenderVSync(SDL_GetRenderer(windows[0]), &interval));
-    SDL_free(windows);
-    return interval == 1;
-}
-
-static void TestWindow() {
-    SDL_DestroyGPUDevice(device);
-    CHECK(SetVideo({true, 2, 16, 9}));
-    CHECK(OpenWindow("Test"));
-    CHECK(WaitsForDisplay());
-    CHECK(GetRenderer().GetScale().across == 32 && GetRenderer().GetScale().down == 24);
-    for (int frame = 0; frame < 5; frame++) {
-        ResetGraphics();
-        Start();
-        Rectangle(0xFF, 0, 0, kWidth / 2, kHeight);
-        Rectangle(frame % 2 == 0 ? 0xFF00 : 0xFF0000, kWidth / 2, 0, kWidth, kHeight / 2);
-        WriteDisplayRegister(kPmode, 2);
-        WriteDisplayRegister(kDispFb2, kWidthUnits << 9);
-        WriteDisplayRegister(kDisplay2, static_cast<U64>(kWidth - 1) << 32 | static_cast<U64>(kHeight - 1) << 44);
-        ShowDisplay();
-        CHECK(UpdateWindow());
-    }
-    const std::string path =
-        (std::filesystem::temp_directory_path() / ("ps2host-" + std::to_string(SDL_GetTicksNS()) + ".png")).string();
-    CHECK(SaveWindowImage(path.c_str()));
-    SDL_Surface* surface = SDL_LoadPNG(path.c_str());
-    std::filesystem::remove(path);
-    CHECK(surface);
-    // The system makes the window smaller if the screen is, and then there are bars around the picture.
-    const int width = std::min(surface->w, surface->h * 16 / 9), height = std::min(surface->h, surface->w * 9 / 16);
-    const auto at = [&](int x, int y) {
-        Uint8 r, g, b;
-        CHECK(SDL_ReadSurfacePixel(surface, (surface->w - width) / 2 + width * x / 100,
-                                   (surface->h - height) / 2 + height * y / 100, &r, &g, &b, nullptr));
-        return r << 16 | g << 8 | b;
-    };
-    CHECK(at(2, 2) == 0xFF0000 && at(48, 98) == 0xFF0000 && at(52, 2) == 0x00FF00 && at(98, 48) == 0x00FF00);
-    CHECK(at(52, 52) == 0 && at(98, 98) == 0);
-    SDL_DestroySurface(surface);
-    CloseWindow();
-
-    // The same when the processor draws.
-    CHECK(SetVideo({false, 1, 4, 3}));
-    CHECK(OpenWindow("Test"));
-    CHECK(WaitsForDisplay());
-    CloseWindow();
-}
-
 int main(int argc, char** argv) {
     device = OpenTestDevice(kShaderFormat);
     if (argc == 3 && std::strcmp(argv[1], "same") == 0) {
         TestSame(std::atoi(argv[2]));
     } else {
-        const TestCase cases[] = {
-            {"wide", TestWide},     {"copy", TestCopy}, {"opacity", TestOpacity}, {"other-formats", TestOtherFormats},
-            {"memory", TestMemory}, {"many", TestMany}, {"window", TestWindow}};
+        const TestCase cases[] = {{"wide", TestWide},       {"copy", TestCopy},
+                                  {"opacity", TestOpacity}, {"other-formats", TestOtherFormats},
+                                  {"memory", TestMemory},   {"many", TestMany}};
         const int result = RunCase(cases, argc, argv);
         if (result != 0) {
             return result;
         }
     }
-    if (SDL_WasInit(SDL_INIT_VIDEO) != 0) { // the window's test has closed everything
-        SetRenderer(nullptr);
-        SDL_DestroyGPUDevice(device);
-    }
+    SetRenderer(nullptr);
+    SDL_DestroyGPUDevice(device);
     return 0;
 }

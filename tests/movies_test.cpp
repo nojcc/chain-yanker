@@ -17,7 +17,6 @@
 #include "made_up_movie.h"
 #include "ps2host/audio.h"
 #include "ps2host/memory.h"
-#include "ps2host/mpeg.h"
 #include "ps2host/time.h"
 
 constexpr int kPartition = 0x80;
@@ -80,23 +79,21 @@ static void* Create() {
     limits.width = kWidth;
     limits.height = kHeight;
     limits.pictures = 3;
-    limits.layout = MOVIE_LAYOUT_COLUMNS;
+    limits.layout = MOVIE_LAYOUT;
     return func_00343E28(&limits);
 }
 
 static bool HasColours(const MoviePicture& picture) {
     const unsigned int* pixels = static_cast<const unsigned int*>(Ps2Host::PointerTo(picture.address));
-    for (int column = 0; column < kWidth / 16; column++) {
-        for (int row = 0; row < kHeight / 16; row++) {
-            const std::array<int, 3> colour = MovieColour(picture.number, column, row);
-            const std::vector<unsigned char> brightness(256, static_cast<unsigned char>(colour[0])),
-                blue(64, static_cast<unsigned char>(colour[1])), red(64, static_cast<unsigned char>(colour[2]));
-            unsigned int expected[256];
-            Ps2Host::ConvertMpegBlock({16, 16, brightness.data(), blue.data(), red.data(), 1, 1}, 0, 0, expected);
-            if (!std::equal(expected, expected + 256, pixels)) {
-                return false;
+    for (int row = 0; row < kHeight / 16; row++) {
+        for (int column = 0; column < kWidth / 16; column++) {
+            const uint32_t colour = MoviePixel(picture.number, column, row);
+            for (int y = 0; y < 16; y++) {
+                const unsigned int* start = pixels + (row * 16 + y) * kWidth + column * 16;
+                if (std::count(start, start + 16, colour) != 16) {
+                    return false;
+                }
             }
-            pixels += 256;
         }
     }
     return true;
@@ -357,7 +354,7 @@ static void TestErrors() {
     limits.height = kHeight;
     limits.pictures = 3;
     CHECK(func_00343E28(&limits) == nullptr); // another layout
-    limits.layout = MOVIE_LAYOUT_COLUMNS;
+    limits.layout = MOVIE_LAYOUT;
     limits.pictures = 100;
     CHECK(func_00343E28(&limits) == nullptr);
 

@@ -20,7 +20,7 @@ add_cases(graphics_test memory formats broken display sprite depth short-depth s
 add_cases(drawing_test rectangles triangles blend opacity depth textures sizes)
 # The same with a graphics card, which "same" compares with the processor. These are skipped where there is none that
 # can do it.
-foreach(case rectangles triangles blend opacity depth textures sizes same)
+foreach(case rectangles triangles blend opacity depth textures sizes same window)
     add_test(NAME drawing_test.card.${case} COMMAND drawing_test ${case} card)
     set_tests_properties(drawing_test.card.${case} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endforeach()
@@ -39,7 +39,7 @@ endfunction()
 add_graphics_card_cases(graphics_test "all 1" "all 2" "all 3" "all 4")
 add_cases(graphics_card_test)
 add_graphics_card_cases(graphics_card_test "same 1" "same 2" "same 3" "same 4" wide copy opacity other-formats
-                        memory many window)
+                        memory many)
 
 add_cases(input_test keyboard merge describe gamepad taps log)
 add_cases(audio_test blocks replace streams mix volume device)

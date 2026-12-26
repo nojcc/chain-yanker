@@ -6,12 +6,8 @@
 extern "C" {
 #endif
 
-/* Copies the font that FileBuf_init loaded to video memory. The original has the
- * code to draw text but none that does this. */
-void Game_LoadFont(void);
-
 /* Lets the next frame print, which has a limit on how many characters it draws. The
- * original never does this either. */
+ * original never does this. */
 void Game_ResetText(void);
 
 /* Prints at x and y on the screen, in one of 8 colours. The group chooses which text

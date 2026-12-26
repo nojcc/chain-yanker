@@ -1,6 +1,7 @@
 /* The functions that the game's code calls and that aren't translated with it. Their pointers have
  * 8 bytes, so the build makes a function for each one that converts what it takes and returns. */
 #include "bindings/cri.h"
+#include "bindings/drawing.h"
 #include "bindings/files.h"
 #include "bindings/graphics.h"
 #include "bindings/kernel.h"

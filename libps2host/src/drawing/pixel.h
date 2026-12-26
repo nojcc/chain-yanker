@@ -35,8 +35,9 @@ PIXEL_CODE Colour Multiply(Colour texel, Colour colour) {
 }
 
 PIXEL_CODE bool PassesOpacityTest(uint test, uint level, float opacity) {
-    // Whole numbers that rounding made a little too low count as they should.
-    const uint value = uint(opacity * 255.0f + 1.0f / 64.0f);
+    // A whole number that rounding made a little too low still counts as that number. A texture's opacity times a
+    // shape's is a multiple of 1 / 128.
+    const uint value = uint(opacity * 255.0f + 1.0f / 256.0f);
     switch (test) {
     case 0u:
         return false;

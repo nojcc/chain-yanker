@@ -1,4 +1,4 @@
-// What the graphics chip needs from the window.
+// What the renderers need from the window.
 #ifndef PS2HOST_VIDEO_WINDOW_H
 #define PS2HOST_VIDEO_WINDOW_H
 

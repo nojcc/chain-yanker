@@ -1,9 +1,5 @@
 /* The parts of the game's movie code that the decompilation has no C for: the lists of
- * movies, and what happens to a movie each frame.
- *
- * CRI's player gives the picture as columns that are 16 pixels wide. The packet copies them
- * to video memory one by one, next to each other, and then draws a rectangle with that
- * texture. */
+ * movies, and what happens to a movie each frame. */
 #include "game/movie.h"
 
 #include <stddef.h>
@@ -15,9 +11,10 @@
 #include "game/data.h"
 #include "game/draw.h"
 #include "game/game.h"
-#include "game/packet.h"
 #include "game/text.h"
 #include "godhand/gameWork.h"
+#include "godhand/gsPacket.h"
+#include "ps2/libc.h"
 
 _Static_assert(sizeof(MoviePlace) == sizeof(((cMovieTrack*)0)->unk20) &&
                    sizeof(MovieVolume) == sizeof(((cMovieTrack*)0)->unk44) &&
@@ -40,24 +37,15 @@ enum { FIRST_TO_SKIP = 31 };
 /* What cMovie_Start sets in flags5E0 for a movie with MOVIE_CLIP_LOCK_PAD. */
 #define LOCKED 0xFD800000u
 
-/* The rectangle's depth, which is in front of everything else. */
-#define DEPTH 65500.0f
-
-/* The parts of a packet, in bytes: the start, one for each column, and the rest. */
-enum { COLUMN_WIDTH = 16, PACKET_START = 0x40, PACKET_COLUMN = 0x60, COLUMN_TAG = 0x50, PACKET_REST = 0x120 };
-
-/* The list for the packet. */
-enum { LIST_MOVIE = 6 };
+/* The picture's depth, which is in front of everything else, and the list for it. */
+enum { DEPTH = 65500, LIST_MOVIE = 6 };
 
 void* func_002B48F0(void* self);
 void* func_002D36E8(void* track);
 int func_002D3D88(cMovieTrack* track);
 int func_002D4248(cMovieTrack* track);
 int func_002D42B0(cMovieTrack* track);
-int func_00309D40(int n);
-int Tim2CalcBufWidth(unsigned int psm, int w);
 int SdeSystemOutModeGet(void);
-void func_0031A650(void* lists, int list, unsigned int priority, void* first, void* last);
 
 static MwsfHn* Player(const cMovieTrack* track) {
     return (MwsfHn*)track->handle;
@@ -75,7 +63,7 @@ static void SetClip(cMovieClip* clip, const char* name, int width, int rate, int
                     unsigned int flags) {
     MovieSettings* settings = (MovieSettings*)(void*)clip->unk04;
     const MovieSettings values = {
-        (short)width, 448,           {0, 0, (short)D_003C1180, (short)D_003C118C}, rate, MOVIE_LAYOUT_COLUMNS, 1, 2, 3,
+        (short)width, 448,           {0, 0, (short)D_003C1180, (short)D_003C118C}, rate, MOVIE_LAYOUT, 1, 2, 3,
         volume,       surroundVolume};
     clip->name = name;
     *settings = values;
@@ -156,124 +144,35 @@ int func_002D3C78(cMovieTrack* track, const char** name) {
     return 1;
 }
 
-/* The two corners of the picture on the screen, as the graphics chip takes them. */
-static void FindCorners(cMovieTrack* track, int corners[2][4]) {
-    const MoviePlace* place = Place(track);
-    const float left = place->x, top = place->y;
-    _Alignas(16) float corner[2][4] = {
-        {left, top, DEPTH, 1.0f}, {(float)(place->x + place->width), (float)(place->y + place->height), DEPTH, 1.0f}};
-    int i;
-    for (i = 0; i < 2; i++) {
-        sceVu0FTOI4Vector(corners[i], corner[i]);
-        corners[i][0] += (GS_WINDOW_CENTER - D_003C1180 / 2) << 4;
-        corners[i][1] += D_00586B80 << 4;
-    }
-}
-
-static u64 PackCorner(const int* corner) {
-    return GS_SET_XYZ(corner[0], corner[1], corner[2] >> 4);
-}
-
-/* A column's size, in units of 16 bytes. */
-static unsigned int ColumnSize(const cMovieTrack* track) {
-    return (unsigned int)track->h * COLUMN_WIDTH * 4 / 16;
-}
-
-/* The tag in a packet that sends a column's pixels. */
-static u64* ColumnTag(char* packet, int column) {
-    return (u64*)(void*)(packet + PACKET_START + column * PACKET_COLUMN + COLUMN_TAG);
+static Shape* ShapeOf(const cMovieTrack* track, int odd) {
+    return (Shape*)track->stm[odd & 1];
 }
 
 /* The original has another way for a layout with half as many lines, which no movie uses. */
 void func_002D45B0(cMovieTrack* track, int odd) {
-    char* const packet = track->stm[odd & 1];
-    u64* p = (u64*)(void*)packet;
-    const int columns = track->w / COLUMN_WIDTH;
-    const unsigned int size = ColumnSize(track);
-    const u64 bufferWidth = (u64)Tim2CalcBufWidth(0, track->w);
-    _Alignas(16) int corners[2][4];
+    const MoviePlace* place = Place(track);
+    Shape* shape = ShapeOf(track, odd);
     int i;
-    FindCorners(track, corners);
-    p[0] = DMA_CNT | 3;
-    p[1] = WORDS(VIF_FLUSH, VIF_DIRECT | 3);
-    p[2] = GIF_ONE_REGISTER | GIF_LAST | 2;
-    p[3] = ANY_REGISTER;
-    p[4] = (u64)D_003C11AC << 32 | bufferWidth << 48;
-    p[5] = GS_BITBLTBUF;
-    p[6] = WORDS(COLUMN_WIDTH, track->h);
-    p[7] = GS_TRXREG;
-    for (i = 0; i < columns; i++) {
-        p = (u64*)(void*)(packet + PACKET_START + i * PACKET_COLUMN);
-        p[0] = DMA_CNT | 4;
-        p[1] = WORDS(VIF_FLUSH, VIF_DIRECT | 4);
-        p[2] = GIF_ONE_REGISTER | GIF_LAST | 2;
-        p[3] = ANY_REGISTER;
-        p[4] = (u64)(i * COLUMN_WIDTH) << 32;
-        p[5] = GS_TRXPOS;
-        p[6] = 0;
-        p[7] = GS_TRXDIR;
-        p[8] = GIF_IMAGE | GIF_LAST | size;
-        p[9] = 0;
-        p[10] = DMA_REF | size;
-        p[11] = WORDS(0, VIF_DIRECT | size);
+    memset(shape, 0, sizeof(*shape));
+    shape->width = track->w;
+    shape->height = track->h;
+    shape->blend = DRAW_MIX;
+    shape->isSmooth = 1;
+    shape->test = GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, GS_ZTST_ALWAYS); /* only what isn't transparent */
+    for (i = 0; i < 4; i++) {
+        const int isRight = i & 1, isBottom = i >> 1;
+        const float corner[4] = {(float)(place->x + isRight * place->width),
+                                 (float)(place->y + isBottom * place->height), (float)DEPTH, 1.0f};
+        Game_SetCorner(&shape->corners[i], corner, (float)isRight, (float)isBottom, 0x80808080);
     }
-    p = (u64*)(void*)(packet + PACKET_START + columns * PACKET_COLUMN);
-    p[0] = DMA_CNT | 2;
-    p[1] = WORDS(0, VIF_DIRECT | 2);
-    p[2] = GIF_ONE_REGISTER | GIF_LAST | 1;
-    p[3] = ANY_REGISTER;
-    p[4] = GS_TEXFLUSH_DATA;
-    p[5] = GS_TEXFLUSH;
-    p[6] = DMA_CNT | 14;
-    p[7] = WORDS(VIF_FLUSH, VIF_DIRECT | 14);
-    p[8] = GIF_ONE_REGISTER | 7;
-    p[9] = ANY_REGISTER;
-    p[10] = GS_TEXFLUSH_DATA;
-    p[11] = GS_TEXFLUSH;
-    p[12] = GS_SET_ALPHA(0, 1, 0, 1, 0);
-    p[13] = GS_ALPHA_1;
-    p[14] = GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, GS_ZTST_ALWAYS);
-    p[15] = GS_TEST_1;
-    p[16] = GS_SET_CLAMP(1, 1, 0, 0, 0, 0);
-    p[17] = GS_CLAMP_1;
-    p[18] =
-        GS_SET_TEX0(D_003C11AC, bufferWidth, 0, func_00309D40(track->w), func_00309D40(track->h), 1, 0, 0, 0, 0, 0, 0);
-    p[19] = GS_TEX0_1;
-    p[20] = 1 << 5 | 1 << 6; /* smooth when it's larger and when it's smaller */
-    p[21] = GS_TEX1_1;
-    p[22] = 0x8000;
-    p[23] = GS_TEXA;
-    p[24] = GIF_ONE_REGISTER | GIF_SHAPE(SPRITE | TEXTURED | BLENDED | IN_PIXELS) | GIF_LAST | 5;
-    p[25] = ANY_REGISTER;
-    p[26] = 0x80808080 | 1ull << 32;
-    p[27] = GS_RGBAQ;
-    p[28] = GS_SET_UV(0, 0);
-    p[29] = GS_UV;
-    p[30] = PackCorner(corners[0]);
-    p[31] = GS_XYZ3;
-    p[32] = GS_SET_UV(track->w << 4, track->h << 4);
-    p[33] = GS_UV;
-    p[34] = PackCorner(corners[1]);
-    p[35] = GS_XYZ2;
-    p[36] = DMA_END;
-    p[37] = WORDS(VIF_FLUSH, 0);
 }
 
 void func_002D4340(cMovieTrack* track) {
-    char* const packet = track->stm[D_007474A0.frame & 1];
-    const int columns = track->w / COLUMN_WIDTH;
-    const unsigned int size = ColumnSize(track);
-    _Alignas(16) int corners[2][4];
-    int i;
-    if (track->cell18 == 0) {
-        return;
+    Shape* shape = ShapeOf(track, D_007474A0.frame);
+    if (track->cell18 != 0) {
+        shape->image = (const void*)track->cell18;
+        Game_QueueShape(shape, LIST_MOVIE, (unsigned int)(0x400 - (DEPTH >> 8)) & 0xFFF);
     }
-    for (i = 0; i < columns; i++) {
-        ColumnTag(packet, i)[0] = WORDS(DMA_REF | size, (unsigned int)track->cell18 + (unsigned int)i * size * 16);
-    }
-    FindCorners(track, corners);
-    func_0031A650(D_00754C80, LIST_MOVIE, (unsigned int)(0x400 - (corners[0][2] >> 8)) & 0xFFF, packet,
-                  packet + PACKET_START + columns * PACKET_COLUMN + PACKET_REST);
 }
 
 /* Takes the player's next picture, if it has one, and draws the last one that it gave.

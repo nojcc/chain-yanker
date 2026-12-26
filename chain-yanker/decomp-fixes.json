@@ -20,12 +20,6 @@
       "to": "    idx = KeyRec_findSegment(curve, t, unused, keys);\n"
     },
     {
-      "file": "cod/0015ddf8.c",
-      "why": "Each of these is 128 bits on the PS2.",
-      "from": "    long long qw[6];                    /* 128-bit in SN */",
-      "to": "    struct { long long low, high; } qw[6];                    /* 128-bit in SN */"
-    },
-    {
       "file": "cod/0016acd0.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "int func_00373D90(void *a0, int a1, void *a2, int a3)",
@@ -138,12 +132,6 @@
       "why": "The port doesn't play sequences.",
       "from": "    if (n->kind & 8) {\n        UpdateSequenceNode_373430(&D_0076A600[n->id]);\n        ResetNodeData_3733C8(&D_0076A600[n->id]);\n        SdeVmngClose(n);",
       "to": "    if (n->kind & 8) {\n        SdeVmngClose(n);"
-    },
-    {
-      "file": "cod/00395430.c",
-      "why": "Leaves out a message about a wrong argument.",
-      "from": "        func_003B1F28(D_0045DC20);\n",
-      "to": ""
     }
   ]
 }

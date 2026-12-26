@@ -10,11 +10,24 @@
 #include "made_up_game.h"
 #include "made_up_sound.h"
 #include "made_up_video.h"
+#include "ps2host/mpeg.h"
 
 // Brightness, blue and red.
 inline std::array<int, 3> MovieColour(int picture, int column, int row) {
     return {32 + (picture * 37 + column * 11 + row * 53) % 192, 64 + (picture * 29 + row * 17) % 128,
             64 + (picture * 13 + column * 23) % 128};
+}
+
+// What the library makes of that: the colour of all the block's pixels.
+inline uint32_t MoviePixel(int picture, int column, int row) {
+    const std::array<int, 3> colour = MovieColour(picture, column, row);
+    std::array<unsigned char, 256> brightness, blue, red;
+    brightness.fill(static_cast<unsigned char>(colour[0]));
+    blue.fill(static_cast<unsigned char>(colour[1]));
+    red.fill(static_cast<unsigned char>(colour[2]));
+    std::array<unsigned int, 256> pixels;
+    Ps2Host::ConvertMpegPicture({16, 16, brightness.data(), blue.data(), red.data(), 1, 1}, pixels.data(), 16);
+    return pixels[0];
 }
 
 // Every third picture comes ahead of the two that are shown before it, as in most movies.

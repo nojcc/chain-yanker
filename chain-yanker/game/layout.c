@@ -1,7 +1,6 @@
 /* The parts of the layout code that the decompilation has no C for. */
 #include "game/layout.h"
 
-#include "game/data.h"
 #include "game/draw.h"
 #include "godhand/cIDBaseAnim.h"
 #include "godhand/drawPrim.h"
@@ -207,7 +206,7 @@ void* func_002C5EA8(cScrSpriteDraw* draw, void* tex, unsigned int color, int ali
     config.v1 = v1;
     color = Scale(color, 24, draw->alphaScale) | Scale(color, 16, draw->blueScale) | Scale(color, 8, draw->greenScale) |
             Scale(color, 0, draw->redScale);
-    packet = Gp_draw_polyFT4(corners, color, 1, tex, D_003C11B0, LAYOUT_PALETTE, &config, draw->colorNo, draw->fontNo);
+    packet = Gp_draw_polyFT4(corners, color, 1, tex, 0, 0, &config, draw->colorNo, draw->fontNo);
     if (packet != NULL) {
         packet[POLY_FT4_TEST] = SCR_PKT_TAG; /* ignore the depth of what's behind it */
     }

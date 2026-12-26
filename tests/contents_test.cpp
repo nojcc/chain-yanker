@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -116,7 +117,7 @@ static bool Is(const Bytes& data, int width, int height, int bits, int pictures)
     Files::Texture texture;
     std::string error;
     return Files::ReadTexture(data, &texture, &error) && texture.width == width && texture.height == height &&
-           texture.bits == bits && texture.pictures == pictures && Copy_IsTexture(data.data(), data.size());
+           texture.bits == bits && texture.pictures == pictures;
 }
 
 // A file whose pixels are arranged for the chip. The headers are those of TIM2.
@@ -131,20 +132,19 @@ static Bytes MakeArranged(int type, int width, int height) {
 static void TestTextures() {
     const Bytes tim2 = MakeImage(4, 32, 16, Bytes(256), Bytes(64));
     const Bytes aligned = MakeImage(5, 16, 16, Bytes(256), Bytes(1024), true);
-    const Bytes arranged = MakeArranged(5, 128, 32);
+    const Bytes arranged = MakeArranged(5, 128, 64);
     const Bytes image = MakeUpload(0, 1, 64, 32, Bytes(8192)), palette = MakeUpload(0, 1, 16, 16, Bytes(1024));
     const Bytes prepared = MakePrepared(7, 6, 8, image, {palette, palette, palette});
     CHECK(Is(tim2, 32, 16, 4, 1));
     CHECK(Is(aligned, 16, 16, 8, 1));
-    CHECK(Is(arranged, 128, 32, 8, 1));
-    CHECK(Is(MakeArranged(4, 64, 64), 64, 64, 4, 1));
+    CHECK(Is(arranged, 128, 64, 8, 1));
+    CHECK(Is(MakeArranged(4, 256, 128), 256, 128, 4, 1));
     CHECK(Is(prepared, 128, 64, 8, 3));
-    CHECK(Is(MakePrepared(5, 5, 4, MakeUpload(0x14, 1, 32, 32, Bytes(512)), {palette}), 32, 32, 4, 1));
+    CHECK(Is(MakePrepared(5, 5, 4, image, {palette}), 32, 32, 4, 1));
 
     const auto change = [&prepared](size_t offset, uint32_t value) {
         Bytes data = prepared;
         Put32(&data, offset, value);
-        CHECK(!Copy_IsTexture(data.data(), data.size()));
         return Refusal(Files::ReadTexture, data);
     };
     const size_t first = 0x70, copy = first + 0x10; // its list of images, and the copy
@@ -160,6 +160,13 @@ static void TestTextures() {
     CHECK(Mentions(change(copy + 0x30, 65), "incomplete"));           // wider than its pixels
     CHECK(Mentions(change(copy + 0x50, 0x8000 | 513), "incomplete")); // more pixels than its size
     CHECK(Mentions(Refusal(Files::ReadTexture, Bytes(prepared.begin(), prepared.end() - 1)), "incomplete"));
+    // Copies of another shape than all the game's files have
+    const Bytes half = MakeUpload(0, 1, 32, 64, Bytes(8192)), small = MakeUpload(0, 1, 8, 2, Bytes(64));
+    CHECK(Mentions(Refusal(Files::ReadTexture, MakePrepared(7, 6, 8, half, {palette})), "incomplete"));
+    CHECK(Mentions(Refusal(Files::ReadTexture, MakePrepared(7, 6, 4, image, {small})), "incomplete"));
+    for (const Bytes& part : {MakeArranged(5, 128, 32), MakeArranged(5, 64, 64), MakeArranged(4, 128, 64)}) {
+        CHECK(Mentions(Refusal(Files::ReadTexture, part), "whole pages"));
+    }
 
     // A pack: the offsets, then a number of 64 bits for each.
     Bytes pack = Words({0x00584D54, 3, 0, 0, 0x40, 0, 0, 0, 7, 0, 8, 0, 9, 0, 0, 0});
@@ -173,7 +180,7 @@ static void TestTextures() {
     std::vector<Files::Texture> textures;
     std::string error;
     CHECK(Files::ReadTexturePack(pack, &textures, &error) && textures.size() == 3);
-    CHECK(textures[0].width == 32 && textures[1].height == 32 && textures[2].pictures == 3);
+    CHECK(textures[0].width == 32 && textures[1].height == 64 && textures[2].pictures == 3);
     CHECK(Mentions(Refusal(Files::ReadTexture, pack), "pack"));
     CHECK(Refusal(Files::ReadTexturePack, tim2) != "");
     for (const uint32_t place : {0x10u, 0x48u, static_cast<uint32_t>(places[2]), 0xFFFFFFF0u}) {
@@ -185,14 +192,154 @@ static void TestTextures() {
     bad[places[1] + 0x23] = 3;
     CHECK(Mentions(Refusal(Files::ReadTexturePack, bad), "number 1"));
 
+    // What is read to unpack a texture only depends on these numbers, so once is enough for each combination of them.
+    std::set<std::vector<ptrdiff_t>> unpacked;
     const auto read = [&](Data data) {
         Files::Texture texture;
-        Files::ReadTexture(data, &texture, &error);
+        if (Files::ReadTexture(data, &texture, &error) &&
+            unpacked
+                .insert({std::ssize(data), texture.width, texture.height, texture.bits, texture.pagesAcross,
+                         texture.pixels.data() - data.data(), std::ssize(texture.pixels),
+                         texture.palette.data() - data.data(), std::ssize(texture.palette)})
+                .second) {
+            const size_t count = static_cast<size_t>(texture.width) * static_cast<size_t>(texture.height);
+            CHECK(Files::UnpackTexture(texture).size() == count);
+        }
         Files::ReadTexturePack(data, &textures, &error);
     };
     for (const Bytes& each : {tim2, aligned, arranged, prepared, pack}) {
         TryDamage(each, read);
     }
+}
+
+static std::vector<uint32_t> Unpack(const Bytes& file) {
+    Files::Texture texture;
+    std::string error;
+    CHECK(Files::ReadTexture(file, &texture, &error));
+    return Files::UnpackTexture(texture);
+}
+
+// A palette whose colours are their own numbers. In every 32 of its 256 colours, the second and the third 8 trade
+// places. A T32 file with 16 colours has the first two rows of that.
+static Bytes MakeNumbers() {
+    Bytes palette(1024);
+    for (uint32_t i = 0; i < 256; i++) {
+        Put32(&palette, (i % 32 / 8 == 1 ? i + 8 : i % 32 / 8 == 2 ? i - 8 : i) * 4, i);
+    }
+    return palette;
+}
+
+// Finds where each pixel of a texture is in its file, counted in pixels. It makes files whose pixels are parts of the
+// numbers of their places.
+static std::vector<uint32_t> FindPlaces(int bits, size_t size, const std::function<Bytes(const Bytes&)>& make) {
+    std::vector<uint32_t> places;
+    for (int shift = 0; shift < 16; shift += bits) {
+        Bytes pixels(size);
+        for (size_t i = 0; i < size * 8 / static_cast<size_t>(bits); i++) {
+            const size_t part = i >> shift & ((1u << bits) - 1);
+            pixels[i * static_cast<size_t>(bits) / 8] |=
+                static_cast<unsigned char>(bits == 4 ? part << i % 2 * 4 : part);
+        }
+        const std::vector<uint32_t> found = Unpack(make(pixels));
+        places.resize(found.size());
+        for (size_t i = 0; i < found.size(); i++) {
+            places[i] |= found[i] << shift;
+        }
+    }
+    return places;
+}
+
+// Whether a texture has every pixel of its file once.
+static bool HasAll(std::vector<uint32_t> places) {
+    std::sort(places.begin(), places.end());
+    for (uint32_t i = 0; i < places.size(); i++) {
+        if (places[i] != i) {
+            return false;
+        }
+    }
+    return true;
+}
+
+struct Place {
+    int x, y;
+    uint32_t place;
+};
+
+static bool HasPlaces(const std::vector<uint32_t>& places, int width, const std::vector<Place>& expected) {
+    return std::all_of(expected.begin(), expected.end(), [&](const Place& each) {
+        return places[static_cast<size_t>(each.y * width + each.x)] == each.place;
+    });
+}
+
+// The places were worked out by hand from the way the PS2's graphics chip arranges its memory.
+static void TestPixels() {
+    const Bytes numbers = MakeNumbers(), palette = MakeUpload(0, 1, 16, 16, numbers);
+    Bytes few(64);
+    for (uint32_t i = 0; i < 16; i++) {
+        Put32(&few, i * 4, i);
+    }
+    const auto arrange = [](Bytes image) {
+        image[3] = '3';
+        image[5] = 6;
+        return image;
+    };
+
+    // In rows, the first of two pixels in a byte has the lower half.
+    std::vector<uint32_t> places =
+        FindPlaces(8, 32 * 16, [&](const Bytes& pixels) { return MakeImage(5, 32, 16, pixels, numbers); });
+    CHECK(HasAll(places) && std::is_sorted(places.begin(), places.end()));
+    places = FindPlaces(4, 32 * 16 / 2, [&](const Bytes& pixels) { return MakeImage(4, 32, 16, pixels, few); });
+    CHECK(HasAll(places) && std::is_sorted(places.begin(), places.end()));
+
+    // One page of 128 by 64 pixels, in blocks of 16 by 16
+    const std::vector<Place> bytes = {{0, 0, 0},   {1, 0, 4},     {8, 0, 2},      {0, 1, 256},
+                                      {0, 2, 17},  {4, 2, 1},     {0, 4, 528},    {0, 6, 513},
+                                      {16, 0, 32}, {0, 16, 2048}, {15, 15, 1823}, {127, 63, 8191}};
+    places = FindPlaces(8, 8192, [&](const Bytes& pixels) { return arrange(MakeImage(5, 128, 64, pixels, numbers)); });
+    CHECK(HasAll(places) && HasPlaces(places, 128, bytes));
+    const auto prepare = [&](int widthPower, int heightPower, int bits, uint32_t across, uint32_t down) {
+        return FindPlaces(bits, across * down * 4, [&](const Bytes& pixels) {
+            return MakePrepared(widthPower, heightPower, bits, MakeUpload(0, 1, across, down, pixels), {palette});
+        });
+    };
+    CHECK(prepare(7, 6, 8, 64, 32) == places);
+
+    // One of 128 by 128 pixels, in blocks of 32 by 16
+    const std::vector<Place> halves = {{0, 0, 0},      {8, 0, 2},   {24, 0, 6},    {0, 2, 33},
+                                       {31, 15, 3647}, {0, 16, 64}, {32, 0, 4096}, {127, 127, 16383}};
+    places = FindPlaces(4, 8192, [&](const Bytes& pixels) { return arrange(MakeImage(4, 128, 128, pixels, few)); });
+    CHECK(HasAll(places) && HasPlaces(places, 128, halves));
+    CHECK(prepare(7, 7, 4, 64, 32) == places);
+
+    // Two pages that are next to each other in the file, or one after the other
+    places = FindPlaces(8, 16384, [&](const Bytes& pixels) { return arrange(MakeImage(5, 256, 64, pixels, numbers)); });
+    CHECK(HasAll(places) &&
+          HasPlaces(places, 256, {{0, 0, 0}, {1, 0, 4}, {128, 0, 256}, {0, 1, 512}, {255, 63, 16383}}));
+    CHECK(prepare(8, 6, 8, 128, 32) == places);
+    places = prepare(8, 6, 8, 64, 64);
+    CHECK(HasAll(places) && HasPlaces(places, 256, {{0, 0, 0}, {0, 1, 256}, {128, 0, 8192}, {255, 63, 16383}}));
+
+    // A texture that is smaller than a page, and one that is larger than its file
+    CHECK(HasPlaces(prepare(5, 4, 4, 64, 32), 32, {{0, 0, 0}, {8, 0, 2}, {0, 2, 33}, {31, 15, 3647}}));
+    const std::vector<uint32_t> part =
+        Unpack(MakePrepared(7, 7, 8, MakeUpload(0, 1, 64, 32, Bytes(8192, 9)), {palette}));
+    CHECK(std::count(part.begin(), part.begin() + 8192, 9u) == 8192 &&
+          std::count(part.begin() + 8192, part.end(), 0u) == 8192);
+
+    // Every number of a colour, where the palette's own colours are the numbers of their places
+    Bytes entries(1024), all;
+    for (uint32_t i = 0; i < 256; i++) {
+        Put32(&entries, i * 4, i);
+        all.push_back(static_cast<unsigned char>(i));
+    }
+    const std::vector<uint32_t> colors = Unpack(MakeImage(5, 16, 16, all, entries));
+    for (const auto& [number, entry] :
+         {std::pair{0u, 0u}, {7u, 7u}, {8u, 16u}, {16u, 8u}, {24u, 24u}, {40u, 48u}, {255u, 255u}}) {
+        CHECK(colors[number] == entry);
+    }
+    const Bytes image = MakeUpload(0, 1, 64, 32, Bytes(8192, 0x8F)); // 15 and 8 in turn
+    const std::vector<uint32_t> two = Unpack(MakePrepared(7, 7, 4, image, {MakeUpload(0, 1, 16, 16, entries)}));
+    CHECK(std::count(two.begin(), two.end(), 23u) == 8192 && std::count(two.begin(), two.end(), 16u) == 8192);
 }
 
 // The vertices of a model's lists, all in one block. Each list starts at a multiple of 16.
@@ -390,6 +537,7 @@ static void TestMotions() {
 int main(int, char**) {
     TestPacks();
     TestTextures();
+    TestPixels();
     TestModels();
     TestMotions();
     if (sFailures) {

@@ -40,9 +40,6 @@ constexpr double kMaxDifference = 0.25;
 // If none of the sound was played for this many seconds, there's no device to play it on.
 constexpr double kMaxSilence = 1;
 
-// A block of 16 by 16 pixels, 32 bits each.
-constexpr int kBlockLength = 16, kBlockPixels = kBlockLength * kBlockLength;
-
 enum Status { kStopped = 0, kStarting = 1, kPlaying = 2, kFinished = 3, kFailed = 4 };
 
 struct Movie {
@@ -81,10 +78,10 @@ struct Movie {
     double difference; // how far the sound is ahead, on average, because a device takes many samples at a time
     double silence;    // how long the sound has stood still
 
-    // Where the game gets its pictures
+    // Where the game gets its pictures, and the largest size of one
     unsigned int* memory;
     int pictureCount;
-    int blocksPerPicture;
+    int width, height;
     bool isHeld[kMaxPictures];
 };
 
@@ -100,10 +97,6 @@ unsigned int allocateMemory, freeMemory, memoryObject;
 static Movie* Find(const void* handle) {
     const unsigned int place = Ps2Host::AddressOf(handle);
     return place >= 1 && place <= kMaxMovies && movies[place - 1].isUsed ? &movies[place - 1] : nullptr;
-}
-
-static int CountBlocks(int width, int height) {
-    return (width + kBlockLength - 1) / kBlockLength * ((height + kBlockLength - 1) / kBlockLength);
 }
 
 static void CloseSound(Movie* movie) {
@@ -354,8 +347,8 @@ int mwPlyCalcWorkCprmSfd(void*) {
 void* func_00343E28(void* a0) {
     MovieLimits limits;
     std::memcpy(&limits, a0, sizeof(limits));
-    if (limits.layout != MOVIE_LAYOUT_COLUMNS || limits.pictures < 1 || limits.pictures > kMaxPictures ||
-        limits.width < 1 || limits.height < 1 || allocateMemory == 0 || freeMemory == 0) {
+    if (limits.layout != MOVIE_LAYOUT || limits.pictures < 1 || limits.pictures > kMaxPictures || limits.width < 1 ||
+        limits.height < 1 || allocateMemory == 0 || freeMemory == 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The game asks for a kind of movie that isn't supported");
         return nullptr;
     }
@@ -363,8 +356,7 @@ void* func_00343E28(void* a0) {
         if (movie.isUsed) {
             continue;
         }
-        const int blocks = CountBlocks(limits.width, limits.height);
-        const unsigned int size = static_cast<unsigned int>(limits.pictures * blocks * kBlockPixels) * 4;
+        const unsigned int size = static_cast<unsigned int>(limits.pictures * limits.width * limits.height) * 4;
         const auto allocate =
             reinterpret_cast<unsigned int (*)(unsigned int, unsigned int)>(Ps2Host_GetFunction(allocateMemory));
         const unsigned int memory = allocate(memoryObject, size);
@@ -374,8 +366,10 @@ void* func_00343E28(void* a0) {
         }
         movie.isUsed = true;
         movie.memory = static_cast<unsigned int*>(Ps2Host::PointerTo(memory));
+        std::memset(movie.memory, 0, size); // nothing is next to a picture that's smaller
         movie.pictureCount = limits.pictures;
-        movie.blocksPerPicture = blocks;
+        movie.width = limits.width;
+        movie.height = limits.height;
         return Ps2Host::PointerTo(static_cast<unsigned int>(&movie - movies) + 1);
     }
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The game has too many movies");
@@ -485,18 +479,12 @@ int func_003447A8(void* a0, void* a1, void* a2) {
     if (movie->isTaken || place == movie->pictureCount) {
         return 0;
     }
-    if (CountBlocks(picture.width, picture.height) > movie->blocksPerPicture) {
+    if (picture.width > movie->width || picture.height > movie->height) {
         Fail(movie, "its pictures are too large");
         return 0;
     }
-    unsigned int* const pixels = movie->memory + static_cast<ptrdiff_t>(place) * movie->blocksPerPicture * kBlockPixels;
-    unsigned int* block = pixels;
-    for (int x = 0; x < picture.width; x += kBlockLength) {
-        for (int y = 0; y < picture.height; y += kBlockLength) {
-            Ps2Host::ConvertMpegBlock(picture, x / kBlockLength, y / kBlockLength, block);
-            block += kBlockPixels;
-        }
-    }
+    unsigned int* const pixels = movie->memory + static_cast<ptrdiff_t>(place) * movie->width * movie->height;
+    Ps2Host::ConvertMpegPicture(picture, pixels, movie->width);
     movie->isTaken = true;
     movie->isHeld[place] = true;
     if (!movie->isStarted) {

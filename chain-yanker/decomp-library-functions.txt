@@ -2,18 +2,6 @@
 # the form of decomp-functions.txt. They're for files that hold other functions too.
 # decomp-sources.txt has the files that are built whole.
 
-# Packets that copy an image into video memory, or out of it.
-cod/00395430.c sceGsSetDefLoadImage
-cod/00395618.c sceGsSetDefStoreImage
-
-# The registers for a picture: where it's drawn, and what clears it.
-cod/00396158.c func_00396158
-cod/00396440.c sceGsSwapDBuff
-cod/003968e8.c sceGszbufaddr
-cod/00396a70.c sceGsSetDefDrawEnv
-cod/00396c58.c sceGsSetDefClear
-cod/00396e48.c sceGsSetDefDrawEnv2
-
 # Capcom's sound driver, the part that runs on the main processor (Sde*), as far as
 # effects go: the banks, the requests, the two tables of voices, and the orders that
 # they make for the sound processor. bindings/sde.c has the rest.

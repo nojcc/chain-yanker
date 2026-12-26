@@ -25,6 +25,10 @@ enum {
 /* The first word of the flags that hide things is flags5E0. This one hides fades. */
 enum { HIDE_FADES = 14 };
 
+/* From the middle to an edge, on a television of 640 by 480. */
+#define FADE_WIDTH (640.0f * 2.0f)
+#define FADE_HEIGHT 480.0f
+
 /* The constructor, which does nothing. */
 void func_003077B0(classFADE* self) {
     (void)self;
@@ -100,11 +104,11 @@ void func_00307388(classFADE* self) {
     config.test = GS_SET_TEST(0, 0, 0, 0, 0, 0, 1,
                               self->state & (FADE_IN_FRONT | FADE_IN_FRONT_TOO) ? GS_ZTST_ALWAYS : 3 /* nearer */);
     TEX_BLEND_VALUE(&config) = (unsigned long long)self->tag;
-    /* These are in sixteenths of a pixel, but the next function takes pixels. That makes
-     * the rectangle 16 times too large, and it still covers the screen. */
-    func_0015C928((unsigned short)self->x, (unsigned short)self->y, (float)(0xFFFF - self->kind),
-                  (unsigned short)self->w, (unsigned short)self->h, 0.0f, color, &config, (int)self->otMin,
-                  (int)self->otMax, 0);
+    /* The original passes on the numbers from classFADE_start as they are. They're in sixteenths of a pixel, but the
+     * next function takes pixels, so the rectangle ends up much larger than the screen. This one is as well, because a
+     * wide picture has more on both sides. */
+    func_0015C928((float)D_003C1180 / 2.0f, (float)D_003C118C / 2.0f, (float)(0xFFFF - self->kind), FADE_WIDTH,
+                  FADE_HEIGHT, 0.0f, color, &config, (int)self->otMin, (int)self->otMax, 0);
 }
 
 /* A way to look at the game's fades: this starts the ones it uses most, to black and

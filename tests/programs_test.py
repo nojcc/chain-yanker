@@ -186,7 +186,7 @@ class ProgramTest(unittest.TestCase):
     def test_calls(self):
         code, _, error = self.start("--game", self.game, "--list-calls")
         self.assertEqual(code, 0)
-        self.assertRegex(error, r"(?m)^ *5  0x003950F8  graphics +sceGsSyncPath \(")
+        self.assertRegex(error, r"(?m)^ *1  0x00397128  graphics +func_00397128 \(0x1\)")
         self.assertNotEqual(self.start("--game", self.game, "--strict")[0], 0)
 
     def test_save_image(self):

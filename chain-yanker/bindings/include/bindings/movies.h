@@ -2,9 +2,9 @@
 #ifndef BINDINGS_MOVIES_H
 #define BINDINGS_MOVIES_H
 
-/* The only layout of pixels that the player makes: 32 bits each, in columns that are 16 pixels
- * wide, one after the other. */
-enum { MOVIE_LAYOUT_COLUMNS = 0x11 };
+/* The only layout of pixels that the game asks for, with 32 bits each. The PS2 makes them in blocks,
+ * as its image processor does. The port makes rows from the top left on, as wide as the limits. */
+enum { MOVIE_LAYOUT = 0x11 };
 
 /* What a new player should be able to do, for func_00343E28. */
 typedef struct MovieLimits {

@@ -73,15 +73,15 @@ These settings go in the same file, one per line, as in `resolution = 4`. The op
 
 | Setting | Option | Values |
 |---|---|---|
-| `renderer` | `--renderer` | `gpu` draws with the graphics card and is the default. `processor` is slower. It's also used when there is no graphics card that can do it, which is logged |
-| `resolution` | `--resolution` | `1` to `4`: how many times the PS2's resolution the graphics card draws in. The default is `1` |
+| `renderer` | `--renderer` | `gpu` draws with the graphics card and is the default. `processor` is much slower: only a resolution of `1` is fast enough with it. It's also used when there is no graphics card that can do it, which is logged |
+| `resolution` | `--resolution` | `1` to `4`: how many times the PS2's resolution to draw in. The default is `1` |
 | `aspect` | `--aspect` | The shape of the picture, from `4:3`, the default, to `4:1`. For example `16:9` or `21:9` |
 
-At `1` and `4:3`, both renderers draw the same pixels. The processor always draws at the PS2's resolution, and stretches the picture to a wider shape.
+Both renderers draw the same picture, except for differences in rounding.
 
-With a wider shape, the graphics card draws more pixels across, but the game still fills the picture as if it were 4:3. The title screen is therefore stretched.
+In a wider shape, menus and movies keep their proportions and are in the middle. Fades cover the whole window. [Game code](game-code.md#larger-and-wider-pictures) explains how.
 
-The graphics card needs macOS so far. [The library's documentation](../libps2host/README.md#renderers) explains why.
+The graphics card needs macOS so far. [The library's documentation](../libps2host/README.md#drawing) explains why.
 
 ### Saves
 

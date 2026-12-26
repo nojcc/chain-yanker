@@ -13,6 +13,10 @@ extern "C" {
  * Ps2_AddTranslatedCode after this. */
 int Ps2_Start(void);
 
+/* The size of the main processor's memory. The console's development version has as much. The game's has 32 MB, and the
+ * port's heaps take more room than that. */
+enum { PS2_MAIN_SIZE = 128 << 20 };
+
 /* Write a line to the program's log. The first one takes a format with one %s. */
 void Ps2_Log(const char* format, const char* text);
 void Ps2_LogWarning(const char* text);
@@ -27,13 +31,6 @@ int Ps2_ThreadCount(void);
 
 /* How many vertical blanks sceGsSyncV has waited for. */
 unsigned int Ps2_VblankCount(void);
-
-/* The graphics library, for code that makes packets or writes to its registers. See
- * ps2host/graphics.h. */
-void Ps2_SendPackets(const void* first);
-void Ps2_WriteRegister(int number, unsigned long long value);
-void Ps2_ShowDisplay(void);
-void Ps2_ResetGraphics(void);
 
 #ifdef __cplusplus
 }

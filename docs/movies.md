@@ -6,9 +6,9 @@ The game's movies are in Sofdec, a format by CRI: MPEG-2 video and [ADX](sound.m
 
 `cMovie` can play three movies at once, each on a track of its own. It has two lists of movies, `D_005E7BF0` for Japanese and `D_005E7D10` for the other languages. An entry says which file a movie is in, how large its pictures are, where they go on the screen, how loud it is, and whether Start ends it. The names of the files come from the player's copy.
 
-1. `cMovie_Start` takes a free track. `cMovieTrack_start` makes a player, gets memory for two packets and three pictures from the game's heaps, and starts the file.
+1. `cMovie_Start` takes a free track. `cMovieTrack_start` makes a player, gets memory from the game's heaps for three pictures and for what draws them, and starts the file.
 2. `func_002B4A50` goes on with every track once per frame. If the player has a new picture, it takes it and gives the last one back. Otherwise it draws the last one again.
-3. The packet copies the picture to video memory in columns, next to each other, and draws a rectangle with it in front of everything else. The rectangle covers the screen, so a movie that's wider than its 512 pixels is squeezed and smoothed.
+3. `func_002D45B0` and `func_002D4340` [draw](game-code.md#drawing) a rectangle with the picture, in front of everything else. It covers the screen, so a movie that's wider than the PS2's 512 pixels loses some detail, unless the [resolution](BUILDING.md#drawing) is higher.
 4. When a movie is over, was stopped, or can't be played, the track gives back the player and its memory.
 
 Start ends a movie from its 32nd picture on, which is about a second after it starts. The credits at the end of the game can't be ended.
@@ -46,7 +46,7 @@ A piece can start and end anywhere in a picture or in a block of sound. The port
 
 ## The picture
 
-`func_003447A8` gives the game a picture as the PS2's video chip makes it: 32 bits for a pixel, in blocks of 16 by 16. The blocks of a column follow one another, then those of the next column. The game copies each column to video memory as one image that's 16 pixels wide.
+`func_003447A8` gives the game a picture with 32 bits for a pixel. On the PS2 its pixels are in blocks of 16 by 16, as the video chip makes them. In the port they're in rows from the top left on, for a texture. A row is as wide as the pictures that the game asked for, even if the movie's are narrower.
 
 The pixels are in memory that the game provides, with room for as many pictures as it asks for. A picture stays there until the game gives it back.
 

@@ -4,6 +4,7 @@
  * frames. */
 #include "game/game.h"
 
+#include "bindings/drawing.h"
 #include "bindings/graphics.h"
 #include "bindings/kernel.h"
 #include "bindings/system.h"
@@ -46,9 +47,8 @@ enum { RESET_BUTTONS = 0x90F, RESET_FRAMES = 15 };
 #define RESET_COUNT (*(int*)&D_007474A0.pad5A0[0])        /* 0x5A0 */
 #define FRAME_RANDOM (*(float*)&D_007474A0.pad601[3])     /* 0x604 */
 
-/* Shared with func_0030B148, which handles the vertical blank. */
-extern volatile unsigned int D_00753D80; /* vertical blanks since the last frame */
-extern int D_00753D84;                   /* not 0 while the packet D_00752D80 waits to be sent */
+/* How many vertical blanks there have been since the last frame. */
+extern volatile unsigned int D_00753D80;
 
 void cDvd_init(cDvd* self);
 void cDvd_cancelAll(cDvd* self);
@@ -73,6 +73,17 @@ void __do_global_ctors(void) {
     func_002D50C0(&D_003C2F84->task);
     func_0030E568(1, 0xFFFF);
     func_002B5028(1, 0xFFFF);
+}
+
+/* Handles a vertical blank. The original also sends the packet that shows the last picture, and with PAL it starts
+ * timer 0 again once a movie has begun. */
+int func_0030B148(void) {
+    D_00753D80++;
+    if (!GameWork_isPal()) {
+        func_002CA690(&D_005FEE00);
+    }
+    D_007474A0.field = (int)(Ps2_VblankCount() & 1);
+    return 1;
 }
 
 /* A random number from 0 to 1. */
@@ -150,28 +161,23 @@ int Game_Start(void) {
         return 0;
     }
     func_0030B698();
-    Game_LoadFont();
     Restart();
     return 1;
 }
 
-/* Waits until it's time for the next frame. The packet that the last one made is
- * sent at the vertical blank that ends the wait. The game has a second version of
- * this for PAL, which it doesn't use at its usual settings and the port leaves
- * out. */
+/* Waits until it's time for the next frame, at a vertical blank. The game has a second version of this for PAL, which
+ * it doesn't use at its usual settings and the port leaves out. */
 static void WaitForFrame(void) {
     unsigned int vblanks;
-    while (sceGsSyncPath(1, 0) != 0) {
-    }
-    D_00753D84 = 1;
     if (!(D_007474A0.flags5E4 & SYSFLAG_EVENT_RUNNING)) {
         VBLANKS_THIS_FRAME = VBLANKS_PER_FRAME;
     }
     vblanks = (unsigned int)VBLANKS_THIS_FRAME;
-    while (D_00753D80 < vblanks) {
+    do {
         sceGsSyncV(0);
-    }
-    if (D_00753D84 != 0) {
+    } while (D_00753D80 < vblanks);
+    /* The original never shows a picture earlier than this. */
+    if (D_00753D80 < VBLANKS_PER_FRAME) {
         sceGsSyncV(0);
     }
     if (VBLANKS_PER_FRAME == 1) {
@@ -193,7 +199,7 @@ void Game_RunFrame(void) {
     GameWork* work = &D_007474A0;
     memset(&D_00747A2C, 0, 0x14);
     WaitForFrame();
-    Ps2_ShowDisplay();
+    Draw_ShowPicture();
     func_002B4A50(&D_005E79D0);
     D_00753D80 = 0;
     func_0030CAA0();
@@ -223,6 +229,7 @@ void Game_RunFrame(void) {
 
 void Game_Stop(void) {
     Ps2_StopThreads();
+    Draw_FreeTextures();
     if (D_005E79D0.track != NULL) {
         cMovie_stopAllTracks(&D_005E79D0);
         cMovie_isIdle(&D_005E79D0); /* lets go of the ones that were just stopped */

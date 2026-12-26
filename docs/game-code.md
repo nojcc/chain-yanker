@@ -6,10 +6,10 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the layouts, which are how the game shows pictures on the screen, such as the title and its menu
 - the main loop
 - the task manager, which runs the game's tasks, each in its own thread
-- the setup of the screen, and the fades
+- the functions that draw, the setup of the screen, and the fades
 - the debug text, from the function that prints it to the picture
 - the music, from the function that asks for a piece to the player that decodes it
-- the [movies](movies.md#how-the-game-plays-them), from the function that starts one to the packet that draws it
+- the [movies](movies.md#how-the-game-plays-them), from the function that starts one to the one that draws its picture
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
@@ -38,7 +38,7 @@ Then it checks the names, the formats and the list of objects that the port's co
 `func_0030AC40` is the main loop on the PS2, where it never returns. The port splits it into `Game_Start` and `Game_RunFrame`, so that the program can handle its window between frames. Each frame:
 
 1. waits until 2 vertical blanks have passed since the last frame, so the game runs at 29.97 frames a second. The game can ask for 1, which gives 59.94.
-2. shows the last picture, takes the next one of a [movie](movies.md#how-the-game-plays-them), [sets up the display](#the-screen), sends the packets that the last frame made, which draws a new picture, and empties the lists for this frame.
+2. shows the last picture, takes the next one of a [movie](movies.md#how-the-game-plays-them), [starts a new picture](#the-screen), [draws](#drawing) everything that the last frame put in the lists, and empties them for this frame.
 3. restarts the game if that was asked for. Holding L1, L2, R1, R2, Start and Select asks for it, but only when a flag allows it. The loop clears that flag at the start of every frame, so nothing the port has can ask.
 4. prints figures about the textures, as [debug text](#debug-text), and goes on with the [fade](#fades).
 5. reads the pads.
@@ -73,22 +73,43 @@ Vibration has 32 places, and each holds a moment of it: which motors, how strong
 
 Nothing starts any vibration in the port yet. It doesn't have the player's moves, or `func_002A5BB8`, which calls `cPadVib_init` after the title screen. Nothing in the main program calls `cPadVib_setSeq`.
 
+## Drawing
+
+On the PS2, everything that the game draws is a packet for the graphics chip. A packet copies a texture to video memory, then says how to draw with it. The port has neither the chip nor its packets. The functions that would make one describe a shape instead, and [libps2host](../libps2host/README.md#drawing) draws it:
+
+1. `Gp_draw_polyFT4` (a shape with a texture), `Gp_draw_poly4` (one in a single colour) and `func_0015DB30` (a character of the debug text) fill in a `Shape`, from `game/draw.h`. It goes in the memory that the game keeps for the packets of a frame, so a frame can draw as much as on the PS2.
+2. `Game_QueueShape` puts it in one of 10 lists. Each list has a number of places, and a shape's priority chooses one. Within a place, what was added last is drawn first.
+3. In the next frame, `func_0031A538` goes through the lists and draws each shape with `Draw_Shape`, from `bindings/drawing.h`. It leaves out the last list unless the game is in PAL mode, and three others while a flag in the game work asks for that.
+
+The game's code says how to draw with values for the chip's registers: which pixels count, by their opacity and their depth, how colours mix with the picture, and whether a texture repeats. The port's functions take the same values. If they ask for a way to mix colours that nothing in the port uses yet, that's logged once. The game also changes one of the values after a shape was queued, which works because a `Shape` has it at the same place as the packet.
+
+[Images](images.md#in-the-port) says how a file becomes a texture.
+
+`Gp_draw_poly4` and `Gp_draw_polyFT4` can also draw in the world. That needs the camera, so the port only has the part for the screen.
+
+### Larger and wider pictures
+
+The game's places on the screen are always those of the PS2, 512 across and 448 down. The [settings](BUILDING.md#drawing) can ask for more pixels, or for a window that's wider than a television. A wider picture has more on both sides:
+
+- **Shapes in a single colour** can cover the sides. Fades do.
+- **Shapes with a texture** only show where the PS2 would show them. So menus and movies are in the middle, in the same proportions as on a television, and whatever waits next to the screen stays hidden.
+
 ## The screen
 
-The game draws each picture into one buffer of video memory, 512 by 448 pixels with a 16-bit depth buffer. The television shows another one of the same size.
+The PS2 draws each picture into one part of video memory. At a vertical blank it copies the finished picture to another part, which is the one that the television shows. The copy mixes lines that are next to each other, so that thin ones don't flicker on an interlaced television. That makes the picture a little softer.
 
-1. `func_0030B870` makes a packet that copies the picture. It draws it three times: in half its brightness, then a quarter each a little higher and a little lower. How far is one of the values that the port reads from the player's copy. That mixes neighbouring lines, so that they don't flicker on an interlaced television. The top and bottom of the picture have a neighbour on one side only, so they're a little darker.
-2. `func_0030B148`, the handler for the vertical blank, sends the packet. So a picture is shown while the next one is drawn.
-3. `func_0030CAA0` calls `func_0030B870` for the next copy, then `sceGsSwapDBuff`, which sets the registers that choose what is shown and what is drawn into, and clears the picture to the background colour.
-4. `func_0030CB30` prepares those registers for the next frame. It starts from the defaults of Sony's library and changes the addresses of the buffers, the depth of the picture and the background colour. Two fields of the game work move the picture on the television.
+The port shows a picture as it was drawn, so it's sharper than on the PS2. `game/display.c` has what is left of these functions:
 
-In the port, `sceGsPutDispEnv` writes the registers for what is shown to [libps2host](../libps2host/README.md#graphics), and `Ps2_ShowDisplay` shows that part of video memory in the window, after each frame's vertical blank. The picture fills a window of 4 by 3, wherever the registers place it on the television.
+- `func_0030CAA0` starts a picture in the background colour.
+- `func_0030CB30` takes that colour from the game work, for the next picture.
+- `func_0030B870` works out two values from the height of the picture, which the game uses to find places on the screen.
+- `func_0030D258`, which clears the video memory, and `func_0030CF10`, which describes the textures that effects draw into, do nothing.
 
-A flag in the game work turns the mixing off. Another one asks for a mode with half as many lines. Nothing in the decompilation sets it, so the port leaves that mode out, along with the sizes for PAL.
+The game work can also ask for a mode with half as many lines, and move the picture on the television. The port has neither of them, nor the sizes for PAL. Nothing in the decompilation asks for that mode.
 
 ## Fades
 
-`classFADE` fades the screen from one colour to another. The game has one, `D_00747470`. `classFADE_start` takes the two colours, the number of frames and how to combine them with the picture: mix, add or take away. `func_00307388` runs once per frame, and queues a rectangle in the colour of that frame in front of the rest. `func_0015C928` makes its corners, and `Gp_draw_poly4` the packet.
+`classFADE` fades the screen from one colour to another. The game has one, `D_00747470`. `classFADE_start` takes the two colours, the number of frames and how to combine them with the picture: mix, add or take away. `func_00307388` runs once per frame, and queues a rectangle in the colour of that frame in front of the rest. `func_0015C928` makes its corners. In the port it's wide enough for the [widest window](#larger-and-wider-pictures).
 
 - The colours have an opacity, where 0x80 already hides everything. A fade to an opacity of 0xFF is therefore black about halfway through.
 - Like everything the game draws, a fade shows up in the next frame's picture.
@@ -97,13 +118,11 @@ A flag in the game work turns the mixing off. Another one asks for a mode with h
 
 29 functions of the game's program start a fade, in the menus, the levels and the events, which the port doesn't have yet. The title screen does too. The program's `--fades` option shows fades alone, in place of the title screen: `Game_RepeatFades` gives the screen a colour and calls `classFADE_start` to go to black and back, with the arguments that the game's own screens use.
 
-`Gp_draw_poly4` can also draw a shape in the world. That needs the camera, so the port only has the part for the screen.
-
 ## Screen filters
 
-`classCFILTER_TAG_Filter_main` runs up to 13 passes over the finished picture, for example to blur or glow. The port has none of them yet. [The library](../libps2host/README.md#graphics) can draw in the formats that they need: 16-bit pictures, opacity read as the numbers of a palette, and depth read as a picture.
+`classCFILTER_TAG_Filter_main` runs up to 13 passes over the finished picture, for example to blur or glow. The port has none of them yet.
 
-All but one of them read a picture that was drawn before in another format. At a resolution above 1 the library does that through a copy in the PS2's resolution, so what these passes add has no more detail than on the PS2. Only opacity can keep its full resolution, if the pass doesn't draw into the picture that it reads:
+All but one of them read the picture that was drawn before, in another format than the one it was drawn in:
 
 | Pass | Reads opacity as palette numbers | Reads 32-bit pixels as 16-bit, or the reverse | Reads depth |
 |---|---|---|---|
@@ -120,7 +139,7 @@ All but one of them read a picture that was drawn before in another format. At a
 | `func_002A10E8` | Yes | | |
 | `func_002A39A8` | Yes | | |
 
-`cFILTER_drawOverlayStrips` only draws a texture over the picture, so it keeps the full resolution. Nine of the passes in the table have no matching C code: `func_0029BAB8`, `func_0029DA70`, `func_0029E2C0`, `func_0029E8E0`, `func_002A0C60`, `func_002A10E8`, `func_002A1640`, `func_002A1BF8` and `func_002A39A8`. What is said of them comes from the formats in their instructions. Outside the filters, `func_002F1758` copies depth back to the processor.
+`cFILTER_drawOverlayStrips` only draws a texture over the picture. Nine of the passes in the table have no matching C code: `func_0029BAB8`, `func_0029DA70`, `func_0029E2C0`, `func_0029E8E0`, `func_002A0C60`, `func_002A10E8`, `func_002A1640`, `func_002A1BF8` and `func_002A39A8`. What is said of them comes from the formats in their instructions. Outside the filters, `func_002F1758` copies depth back to the processor.
 
 ## The title screen
 
@@ -179,7 +198,7 @@ A layout is a set of pictures, up to four levels in front of or behind the middl
 
 - `cIDBase_initialize` makes an entry for each picture, which holds its place, size, angle and colour. An entry can follow another one, its parent. `cIDBase_getIDWork` finds an entry by its number, and code such as the title screen's then changes it.
 - `cIDBase_move` works out where everything is in this frame, and steps the animations: along a path, in size, in angle, between two colours, and through the parts of a texture.
-- `cIDBase_trans` goes through the levels and draws each entry. It starts at the front, because the lists that it puts packets in are drawn from the last one added. A picture is drawn by `func_002C5EA8`, which turns it, and `Gp_draw_polyFT4`, which makes the packet. The packet copies the texture to video memory first, each time it's drawn. All textures use the same place there.
+- `cIDBase_trans` goes through the levels and draws each entry. It starts at the front, because what is added last to a place in a [list](#drawing) is drawn first. A picture is drawn by `func_002C5EA8`, which turns it, and `Gp_draw_polyFT4`, which queues it.
 
 The original moves everything it draws this way by one pixel to the right and down, so the first column and row of a picture as large as the screen stay black.
 
@@ -193,16 +212,12 @@ An entry can also be text, an icon, a window or a set of sprites. The title scre
 - Nothing copies the font to video memory, although `FileBuf_init` loads it.
 - A frame draws at most 2,049 characters, and nothing sets the count back.
 
-The port adds those three in `game/text.c`: the program's `--debug-text` option, `Game_LoadFont` and `Game_ResetText`. Everything between is the game's code, or follows it:
+The port makes up for all three: with the program's `--debug-text` option, with `func_0015DB30`, which always draws with the font, and with `Game_ResetText`. Everything between is the game's code, or follows it:
 
 1. `func_002E0C80` formats the text and cuts it off at the edge of the screen.
-2. `func_002E0F18` goes through the characters. For each it calls `func_0015DB30`, which makes a packet that draws a sprite with one character of the font.
-3. `func_0031A650` adds the packet to one of 10 lists. Each has two chains, one for the frame that's being made and one for the frame that's being sent.
-4. `func_0031A338` links the lists of the next frame into one chain, and `func_0031A538` sends the last frame's. In the port, [libps2host](../libps2host/README.md#graphics) draws it.
+2. `func_002E0F18` goes through the characters. For each it calls `func_0015DB30`, which queues a rectangle with one character of the font for [drawing](#drawing).
 
 So far the only text is what the main loop prints itself, five lines about the textures. The textures of the title screen don't count in them, so their figures don't change.
-
-The font's place in video memory is the port's choice, because the original has none.
 
 ## What's left out
 
@@ -249,7 +264,6 @@ The edits are for what 4-byte pointers don't solve:
 
 - **Arguments that only the PS2 passes.** Some functions call another one without an argument that is still in its register. On other systems it's lost, so the edits add it. Nine functions do this.
 - **Order.** `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass their arguments in another order than `func_003735E0` declares. That makes no difference on the PS2, which has separate registers for `float`s and counts them on their own.
-- **128 bits.** `long long` has 128 bits in the game's compiler. That matters in one struct, for a packet.
 - **What the port doesn't have.** Effects that CRI's library plays, sequences, the menus and debug messages are left out.
 
 An update of the decompilation that renames or moves one of these functions, or changes edited code, also stops the build until the lists are updated.
@@ -258,20 +272,20 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 395 |
-| The decompilation's code, with edits | 17 |
-| Written for the port: no matching C code | 54 |
-| Written for the port: the matching code depends on something that only the PS2 has | 17 |
+| The decompilation's code, unchanged | 371 |
+| The decompilation's code, with edits | 16 |
+| Written for the port: no matching C code | 49 |
+| Written for the port: the matching code depends on something that only the PS2 has | 18 |
 | Written for the port: the matching code also does something the port doesn't have | 6 |
-| Written for the port: the matching code's file doesn't build | 4 |
+| Written for the port: the matching code's file doesn't build | 3 |
 | Written for the port: C library | 9 |
 | Written for the port: a switch in place of a fixed answer | 1 |
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The title screen's own code isn't in this table, because the decompilation has none of it. The [vector math](stand-ins.md#vu0-math) isn't either.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way), `func_0015DB30` (queue a sprite), `func_0015E510` and `func_0015E8B8` (make the packets that copy an image and its palette) and `func_0030D258` (clear the video memory). For the screen, they are `func_0030B870` (make the packet that copies the picture), `func_0030CB30` (the display's registers), `func_0030CF10` (describe the textures that effects draw into), and in Sony's library `sceGsSetDefDispEnv`, `sceGsSetHalfOffset` and `func_003960D0`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names), `func_0015C928` and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex`, `func_002C5EA8` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (make the packet, and queue it). They follow the original's behaviour. `Gp_draw_polyFT4` can also draw in the world, which needs the camera, so the port has the part for the screen. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names), `func_0015C928` and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex`, `func_002C5EA8` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
-**File doesn't build:** `GetField_110C_2019F8` returns one field of the read queue, `GetD003F8560_395388` the state of Sony's graphics library, `Tramp_func_0015B0C0_0015B0A0` only calls another function, and `cCoreSave_getGameDifficulty` returns the level that was chosen last. The files they're in redefine standard types.
+**File doesn't build:** `GetField_110C_2019F8` returns one field of the read queue, `Tramp_func_0015B0C0_0015B0A0` only calls another function, and `cCoreSave_getGameDifficulty` returns the level that was chosen last. The files they're in redefine standard types.
 
 **Depends on something that only the PS2 has:**
 
@@ -281,7 +295,8 @@ A function counts as edited when an edit changes its own lines, not only a decla
 | `func_002018D0` | Reads from address 0x84 if the last file couldn't be opened. The port has no memory there |
 | `func_0030ECF8` | Says where the heaps are. The port's are twice as large, so that larger files can be loaded, and that's more memory than the PS2 has |
 | `__do_global_ctors` | Calls the functions in a table that the PS2's linker made. The port's calls the constructors of the objects it has |
-| `sceGsResetGraph`, `sceGsPutDispEnv`, `sceGsPutDrawEnv`, `sceDmaSend`, `func_0031A538` | Write to the registers of the graphics chip and the DMA controller |
+| `func_0031A0E8`, `func_0031A338`, `func_0031A538`, `func_0030CAA0`, `func_0030B148` | Make the lists of [packets](#drawing), send them, and show the picture that the graphics chip draws |
+| `sceGsResetGraph` | Writes to the registers of the graphics chip. The port's only chooses between the NTSC and the PAL rate |
 | `Forward2D2F78_2D3020`, `func_002D30E0`, `BankTable_isKeyFree` | Queue copies to the second processor and wait for them. The port copies at once |
 | `sndDrv_start`, `func_003758E8`, `func_00375500` | Start the sound module on the second processor and send it orders |
 | `printf_2E0DA8` | Finds its arguments by where the PS2's compiler puts them |

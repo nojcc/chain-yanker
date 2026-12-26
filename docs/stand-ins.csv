@@ -131,19 +131,19 @@ graphics,0x00395058,func_00395058,void func_00395058(void),no,source files,port,
 graphics,0x003950F8,sceGsSyncPath,"int sceGsSyncPath(int mode, int timeout)",yes,header,port,no
 graphics,0x003951F8,sceGsResetGraph,"int sceGsResetGraph(short mode, short inter, short omode, short ffmode)",no,source files,port,yes
 graphics,0x00395398,sceGsSyncV,int sceGsSyncV(int mode),no,source files,port,yes
-graphics,0x00395430,sceGsSetDefLoadImage,"int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax, short dsay, short rrw, short rrh)",no,source files,decompilation,yes
-graphics,0x00395618,sceGsSetDefStoreImage,"int sceGsSetDefStoreImage(void* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw, short rrh)",no,source files,decompilation,yes
-graphics,0x00395758,sceGsExecLoadImage,"int sceGsExecLoadImage(void* lp, void* srcaddr)",no,source files,port,yes
-graphics,0x003958D8,sceGsExecStoreImage,"int sceGsExecStoreImage(void* sp, void* dstaddr)",no,source files,port,yes
+graphics,0x00395430,sceGsSetDefLoadImage,"int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax, short dsay, short rrw, short rrh)",no,source files,port,no
+graphics,0x00395618,sceGsSetDefStoreImage,"int sceGsSetDefStoreImage(void* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw, short rrh)",no,source files,port,no
+graphics,0x00395758,sceGsExecLoadImage,"int sceGsExecLoadImage(void* lp, void* srcaddr)",no,source files,port,no
+graphics,0x003958D8,sceGsExecStoreImage,"int sceGsExecStoreImage(void* sp, void* dstaddr)",no,source files,port,no
 graphics,0x00395F68,sceGsSyncVCallback,void* sceGsSyncVCallback(void* handler),no,source files,port,yes
 graphics,0x00396008,func_00396008,unsigned long long func_00396008(unsigned long long newMask),no,source files,port,no
-graphics,0x00396048,sceGsSetHalfOffset,"void sceGsSetHalfOffset(void* draw, short centerx, short centery, short halfoff)",no,nowhere,port,yes
-graphics,0x003960D0,func_003960D0,"void func_003960D0(void* a0, short a1, short a2, short a3)",no,nowhere,port,yes
-graphics,0x00396158,func_00396158,"void func_00396158(void* db, short psm, short w, short h, short ztest, short zpsm, short clear)",no,source files,decompilation,yes
-graphics,0x00396440,sceGsSwapDBuff,"int sceGsSwapDBuff(void* db, int id)",no,source files,decompilation,yes
+graphics,0x00396048,sceGsSetHalfOffset,"void sceGsSetHalfOffset(void* draw, short centerx, short centery, short halfoff)",no,nowhere,port,no
+graphics,0x003960D0,func_003960D0,"void func_003960D0(void* a0, short a1, short a2, short a3)",no,nowhere,port,no
+graphics,0x00396158,func_00396158,"void func_00396158(void* db, short psm, short w, short h, short ztest, short zpsm, short clear)",no,source files,port,no
+graphics,0x00396440,sceGsSwapDBuff,"int sceGsSwapDBuff(void* db, int id)",no,source files,port,no
 graphics,0x003964A0,Tramp_GsGetIMR_3964A0,unsigned long long Tramp_GsGetIMR_3964A0(void),no,source files,port,no
 graphics,0x00397128,func_00397128,int func_00397128(int mode),no,source files,port,no
-graphics,0x003973E8,sceDmaSend,"void sceDmaSend(sceDmaChan* chan, void* tag)",yes,header,port,yes
+graphics,0x003973E8,sceDmaSend,"void sceDmaSend(sceDmaChan* chan, void* tag)",yes,header,port,no
 graphics,0x00397550,sceDmaSync,"int sceDmaSync(volatile sceDmaChan* chan, int mode, int timeout)",yes,header,port,no
 pad,0x00397630,scePadInit,int scePadInit(int mode),yes,header,port,yes
 pad,0x003979E0,scePadPortOpen,"int scePadPortOpen(int port, int slot, void* data)",yes,header,port,yes

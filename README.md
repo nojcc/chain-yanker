@@ -20,7 +20,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 
 | Path | Contents |
 |---|---|
-| `libps2host/` | The library that stands in for the PlayStation 2: threads, time, the window, the pads, memory cards, sound, video, part of the graphics chip, and a record of calls to functions that do nothing yet. It knows nothing of the game |
+| `libps2host/` | The library that stands in for the PlayStation 2: threads, time, the window, drawing, the pads, memory cards, sound, video, and a record of calls to functions that do nothing yet. It knows nothing of the game |
 | `chain-yanker/` | The port: the program in `src/`, the game's own code in `game/`, the PS2 functions the game calls in `bindings/`, the reader of your copy in `copy/`, portable versions of PS2 hardware in `ps2/`, code for each operating system in `platform/`, the program that lists and extracts files in `tools/` |
 | `external/` | Third-party libraries, as git submodules, and `mpeg2/`, which builds one of them for the port |
 | `god-hand-decomp/` | The decompilation, as a git submodule. The port never changes it |

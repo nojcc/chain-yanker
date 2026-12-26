@@ -11,7 +11,7 @@ A library that stands in for the PlayStation 2, so that code written for it can 
 | `ps2host/input.h` | Two DualShock 2 pads, from a keyboard and gamepads |
 | `ps2host/graphics.h` | Part of the graphics chip: packets of images, sprites and triangles, drawn to 4 MB of video memory, and what the display shows of it |
 | `ps2host/audio.h` | Sound output, from a function that makes blocks, from streams of samples that a program writes ahead, and from the sound processor's voices |
-| `ps2host/mpeg.h` | MPEG-2 video, as the image processor and its library decode it: pictures from a stream, and their conversion to pixels |
+| `ps2host/mpeg.h` | MPEG-2 video: pictures from a stream, and their conversion to colours |
 | `ps2host/memory_card.h` | Two memory cards, which are folders of plain files |
 | `ps2host/memory.h` | The console's memory as one block, in which an address on the console is an offset. A table of functions by their address |
 | `ps2host/record.h` | A record of the calls to console functions that nothing provides yet |
@@ -102,13 +102,12 @@ Decoding, envelopes and smoothing follow [public documentation](https://psx-spx.
 
 ## Video
 
-A program adds the data of a video stream with `AddMpegData`, in pieces of any size, and takes the pictures from `GetMpegPicture` in the order that they're shown. `ConvertMpegBlock` converts a picture to 32-bit pixels, in the blocks of 16 by 16 that the image processor makes. The container that a stream is in, its sound, and when to show a picture are up to the program.
+A program adds the data of a video stream with `AddMpegData`, in pieces of any size, and takes the pictures from `GetMpegPicture` in the order that they're shown. `ConvertMpegPicture` converts one to the colours that a texture has. The container that a stream is in, its sound, and when to show a picture are up to the program.
 
 | | Supported | Not yet |
 |---|---|---|
 | Video | MPEG-2 with progressive pictures and 4:2:0 colour, from 16 by 16 to 4096 by 2160 pixels, in even numbers | Interlaced video. It's decoded, but hasn't been tested, and each picture has both fields |
-| Colours | The conversion of ITU-R BT.601 | The image processor's other formats: 16-bit pixels, and colours from a palette |
-| The image processor | | Its registers and commands |
+| Colours | The conversion of ITU-R BT.601 | |
 
 A graphics card isn't involved. Decoding uses the thread that asks for a picture, and the plain C functions of libmpeg2, so it's the same on every system.
 

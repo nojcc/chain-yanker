@@ -12,16 +12,14 @@
 
 #include "audio/mixer.h"
 #include "copy/copy.h"
+#include "drawing/graphics_card.h"
 #include "game_memory.h"
 #include "game/game.h"
 #include "game/pad.h"
-#include "graphics/graphics_card.h"
-#include "graphics/memory.h"
-#include "graphics/renderer.h"
 #include "made_up_movie.h"
+#include "picture.h"
 #include "ps2host/audio.h"
 #include "ps2host/input.h"
-#include "ps2host/mpeg.h"
 #include "ps2host/time.h"
 #include "ps2host/video.h"
 #include "test_device.h"
@@ -181,20 +179,8 @@ static bool GoesOn() {
     return HasTitle() && !IsPlaying() && !(D_007474A0.flags5E0 & kLocked) && !(D_007474A0.flags5E4 & MOVIE_SYS_PLAYING);
 }
 
-// What the player makes of a block's colour.
-static uint32_t PixelOf(int number, int column, int row) {
-    const std::array<int, 3> colour = MovieColour(number, column, row);
-    const std::vector<unsigned char> brightness(256, static_cast<unsigned char>(colour[0])),
-        blue(64, static_cast<unsigned char>(colour[1])), red(64, static_cast<unsigned char>(colour[2]));
-    unsigned int pixels[256];
-    Ps2Host::ConvertMpegBlock({16, 16, brightness.data(), blue.data(), red.data(), 1, 1}, 0, 0, pixels);
-    return pixels[0] & 0xFFFFFF;
-}
-
 // Whether the picture fills the screen, and is smoothed.
-static bool IsDrawn(int number, int width) {
-    const Ps2Host::Buffer drawn = {0x70 * 32, D_003C1180 / 64, Ps2Host::kColour32};
-    const auto at = [&](int x, int y) { return ReadPixel(drawn, x, y) & 0xFFFFFF; };
+static bool IsDrawn(const Picture& picture, int number, int width) {
     // The first and the last pixel on the screen that show nothing but this block. Smoothing mixes in what is half a
     // pixel of the movie to either side.
     const auto ends = [](int block, int movieSize, int screenSize) {
@@ -206,7 +192,7 @@ static bool IsDrawn(int number, int width) {
         for (int column = 0; column < width / kBlock; column++) {
             for (const int x : ends(column, width, D_003C1180)) {
                 for (const int y : ends(row, kHeight, D_003C118C)) {
-                    if (at(x, y) != PixelOf(number, column, row)) {
+                    if (picture.At(x, y) != (MoviePixel(number, column, row) & 0xFFFFFF)) {
                         return false;
                     }
                 }
@@ -216,15 +202,15 @@ static bool IsDrawn(int number, int width) {
     // Halfway between two blocks is halfway between their colours.
     const int column = width / kBlock / 8;
     for (int shift = 0; shift < 24; shift += 8) {
-        const int left = PixelOf(number, column - 1, 0) >> shift & 0xFF,
-                  right = PixelOf(number, column, 0) >> shift & 0xFF;
+        const int left = MoviePixel(number, column - 1, 0) >> shift & 0xFF,
+                  right = MoviePixel(number, column, 0) >> shift & 0xFF;
         const int y = ends(0, kHeight, D_003C118C)[1];
-        if (std::abs(static_cast<int>(at(D_003C1180 / 8, y) >> shift & 0xFF) - (left + right) / 2) > 1) {
+        if (std::abs(static_cast<int>(picture.At(D_003C1180 / 8, y) >> shift & 0xFF) - (left + right) / 2) > 1) {
             return false;
         }
     }
     // There's nothing to the left of the first pixel or above it.
-    return at(0, 0) == PixelOf(number, 0, 0);
+    return picture.At(0, 0) == (MoviePixel(number, 0, 0) & 0xFFFFFF);
 }
 
 // How loud the game plays its first movie: the loudest, or less with surround sound.
@@ -261,7 +247,7 @@ static void TestWhole() {
         RunFrame(&samples);
         if (DrawnPicture() >= 0) {
             numbers.push_back(DrawnPicture());
-            wrong += !IsDrawn(DrawnPicture(), kFirstWidth) || HasTitle();
+            wrong += !IsDrawn(TakePicture(), DrawnPicture(), kFirstWidth) || HasTitle();
         }
     }
     for (int i = 0; i < kPictures; i++) {
@@ -321,7 +307,7 @@ static void TestChoice() {
         RunUntilMovie();
         CHECK(D_005E7E30[0].unk64 == MovieFile(file));
         RunUntilPicture(1);
-        CHECK(IsDrawn(1, file == 0 ? kFirstWidth : kOtherWidth));
+        CHECK(IsDrawn(TakePicture(), 1, file == 0 ? kFirstWidth : kOtherWidth));
         if (file > 0) {
             RunUntilPicture(CountPictures(file) - 1);
             CHECK(GoesOn());
@@ -341,10 +327,10 @@ static void TestPause() {
     CHECK(movie != 0 && cMovie_GetStatus(&D_005E79D0, movie) == 1);
     RunUntilPicture(0);
     RunFrames(4);
-    CHECK(cMovie_GetStatus(&D_005E79D0, movie) == 2 && DrawnPicture() == -1 && IsDrawn(0, kOtherWidth));
+    CHECK(cMovie_GetStatus(&D_005E79D0, movie) == 2 && DrawnPicture() == -1 && IsDrawn(TakePicture(), 0, kOtherWidth));
     cMovie_haltActive(&D_005E79D0, movie);
     RunUntilPicture(1);
-    CHECK(IsDrawn(1, kOtherWidth));
+    CHECK(IsDrawn(TakePicture(), 1, kOtherWidth));
 
     // A restart ends it.
     D_007474A0.flags |= kRestartFlag;
@@ -381,29 +367,27 @@ static void TestVolume() {
     CloseGame();
 }
 
-// The contents of video memory after each frame of a movie.
-static std::vector<std::vector<uint8_t>> RecordFrames() {
+// The first pictures of a movie.
+static std::vector<Picture> RecordFrames() {
     OpenGame();
     RunUntilMovie();
-    std::vector<std::vector<uint8_t>> frames;
+    std::vector<Picture> frames;
     for (int i = 0; i < 6; i++) {
         RunFrame();
-        Ps2Host::FinishDrawing();
-        CHECK(DrawnPicture() < 0 || IsDrawn(DrawnPicture(), kFirstWidth));
-        frames.emplace_back(Ps2Host::videoMemory, Ps2Host::videoMemory + Ps2Host::kMemorySize);
+        frames.push_back(TakePicture());
+        CHECK(DrawnPicture() < 0 || IsDrawn(frames.back(), DrawnPicture(), kFirstWidth));
     }
     CloseGame();
     return frames;
 }
 
 static void TestSame() {
-    SDL_GPUDevice* device = OpenTestDevice(Ps2Host::kShaderFormat);
+    SDL_GPUDevice* device = OpenTestDevice(Ps2Host::Rendering::kShaderFormat);
     const auto expected = RecordFrames();
-    CHECK(expected.front() != expected.back());
-    Ps2Host::SetRenderer(Ps2Host::MakeGraphicsCardRenderer(device, {SCALE_ONE, SCALE_ONE}));
-    const auto drawn = RecordFrames();
-    CHECK(drawn == expected);
-    Ps2Host::SetRenderer(nullptr);
+    CHECK(expected.front().colors != expected.back().colors);
+    Ps2Host::Rendering::SetRenderer(Ps2Host::Rendering::MakeGraphicsCardRenderer(device, {1, 4, 3}));
+    CHECK(IsSame(RecordFrames(), expected));
+    Ps2Host::Rendering::SetRenderer(nullptr);
     SDL_DestroyGPUDevice(device);
 }
 

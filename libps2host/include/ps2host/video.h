@@ -4,14 +4,14 @@
 
 namespace Ps2Host {
 
+// How the pictures of ps2host/drawing.h are drawn.
 struct VideoSettings {
-    // Whether a graphics card draws what the console's graphics chip would. If there is none that can do it, or the
-    // program runs headless, the processor does.
+    // Whether a graphics card draws them. If there is none that can do it, or the program runs headless, the processor
+    // does.
     bool usesGraphicsCard = true;
-    // How many times the console's resolution a graphics card draws in, from 1 to 4.
+    // How many pixels there are for each place in a picture, in both directions, from 1 to 4.
     int resolution = 1;
-    // The shape of a television picture. If it's wider than 4 by 3, a graphics card draws more pixels across. A program
-    // still draws to the same places, so it has to show more of its world itself, or everything looks wider.
+    // Their shape. One that's wider than 4 by 3 has more on both sides.
     int aspectWidth = 4, aspectHeight = 3;
 };
 
@@ -24,7 +24,7 @@ void RunHeadless();
 
 // These belong to the thread main runs on, because some systems let no other thread use windows.
 
-// Opens the window. Returns false, after logging why, if that fails.
+// Opens the window. Returns false, after logging why, if that fails. This and CloseWindow free all textures.
 bool OpenWindow(const char* title);
 
 // Closes the window and everything else of SDL's. Call it last.
@@ -42,8 +42,7 @@ bool SaveWindowImage(const char* path);
 // the top left along the rows, and is copied. Null shows nothing.
 void ShowImage(const unsigned char* pixels, int width, int height);
 
-// The same for a picture that the console sends to a television, which fills a screen of the shape in the settings
-// whatever its width and height in pixels are.
+// The same for a picture that fills a screen of the shape in the settings, whatever its width and height in pixels are.
 void ShowScreen(const unsigned char* pixels, int width, int height);
 
 } // namespace Ps2Host

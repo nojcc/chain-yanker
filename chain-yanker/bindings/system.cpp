@@ -11,33 +11,17 @@ static const Ps2Host::Function kFunctions[] = {
 #include "function_table.inc"
 };
 
-struct Part {
-    unsigned int address, size;
-};
+// The I/O processor's memory, which the game reaches by address too.
+static constexpr unsigned kIopStart = 0x1C000000, kIopSize = 0x200000;
 
-// What the game reaches by address besides the main processor's own memory.
-static constexpr Part kParts[] = {
-    {0x10000000, 4},        // timer 0's counter, which nothing advances
-    {0x12001000, 8},        // the graphics chip's status, of which sceGsSyncV keeps one bit up to date
-    {0x1C000000, 0x200000}, // the I/O processor's memory
-};
-
-// As much as the console's development version has. The port's heaps take more room than the console's 32 MB.
-static constexpr unsigned kMainSize = 128 << 20;
-
-// At the end of the console's own 32 MB, which the game leaves free.
-static constexpr Part kMainStack = {0x01F00000, 0x100000};
+// The main thread's stack is at the end of the console's own 32 MB, which the game leaves free.
+static constexpr unsigned kStackStart = 0x01F00000, kStackSize = 0x100000;
 
 int Ps2_Start(void) {
-    if (!Ps2Host::OpenMemory(kMainSize)) {
+    if (!Ps2Host::OpenMemory(PS2_MAIN_SIZE) || !Ps2Host::AddMemory(kIopStart, kIopSize)) {
         return 0;
     }
-    for (const Part& part : kParts) {
-        if (!Ps2Host::AddMemory(part.address, part.size)) {
-            return 0;
-        }
-    }
-    Ps2Host::SetStack(kMainStack.address, kMainStack.size);
+    Ps2Host::SetStack(kStackStart, kStackSize);
     Ps2Host::SetFunctions(kFunctions, static_cast<int>(std::size(kFunctions)));
     return 1;
 }

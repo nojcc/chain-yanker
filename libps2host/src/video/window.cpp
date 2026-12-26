@@ -7,8 +7,8 @@
 
 #include <SDL3/SDL.h>
 
-#include "graphics/graphics_card.h"
-#include "graphics/renderer.h"
+#include "drawing/graphics_card.h"
+#include "drawing/renderer.h"
 #include "input/input.h"
 #include "video/window.h"
 
@@ -101,17 +101,14 @@ void Draw() {
     SDL_RenderTexture(renderer, texture, nullptr, &place);
 }
 
-// Lets a graphics card draw, both for the chip and in the window. Returns false, after logging why, if that fails.
-bool UseGraphicsCard() {
-    device = SDL_CreateGPUDevice(kShaderFormat, false, nullptr);
+// Lets a graphics card draw, both the pictures of ps2host/drawing.h and the window. Returns false, after logging why,
+// if that fails.
+bool UseGraphicsCard(const Rendering::View& view) {
+    device = SDL_CreateGPUDevice(Rendering::kShaderFormat, false, nullptr);
     if (!device) {
         return LogFailure("No graphics card can draw this");
     }
-    // The shape is how much wider than 4 by 3 it is.
-    const int unit = settings.resolution * SCALE_ONE;
-    const int across = (unit * settings.aspectWidth * 3 * 2 / (settings.aspectHeight * 4) + 1) / 2;
-    std::unique_ptr<Renderer> card =
-        MakeGraphicsCardRenderer(device, {static_cast<std::uint32_t>(across), static_cast<std::uint32_t>(unit)});
+    std::unique_ptr<Rendering::Renderer> card = Rendering::MakeGraphicsCardRenderer(device, view);
     renderer = card ? SDL_CreateGPURenderer(device, window) : nullptr;
     if (!renderer) {
         LogFailure("Can't draw with the graphics card");
@@ -120,7 +117,7 @@ bool UseGraphicsCard() {
         device = nullptr;
         return false;
     }
-    SetRenderer(std::move(card));
+    Rendering::SetRenderer(std::move(card));
     return true;
 }
 
@@ -152,7 +149,9 @@ bool OpenWindow(const char* title) {
     if (!window) {
         return LogFailure("Can't open a window");
     }
-    if (!settings.usesGraphicsCard || isHeadless || !UseGraphicsCard()) {
+    const Rendering::View view = {settings.resolution, settings.aspectWidth, settings.aspectHeight};
+    if (!settings.usesGraphicsCard || isHeadless || !UseGraphicsCard(view)) {
+        Rendering::SetRenderer(Rendering::MakeProcessorRenderer(view));
         renderer = SDL_CreateRenderer(window, nullptr);
     }
     if (!renderer) {
@@ -167,9 +166,7 @@ bool OpenWindow(const char* title) {
 }
 
 void CloseWindow() {
-    if (device) {
-        SetRenderer(nullptr);
-    }
+    Rendering::SetRenderer(nullptr);
     ShowImage(nullptr, 0, 0);
     SDL_DestroyTexture(texture);
     shownPicture = nullptr;

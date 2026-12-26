@@ -112,13 +112,13 @@ add_library(bindings STATIC
     bindings/adx.c
     bindings/cri.c
     bindings/cri_internal.h
+    bindings/drawing.cpp
     bindings/files.c
     bindings/graphics.cpp
     bindings/kernel.cpp
     bindings/memcard.cpp
     bindings/movies.cpp
     bindings/music.cpp
-    bindings/packets.cpp
     bindings/pad.cpp
     bindings/sif.c
     bindings/sofdec.c

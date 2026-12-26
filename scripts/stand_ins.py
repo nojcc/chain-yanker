@@ -47,15 +47,14 @@ DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
 # Functions in the bindings that the game doesn't call itself.
 HELPERS = {"ADXT_Destroy", "ADXT_SetOutVol", "ADXT_SetReloadTime", "ADXT_Stop", "Adx_Decode",
            "Adx_MakeKey", "Adx_ReadHeader", "Adx_Start", "Cri_FindPartitionFile",
-           "GetD003F8560_395388", "GuardedCall_00329FD0_329F98", "Iop_Allocate", "Iop_Free",
-           "Iop_Memory", "Ps2_Log", "Ps2_LogError", "Ps2_LogWarning", "Ps2_RecordCall",
-           "Ps2_ResetGraphics", "Ps2_SendPackets", "Ps2_ShowDisplay", "Ps2_Start",
-           "Ps2_StopThreads", "Ps2_ThreadCount", "Ps2_VblankCount", "Ps2_WriteRegister",
+           "Draw_FindPicture", "Draw_FindTexture", "Draw_FreeTextures", "Draw_Shape",
+           "Draw_ShowPicture", "Draw_StartPicture", "GuardedCall_00329FD0_329F98", "Iop_Allocate",
+           "Iop_Free", "Iop_Memory", "Ps2_Log", "Ps2_LogError", "Ps2_LogWarning", "Ps2_RecordCall",
+           "Ps2_Start", "Ps2_StopThreads", "Ps2_ThreadCount", "Ps2_VblankCount",
            "SdeVmngOpenForIss", "Sofdec_ReadPacket", "SoundDriver_Reset", "SoundDriver_Run",
            "SoundDriver_SetBank", "SoundMemory_Write", "func_00329438", "func_003297A8",
            "func_0032B188", "func_0032B300", "func_0032BB48", "func_003758E8", "func_00377FA0",
-           "func_003781F8", "func_00378398", "sceGsPutDispEnv", "sceGsPutDrawEnv",
-           "sceGsSetDefDispEnv", "sceVu0TransMatrix"}
+           "func_003781F8", "func_00378398", "sceVu0TransMatrix"}
 KINDS = {"pointer", "IOP address", "integer"}
 CONFIDENCE = {"certain", "likely", "unsettled"}
 

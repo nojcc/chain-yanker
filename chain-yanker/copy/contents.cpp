@@ -111,6 +111,16 @@ static TextureKind KindOf(Data data) {
     return TextureKind::kPrepared;
 }
 
+// An image can be in the order that the PS2's graphics chip keeps its pixels in. Such a file has rows of words, 4 bytes
+// each, for the chip to put in its memory, which is made of pages.
+static constexpr int kPageWidth = 64, kPageHeight = 32; // in words
+
+// The size of a page in pixels.
+static constexpr int kPagePixels = 128;
+static int PageRows(int bits) {
+    return bits == 4 ? 128 : 64;
+}
+
 // The first image of a TIM2 file, or of one whose pixels are arranged for the graphics
 // chip. The headers are the same.
 static bool ReadTim2(Data data, bool isArranged, Texture* texture, std::string* error) {
@@ -127,20 +137,31 @@ static bool ReadTim2(Data data, bool isArranged, Texture* texture, std::string* 
         return Fail(error, "it isn't an image with a palette");
     }
     const int bits = type == 4 ? 4 : 8;
+    const uint64_t palette = bits == 4 ? 16 * 4 : 256 * 4;
     if ((start + header) % kUnit != 0 || pixels % kUnit != 0 ||
         static_cast<uint64_t>(width) * static_cast<uint64_t>(height) * static_cast<uint64_t>(bits) / 8 > pixels ||
-        !Has(data, start + header + pixels, bits == 4 ? 16 * 4 : 256 * 4)) {
+        !Has(data, start + header + pixels, palette)) {
         return Fail(error, "its image is incomplete");
     }
-    *texture = {width, height, bits, 1};
+    if (isArranged && (width % kPagePixels != 0 || height % PageRows(bits) != 0)) {
+        return Fail(error, "its image isn't made of whole pages");
+    }
+    *texture = {width,
+                height,
+                bits,
+                1,
+                data.subspan(start + header, pixels),
+                data.subspan(start + header + pixels, palette),
+                isArranged ? width / kPagePixels : 0};
     return true;
 }
 
 // A T32 file. It has a value of the chip's register TEX0 for each picture, then lists of
 // copies to video memory: one with all the pictures, and one for each palette. A copy is
-// the registers for it, then the pixels.
+// the registers for it, then the words.
 static bool ReadPrepared(Data data, Texture* texture, std::string* error) {
     constexpr uint32_t kRegisters = 0x60;
+    constexpr uint32_t kPaletteSize = 16; // in both directions
     if (!Has(data, 0, 0x28)) {
         return Fail(error, "it isn't a texture");
     }
@@ -157,25 +178,80 @@ static bool ReadPrepared(Data data, Texture* texture, std::string* error) {
     if (images == 0 || palettes != pictures || !Has(data, 0x20, pictures * uint64_t{0x18})) {
         return Fail(error, "it has the wrong number of pictures");
     }
+    Data found[2];
+    int pagesAcross = 0;
     for (uint32_t i = 0; i < images + palettes; i++) {
-        const uint64_t list = Read32(data, i < images ? 0x8 : 0xC);
-        const uint64_t item = list + (i < images ? i : i - images) * uint64_t{16};
+        const bool isPalette = i >= images;
+        const uint64_t list = Read32(data, isPalette ? 0xC : 0x8);
+        const uint32_t place = isPalette ? i - images : i;
+        const uint64_t item = list + place * uint64_t{16};
         const uint64_t copy = Has(data, item, 16) ? list + Read32(data, item + 4) : data.size();
         if (list % kUnit != 0 || copy % kUnit != 0 || !Has(data, copy, kRegisters)) {
             return Fail(error, "its image or a palette is missing");
         }
-        // The format to copy the pixels in, which can have several of the texture's in one.
-        const int copiedAs = data[copy + 0x17] & 0x3F;
-        const uint64_t bits = copiedAs == 0 ? 32 : copiedAs == 0x13 ? 8 : copiedAs == 0x14 ? 4 : 0;
+        const uint32_t width = Read32(data, copy + 0x30) & 0xFFF, height = Read32(data, copy + 0x34) & 0xFFF;
         const uint64_t size = (Read32(data, copy + 0x50) & 0x7FFF) * uint64_t{16};
-        if (bits == 0 || size == 0 ||
-            size * 8 != bits * (Read32(data, copy + 0x30) & 0xFFF) * (Read32(data, copy + 0x34) & 0xFFF) ||
+        const bool isRightShape =
+            isPalette ? width == kPaletteSize && height == kPaletteSize : width != 0 && width % kPageWidth == 0;
+        if ((data[copy + 0x17] & 0x3F) != 0 || !isRightShape || size == 0 || size != uint64_t{width} * height * 4 ||
             !Has(data, copy + kRegisters, size)) {
             return Fail(error, "its image or a palette is incomplete");
         }
+        if (place == 0) {
+            found[isPalette] = data.subspan(copy + kRegisters, size);
+            pagesAcross = isPalette ? pagesAcross : static_cast<int>(width) / kPageWidth;
+        }
     }
-    *texture = {1 << widthPower, 1 << heightPower, format == 0x14 ? 4 : 8, static_cast<int>(pictures)};
+    *texture = {1 << widthPower, 1 << heightPower, format == 0x14 ? 4 : 8, static_cast<int>(pictures), found[0],
+                found[1],        pagesAcross};
     return true;
+}
+
+// The place of a pixel among those of a file with pages. The chip fills a page in blocks of 8 by 8 words, and four rows
+// of pixels in a block are two rows of words. A word has pixels from all four of them.
+static uint64_t PlaceInPages(const Texture& texture, int x, int y) {
+    const bool isSmall = texture.bits == 4;
+    const int rows = PageRows(texture.bits);
+    const int page = y / rows * ((texture.width + kPagePixels - 1) / kPagePixels) + x / kPagePixels;
+    // Blocks with 4 bits a pixel are 32 by 16 pixels, and go down the page where the others go across.
+    const int across = x % kPagePixels / (isSmall ? 32 : 16), down = y % rows / 16;
+    const int blockX = isSmall ? down : across, blockY = isSmall ? across : down;
+    // Two of each four rows have the halves of their 8 words the other way around.
+    const int turn = (y / 2 + y / 4) % 2 * 4;
+    const int wordX = page % texture.pagesAcross * kPageWidth + blockX * 8 + ((x % 8) ^ turn);
+    const int wordY = page / texture.pagesAcross * kPageHeight + blockY * 8 + y % 16 / 4 * 2 + y % 2;
+    const int pixelsInWord = 32 / texture.bits;
+    const int part = x / 8 * 2 % pixelsInWord + y / 2 % 2;
+    return static_cast<uint64_t>(wordY * texture.pagesAcross * kPageWidth + wordX) *
+               static_cast<uint64_t>(pixelsInWord) +
+           static_cast<uint64_t>(part);
+}
+
+std::vector<uint32_t> UnpackTexture(const Texture& texture) {
+    // The chip takes 256 colours from blocks of 8 by 2 in rows of 16, and 16 colours from one block.
+    const int rowLength = texture.palette.size() == 16 * 4 ? 8 : 16;
+    uint32_t palette[256] = {};
+    for (int i = 0; i < 1 << texture.bits; i++) {
+        const int column = i % 8 + i / 16 % 2 * 8, row = i / 8 % 2 + i / 32 * 2;
+        palette[i] = Read32(texture.palette, static_cast<uint64_t>(row * rowLength + column) * 4);
+    }
+    uint64_t rows = 0; // the next pixel, if they're in rows
+    std::vector<uint32_t> colors;
+    colors.reserve(static_cast<size_t>(texture.width) * static_cast<size_t>(texture.height));
+    for (int y = 0; y < texture.height; y++) {
+        for (int x = 0; x < texture.width; x++) {
+            const uint64_t place = texture.pagesAcross > 0 ? PlaceInPages(texture, x, y) : rows++;
+            const uint64_t byte = texture.bits == 4 ? place / 2 : place;
+            if (byte >= texture.pixels.size()) {
+                colors.push_back(0);
+                continue;
+            }
+            // Of two pixels in a byte, the first has the lower half.
+            const int value = texture.bits == 4 ? texture.pixels[byte] >> place % 2 * 4 & 0xF : texture.pixels[byte];
+            colors.push_back(palette[value]);
+        }
+    }
+    return colors;
 }
 
 bool ReadTexture(Data data, Texture* texture, std::string* error) {
@@ -391,9 +467,3 @@ bool ReadMotion(Data data, Motion* motion, std::string* error) {
 }
 
 } // namespace Files
-
-int Copy_IsTexture(const void* data, size_t size) {
-    Files::Texture texture;
-    std::string error;
-    return Files::ReadTexture({static_cast<const unsigned char*>(data), size}, &texture, &error);
-}
