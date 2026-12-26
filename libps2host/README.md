@@ -161,6 +161,6 @@ build/sample/ps2host_sample
 | L3, R3 | 2, 4 | Stick clicks |
 | Start, select | Return, Backspace | Start, back |
 
-## Licence
+## License
 
 [MIT](LICENSE). libmpeg2 is under the [Apache License 2.0](https://github.com/ittiam-systems/libmpeg2/blob/main/LICENSE): a program that contains it has to come with its `LICENSE` and `NOTICE`.

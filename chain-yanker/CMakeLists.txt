@@ -185,12 +185,12 @@ target_include_directories(game INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(chain-yanker src/main.cpp)
 target_link_libraries(chain-yanker PRIVATE game bindings copy libps2host platform SDL3::SDL3-static)
 target_compile_definitions(chain-yanker PRIVATE CHAIN_YANKER_VERSION="${PROJECT_VERSION}")
-# libmpeg2 is part of the program, and its licence asks for these to go along.
+# libmpeg2 is part of the program, and its license asks for these to go along.
 add_custom_command(TARGET chain-yanker POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:chain-yanker>/licences/libmpeg2"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:chain-yanker>/licenses/libmpeg2"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${PROJECT_SOURCE_DIR}/external/libmpeg2/LICENSE" "${PROJECT_SOURCE_DIR}/external/libmpeg2/NOTICE"
-        "$<TARGET_FILE_DIR:chain-yanker>/licences/libmpeg2"
+        "$<TARGET_FILE_DIR:chain-yanker>/licenses/libmpeg2"
     VERBATIM)
 
 # Lists and extracts the files in the player's copy of the game.

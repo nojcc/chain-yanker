@@ -140,9 +140,9 @@ class ProgramTest(unittest.TestCase):
     def files(self, *arguments):
         return self.run_program(FILES, "--config", self.config, *arguments)
 
-    def test_licences(self):
+    def test_licenses(self):
         for name in ("LICENSE", "NOTICE"):
-            copy = Path(PROGRAM).parent / "licences" / "libmpeg2" / name
+            copy = Path(PROGRAM).parent / "licenses" / "libmpeg2" / name
             original = Path(__file__).resolve().parent.parent / "external" / "libmpeg2" / name
             self.assertEqual(copy.read_bytes(), original.read_bytes())
 

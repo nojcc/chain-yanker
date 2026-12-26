@@ -144,7 +144,7 @@ cmake --preset macos-arm64 -DCHAIN_YANKER_INSTALLED_SDL3=ON -DSDL3_ROOT="$PWD/bu
 
 [libmpeg2](https://github.com/ittiam-systems/libmpeg2) by Ittiam Systems decodes video. It's a git submodule in `external/libmpeg2`, fixed to one commit, and the port never changes it. `external/mpeg2` builds it, instead of its own build files: only the parts in plain C, which work with any processor and compiler, and without its threads.
 
-The build copies its `LICENSE` and `NOTICE` to `licences/libmpeg2`, next to the program. Every copy of the program has to include them.
+The build copies its `LICENSE` and `NOTICE` to `licenses/libmpeg2`, next to the program. Every copy of the program has to include them.
 
 Before moving the submodule to another commit, check that it still decodes ordinary video:
 
