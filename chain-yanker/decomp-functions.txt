@@ -339,6 +339,7 @@ cod/0030d190.c cObjPtrArrayWrapper_pushBack
 cod/00312e88.c func_00312E88
 cod/00317ff0.c PtrVec_insertAux
 cod/003187d8.c objScroll_init
+cod/00319520.c func_00319520
 cod/00319848.c func_00319848
 cod/00319e00.c func_00319E00
 cod/002fab88.c func_0031D1B0
@@ -373,7 +374,7 @@ cod/cRoomJump.c cRoomJump_setNextPos
 cod/002beaa8.c cRoomJump_findRecord
 cod/00193050.c cRoomJump_getRecord
 cod/002c3858.c cScenario_release
-cod/002c4de0.c cScenario_runExitFunc
+cod/002c4de0.c ForwardListEntries_2C5470 cScenario_runExitFunc
 cod/001a80f8.c cScenario_SetRoomExitFunc
 cod/002d73e0.c func_002D73E0
 cod/002ad108.c func_002AD108

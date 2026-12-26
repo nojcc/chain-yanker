@@ -375,6 +375,7 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x00450CE8, SceneryMethods()},
         {0x0041DBB0, Words({0, 0, 0, 0x00139090, 0, 0x00139C88})},             // the methods of the player's camera
         {0x003BD890, Words({0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000})}, // the colour that scenery starts with
+        {0x003BD8C0, Words({0, 0, 0x3F800000, 0})},                            // where the front of scenery is
         {0x0044D248, Text(kLightsTag)},
         {0x0044D250, Text("")},
         {0x0044D258, Text(kLightsFormat)},

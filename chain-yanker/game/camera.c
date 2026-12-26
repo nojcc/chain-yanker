@@ -19,6 +19,7 @@ extern float D_003C1190;
 
 void MtxMultiply(void* out, void* a, void* b);
 void cCamera_calcViewMatrix(struct cCamera* self);
+cVec* cCamera__calcRotation(cVec* out, struct cCamera* self, cVec* from, cVec* to);
 void cPlCamera_SetNormalZoomOutMode(struct cPlCamera* self, cPlCamPose* pose, int isKept);
 /* Makes the matrix from what the camera sees to the picture and its depths. */
 void func_0030AA40(void* matrix, float scale, float x, float y, float middleX, float middleY, float depthFar,
@@ -37,10 +38,15 @@ void cCamera_update(struct cCamera* self) {
     const float slope = tanf(self->fov * 3.1415927f / 360.0f);
     const float scale = D_003C1190 / D_00586B88 * 0.5f / slope;
     float* view = self->mtx[TO_VIEW];
+    cVec rotation;
     func_0030AA40(self->mtx[FROM_VIEW], scale, (float)D_003C1180 / 640.0f, D_00586B88, 2048.0f, 2048.0f, 1.0f, depth,
                   nearest, farthest);
     self->mtx[FROM_VIEW][0] = -self->mtx[FROM_VIEW][0];
     self->mtx[FROM_VIEW][5] = -self->mtx[FROM_VIEW][5];
+    cCamera__calcRotation(&rotation, self, &self->eye, &self->target);
+    self->rot.x = rotation.x;
+    self->rot.y = rotation.y;
+    self->rot.z = rotation.z;
     cCamera_calcViewMatrix(self);
     Shake(&view[13], &self->vib[1]);
     Shake(&view[12], &self->vib[0]);

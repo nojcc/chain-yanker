@@ -62,11 +62,13 @@ A room's file has a pack with the models of its scenery and their textures. [For
 
 Each frame, `MoveObj` calls each object's method for moving, which is `func_00318B58` for scenery. `ObjTrans` calls the one for drawing, `cModel_Trans`. It leaves out what is hidden or too far away, makes what is almost too far away see-through, and queues the rest in the same [lists](#drawing) as the shapes. Meshes that hide what is behind them come first, and those that mix with it are drawn from the farthest to the nearest.
 
+After the camera has moved, `ForwardListEntries_2C5470` goes through the parts that depend on it. Some turn to face the camera, either all the way or only around the vertical, such as a moon or the glow of a lamp. Others lie on a surface, such as a poster on a wall. They're lifted off it by a hundredth of the distance to the camera, so that they don't flicker into it.
+
 `D_00450CE8` in the executable says which function is which method. `Game_LoadData` checks that the ones that the port calls are what it expects.
 
 `game/scenery.c` has the functions without matching C code, and those that make packets. This is what it leaves out:
 
-- Parts that turn by themselves or towards the camera, or that are lifted off the surface they lie on. Textures that turn, and colours that pulse. Two ways of blending.
+- Parts that turn by themselves, textures that turn, and colours that pulse. Two ways of blending.
 - The dark scenery during some attacks.
 - Whether a part is in front of the camera. The original's camera has three more matrices for that. The renderer leaves out the triangles that aren't in the picture, and a wide picture shows more than the original's.
 - Meshes that bend, and lights that shine from a place.
@@ -325,10 +327,10 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 536 |
+| The decompilation's code, unchanged | 538 |
 | The decompilation's code, with edits | 23 |
 | Written for the port: no matching C code | 62 |
-| Written for the port: the matching code depends on something that only the PS2 has | 21 |
+| Written for the port: the matching code depends on something that only the PS2 has | 22 |
 | Written for the port: the matching code also does something the port doesn't have | 7 |
 | Written for the port: C library | 10 |
 | Written for the port: a switch in place of a fixed answer | 1 |
@@ -342,6 +344,7 @@ A function counts as edited when an edit changes its own lines, not only a decla
 | Function | Why |
 |---|---|
 | `LoadAndWaitReady_1FFBF0`, `AllocSlotEntry_1FFC60` | Load a file without saying whether that worked, because the disc always has it. The port's are part of `func_001FF858`, which does say |
+| `VecRotVec` | Calls a function that passes its arguments on by leaving them in their registers |
 | `func_002018D0` | Reads from address 0x84 if the last file couldn't be opened. The port has no memory there |
 | `func_0030ECF8` | Says where the heaps are. The port's are twice as large, so that larger files can be loaded, and that's more memory than the PS2 has |
 | `__do_global_ctors` | Calls the functions in a table that the PS2's linker made. The port's calls the constructors of the objects it has |

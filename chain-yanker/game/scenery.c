@@ -14,18 +14,16 @@
 #include "godhand/cCamera.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
+#include "godhand/mtx.h"
 #include "godhand/sideCounter.h"
 #include "ps2/libc.h"
 
 /* Bits of a record's flags that the decompilation doesn't name, about what its pixels hide. */
 enum {
-    RECORD_IS_LIFTED = 0x20, /* towards the camera, off the surface that it lies on */
     RECORD_TURNS_TEXTURE = 0x10000,
     RECORD_ONLY_SOLID = 0x20000,
     RECORD_TEXTURE_FOLLOWS_CAMERA = 0x80000,
     RECORD_IS_PAIRED = 0x400000,
-    RECORD_FACES_CAMERA_UPRIGHT = 0x2000000,
-    RECORD_FACES_CAMERA = 0x4000000,
     RECORD_HIDES_NOTHING = 0x4000,
     RECORD_SWINGS_U = 0x800,
     RECORD_SWINGS_V = 0x400,
@@ -141,8 +139,6 @@ static void LogFlag(const SceneryRecord* record, int flags, const char* what) {
 
 /* Logs what a record asks for and the port doesn't draw. */
 static void LogMissing(const objScroll* self, const SceneryRecord* record, const cMeshData* data) {
-    LogFlag(record, RECORD_FACES_CAMERA | RECORD_FACES_CAMERA_UPRIGHT, "scenery that turns towards the camera");
-    LogFlag(record, RECORD_IS_LIFTED, "scenery that is lifted off the surface behind it");
     LogFlag(record, RECORD_TURNS_TEXTURE, "textures that turn");
     LogFlag(record, RECORD_TEXTURE_FOLLOWS_CAMERA, "textures that follow the camera");
     LogFlag(record, RECORD_IS_PAIRED, "scenery in the list of func_0031D2B8");
@@ -240,8 +236,16 @@ void func_00319970(objScroll* self) {
     }
 }
 
-/* Goes on with a part of the scenery. The original also turns some parts by themselves or towards the camera, lets
- * colours pulse, makes the scenery darker during some attacks, and has a special pass. */
+/* Turns a direction by three angles, in one of the orders that MtxInitRotVec has. func_00319520 calls it for the parts
+ * of the scenery that face the camera or are lifted off the surface behind them. */
+void VecRotVec(float* to, float* from, float* rotation, int order) {
+    float matrix[16] __attribute__((aligned(16)));
+    MtxInitRotVec(matrix, (const cVec*)rotation, (unsigned char)order);
+    sceVu0ApplyMatrix(to, matrix, from);
+}
+
+/* Goes on with a part of the scenery. The original also turns some parts by themselves, lets colours pulse, makes the
+ * scenery darker during some attacks, and has a special pass. */
 void func_00318B58(objScroll* self) {
     memcpy(&self->tint, &self->unk310, 3 * sizeof(float));
     func_00319970(self);

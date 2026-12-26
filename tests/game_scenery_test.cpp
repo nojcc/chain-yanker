@@ -45,7 +45,12 @@ static const Part kParts[] = {
     {-6, 0, -10, kPlain, 1, CMODEL_MESH_HIDDEN, 0, 0},
     {0, 0, -150, kPlain, 1, 0, 0, 0, 0, 2, 0.5f}, // turned, but too far away
     {0, 8, -20, kPlain, 2, 0, 0, 0, 0.25f},       // above, with a texture that moves
+    // Behind the camera
+    {-20, 0, 30, kPlain, 1, 0x4000000, 0, 0}, // faces the camera
+    {0, 0, 30, kPlain, 1, 0x2000000, 0, 0},   // the same, but stays upright
+    {20, 0, 30, kPlain, 1, 0x20, 0, 0},       // is lifted
 };
+constexpr uint32_t kFacing = 6, kUpright = 7, kLifted = 8;
 constexpr uint32_t kPartCount = std::size(kParts);
 
 static Picture sPicture;
@@ -119,7 +124,7 @@ static bool Is(int x, int y, uint32_t color, int tolerance = 1) {
 
 static void TestObjects() {
     CHECK(sAll->end - sAll->begin == kPartCount * 4 && sScenery->end - sScenery->begin == kPartCount * 4);
-    for (uint32_t i = 0; i < kPartCount; i++) {
+    for (uint32_t i = 0; i < kFacing; i++) {
         const objScroll& part = PartOf(i);
         CHECK(part.actorId == 0 && part.meshNum == 1 && part.life == 1000);
         // It's made wider first, then turned.
@@ -165,6 +170,52 @@ static void TestMoves() {
     CHECK(changes >= 2);
 }
 
+// Whether the front of a part, which is the third row of its matrix, points this way.
+static bool Faces(uint32_t number, float x, float y, float z) {
+    const float* row = &PartOf(number).mtx[8];
+    if (std::abs(row[0] - x) < 1e-4f && std::abs(row[1] - y) < 1e-4f && std::abs(row[2] - z) < 1e-4f) {
+        return true;
+    }
+    SDL_Log("Part %u faces %g, %g, %g", number, row[0], row[1], row[2]);
+    return false;
+}
+
+static bool IsAt(uint32_t number, float x, float y, float z) {
+    const float* place = &PartOf(number).mtx[12];
+    if (std::abs(place[0] - x) < 1e-4f && std::abs(place[1] - y) < 1e-4f && std::abs(place[2] - z) < 1e-4f) {
+        return true;
+    }
+    SDL_Log("Part %u is at %g, %g, %g", number, place[0], place[1], place[2]);
+    return false;
+}
+
+static void TestFacing() {
+    cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
+    // From the right, and 3 up for each 4 along: the angles are a quarter of a turn and asin(0.6).
+    camera.eye = {8, 6, 30, 1};
+    camera.target = {0, 0, 30, 1};
+    RunFrames(2);
+    CHECK(Faces(kFacing, 0.8f, 0.6f, 0) && Faces(kUpright, 1, 0, 0) && Faces(kLifted, 0, 0, 1));
+    CHECK(IsAt(kFacing, -20, 0, 30) && IsAt(kLifted, 20, 0, 30)); // seen from its side, it stays where it is
+    // The upright one is seen from above here, so it's 0.8 as high as it's wide. It's 10 away: 80 pixels wide.
+    CHECK(Is(0, 0, 0x402000) && Is(36, 0, 0x402000) && Is(44, 0, kSky));
+    CHECK(Is(0, 32, 0x402000) && Is(0, -32, 0x402000) && Is(0, 46, kSky) && Is(0, -46, kSky));
+
+    // From the front: 15 away along the floor. It moves by a hundredth of that, times how much it faces the camera. The
+    // game measures from where it was in the last frame, so it ends where that no longer changes anything.
+    camera.eye = {20, 8, 45, 1};
+    camera.target = {20, 0, 30, 1};
+    RunFrames(2);
+    CHECK(Faces(kFacing, 0, 8 / 17.0f, 15 / 17.0f) && Faces(kUpright, 0, 0, 1));
+    constexpr float kPart = 0.01f * 15 / 17;
+    CHECK(IsAt(kLifted, 20, 0, 30 + 15 * kPart / (1 + kPart)));
+
+    // From behind, it stays where it is.
+    camera.eye = {20, 8, 15, 1};
+    RunFrames(2);
+    CHECK(Faces(kUpright, 0, 0, -1) && IsAt(kLifted, 20, 0, 30));
+}
+
 int main(int, char**) {
     if (!StartPs2()) {
         return 1;
@@ -201,6 +252,7 @@ int main(int, char**) {
     TestObjects();
     TestPicture();
     TestMoves();
+    TestFacing();
 
     // The room again, after a restart.
     const unsigned left = FreeSize();

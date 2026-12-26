@@ -87,7 +87,6 @@ NOTHING(func_0031C1D0, (void* paths, const void* data)) /* takes the map of ways
 /* A room's objects and scenery */
 NOTHING(func_002A71B0, (void))                                 /* finds one of the tables in a room's file */
 NOTHING(cOmSetParam_setOmData, (void* list, const void* data)) /* makes the objects in a room's list */
-NOTHING(ForwardListEntries_2C5470, (int** scenery))            /* moves scenery by an animation */
 NOTHING(func_00307A60, (void* hidden))                /* finds the scenery that can hide the player from the camera */
 NOTHING(func_00307B28, (void* hidden))                /* hides that scenery when it does */
 NOTHING(func_0030F8B0, (void))                        /* removes the objects that asked for it */
