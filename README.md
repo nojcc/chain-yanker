@@ -40,8 +40,8 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - [Platform calls](docs/platform-calls.md): the Sony, CRI and Capcom library functions the game calls, its hardware register accesses, VU1 microprograms and relocatable modules.
 - [PS2 stand-ins](docs/stand-ins.md): what the port has in place of those functions, which signatures are confirmed, and which values are pointers.
 
-## Licence
+## License
 
-[MIT](LICENSE). The licence covers this repository's own code. It gives no rights to God Hand, which belongs to Capcom. The decompilation has its own [licence](https://github.com/LucasPicoli/god-hand-decomp/blob/main/LICENSE). SDL is under the [zlib licence](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt), which is compatible with MIT.
+[MIT](LICENSE). The license covers this repository's own code. It gives no rights to God Hand, which belongs to Capcom. The decompilation has its own [license](https://github.com/LucasPicoli/god-hand-decomp/blob/main/LICENSE). SDL is under the [zlib license](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt), which is compatible with MIT.
 
-The port uses [libmpeg2](https://github.com/ittiam-systems/libmpeg2) by Ittiam Systems to decode video, under the [Apache License 2.0](https://github.com/ittiam-systems/libmpeg2/blob/main/LICENSE). The build puts that licence and the library's [notice](https://github.com/ittiam-systems/libmpeg2/blob/main/NOTICE) in `licences/libmpeg2`, next to the program. They have to go along with every copy of the program.
+The port uses [libmpeg2](https://github.com/ittiam-systems/libmpeg2) by Ittiam Systems to decode video, under the [Apache License 2.0](https://github.com/ittiam-systems/libmpeg2/blob/main/LICENSE). The build puts that license and the library's [notice](https://github.com/ittiam-systems/libmpeg2/blob/main/NOTICE) in `licenses/libmpeg2`, next to the program. They have to go along with every copy of the program.
