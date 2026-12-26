@@ -15,9 +15,6 @@ bool ReservePages(void* start, std::size_t size);
 // Makes a part of it usable, as zeros. One that already is stays as it is.
 bool UsePages(void* start, std::size_t size);
 
-// Makes several parts usable that are all the same memory.
-bool SharePages(void* const* starts, int count, std::size_t size);
-
 } // namespace Ps2Host
 
 #endif

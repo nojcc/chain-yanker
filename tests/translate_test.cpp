@@ -177,8 +177,6 @@ static void TestHost() {
 static void TestNumbers() {
     Open();
     CHECK(Harbour_ReadRaw(&gBoats[3]) == 253 && gBoats[3].weight == 0x01020304);
-    D_01F00010 = 1;
-    CHECK(Harbour_Uncached(&D_01F00010) == 2 && D_01F00010 == 6);
 }
 
 static void TestMacros() {

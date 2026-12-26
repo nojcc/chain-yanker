@@ -18,24 +18,16 @@ endif()
 # The shaders are part of the library as text. Whoever runs them compiles them.
 set(SHADERS "${CMAKE_CURRENT_BINARY_DIR}/shaders.cpp")
 add_custom_command(OUTPUT "${SHADERS}"
-    COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${SHADERS}" -DNAME=ps2HostShaders "-DSOURCES=src/graphics/pixel.h,src/graphics/shaders.metal"
-        -P cmake/embed_text.cmake
-    DEPENDS cmake/embed_text.cmake src/graphics/pixel.h src/graphics/shaders.metal
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    VERBATIM)
-set(DRAWING_SHADERS "${CMAKE_CURRENT_BINARY_DIR}/drawing_shaders.cpp")
-add_custom_command(OUTPUT "${DRAWING_SHADERS}"
-    COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${DRAWING_SHADERS}" -DNAME=ps2HostDrawingShaders
+    COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${SHADERS}" -DNAME=ps2HostShaders
         "-DSOURCES=src/drawing/pixel.h,src/drawing/shaders.metal" -P cmake/embed_text.cmake
     DEPENDS cmake/embed_text.cmake src/drawing/pixel.h src/drawing/shaders.metal
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     VERBATIM)
-set_source_files_properties(src/graphics/shaders.metal src/drawing/shaders.metal PROPERTIES HEADER_FILE_ONLY ON)
+set_source_files_properties(src/drawing/shaders.metal PROPERTIES HEADER_FILE_ONLY ON)
 
 add_library(libps2host STATIC
     include/ps2host/audio.h
     include/ps2host/drawing.h
-    include/ps2host/graphics.h
     include/ps2host/input.h
     include/ps2host/memory.h
     include/ps2host/memory_card.h
@@ -58,19 +50,6 @@ add_library(libps2host STATIC
     src/drawing/processor.cpp
     src/drawing/renderer.h
     src/drawing/shaders.metal
-    "${DRAWING_SHADERS}"
-    src/graphics/chip.cpp
-    src/graphics/chip.h
-    src/graphics/display.cpp
-    src/graphics/graphics_card.cpp
-    src/graphics/graphics_card.h
-    src/graphics/memory.cpp
-    src/graphics/memory.h
-    src/graphics/packets.cpp
-    src/graphics/pixel.h
-    src/graphics/processor.cpp
-    src/graphics/renderer.h
-    src/graphics/shaders.metal
     "${SHADERS}"
     src/input/input.cpp
     src/input/input.h

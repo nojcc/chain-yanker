@@ -235,12 +235,6 @@ int Harbour_ReadRaw(void* memory) {
     return ((Boat*)address)->length * 10 + ((unsigned char*)memory)[17];
 }
 
-unsigned int Harbour_Uncached(int* number) {
-    int* uncached = (int*)((unsigned int)number | 0x20000000);
-    *uncached += 5;
-    return (unsigned int)uncached >> 28;
-}
-
 /* The preprocessor, and what GNU C adds. */
 
 #define SET_LENGTH(boat, value)                                                                                        \

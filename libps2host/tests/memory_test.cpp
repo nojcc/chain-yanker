@@ -27,7 +27,6 @@ static void TestParts() {
     CHECK(HasMemory(kMain, 16) && Word(kMain) == 0);
     CHECK(HasMemory(32 << 20, 0) && !HasMemory(32 << 20, 1) && !HasMemory((32 << 20) - 4, 8));
     CHECK(!HasMemory(0, 4) && !HasMemory((1 << 20) - 1, 1) && HasMemory(1 << 20, 1));
-    CHECK(HasMemory(0x70000000, 0x4000) && !HasMemory(0x70000000, 0x4001));
 
     CHECK(!HasMemory(kExtra, 1));
     CHECK(AddMemory(kExtra + 0x100, 0x20000));
@@ -39,21 +38,12 @@ static void TestParts() {
     CHECK(AddMemory(0xFFFFFF00, 0x100));
 }
 
-static void TestMirrors() {
-    CHECK(OpenMemory());
-    Word(kMain) = 1;
-    CHECK(Word(0x20000000 | kMain) == 1 && Word(0x30000000 | kMain) == 1);
-    Word(0x20000000 | (kMain + 4)) = 2;
-    CHECK(Word(kMain + 4) == 2);
-    CHECK(HasMemory(0x20000000 | kMain, 4) && !HasMemory(0x20000000, 4) && !HasMemory(0x10000000 | kMain, 4));
-}
-
 static void TestMoreMain() {
-    CHECK(!OpenMemory(1 << 20) && !OpenMemory(257 << 20) && !OpenMemory((32 << 20) + 1));
+    CHECK(!OpenMemory(1 << 20) && !OpenMemory((32 << 20) + 1));
     CHECK(OpenMemory(64 << 20));
     CHECK(HasMemory((64 << 20) - 4, 4) && !HasMemory(64 << 20, 1));
-    Word(0x3000000) = 1;
-    CHECK(Word(0x23000000) == 1 && Word(0x33000000) == 1);
+    Word((64 << 20) - 4) = 1;
+    CHECK(Word((64 << 20) - 4) == 1);
 }
 
 static void Pass(int) {
@@ -200,9 +190,9 @@ static void TestThreads() {
 }
 
 int main(int argc, char** argv) {
-    const TestCase cases[] = {{"parts", TestParts},         {"mirrors", TestMirrors},   {"more-main", TestMoreMain},
-                              {"wild", TestWild},           {"pointers", TestPointers}, {"outside", TestOutside},
-                              {"functions", TestFunctions}, {"missing", TestMissing},   {"frames", TestFrames},
-                              {"full", TestFull},           {"reused", TestReused},     {"threads", TestThreads}};
+    const TestCase cases[] = {{"parts", TestParts},       {"more-main", TestMoreMain}, {"wild", TestWild},
+                              {"pointers", TestPointers}, {"outside", TestOutside},    {"functions", TestFunctions},
+                              {"missing", TestMissing},   {"frames", TestFrames},      {"full", TestFull},
+                              {"reused", TestReused},     {"threads", TestThreads}};
     return RunCase(cases, argc, argv);
 }

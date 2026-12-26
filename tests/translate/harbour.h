@@ -39,7 +39,6 @@ int Harbour_Sum(const char* kinds, ...);
 int Harbour_SumThree(int* a, float b, int c);
 int Harbour_AskHost(const char* text);
 int Harbour_ReadRaw(void* memory);
-unsigned int Harbour_Uncached(int* number);
 int Harbour_Macros(Boat* boat, volatile int* number);
 int Harbour_Tenth(int a, int b, int c, int d, int e, int f, int g, int h, const int* i, const int* j);
 

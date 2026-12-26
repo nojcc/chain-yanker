@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <iterator>
 #include <memory>
 #include <vector>
 
@@ -25,11 +24,7 @@ namespace {
 
 constexpr std::size_t kBlockSize = std::size_t{1} << 32;
 constexpr unsigned kMegabyte = 1 << 20;
-constexpr unsigned kMostMain = 256 * kMegabyte;
 constexpr unsigned kSystemSize = kMegabyte;
-constexpr unsigned kMirrors[] = {0, 0x20000000, 0x30000000};
-constexpr unsigned kScratchpad = 0x70000000;
-constexpr unsigned kScratchpadSize = 16 * 1024;
 
 struct Part {
     unsigned address;
@@ -55,7 +50,7 @@ bool OpenMemory(unsigned int mainSize) {
     if (isOpen) {
         return true;
     }
-    if (mainSize <= kSystemSize || mainSize > kMostMain || mainSize % kMegabyte != 0) {
+    if (mainSize <= kSystemSize || mainSize % kMegabyte != 0) {
         SDL_LogError(SDL_LOG_CATEGORY_SYSTEM, "Main memory can't have %u bytes", mainSize);
         return false;
     }
@@ -63,18 +58,7 @@ bool OpenMemory(unsigned int mainSize) {
         SDL_LogError(SDL_LOG_CATEGORY_SYSTEM, "Something else is where the console's memory should go");
         return false;
     }
-    void* starts[std::size(kMirrors)];
-    for (std::size_t i = 0; i < std::size(kMirrors); i++) {
-        starts[i] = PointerTo(kMirrors[i] + kSystemSize);
-    }
-    if (!SharePages(starts, std::size(kMirrors), mainSize - kSystemSize)) {
-        SDL_LogError(SDL_LOG_CATEGORY_SYSTEM, "Can't make the console's main memory");
-        return false;
-    }
-    for (const unsigned mirror : kMirrors) {
-        parts.push_back({mirror + kSystemSize, mainSize - kSystemSize});
-    }
-    isOpen = AddMemory(kScratchpad, kScratchpadSize);
+    isOpen = AddMemory(kSystemSize, mainSize - kSystemSize);
     return isOpen;
 }
 

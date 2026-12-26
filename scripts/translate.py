@@ -47,7 +47,7 @@ LONG = re.compile(r'''"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|'''
                   r"((?<!\blong )\blong\b(?! (?:long|double|(?:un)?signed long|int long)\b)|"
                   r"(?<![\w.])(?:0[xX][\da-fA-F]+|\d+)(?:[uU]?[lL]|[lL][uU])(?![\w.]))")
 
-# The files' places. They end at 256 MB, as far as the DMA controller reaches.
+# The files' places, after the PS2's memory.
 OWN_START, OWN_SIZE, OWN_COUNT = 0x08000000, 0x8000, 0x1000
 # Where the numbers start for functions that have no address on the PS2.
 NUMBER_START = 0xC0000000

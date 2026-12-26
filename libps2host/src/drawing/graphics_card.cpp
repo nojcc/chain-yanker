@@ -14,7 +14,7 @@
 #include "video/window.h"
 
 // The text of pixel.h and shaders.metal, then a null pointer. The build makes this.
-extern const char* const ps2HostDrawingShaders[];
+extern const char* const ps2HostShaders[];
 
 namespace Ps2Host::Rendering {
 namespace {
@@ -165,7 +165,7 @@ SDL_GPUTexture* GraphicsCardRenderer::NewTexture(SDL_GPUTextureFormat format, SD
 
 bool GraphicsCardRenderer::Open() {
     std::string code = kShaderStart;
-    for (const char* const* text = ps2HostDrawingShaders; *text; text++) {
+    for (const char* const* text = ps2HostShaders; *text; text++) {
         code += *text;
     }
     SDL_GPUShader* const vertex = MakeShader(code, "PlaceCorner", SDL_GPU_SHADERSTAGE_VERTEX);

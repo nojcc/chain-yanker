@@ -3,14 +3,8 @@
  * With it, a program can keep the 4-byte pointers that its data and its code were made for. The block is always at the
  * same place, so an address that is known when the program is built becomes a constant.
  *
- * Only the parts that the console has can be used, and those that a program adds. Anything else stops the program, as a
- * wild pointer would on the host:
- *
- *   main memory     32 MB, or more if the program asks for it, without the first one, which belongs to the console's
- *                   system
- *   0x20000000 on   main memory again. On the console, this way and the next go around the processor's cache
- *   0x30000000 on   main memory again
- *   0x70000000 on   the 16 KB of the scratchpad
+ * Only the console's main memory can be used, without its first megabyte, which belongs to the console's system, and
+ * the parts that a program adds. Anything else stops the program, as a wild pointer would on the host.
  *
  * This header can be used from C too. */
 #ifndef PS2HOST_MEMORY_H
@@ -50,14 +44,14 @@ void Ps2Host_LeaveFrame(const Ps2HostFrame* frame);
 
 namespace Ps2Host {
 
-// Makes the block, with the console's memory in it, which starts as zeros. A program that needs more room than the
-// console has can ask for more main memory, up to 256 MB in whole megabytes. Returns false, after logging why, if it
-// can't. Once it's open, this does nothing.
+// Makes the block, with the console's main memory in it, which starts as zeros. A program that needs more room than the
+// console has can ask for more, in whole megabytes. Returns false, after logging why, if it can't. Once it's open, this
+// does nothing.
 bool OpenMemory(unsigned int mainSize = 32 << 20);
 
 // Lets the program use another part of the block, which starts as zeros. It gets whole pages, which can be 16 KB, so
-// there may be more than it asked for. The DMA controller can only reach the first 256 MB of the block. Returns false,
-// after logging why, if that isn't possible. Adding the same part again keeps what is in it.
+// there may be more than it asked for. Returns false, after logging why, if that isn't possible. Adding the same part
+// again keeps what is in it.
 bool AddMemory(unsigned int address, unsigned int size);
 
 // Whether everything from an address on can be used.
