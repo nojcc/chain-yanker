@@ -1,6 +1,7 @@
 /* Goes from one room to another. The decompilation has the start of this, cDoor_aimJump, but no C for these two. */
 #include "bindings/drawing.h"
 #include "game/fade.h"
+#include "game/floor.h"
 #include "game/outside.h"
 #include "game/room.h"
 #include "game/sound.h"

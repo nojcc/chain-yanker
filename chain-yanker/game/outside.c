@@ -69,14 +69,14 @@ NOTHING(func_001FDFD8, (void* damage))    /* goes on with the hits, and holds th
 NOTHING(InitPools_1FDFA8, (void* damage)) /* clears the lists of hits when a room ends */
 
 /* Collisions */
-NOTHING(func_002B8B50, (void* collisions))           /* sets up which kinds of objects can touch */
-NOTHING(func_002B9D58, (void* collisions))           /* finds the objects that touch */
-NOTHING(RecPool_dispatchUsed, (void* collisions))    /* empties the list of objects that can touch when a room ends */
-ZERO(arrayFree, (void* collisions))                  /* frees that list */
-NOTHING(func_00134690, (void* solids))               /* clears the list of what can't be walked through */
-NOTHING(func_0012E670, (void* ground))               /* finds the floor and the walls in a room's file */
+NOTHING(func_002B8B50, (void* collisions))        /* sets up which kinds of objects can touch */
+NOTHING(func_002B9D58, (void* collisions))        /* finds the objects that touch */
+NOTHING(RecPool_dispatchUsed, (void* collisions)) /* empties the list of objects that can touch when a room ends */
+ZERO(arrayFree, (void* collisions))               /* frees that list */
+NOTHING(func_00134690, (struct cCollisionSolidManage * solids)) /* clears the list of what can't be walked through */
+NOTHING(func_00130700,
+        (void* room, int* ids, unsigned int idMax, unsigned int* idCount)) /* finds the solid objects on a line */
 NOTHING(ListOwner_updateFollowFocus, (void* ground)) /* goes on with the floors and walls that move */
-NOTHING(InitZeroAndSetup_12E800, (void* ground))     /* forgets the floors and walls when a room ends */
 
 /* Finding a way through a room */
 NOTHING(func_002A6C78, (struct cGame * game))           /* clears the list of who is looking for a way */

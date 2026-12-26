@@ -10,6 +10,7 @@
 #include "game/camera.h"
 #include "game/data.h"
 #include "game/fade.h"
+#include "game/floor.h"
 #include "game/lights.h"
 #include "game/outside.h"
 #include "game/scenery.h"
@@ -221,7 +222,7 @@ void func_002A5EC0(cGame* self) {
     func_001509A0(D_004664A0);
     cHookList_callAll(Cockpit);
     func_001FDF88(D_00574380);
-    func_00134690(D_00462FC0);
+    func_00134690((struct cCollisionSolidManage*)D_00462FC0);
     func_002A71B0();
     func_0031D1B0();
     func_0012E670(D_005CAE50);

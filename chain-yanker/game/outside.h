@@ -3,6 +3,7 @@
 #ifndef GAME_OUTSIDE_H
 #define GAME_OUTSIDE_H
 
+struct cCollisionSolidManage;
 struct cCoreSave;
 struct cGame;
 struct cScenario;
@@ -30,9 +31,8 @@ void func_002993A0(void* texts);
 void func_001509A0(void* packets);
 void cHookList_callAll(void* screen);
 void func_001FDF88(void* damage);
-void func_00134690(void* solids);
+void func_00134690(struct cCollisionSolidManage* solids);
 void func_002A71B0(void);
-void func_0012E670(void* ground);
 void func_00307A60(void* hidden);
 void func_0031C4E0(void);
 void func_002BF8F8(void* checkpoint);
@@ -63,7 +63,6 @@ void func_002BF948(void* checkpoint);
 void func_00296350(void* event);
 void func_002BE818(void* modules);
 void func_0030F8B0(void);
-void InitZeroAndSetup_12E800(void* ground);
 void cPlayer_resetWorkRecords(void* screen);
 void Tramp_func_0015FF10_001612A8_1612A8(void* menus);
 void SlotOwner_freeSlots(void* places);

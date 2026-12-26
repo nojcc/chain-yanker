@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 143 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 142 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -61,9 +61,8 @@ The port has code of its own in place of all this, so nothing is missing.
 | `RecPool_dispatchUsed` | Empties the list of objects that can touch when a room ends |
 | `arrayFree` | Frees that list |
 | `func_00134690` | Clears the list of what can't be walked through |
-| `func_0012E670` | Finds the floor and the walls in a room's file |
+| `func_00130700` | Finds the solid objects on a line |
 | `ListOwner_updateFollowFocus` | Goes on with the floors and walls that move |
-| `InitZeroAndSetup_12E800` | Forgets the floors and walls when a room ends |
 
 ## Finding a way through a room
 

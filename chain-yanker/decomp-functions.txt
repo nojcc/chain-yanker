@@ -141,7 +141,7 @@ cod/0031b410.c func_0031B410 func_0031B4B8
 cod/0031b2e0.c func_0031B2E0
 cod/002da940.c func_002DA940
 cod/0031a0b8.c func_0031AF40 func_0031A0B8
-cod/00133408.c func_0031BDC8
+cod/00133408.c func_0031BDC8 func_00133408
 cod/0031bb80.c func_0031BB80
 cod/001f6b78.c func_0031BC98
 cod/0031bd78.c func_0031BD78
@@ -200,7 +200,7 @@ cod/0013d698.c cIDBase_stepMoveAnim
 cod/002ac1c0.c func_002AC1C0
 cod/00167fa8.c IdEnt_stepCurveRotation
 cod/002ac378.c func_002AC378
-cod/001365b8.c KeyRec_findSegment
+cod/001365b8.c KeyRec_findSegment HitProbe_probeHitPoint
 cod/002ac5b0.c func_002AC5B0
 cod/00150418.c Curve_sample func_001504B0 List_destroyChildren
 cod/001fb7d8.c ESLib_ESHermite
@@ -265,7 +265,7 @@ cod/002cc4c8.c cSnd_GetVoice func_002D2DB0
 cod/00372cb0.c func_00372CB0
 cod/00373118.c func_00373118
 cod/00373158.c SetSequenceEntry_373158 UpdateSequenceEntry_373298 UpdateSequenceNode_373430 UpdateSequenceNodeSetFlag_373488 UpdateSequenceNodeWeighted_373560 GetSequenceResult_373770 IsSequenceFlagSet_3737C8 SetSequenceFlags_373810 GetSequenceBlendWeight_373938 SetSequenceBlendWeight_3739A0 SetSequenceParam_373A18 FreeSequenceNode_373D48
-cod/0012cc00.c ResetNodeData_3733C8 MtxInitCoord
+cod/0012cc00.c ResetNodeData_3733C8 MtxInitCoord ClearLinkedNodeList_12ECF0
 cod/0013dae0.c UpdateStateAndClearFlag_3734F0
 cod/003735e0.c func_003735E0
 cod/003738a0.c func_003738A0
@@ -387,3 +387,13 @@ cod/001e3d78.c cSndBgmNode_SetFlagsFadeOut
 cod/002cb070.c func_002CB070
 cod/0013ed28.c cSnd_shutdown
 cod/00159fc8.c cSnd_releaseEmSeAll
+
+# The floor and the walls of a room. game/floor.c has the rest.
+cod/0012e670.c func_0012E670
+cod/00100508.c InitZeroAndSetup_12E800
+cod/0012f288.c func_0012F288
+cod/0012f4c8.c func_0012F4C8
+cod/0012f600.c func_0012F600
+cod/00133948.c func_00133948
+cod/00135ec8.c func_00135EC8
+cod/001f7df8.c capVu0Length

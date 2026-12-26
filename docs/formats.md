@@ -149,6 +149,37 @@ The light of a room starts with 4 letters for the format. Then come eight settin
 | 0x58, 0x64 | 3 each | The colours of two more kinds of fog |
 | 0x5C, 0x68 | 8 each | Their distances |
 
+## Floors and walls
+
+The part of a room's file for its floors and walls is a pack, and the part inside of that starts with this:
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x00 | 4 | Where the layers start. A layer has a name, and its faces can be switched off together |
+| 0x04 | 4 | Where the kinds of surface start |
+| 0x08 | 4 | Where the corners start: 3 floats each |
+| 0x0C | 4 | Where the directions start that faces are turned to: 3 floats each |
+| 0x10 | 4 | Where the faces start |
+| 0x14 | 4 | Where the cells of the grid start |
+| 0x18 | 4 | Where the cells' lists of faces start: 2 bytes for each face's number |
+| 0x30, 0x3C | 12 each | The lowest and the highest place of all of this |
+| 0x48 | 12 | The size of a cell |
+| 0x60 | 2 each | The number of cells along x, y and z |
+
+The cells are in order of x, then y, then z. Each has 8 bytes: the number of its first entry in the lists, or 0xFFFFFFFF if it's empty, and then a byte for each of three kinds of faces with how many there are: walls, floors and ceilings.
+
+A face has 0x14 bytes:
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x00 | 2 each | The numbers of its four corners. A triangle only uses three |
+| 0x08 | 2 | The number of its direction |
+| 0x0A | 2 | Which corners have the lowest x, the highest x, and the same for y and z: 2 bits each |
+| 0x0C | 2 | The number of its kind of surface |
+| 0x10 | 4 | Flags: 0x1 for a square, 0x2 for one that's switched off. The game uses 0x4 while it searches |
+
+A kind of surface has 0x10 bytes. The 4 at 0x4 are flags, by which a search can leave some out.
+
 ## Places
 
 `etc/debugres/RoomJmpTbl.dat` has the places where the player can start in each room. `cRoomJump_getRecord` finds one by the room and the number of the place:
