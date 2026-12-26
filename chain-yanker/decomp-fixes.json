@@ -80,6 +80,12 @@
       "to": ""
     },
     {
+      "file": "cod/002e0c80.c",
+      "why": "The C library has a function of this name, which can't read these arguments.",
+      "from": "extern int vsprintf(char *buf, const char *fmt, char *args);",
+      "to": "extern int func_003A7AE8(char *buf, const char *fmt, char *args);\n#define vsprintf func_003A7AE8"
+    },
+    {
       "file": "cod/00373f38.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "extern int func_00373D90(void *a0, int a1, void *a2, int a3);",

@@ -37,9 +37,9 @@ cri,0x00324008,func_00324008,void func_00324008(void* heap),yes,header,port,yes
 cri,0x00324258,func_00324258,"int func_00324258(void* a0, int a1, int a2)",no,source files,port,yes
 cri,0x003243C8,func_003243C8,int func_003243C8(void* a0),no,source files,port,yes
 cri,0x003244C8,func_003244C8,int func_003244C8(void* a0),no,source files,port,yes
-cri,0x00324950,StmMgr_start,void StmMgr_start(void),no,source files,port,no
+cri,0x00324950,ADXT_Init,void ADXT_Init(void),no,source files,port,no
 cri,0x00324AC8,ADXT_Finish,void ADXT_Finish(void),no,source files,port,no
-cri,0x00325638,func_00325638,void func_00325638(AdxmInitArg* arg),yes,header,port,no
+cri,0x00325638,ADXM_SetupThrd,void ADXM_SetupThrd(AdxmInitArg* arg),yes,header,port,no
 cri,0x00325818,ADXM_ShutdownThrd,void ADXM_ShutdownThrd(void),no,source files,port,no
 cri,0x00325DC0,Forward325C98_325DC0,int Forward325C98_325DC0(void* a0),no,source files,port,no
 cri,0x00325DD8,Forward33F690_325DD8,int Forward33F690_325DD8(int a0),no,source files,port,yes
@@ -47,7 +47,7 @@ cri,0x00326020,func_00326020,void func_00326020(int v),no,source files,port,no
 cri,0x00326148,Obj3260_Tramp_00336E88_D148,"void Obj3260_Tramp_00336E88_D148(int a0, int a1)",no,source files,port,no
 cri,0x003261F0,Obj3260_Tramp_00337C00_D1F0,void Obj3260_Tramp_00337C00_D1F0(void),no,source files,port,no
 cri,0x00326208,Obj3260_Tramp_00337C88_D208,void Obj3260_Tramp_00337C88_D208(void),no,source files,port,no
-cri,0x003290B8,func_003290B8,void func_003290B8(void* p),no,source files,port,no
+cri,0x003290B8,ADXPS2_SetupDvdFs,void ADXPS2_SetupDvdFs(void* p),no,source files,port,no
 cri,0x003291B8,ADXPS2_LoadFcacheDvd,int ADXPS2_LoadFcacheDvd(void* p),no,source files,port,no
 cri,0x00329260,Obj3290_SetGlobal_D003D1400,void Obj3290_SetGlobal_D003D1400(int a0),no,source files,port,no
 cri,0x00329278,Obj3290_Tramp_003313F0_9278,void Obj3290_Tramp_003313F0_9278(int a0),no,source files,port,no
@@ -55,7 +55,7 @@ cri,0x00329298,Obj3290_Tramp_003313E0_9298,int Obj3290_Tramp_003313E0_9298(void)
 cri,0x003292D8,ADX_InitHandlers,void ADX_InitHandlers(void* cfg),no,source files,port,no
 cri,0x0032BA30,ADXT_SetOutputMono,void ADXT_SetOutputMono(int a0),no,source files,port,no
 cri,0x0032BAF0,func_0032BAF0,void func_0032BAF0(const char* a0),no,source files,port,yes
-cri,0x0032D1A0,ModuleStart_refCounted,void ModuleStart_refCounted(void),no,source files,port,no
+cri,0x0032D1A0,AIXP_Init,void AIXP_Init(void),no,source files,port,no
 cri,0x0032D250,AIXP_Finish,void AIXP_Finish(void),no,source files,port,no
 cri,0x00342870,Forward3428A0_342870,"void* Forward3428A0_342870(void* a0, void* a1, int a2)",no,source files,port,no
 cri,0x00342888,Forward342910_342888,"int Forward342910_342888(void* a0, int a1, int a2, int a3)",no,source files,port,no
@@ -65,7 +65,7 @@ cri,0x003443C8,Forward3443E0_3443C8,"int Forward3443E0_3443C8(void* a0, int a1, 
 cri,0x00344520,mwPlySetMallocFn,"void mwPlySetMallocFn(void* fn1, void* fn2, void* obj)",no,source files,port,yes
 cri,0x003447A8,func_003447A8,"int func_003447A8(void* m, void* size, void* inf)",no,source files,port,yes
 cri,0x00344E88,mwPlyRelFrm,"int mwPlyRelFrm(void* a0, int a1)",no,source files,port,yes
-cri,0x003452D8,func_003452D8,void func_003452D8(void* prm),no,source files,port,yes
+cri,0x003452D8,mwPlyInitSfdFx,void mwPlyInitSfdFx(void* prm),no,source files,port,yes
 cri,0x00345610,mwPlyFinishSfdFx,void mwPlyFinishSfdFx(void),no,source files,port,yes
 cri,0x00345B88,func_00345B88,int func_00345B88(void* a0),no,source files,port,yes
 cri,0x00345EC8,Forward345EE0_345EC8,"int Forward345EE0_345EC8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
@@ -127,7 +127,7 @@ sde,0x00375748,SdePlayVolReset,void SdePlayVolReset(unsigned char f),yes,header,
 sde,0x00375988,SdeSsqHedOpen,"void SdeSsqHedOpen(short bank, void* hdr, int sysMem, int size)",no,source files,port,no
 sde,0x00375A78,func_00375A78,void func_00375A78(short index),no,source files,decompilation,yes
 sde,0x00377FF8,SdeSndIdNew,int SdeSndIdNew(void),no,source files,decompilation,yes
-graphics,0x00395058,func_00395058,void func_00395058(void),no,source files,port,no
+graphics,0x00395058,sceGsResetPath,void sceGsResetPath(void),no,source files,port,no
 graphics,0x003950F8,sceGsSyncPath,"int sceGsSyncPath(int mode, int timeout)",yes,header,port,no
 graphics,0x003951F8,sceGsResetGraph,"int sceGsResetGraph(short mode, short inter, short omode, short ffmode)",no,source files,port,yes
 graphics,0x00395398,sceGsSyncV,int sceGsSyncV(int mode),no,source files,port,yes
@@ -137,17 +137,17 @@ graphics,0x00395758,sceGsExecLoadImage,"int sceGsExecLoadImage(void* lp, void* s
 graphics,0x003958D8,sceGsExecStoreImage,"int sceGsExecStoreImage(void* sp, void* dstaddr)",no,source files,port,no
 graphics,0x00395F68,sceGsSyncVCallback,void* sceGsSyncVCallback(void* handler),no,source files,port,yes
 graphics,0x00396008,func_00396008,unsigned long long func_00396008(unsigned long long newMask),no,source files,port,no
-graphics,0x00396048,sceGsSetHalfOffset,"void sceGsSetHalfOffset(void* draw, short centerx, short centery, short halfoff)",no,nowhere,port,no
+graphics,0x00396048,sceGsSetHalfOffset,"void sceGsSetHalfOffset(sceGsDrawEnv1* draw, short centerx, short centery, short halfoff)",yes,header,port,no
 graphics,0x003960D0,func_003960D0,"void func_003960D0(void* a0, short a1, short a2, short a3)",no,nowhere,port,no
 graphics,0x00396158,func_00396158,"void func_00396158(void* db, short psm, short w, short h, short ztest, short zpsm, short clear)",no,source files,port,no
 graphics,0x00396440,sceGsSwapDBuff,"int sceGsSwapDBuff(void* db, int id)",no,source files,port,no
 graphics,0x003964A0,Tramp_GsGetIMR_3964A0,unsigned long long Tramp_GsGetIMR_3964A0(void),no,source files,port,no
-graphics,0x00397128,func_00397128,int func_00397128(int mode),no,source files,port,no
+graphics,0x00397128,sceDmaReset,int sceDmaReset(int mode),no,source files,port,no
 graphics,0x003973E8,sceDmaSend,"void sceDmaSend(sceDmaChan* chan, void* tag)",yes,header,port,no
 graphics,0x00397550,sceDmaSync,"int sceDmaSync(volatile sceDmaChan* chan, int mode, int timeout)",yes,header,port,no
 pad,0x00397630,scePadInit,int scePadInit(int mode),yes,header,port,yes
 pad,0x003979E0,scePadPortOpen,"int scePadPortOpen(int port, int slot, void* data)",yes,header,port,yes
-pad,0x00397D20,func_00397D20,"int func_00397D20(int port, int slot, unsigned char* data)",yes,header,port,yes
+pad,0x00397D20,scePadRead,"int scePadRead(int port, int slot, unsigned char* data)",yes,header,port,yes
 pad,0x00397D98,scePadGetState,"int scePadGetState(int port, int slot)",yes,header,port,yes
 pad,0x00397ED0,scePadGetReqState,"int scePadGetReqState(int port, int slot)",yes,header,port,yes
 pad,0x00397F38,scePadInfoMode,"int scePadInfoMode(int port, int slot, int term, int offs)",yes,header,port,yes
@@ -158,11 +158,11 @@ pad,0x00398378,scePadInfoPressMode,"int scePadInfoPressMode(int port, int slot)"
 pad,0x003983F8,scePadEnterPressMode,"int scePadEnterPressMode(int port, int slot)",yes,header,port,yes
 files,0x00398B90,sceCdSearchFile,"int sceCdSearchFile(void* a0, const char* a1)",no,source files,port,no
 files,0x00398DA0,sceCdSync,int sceCdSync(int mode),no,source files,port,no
-files,0x00399008,func_00399008,int func_00399008(int a0),no,nowhere,port,no
+files,0x00399008,sceCdInit,int sceCdInit(int a0),no,nowhere,port,no
 files,0x00399508,sceCdDiskReady,int sceCdDiskReady(int mode),no,source files,port,no
 files,0x00399728,sceCdRead,"int sceCdRead(unsigned int lbn, unsigned int sectors, void* buf, void* mode)",no,source files,port,no
 files,0x003999A8,func_003999A8,int func_003999A8(void),no,source files,port,no
-files,0x00399BD8,func_00399BD8,int func_00399BD8(int media),no,source files,port,no
+files,0x00399BD8,sceCdMmode,int sceCdMmode(int media),no,source files,port,no
 files,0x00399CB0,sceCdReadClock,int sceCdReadClock(void* rtc),no,source files,port,no
 sif,0x003A11F8,func_003A11F8,int func_003A11F8(void),no,source files,port,no
 sif,0x003A12B8,sceSdRemote,"int sceSdRemote(int arg, ...)",no,source files,port,no
@@ -198,7 +198,7 @@ sif,0x003B60A0,sceSifLoadModule,"int sceSifLoadModule(const char* a0, int a1, co
 sif,0x003B6240,sceSifSyncIop,int sceSifSyncIop(void),no,source files,port,no
 sif,0x003B6290,sceSifRebootIop,int sceSifRebootIop(const char* path),no,nowhere,port,no
 kernel,0x003B6610,_InitSys,void _InitSys(void),no,source files,port,no
-kernel,0x003B6820,func_003B6820,void func_003B6820(int obj),no,source files,port,no
+kernel,0x003B6820,Exit,void Exit(int obj),no,source files,port,no
 memcard,,sceMcChdir,"int sceMcChdir(int port, int slot, const char* name, char* pwd)",no,nowhere,port,yes
 memcard,,sceMcClose,int sceMcClose(int fd),no,nowhere,port,yes
 memcard,,sceMcDelete,"int sceMcDelete(int port, int slot, const char* name)",no,nowhere,port,yes

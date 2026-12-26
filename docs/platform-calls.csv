@@ -27,7 +27,7 @@ vu0,0x0030AA40,func_0030AA40,no,,,4,0,0,0,0,0,needed
 vu0,0x0030AB48,sceVu0RotTransPers,yes,decompilation symbol,,7,0,0,0,0,0,needed
 vu0,0x0030ABA0,sceVu0ScaleVectorXYZ,yes,decompilation symbol,,16,0,0,0,0,0,needed
 vu0,0x0030ABD8,func_0030ABD8,no,,,1,0,0,0,0,0,needed
-cri,0x00322748,fde_split,yes,decompilation comment,,0,0,1,1,0,0,library only
+cri,0x00322748,fde_split,no,,,0,0,1,1,0,0,library only
 cri,0x003228C0,adxf_SetCmdHstry,yes,decompilation symbol,adx_fs.c,0,0,16,0,0,0,library only
 cri,0x00322978,adxf_ChkPrmPt,yes,decompilation symbol,adx_fs.c,0,0,1,0,0,0,library only
 cri,0x003229D0,func_003229D0,no,,,0,1,0,0,0,0,excluded
@@ -52,29 +52,29 @@ cri,0x00323568,func_00323568,no,,,0,0,1,0,0,0,library only
 cri,0x00323618,func_00323618,no,,,2,0,0,0,0,0,needed
 cri,0x00323660,func_00323660,no,,,0,0,1,0,0,0,library only
 cri,0x00323700,adxf_SetFileInfoRange,yes,decompilation symbol,adx_fs.c,0,0,1,0,0,0,library only
-cri,0x00323780,func_00323780,no,,,0,0,1,0,0,0,library only
+cri,0x00323780,adxf_OpenRange,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00323840,adxf_SetAfsFileInfo,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00323918,func_00323918,no,,,2,2,0,0,0,0,needed
 cri,0x00323960,func_00323960,no,,,0,0,2,0,0,0,library only
 cri,0x00323A00,adxf_CloseSjStm,yes,decompilation symbol,adx_fs.c,0,0,3,0,0,0,library only
 cri,0x00323A70,ADXF_Close,yes,decompilation symbol,,3,2,0,0,0,0,needed
-cri,0x00323AA0,func_00323AA0,no,,,0,0,8,0,0,0,library only
+cri,0x00323AA0,adxf_Close,yes,decompilation symbol,,0,0,8,0,0,0,library only
 cri,0x00323B58,ADXF_CloseAll,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00323B80,func_00323B80,no,,,0,0,1,0,0,0,library only
 cri,0x00323BE0,adxf_read_sj32,yes,decompilation symbol,adx_fs.c,0,0,1,0,0,0,library only
-cri,0x00323CF0,ADXF_ReadNw32,yes,decompilation comment,,0,0,1,0,0,0,library only
+cri,0x00323CF0,adxf_ReadNw32,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00323E80,func_00323E80,no,,,3,2,0,0,0,0,needed
-cri,0x00323ED8,ADXF_ReadNw,yes,decompilation symbol,,0,0,3,0,0,0,library only
-cri,0x00323F18,OpenStreamHandle,no,,,0,0,3,0,0,0,library only
+cri,0x00323ED8,adxf_ReadNw,yes,decompilation symbol,,0,0,3,0,0,0,library only
+cri,0x00323F18,adxf_Stop,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x00324008,func_00324008,no,,,2,0,0,0,0,0,needed
-cri,0x00324040,func_00324040,no,,,0,0,1,0,0,0,library only
+cri,0x00324040,adxf_StopNw,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00324108,adxf_ExecOne,yes,decompilation symbol,adx_fs.c,0,0,1,0,0,0,library only
 cri,0x003241D0,ADXF_ExecServer,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003241F8,func_003241F8,no,,,0,0,1,0,0,0,library only
 cri,0x00324258,func_00324258,no,,,1,0,0,0,0,0,needed
-cri,0x003242B0,func_003242B0,no,,,0,0,1,0,0,0,library only
+cri,0x003242B0,adxf_Seek,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003243C8,func_003243C8,no,,,1,0,0,0,0,0,needed
-cri,0x00324400,func_00324400,no,,,0,0,1,0,0,0,library only
+cri,0x00324400,adxf_GetFsizeSct,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00324440,func_00324440,no,,,0,0,1,0,0,0,library only
 cri,0x003244C8,func_003244C8,no,,,3,2,0,0,0,0,needed
 cri,0x00324500,func_00324500,no,,,0,0,3,0,0,0,library only
@@ -86,7 +86,7 @@ cri,0x00324808,Obj0000_Get_D_003EB308_Plus10_By_Index_324808,no,,,0,0,2,0,0,0,li
 cri,0x00324858,ADXF_CALC_BYTE2SCT,yes,decompilation symbol,adx_fs.c,0,0,4,0,0,0,library only
 cri,0x00324880,Forward33E6A8_324880,no,,,0,0,17,0,0,0,library only
 cri,0x00324898,Forward33E6B0_324898,no,,,0,0,17,0,0,0,library only
-cri,0x00324950,StmMgr_start,no,,,1,0,4,0,0,0,needed
+cri,0x00324950,ADXT_Init,yes,decompilation symbol,,1,0,4,0,0,0,needed
 cri,0x00324AC8,ADXT_Finish,yes,decompilation symbol,,1,0,4,0,0,0,needed
 cri,0x00324C50,func_00324C50,no,,,0,0,1,0,0,0,library only
 cri,0x00324C78,Forward335A18_324C78,no,,,0,0,1,0,0,0,library only
@@ -97,13 +97,13 @@ cri,0x00325290,func_00325290,no,,adx_mps2.c,0,0,4,0,0,0,library only
 cri,0x003252E0,SleepThread_3252E0,no,,,0,0,5,0,0,0,library only
 cri,0x003252F8,adxm_ResumeThread,yes,decompilation symbol,adx_mps2.c,0,0,9,0,0,0,library only
 cri,0x00325360,adxm_SuspendThread,yes,decompilation symbol,adx_mps2.c,0,0,5,0,0,0,library only
-cri,0x003253C0,func_003253C0,no,,,0,0,1,0,0,0,library only
+cri,0x003253C0,adxm_SetupSafeThrd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00325468,func_00325468,no,,,0,0,1,0,0,0,library only
 cri,0x003254F0,func_003254F0,no,,,0,0,1,0,0,0,library only
-cri,0x00325578,func_00325578,no,,,0,0,1,0,0,0,library only
+cri,0x00325578,adxm_SetupMwIdleThrd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00325610,GetD003C80A8_325610,no,,,0,0,4,0,0,0,library only
 cri,0x00325620,Obj0000_Get_D_003C80A4_NE_0_325620,no,,,0,0,1,0,0,0,library only
-cri,0x00325638,func_00325638,no,,,1,0,0,0,0,0,needed
+cri,0x00325638,ADXM_SetupThrd,yes,decompilation symbol,,1,0,0,0,0,0,needed
 cri,0x003257C8,func_003257C8,no,,adx_mps2.c,0,0,1,0,0,0,library only
 cri,0x00325818,ADXM_ShutdownThrd,yes,decompilation symbol,adx_mps2.c,1,0,0,0,0,0,needed
 cri,0x003258B8,func_003258B8,no,,,0,0,1,0,0,0,library only
@@ -117,13 +117,13 @@ cri,0x00325DC0,Forward325C98_325DC0,no,,,1,0,0,0,0,0,needed
 cri,0x00325DD8,Forward33F690_325DD8,no,,,1,0,0,0,0,0,needed
 cri,0x00325DF0,ADXPS2_ResumeIdleThrd,yes,decompilation symbol,adx_mps2.c,0,0,1,0,0,0,library only
 cri,0x00325E78,ADXPS2_WakeupMainThrd,yes,decompilation symbol,adx_mps2.c,0,0,1,0,0,0,library only
-cri,0x00325EF8,SetFlagAndForward_325EF8,no,,adx_mps2.c,0,0,1,0,0,0,library only
+cri,0x00325EF8,ADXPS2_SleepMainThrd,yes,decompilation symbol,adx_mps2.c,0,0,1,0,0,0,library only
 cri,0x00325F20,ADXM_WaitVsync,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00325FA8,func_00325FA8,no,,,0,0,1,0,0,0,library only
 cri,0x00325FD8,func_00325FD8,no,,adx_mps2.c,0,0,2,0,0,0,library only
 cri,0x00326020,func_00326020,no,,,1,0,0,0,0,0,needed
-cri,0x00326050,LogPrintf,no,,adx_psfs.c,0,0,11,0,0,0,library only
-cri,0x003260C8,func_003260C8,no,,adx_psfs.c,0,0,45,0,0,0,library only
+cri,0x00326050,ADXPS2_PrintfWarn,yes,decompilation symbol,adx_psfs.c,0,0,11,0,0,0,library only
+cri,0x003260C8,ADXPS2_PrintfErr,yes,decompilation symbol,adx_psfs.c,0,0,45,0,0,0,library only
 cri,0x00326148,Obj3260_Tramp_00336E88_D148,no,,,1,0,0,0,0,0,needed
 cri,0x00326160,ADXPS2_GetNumDataSjtmp,yes,decompilation symbol,adx_rnap.c,0,1,0,0,0,0,excluded
 cri,0x003261A8,ADXPS2_GetNumDataSjiop,yes,decompilation symbol,adx_rnap.c,0,1,0,0,0,0,excluded
@@ -136,7 +136,7 @@ cri,0x00326288,Obj3260_Tramp_00337728_D288,no,,,0,0,1,0,0,0,library only
 cri,0x003262A0,Obj3260_Tramp_00337D20_D2A0,no,,,0,0,1,0,0,0,library only
 cri,0x003262B8,Obj3260_NoOp_D2B8,no,,,0,0,1,0,0,0,library only
 cri,0x003262C0,Obj3260_Tramp_00337DE0_D2C0,no,,,0,0,1,0,0,0,library only
-cri,0x003262D8,Obj3260_TrampChain_D2D8,no,,,0,0,1,0,0,0,library only
+cri,0x003262D8,ADXRNA_Destroy,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00326320,Obj3260_Tramp_003382A0_D320,no,,,0,0,3,0,0,0,library only
 cri,0x00326338,Obj3260_Tramp_00338338_D338,no,,,0,0,5,0,0,0,library only
 cri,0x00326358,Obj3260_Tramp_003383B0_D358,no,,,0,0,4,0,0,0,library only
@@ -162,10 +162,10 @@ cri,0x003267C0,StoreArgAndUpdateChildB,no,,adx_sjd.c,0,0,2,0,0,0,library only
 cri,0x00326800,ADXSJD_TermSupply,yes,decompilation symbol,adx_sjd.c,0,0,3,0,0,0,library only
 cri,0x00326830,ADXSJD_Start,yes,decompilation symbol,adx_sjd.c,0,0,2,0,0,0,library only
 cri,0x00326860,ADXSJD_Stop,yes,decompilation symbol,adx_sjd.c,0,0,3,0,0,0,library only
-cri,0x00326890,adxsjd_decexec_hdr,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00326890,adxsjd_decode_prep,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00326CB8,adxsjd_decexec_start,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00327048,adxsjd_decexec_end,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00327230,func_00327230,no,,adx_sjd.c,0,0,1,0,0,0,library only
+cri,0x00327230,adxsjd_decexec_extra,yes,decompilation symbol,adx_sjd.c,0,0,1,0,0,0,library only
 cri,0x003272C0,adxsjd_decode_exec,yes,decompilation symbol,adx_sjd.c,0,0,1,0,0,0,library only
 cri,0x00327370,ADXSJD_ExecHndl,yes,decompilation symbol,adx_sjd.c,0,0,2,0,0,0,library only
 cri,0x00327418,adxsjd_insert_proc,yes,decompilation symbol,adx_sjd.c,0,0,1,0,0,0,library only
@@ -204,17 +204,17 @@ cri,0x00327A50,ADXSTMF_SetupHandleMember,yes,decompilation symbol,adx_stmc.c,0,0
 cri,0x00327B58,ADXSTMF_CreateCvfsRt,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00327C30,ADXSTMF_CreateCvfs,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00327D00,func_00327D00,no,,,0,0,4,0,0,0,library only
-cri,0x00327D48,AdxAlloc_Forward,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00327D48,adxstm_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00327D90,ADXSTM_Destroy,yes,decompilation symbol,,0,0,4,0,0,0,library only
-cri,0x00327DC0,func_00327DC0,no,,,0,0,1,0,0,0,library only
+cri,0x00327DC0,adxstm_Destroy,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00327E18,ADXSTM_BindFileNw,yes,decompilation symbol,,0,0,5,0,0,0,library only
-cri,0x00327E88,func_00327E88,no,,,0,0,1,0,0,0,library only
+cri,0x00327E88,adxstm_BindFileNw,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00327F00,ADXSTM_BindFile,yes,decompilation symbol,,0,0,3,0,0,0,library only
-cri,0x00327F70,func_00327F70,no,,,0,0,1,0,0,0,library only
+cri,0x00327F70,adxstm_BindFile,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00327FA8,ADXSTM_ReleaseFileNw,yes,decompilation symbol,,0,0,7,0,0,0,library only
-cri,0x00327FD8,func_00327FD8,no,,,0,0,1,0,0,0,library only
+cri,0x00327FD8,adxstm_ReleaseFileNw,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00328018,ADXSTM_ReleaseFile,yes,decompilation symbol,,0,0,5,0,0,0,library only
-cri,0x00328048,func_00328048,no,,,0,0,1,0,0,0,library only
+cri,0x00328048,adxstm_ReleaseFile,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00328098,func_00328098,no,,,0,0,16,0,0,0,library only
 cri,0x003280D0,func_003280D0,no,,,0,0,1,0,0,0,library only
 cri,0x003280D8,func_003280D8,no,,,0,0,9,0,0,0,library only
@@ -223,13 +223,13 @@ cri,0x00328140,func_00328140,no,,,0,0,4,0,0,0,library only
 cri,0x00328178,func_00328178,no,,,0,0,1,0,0,0,library only
 cri,0x00328190,adxstm_start_sub,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x003281C8,func_003281C8,no,,,0,0,6,0,0,0,library only
-cri,0x00328200,func_00328200,no,,,0,0,1,0,0,0,library only
+cri,0x00328200,adxstm_Start,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00328240,func_00328240,no,,,0,0,1,0,0,0,library only
-cri,0x00328288,func_00328288,no,,,0,0,1,0,0,0,library only
+cri,0x00328288,adxstm_Start2,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003282D0,ADXSTM_StopNw,yes,decompilation symbol,,0,0,7,0,0,0,library only
-cri,0x00328300,func_00328300,no,,,0,0,1,0,0,0,library only
+cri,0x00328300,adxstm_StopNw,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00328368,ADXSTM_Stop,yes,decompilation symbol,,0,0,5,0,0,0,library only
-cri,0x00328398,func_00328398,no,,,0,0,1,0,0,0,library only
+cri,0x00328398,adxstm_Stop,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003283E8,ADXSTM_EntryEosFunc,yes,decompilation symbol,,0,0,5,0,0,0,library only
 cri,0x00328438,func_00328438,no,,,0,0,1,0,0,0,library only
 cri,0x00328448,ADXSTM_SetEos,yes,decompilation symbol,,0,0,13,0,0,0,library only
@@ -238,7 +238,7 @@ cri,0x003284A0,Obj0000_PostInc_D_003D04CC_3284A0,no,,,0,0,1,0,0,0,library only
 cri,0x003284B8,adxstmf_stat_exec,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003288E0,func_003288E0,no,,,0,0,2,0,0,0,library only
 cri,0x00328B88,ADXSTM_ExecServer,yes,decompilation symbol,,0,0,2,0,0,0,library only
-cri,0x00328BB0,func_00328BB0,no,,,0,0,1,0,0,0,library only
+cri,0x00328BB0,adxstm_ExecServer,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00328C30,func_00328C30,no,,,0,0,2,0,0,0,library only
 cri,0x00328C58,Forward330C88_328C58,no,,,0,0,1,0,0,0,library only
 cri,0x00328C70,func_00328C70,no,,,0,0,1,0,0,0,library only
@@ -253,17 +253,17 @@ cri,0x00328DB8,func_00328DB8,no,,,0,0,1,0,0,0,library only
 cri,0x00328DD8,ADXSTM_SetPause,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00328E18,func_00328E18,no,,,0,0,1,0,0,0,library only
 cri,0x00328E38,ADXSTM_SetSj_328E38,no,,,0,0,1,0,0,0,library only
-cri,0x00328E78,ADXSTM_SetSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00328E78,adxstm_SetSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00328F30,func_00328F30,no,,,0,0,2,0,0,0,library only
 cri,0x00328F68,func_00328F68,no,,,0,0,1,0,0,0,library only
 cri,0x00328F70,ADXSTM_OpenCvfs,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00328FA0,func_00328FA0,no,,,0,0,1,0,0,0,library only
+cri,0x00328FA0,adxstm_OpenCvfs,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00329028,Obj3290_Tramp_0033E678_9028,no,,,0,0,10,0,0,0,library only
 cri,0x00329040,Obj3290_Tramp_0033E690_9040,no,,,0,0,15,0,0,0,library only
 cri,0x00329058,Obj3290_Tramp_0033BF18_9058,no,,,0,0,2,0,0,0,library only
 cri,0x00329070,Obj3290_Tramp_0033E6A8_9070,no,,,0,0,25,0,0,0,library only
 cri,0x00329088,Obj3290_Tramp_0033E6B0_9088,no,,,0,0,25,0,0,0,library only
-cri,0x003290B8,func_003290B8,no,,,1,0,0,0,0,0,needed
+cri,0x003290B8,ADXPS2_SetupDvdFs,yes,decompilation symbol,,1,0,0,0,0,0,needed
 cri,0x003291B8,ADXPS2_LoadFcacheDvd,yes,decompilation symbol,adx_sudv.c,1,0,0,0,0,0,needed
 cri,0x00329260,Obj3290_SetGlobal_D003D1400,no,,,1,0,0,0,0,0,needed
 cri,0x00329278,Obj3290_Tramp_003313F0_9278,no,,,1,0,0,0,0,0,needed
@@ -272,24 +272,24 @@ cri,0x003292D8,ADX_InitHandlers,yes,decompilation symbol,,1,0,0,0,0,0,needed
 cri,0x00329438,func_00329438,no,,,0,1,4,1,0,0,excluded
 cri,0x00329490,adxt_Create,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x003297A8,func_003297A8,no,,,0,0,2,1,0,0,library only
-cri,0x003297F0,func_003297F0,no,,,0,0,1,0,0,0,library only
+cri,0x003297F0,adxt_Create3D,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00329848,func_00329848,no,,,0,0,1,0,0,0,library only
 cri,0x00329870,func_00329870,no,,,0,0,1,0,0,0,library only
 cri,0x00329898,func_00329898,no,,,0,0,1,0,0,0,library only
 cri,0x003298C0,ADXT_Destroy,yes,decompilation symbol,,0,3,5,1,0,0,excluded
-cri,0x003298F0,adxPly_destroy,yes,decompilation symbol,,0,0,3,0,0,0,library only
+cri,0x003298F0,adxt_Destroy,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x00329AC8,ADXT_DestroyAll,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00329AF0,func_00329AF0,no,,,0,0,1,0,0,0,library only
 cri,0x00329B60,adxt_start_sj,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x00329C68,adxt_start_stm,yes,decompilation symbol,adx_tlk.c,0,0,1,0,0,0,library only
 cri,0x00329D38,func_00329D38,no,,,0,0,4,0,0,0,library only
 cri,0x00329D78,adxt_StartSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00329E08,func_00329E08,no,,,0,0,1,0,0,0,library only
+cri,0x00329E08,adxt_StopWithoutLsc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00329EA8,ADXT_Stop,yes,decompilation symbol,,0,2,12,2,0,0,excluded
-cri,0x00329ED8,func_00329ED8,no,,,0,0,3,0,0,0,library only
+cri,0x00329ED8,adxt_Stop,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x00329F98,GuardedCall_00329FD0_329F98,no,,,0,11,10,1,0,0,excluded
 cri,0x00329FD0,func_00329FD0,no,,,0,0,2,0,0,0,library only
-cri,0x0032A018,func_0032A018,no,,,0,0,2,0,0,0,library only
+cri,0x0032A018,adxt_GetTimeSfreq2,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0032A148,Obj0000_PostInc_D_003D1428_32A148,no,,,0,0,1,0,0,0,library only
 cri,0x0032A160,func_0032A160,no,,,0,5,1,0,0,0,excluded
 cri,0x0032A1B0,adxt_GetTime,yes,decompilation symbol,,0,0,4,0,0,0,library only
@@ -302,63 +302,63 @@ cri,0x0032A5F0,func_0032A5F0,no,,,0,0,2,0,0,0,library only
 cri,0x0032A648,func_0032A648,no,,,0,4,0,0,0,0,excluded
 cri,0x0032A680,func_0032A680,no,,,0,0,1,0,0,0,library only
 cri,0x0032A6D0,func_0032A6D0,no,,,0,23,6,2,0,0,excluded
-cri,0x0032A720,func_0032A720,no,,,0,0,2,0,0,0,library only
+cri,0x0032A720,adxt_SetOutPan,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0032A838,func_0032A838,no,,,0,0,1,0,0,0,library only
-cri,0x0032A880,ADXT_GetOutPan,yes,decompilation symbol,,0,0,2,0,0,0,library only
+cri,0x0032A880,adxt_GetOutPan,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0032A8C0,ADXT_SetOutBalance,yes,decompilation symbol,,0,6,0,0,0,0,excluded
-cri,0x0032A900,func_0032A900,no,,,0,0,2,0,0,0,library only
+cri,0x0032A900,adxt_SetOutBalance,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0032A988,func_0032A988,no,,,0,2,0,0,0,0,excluded
 cri,0x0032A9C0,func_0032A9C0,no,,,0,0,2,0,0,0,library only
 cri,0x0032A9F0,ADXT_SetOutVol,yes,decompilation symbol,,0,8,5,1,0,0,excluded
-cri,0x0032AA30,func_0032AA30,no,,,0,0,1,0,0,0,library only
+cri,0x0032AA30,adxt_SetOutVol,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032AAA0,func_0032AAA0,no,,,0,0,2,0,0,0,library only
 cri,0x0032AAD8,func_0032AAD8,no,,,0,0,1,0,0,0,library only
 cri,0x0032AB20,func_0032AB20,no,,,0,0,1,0,0,0,library only
 cri,0x0032AB28,ADXT_SetDefSvrFreq,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032AB58,Obj0000_Set_D_003D1410_And_D_003D1414_32AB58,no,,,0,0,1,0,0,0,library only
 cri,0x0032AB70,ADXT_SetSvrFreq,yes,decompilation symbol,,0,0,2,0,0,0,library only
-cri,0x0032ABB0,func_0032ABB0,no,,,0,0,1,0,0,0,library only
+cri,0x0032ABB0,adxt_SetSvrFreq,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032ABE8,ADXT_SetReloadTime,yes,decompilation symbol,,0,0,2,2,0,0,library only
 cri,0x0032AC48,SndVol_applyRate,no,,,0,0,1,0,0,0,library only
 cri,0x0032AD10,func_0032AD10,no,,,0,1,0,0,0,0,excluded
 cri,0x0032AD48,ADXT_GetNumSctIbuf,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0032ADA8,ADXT_GetNumSmplObuf,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032ADA8,adxt_GetNumSmplObuf,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032AE10,func_0032AE10,no,,,0,3,0,0,0,0,excluded
 cri,0x0032AE50,func_0032AE50,no,,,0,0,1,0,0,0,library only
 cri,0x0032AF40,ADXT_SetAutoRcvr,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032AF80,func_0032AF80,no,,,0,0,1,0,0,0,library only
 cri,0x0032AF88,func_0032AF88,no,,,0,0,2,0,0,0,library only
-cri,0x0032AFB0,StmMgr_runStartupPass,no,,,0,0,1,0,0,0,library only
+cri,0x0032AFB0,adxt_ExecServer,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B0B0,func_0032B0B0,no,,,0,4,1,0,0,0,excluded
-cri,0x0032B0E8,func_0032B0E8,no,,,0,0,1,0,0,0,library only
+cri,0x0032B0E8,adxt_GetErrCode,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B118,ADXT_ClearErrCode_32B118,no,,,0,1,0,0,0,0,excluded
 cri,0x0032B148,ADXT_ClearErrCode,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B188,func_0032B188,no,,,0,3,2,1,0,0,excluded
 cri,0x0032B1C8,adxt_SetLpFlg,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B300,func_0032B300,no,,,0,6,5,2,0,0,excluded
-cri,0x0032B340,func_0032B340,no,,,0,0,1,0,0,0,library only
+cri,0x0032B340,adxt_Pause,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B488,func_0032B488,no,,,0,0,2,0,0,0,library only
 cri,0x0032B490,func_0032B490,no,,,0,0,1,0,0,0,library only
 cri,0x0032B498,ADXT_TermSupply,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B4C8,Forward326800_32B4C8,no,,,0,0,1,0,0,0,library only
 cri,0x0032B4E8,func_0032B4E8,no,,,0,0,1,0,0,0,library only
-cri,0x0032B530,func_0032B530,no,,,0,0,1,0,0,0,library only
+cri,0x0032B530,adxt_DiscardSmpl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B618,ADXT_SetTimeOfst,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032B658,func_0032B658,no,,,0,0,1,0,0,0,library only
 cri,0x0032B660,ADXT_SetLnkSw,yes,decompilation symbol,,0,0,8,0,0,0,library only
-cri,0x0032B6A0,func_0032B6A0,no,,,0,0,3,0,0,0,library only
+cri,0x0032B6A0,adxt_SetLnkSw,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x0032B6E0,func_0032B6E0,no,,,0,3,0,0,0,0,excluded
 cri,0x0032B718,func_0032B718,no,,,0,0,1,0,0,0,library only
 cri,0x0032B758,ADXT_IsHeader,yes,decompilation symbol,adx_tlk.c,0,0,1,0,0,0,library only
 cri,0x0032B7F0,ADXT_IsEndcode,yes,decompilation symbol,adx_tlk.c,0,0,3,0,0,0,library only
 cri,0x0032B830,func_0032B830,no,,,0,0,1,0,0,0,library only
-cri,0x0032B888,func_0032B888,no,,,0,0,1,0,0,0,library only
+cri,0x0032B888,adxt_InsertSilence,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032BA30,ADXT_SetOutputMono,yes,decompilation symbol,,1,0,2,2,0,0,needed
 cri,0x0032BAF0,func_0032BAF0,no,,,1,0,0,0,0,0,needed
 cri,0x0032BB20,Tramp_Obj3270_Tramp_0033D040_7728_32BB20,no,,,0,0,1,0,0,0,library only
 cri,0x0032BB48,func_0032BB48,no,,,0,2,1,1,0,0,excluded
-cri,0x0032BB98,func_0032BB98,no,,,0,0,1,0,0,0,library only
-cri,0x0032BC98,func_0032BC98,no,,,0,0,1,0,0,0,library only
+cri,0x0032BB98,adxt_StartAfs,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032BC98,adxt_StartFnameRange,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032BD50,ADXT_StartFname,yes,decompilation symbol,,0,2,0,0,0,0,excluded
 cri,0x0032BD90,Forward32BC98_32BD90,no,,,0,0,1,0,0,0,library only
 cri,0x0032BDC0,func_0032BDC0,no,,,0,3,1,1,0,0,excluded
@@ -372,28 +372,28 @@ cri,0x0032CE98,func_0032CE98,no,,,0,0,1,0,0,0,library only
 cri,0x0032CEB0,ADXT_ExecRdErrChk,yes,decompilation symbol,adx_tsvr.c,0,0,1,0,0,0,library only
 cri,0x0032CF30,ADXT_ExecRdCompChk,yes,decompilation symbol,adx_tsvr.c,0,0,1,0,0,0,library only
 cri,0x0032CFC8,func_0032CFC8,no,,,0,0,1,0,0,0,library only
-cri,0x0032CFF8,ADXT_ExecHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032CFF8,adxt_ExecHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032D0C0,func_0032D0C0,no,,,0,3,0,0,0,0,excluded
 cri,0x0032D0F8,func_0032D0F8,no,,,0,0,1,0,0,0,library only
-cri,0x0032D1A0,ModuleStart_refCounted,no,,,1,0,0,0,0,0,needed
+cri,0x0032D1A0,AIXP_Init,yes,decompilation symbol,,1,0,0,0,0,0,needed
 cri,0x0032D250,AIXP_Finish,yes,decompilation symbol,,1,0,0,0,0,0,needed
 cri,0x0032D340,func_0032D340,no,,sj_mem.c,0,1,1,1,0,0,excluded
-cri,0x0032D3A8,func_0032D3A8,no,,,0,0,1,0,0,0,library only
+cri,0x0032D3A8,AIXP_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032D430,func_0032D430,no,,,0,0,1,0,0,0,library only
 cri,0x0032D6F0,func_0032D6F0,no,,,0,2,1,1,0,0,excluded
-cri,0x0032D720,aixp_Destroy,yes,decompilation symbol,,0,0,4,0,0,0,library only
+cri,0x0032D720,AIXP_Destroy,yes,decompilation symbol,,0,0,4,0,0,0,library only
 cri,0x0032D868,MwPly_openByName,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032D9B8,func_0032D9B8,no,,,0,2,0,0,0,0,excluded
-cri,0x0032DA08,Forward32D868_32DA08,no,,,0,0,1,0,0,0,library only
+cri,0x0032DA08,AIXP_StartFname,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032DA28,func_0032DA28,no,,,0,2,1,1,0,0,excluded
-cri,0x0032DA78,func_0032DA78,no,,,0,0,1,0,0,0,library only
+cri,0x0032DA78,AIXP_StartAfs,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032DB70,func_0032DB70,no,,,0,1,1,1,0,0,excluded
-cri,0x0032DBA0,aixp_Stop,yes,decompilation symbol,,0,0,4,0,0,0,library only
+cri,0x0032DBA0,AIXP_Stop,yes,decompilation symbol,,0,0,4,0,0,0,library only
 cri,0x0032DC58,func_0032DC58,no,,,0,4,1,1,0,0,excluded
 cri,0x0032DC90,func_0032DC90,no,,,0,0,3,0,0,0,library only
 cri,0x0032DCD0,func_0032DCD0,no,,,0,10,1,1,0,0,excluded
-cri,0x0032DD18,func_0032DD18,no,,,0,0,1,0,0,0,library only
-cri,0x0032DD70,SndSlide_start,no,,,0,0,2,0,0,0,library only
+cri,0x0032DD18,AIXP_GetAdxt,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032DD70,aixp_set_reload_time_sub,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0032DDF8,AIXP_SetReloadTime,yes,decompilation symbol,,0,0,1,1,0,0,library only
 cri,0x0032DE38,aixp_SetReloadTime,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032DE88,func_0032DE88,no,,,0,2,1,1,0,0,excluded
@@ -403,7 +403,7 @@ cri,0x0032DF38,func_0032DF38,no,,,0,0,1,0,0,0,library only
 cri,0x0032DF70,func_0032DF70,no,,,0,2,1,1,0,0,excluded
 cri,0x0032DFC0,func_0032DFC0,no,,,0,0,1,0,0,0,library only
 cri,0x0032E040,func_0032E040,no,,,0,4,2,2,0,0,excluded
-cri,0x0032E090,func_0032E090,no,,,0,0,1,0,0,0,library only
+cri,0x0032E090,aixp_Pause,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032E118,func_0032E118,no,,,0,2,0,0,0,0,excluded
 cri,0x0032E150,func_0032E150,no,,,0,0,1,0,0,0,library only
 cri,0x0032E1F0,func_0032E1F0,no,,,0,2,0,0,0,0,excluded
@@ -412,25 +412,25 @@ cri,0x0032E280,func_0032E280,no,,,0,2,0,0,0,0,excluded
 cri,0x0032E2B8,func_0032E2B8,no,,,0,0,1,0,0,0,library only
 cri,0x0032E310,func_0032E310,no,,,0,2,0,0,0,0,excluded
 cri,0x0032E348,func_0032E348,no,,,0,0,1,0,0,0,library only
-cri,0x0032E3A0,func_0032E3A0,no,,,0,0,1,0,0,0,library only
-cri,0x0032E620,func_0032E620,no,,,0,0,1,0,0,0,library only
-cri,0x0032E720,func_0032E720,no,,,0,0,1,0,0,0,library only
+cri,0x0032E3A0,AIXP_GetByteRate,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032E620,aixp_start_stm,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032E720,AIXP_ExecHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032E770,func_0032E770,no,,,0,0,1,0,0,0,library only
 cri,0x0032EBD8,func_0032EBD8,no,,,0,0,1,0,0,0,library only
 cri,0x0032EC00,aixp_DestroyAll,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032EC78,AIXP_SetTrackVol,yes,decompilation symbol,,0,18,2,2,0,0,excluded
-cri,0x0032ECD8,CriTrackSet_setTrackLevel,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0032ED48,ForwardField3ByOffset_32ED48,no,,,0,0,1,0,0,0,library only
+cri,0x0032ECD8,aixp_SetTrackVol,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032ED48,aixp_set_hardware_vol,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032ED70,aixp_create_track,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0032EE88,func_0032EE88,no,,,0,0,1,0,0,0,library only
-cri,0x0032EF00,func_0032EF00,no,,,0,0,1,0,0,0,library only
-cri,0x0032EF68,func_0032EF68,no,,,0,0,3,0,0,0,library only
-cri,0x0032EFE8,func_0032EFE8,no,,,0,0,2,0,0,0,library only
-cri,0x0032F068,func_0032F068,no,,,0,0,1,0,0,0,library only
-cri,0x0032F0D0,func_0032F0D0,no,,,0,0,1,0,0,0,library only
-cri,0x0032F178,func_0032F178,no,,,0,0,1,0,0,0,library only
-cri,0x0032F230,func_0032F230,no,,,0,0,1,0,0,0,library only
-cri,0x0032F288,func_0032F288,no,,,0,0,1,0,0,0,library only
+cri,0x0032EE88,aixp_destroy_track,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032EF00,aixp_stop_track,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032EF68,aixp_pause_track,yes,decompilation symbol,,0,0,3,0,0,0,library only
+cri,0x0032EFE8,aixp_start_track,yes,decompilation symbol,,0,0,2,0,0,0,library only
+cri,0x0032F068,aixp_set_track_lnk_sw,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032F0D0,aixp_is_track_playing,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032F178,aixp_is_track_playend,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032F230,AIXSJD_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032F288,AIXSJD_Finish,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032F2D8,func_0032F2D8,no,,,0,0,1,0,0,0,library only
 cri,0x0032F330,func_0032F330,no,,,0,0,1,0,0,0,library only
 cri,0x0032F428,func_0032F428,no,,,0,0,1,0,0,0,library only
@@ -448,19 +448,19 @@ cri,0x0032F4F8,AIXSJD_GetPhMediaInf,yes,decompilation symbol,,0,0,2,0,0,0,librar
 cri,0x0032F528,func_0032F528,no,,,0,0,1,0,0,0,library only
 cri,0x0032F538,AIXSJD_GetTotalNumSmpl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032F570,func_0032F570,no,,,0,0,5,0,0,0,library only
-cri,0x0032F580,func_0032F580,no,,,0,0,1,0,0,0,library only
-cri,0x0032F938,func_0032F938,no,,,0,0,1,0,0,0,library only
-cri,0x0032F988,func_0032F988,no,,,0,0,1,0,0,0,library only
+cri,0x0032F580,aixsjd_parse_file_header,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032F938,aixsjd_create_dummy_header,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0032F988,aixsjd_parse_packet_header,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0032FA68,func_0032FA68,no,,,0,0,2,0,0,0,library only
 cri,0x0032FAD8,func_0032FAD8,no,,,0,0,1,0,0,0,library only
 cri,0x0032FC38,func_0032FC38,no,,,0,0,2,0,0,0,library only
-cri,0x00330080,func_00330080,no,,,0,0,1,0,0,0,library only
+cri,0x00330080,aixsjd_decode_exec_adx,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00330180,AIXSJD_ExecHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003301B0,func_003301B0,no,,,0,0,1,0,0,0,library only
-cri,0x00330268,func_00330268,no,,,0,0,1,0,0,0,library only
-cri,0x003302B0,func_003302B0,no,,,0,0,1,0,0,0,library only
-cri,0x003302E0,Tramp_003302B0_003302E0,no,,,0,0,18,0,0,0,library only
-cri,0x00330318,func_00330318,no,,,0,0,4,0,0,0,library only
+cri,0x00330268,AIXSJD_ExecServer,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x003302B0,cvFsCallUsrErrFn,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x003302E0,cvFsError,yes,decompilation symbol,,0,0,18,0,0,0,library only
+cri,0x00330318,cvFsAddDev,yes,decompilation symbol,,0,0,4,0,0,0,library only
 cri,0x003303A8,addDevice,no,,cri_cvfs.c,0,0,1,0,0,0,library only
 cri,0x00330480,getDevice,no,,cri_cvfs.c,0,0,4,0,0,0,library only
 cri,0x00330518,toUpperStr,no,,cri_cvfs.c,0,0,3,0,0,0,library only
@@ -473,19 +473,19 @@ cri,0x003308A8,allocCvFsHn,no,,cri_cvfs.c,0,0,1,0,0,0,library only
 cri,0x00330910,func_00330910,no,,,0,0,4,0,0,0,library only
 cri,0x00330920,getDevName,no,,cri_cvfs.c,0,0,2,0,0,0,library only
 cri,0x00330A68,getDefDev,no,,cri_cvfs.c,0,0,2,0,0,0,library only
-cri,0x00330AD0,func_00330AD0,no,,,0,0,2,0,0,0,library only
+cri,0x00330AD0,cvFsClose,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00330B48,func_00330B48,no,,,0,0,1,0,0,0,library only
 cri,0x00330BB0,func_00330BB0,no,,,0,0,3,0,0,0,library only
 cri,0x00330C18,func_00330C18,no,,,0,0,1,0,0,0,library only
 cri,0x00330C88,cvFsExecServer,yes,decompilation symbol,cri_cvfs.c,0,0,1,0,0,0,library only
-cri,0x00330CF0,func_00330CF0,no,,,0,0,3,0,0,0,library only
-cri,0x00330D58,func_00330D58,no,,,0,0,1,0,0,0,library only
+cri,0x00330CF0,cvFsGetStat,yes,decompilation symbol,,0,0,3,0,0,0,library only
+cri,0x00330D58,cvFsGetFileSize,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00330E70,func_00330E70,no,,cri_cvfs.c,0,0,4,0,0,0,library only
 cri,0x00330EC0,isNeedDevName,no,,cri_cvfs.c,0,0,1,0,0,0,library only
 cri,0x00330F10,addDevName,no,,cri_cvfs.c,0,0,1,0,0,0,library only
 cri,0x00330FB8,srd_reset_obj,yes,decompilation symbol,cri_srd.c,0,0,2,0,0,0,library only
 cri,0x00330FE8,SRD_Create,yes,decompilation symbol,cri_srd.c,0,0,2,0,0,0,library only
-cri,0x00331070,func_00331070,no,,,0,0,5,0,0,0,library only
+cri,0x00331070,SRD_Destroy,yes,decompilation symbol,,0,0,5,0,0,0,library only
 cri,0x00331110,SRD_ReqRdDvd,yes,decompilation symbol,cri_srd.c,0,0,1,0,0,0,library only
 cri,0x00331200,SRD_ReqRdHst,yes,decompilation symbol,cri_srd.c,0,0,1,0,0,0,library only
 cri,0x003312B0,func_003312B0,no,,,0,0,2,0,0,0,library only
@@ -496,13 +496,13 @@ cri,0x003313E0,GetD003D848C_3313E0,no,,,0,0,1,0,0,0,library only
 cri,0x003313F0,Obj0000_Set_D_003D8488_3313F0,no,,,0,0,1,0,0,0,library only
 cri,0x00331400,check_cd_status,no,,,0,0,1,0,0,0,library only
 cri,0x00331458,SRD_WaitComplete,yes,decompilation symbol,cri_srd.c,0,0,1,0,0,0,library only
-cri,0x00331570,func_00331570,no,,,0,0,2,0,0,0,library only
+cri,0x00331570,SRD_Break,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x003315D8,func_003315D8,no,,,0,0,1,0,0,0,library only
-cri,0x00331718,func_00331718,no,,cri_srd.c,0,0,1,0,0,0,library only
+cri,0x00331718,srd_exec_dvd,yes,decompilation symbol,cri_srd.c,0,0,1,0,0,0,library only
 cri,0x00331900,srd_exec_hst,yes,decompilation symbol,cri_srd.c,0,0,1,0,0,0,library only
 cri,0x00331AD8,CdSrd_finishRead,no,,,0,0,6,0,0,0,library only
-cri,0x00331BF0,func_00331BF0,no,,,0,0,2,0,0,0,library only
-cri,0x00331C78,PushGlobalD8478History_331C78,no,,cri_srd.c,0,0,81,0,0,0,library only
+cri,0x00331BF0,SRD_WaitForExecServer,yes,decompilation symbol,,0,0,2,0,0,0,library only
+cri,0x00331C78,SRD_SetHistory,yes,decompilation symbol,cri_srd.c,0,0,81,0,0,0,library only
 cri,0x00331C98,SRD_SetFilesystem64,yes,decompilation symbol,cri_srd.c,0,0,1,0,0,0,library only
 cri,0x00331CE0,SRD_SetLockHost,yes,decompilation symbol,cri_srd.c,0,0,1,0,0,0,library only
 cri,0x00331D40,func_00331D40,no,,cri_srd.c,0,0,5,0,0,0,library only
@@ -533,24 +533,24 @@ cri,0x00332BE0,Forward3A52F0_332BE0,no,,dvci.c,0,0,2,0,0,0,library only
 cri,0x00333048,dvCiStopTr,yes,decompilation symbol,dvci.c,0,0,1,0,0,1,library only
 cri,0x00333130,func_00333130,no,,,0,0,1,0,0,1,library only
 cri,0x003331C0,Obj0000_Set_D_003D9DD8_3331C0,no,,,0,0,1,0,0,0,library only
-cri,0x003331E0,dvCi_getFileSizeUnchecked,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x003331E0,dvci_getfilesize32,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00333278,dvci_getnumtr_upper,yes,decompilation symbol,dvci.c,0,0,1,0,0,0,library only
 cri,0x00333288,dvci_getnumtr_lower,yes,decompilation symbol,dvci.c,0,0,1,0,0,0,library only
 cri,0x003332A8,func_003332A8,no,,,0,0,1,0,0,0,library only
 cri,0x003332B0,Forward3331E0_3332B0,no,,,0,0,1,0,0,0,library only
-cri,0x00333390,func_00333390,no,,,0,0,6,0,0,0,library only
-cri,0x00333438,func_00333438,no,,dvci_sub.c,0,0,2,0,0,0,library only
+cri,0x00333390,dvci_conv_fname,yes,decompilation symbol,,0,0,6,0,0,0,library only
+cri,0x00333438,conv_cmp,no,,dvci_sub.c,0,0,2,0,0,0,library only
 cri,0x00333470,func_00333470,no,,dvci_sub.c,0,0,1,0,0,0,library only
 cri,0x003334C8,func_003334C8,no,,dvci_sub.c,0,0,1,0,0,0,library only
 cri,0x00333560,analysis_flist,no,,dvci_sub.c,0,0,1,0,0,0,library only
 cri,0x003336F8,load_flist,no,,dvci_sub.c,0,0,1,0,0,0,library only
-cri,0x00333880,FileList_resolveAll,no,,,0,0,1,0,0,0,library only
+cri,0x00333880,search_fstate,no,,,0,0,1,0,0,0,library only
 cri,0x00333A10,func_00333A10,no,,dvci_sub.c,0,0,1,0,0,0,library only
 cri,0x00333AD8,Tramp_003A52F0_00333AD8,no,,,0,0,2,0,0,0,library only
-cri,0x00333B00,func_00333B00,no,,,0,0,1,0,0,0,library only
-cri,0x00333B40,func_00333B40,no,,,0,0,1,0,0,0,library only
+cri,0x00333B00,dvci_is_lsn_access_fname,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00333B40,dvci_get_adr_size,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00333C00,dvci_get_fstate,yes,decompilation symbol,dvci_sub.c,0,0,4,0,0,0,library only
-cri,0x00333CE0,func_00333CE0,no,,,0,0,2,0,0,0,library only
+cri,0x00333CE0,dvCiLoadFcache,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00333E68,dvCiSetRdMode,yes,decompilation symbol,dvci_sub.c,0,0,2,0,0,0,library only
 cri,0x00333E88,dvCiSetRootDir,yes,decompilation symbol,dvci_sub.c,0,0,3,0,0,0,library only
 cri,0x00333F60,Forward331C98_333F60,no,,,0,0,3,0,0,0,library only
@@ -561,7 +561,7 @@ cri,0x00334038,htci_is_exec_hn,yes,decompilation symbol,htci.c,0,0,1,0,0,0,libra
 cri,0x00334090,htci_zero_padding,yes,decompilation symbol,htci.c,0,0,1,0,0,0,library only
 cri,0x003340F0,htCiExecHndl,yes,decompilation symbol,htci.c,0,0,1,0,0,0,library only
 cri,0x003341B8,htCiExecServer,yes,decompilation symbol,htci.c,0,0,1,0,0,1,library only
-cri,0x00334310,func_00334310,no,,,0,0,3,0,0,0,library only
+cri,0x00334310,htCiGetFileSize64,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x003344C8,htci_alloc,yes,decompilation symbol,htci.c,0,0,1,0,0,0,library only
 cri,0x00334500,Forward3A52F0_334500,no,,htci.c,0,0,2,0,0,0,library only
 cri,0x00334998,htCiStopTr,yes,decompilation symbol,htci.c,0,0,1,0,0,1,library only
@@ -573,7 +573,7 @@ cri,0x00334B88,htci_filesize_upper,yes,decompilation symbol,htci.c,0,0,1,0,0,0,l
 cri,0x00334BA8,htci_filesize_lower,yes,decompilation symbol,htci.c,0,0,1,0,0,0,library only
 cri,0x00334CA0,htci_is_inc_colon,yes,decompilation symbol,htci_sub.c,0,0,1,0,0,0,library only
 cri,0x00334D10,htci_is_bgn_host,yes,decompilation symbol,htci_sub.c,0,0,1,0,0,0,library only
-cri,0x00334D68,func_00334D68,no,,,0,0,4,0,0,0,library only
+cri,0x00334D68,htci_conv_fname,yes,decompilation symbol,,0,0,4,0,0,0,library only
 cri,0x00334E80,func_00334E80,no,,htci_sub.c,0,0,2,0,0,0,library only
 cri,0x00334E98,func_00334E98,no,,htci_sub.c,0,0,1,0,0,0,library only
 cri,0x00334EF0,func_00334EF0,no,,htci_sub.c,0,0,1,0,0,0,library only
@@ -586,21 +586,21 @@ cri,0x003352D0,setDevName,no,,htci_sub.c,0,0,1,0,0,0,library only
 cri,0x00335348,Obj0000_Set_D_003DA394_335348,no,,,0,0,1,0,0,0,library only
 cri,0x00335360,lsc_Alloc,yes,decompilation symbol,lsc.c,0,0,1,0,0,0,library only
 cri,0x003353C0,func_003353C0,no,,,0,0,2,0,0,0,library only
-cri,0x003353F8,func_003353F8,no,,,0,0,1,0,0,0,library only
+cri,0x003353F8,LSC_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00335500,func_00335500,no,,,0,0,3,0,0,0,library only
-cri,0x00335530,func_00335530,no,,,0,0,1,0,0,0,library only
+cri,0x00335530,LSC_Destroy,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00335580,func_00335580,no,,,0,0,2,0,0,0,library only
 cri,0x003355C0,func_003355C0,no,,,0,0,1,0,0,0,library only
 cri,0x003355C8,func_003355C8,no,,,0,0,1,0,0,0,library only
 cri,0x00335610,Tramp_003356B0_00335610,no,,,0,0,1,0,0,0,library only
 cri,0x00335638,func_00335638,no,,,0,0,3,0,0,0,library only
-cri,0x003356B0,func_003356B0,no,,,0,0,2,0,0,0,library only
+cri,0x003356B0,LSC_EntryFileRange,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00335848,func_00335848,no,,,0,0,1,0,0,0,library only
 cri,0x00335878,LSC_ResetEntry,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003358B8,func_003358B8,no,,,0,0,1,0,0,0,library only
-cri,0x003358E8,func_003358E8,no,,,0,0,1,0,0,0,library only
+cri,0x003358E8,LSC_Start,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00335950,func_00335950,no,,,0,0,8,0,0,0,library only
-cri,0x00335980,func_00335980,no,,,0,0,1,0,0,0,library only
+cri,0x00335980,LSC_Stop,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00335A18,func_00335A18,no,,,0,0,1,0,0,0,library only
 cri,0x00335A40,func_00335A40,no,,,0,0,1,0,0,0,library only
 cri,0x00335AA0,func_00335AA0,no,,,0,0,2,0,0,0,library only
@@ -609,7 +609,7 @@ cri,0x00335B08,func_00335B08,no,,,0,0,2,0,0,0,library only
 cri,0x00335B40,func_00335B40,no,,,0,0,1,0,0,0,library only
 cri,0x00335B88,func_00335B88,no,,,0,0,1,0,0,0,library only
 cri,0x00335BC8,LSC_SetFlowLimit,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00335C30,func_00335C30,no,,,0,0,1,0,0,0,library only
+cri,0x00335C30,LSC_CallStatFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00335C68,func_00335C68,no,,,0,0,1,0,0,0,library only
 cri,0x00335CA8,func_00335CA8,no,,,0,0,1,0,0,0,library only
 cri,0x00335CD8,func_00335CD8,no,,,0,0,13,0,0,0,library only
@@ -617,7 +617,7 @@ cri,0x00335CE0,func_00335CE0,no,,,0,0,13,0,0,0,library only
 cri,0x00335CE8,Forward33B658_335CE8,no,,,0,0,2,0,0,0,library only
 cri,0x00335D00,Forward33B670_335D00,no,,,0,0,2,0,0,0,library only
 cri,0x00335D18,func_00335D18,no,,lsc_err.c,0,0,4,0,0,0,library only
-cri,0x00335D40,func_00335D40,no,,,0,0,14,0,0,0,library only
+cri,0x00335D40,LSC_CallErrFunc,yes,decompilation symbol,,0,0,14,0,0,0,library only
 cri,0x00335DD0,func_00335DD0,no,,,0,0,1,0,0,0,library only
 cri,0x00335DD8,func_00335DD8,no,,,0,0,1,0,0,0,library only
 cri,0x00335DE0,LSC_Init,yes,decompilation symbol,lsc_ini.c,0,0,2,0,0,0,library only
@@ -633,21 +633,21 @@ cri,0x00336360,Forward3A9228_336360,no,,,0,0,1,0,0,0,library only
 cri,0x00336378,mfci_str_to_uint_ptr,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003363F8,MemFile_readMapHeader,no,,,0,0,2,0,0,0,library only
 cri,0x00336498,func_00336498,no,,,0,0,1,0,0,0,library only
-cri,0x00336510,func_00336510,no,,mfci.c,0,0,2,0,0,1,library only
+cri,0x00336510,mfCiGetFileSize,yes,decompilation symbol,mfci.c,0,0,2,0,0,1,library only
 cri,0x00336530,mfci_alloc,yes,decompilation symbol,mfci.c,0,0,1,0,0,0,library only
 cri,0x00336588,Forward3A52F0_336588,no,,mfci.c,0,0,1,0,0,0,library only
 cri,0x003365A8,mfci_reset_hn,yes,decompilation symbol,mfci.c,0,0,1,0,0,0,library only
 cri,0x00336980,mfCiStopTr,yes,decompilation symbol,mfci.c,0,0,1,0,0,1,library only
 cri,0x00336AC0,func_00336AC0,no,,,0,0,1,0,0,1,library only
-cri,0x00336BA8,func_00336BA8,no,,,0,0,1,0,0,0,library only
+cri,0x00336BA8,ADXT_AttachDolbyProLogicII,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00336CE0,func_00336CE0,no,,,0,0,1,0,0,0,library only
 cri,0x00336D08,ADXT_SetOutPos,yes,decompilation symbol,pl2link.c,0,0,1,1,0,0,library only
 cri,0x00336E88,PS2RNA_SetupVoice,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
-cri,0x00336F48,func_00336F48,no,,,0,0,1,0,0,0,library only
+cri,0x00336F48,ps2rna_init_psj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00337240,ps2rna_finish_psj,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
-cri,0x00337320,CriStm_allocEntry,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
+cri,0x00337320,ps2rna_get_psj,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
 cri,0x00337398,func_00337398,no,,,0,0,3,0,0,0,library only
-cri,0x00337728,func_00337728,no,,,0,0,1,0,0,0,library only
+cri,0x00337728,PS2RNA_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00337A00,func_00337A00,no,,,0,0,1,0,0,0,library only
 cri,0x00337AC8,PS2RNA_FinishIopSnd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00337B30,PS2RNA_SetStmType,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
@@ -666,7 +666,7 @@ cri,0x00338418,PS2RNA_GetNumRoom,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,
 cri,0x00338478,PS2RNA_ExecHndl,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
 cri,0x00338638,PS2RNA_ExecServer,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003386E0,PS2RNA_SetNumChan,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
-cri,0x00338710,func_00338710,no,,,0,0,1,0,0,0,library only
+cri,0x00338710,PS2RNA_SetSfreq,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00338788,PS2RNA_SetOutVol,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
 cri,0x003387C8,PS2RNA_SetOutPan,yes,decompilation symbol,ps2_rna.c,0,0,1,0,0,0,library only
 cri,0x00338818,PS2RNA_SetOutBalance,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -685,14 +685,14 @@ cri,0x00338AC0,ResetBufferOnFirstEnterA,no,,,0,0,1,0,0,0,library only
 cri,0x00338B10,SJMEM_Finish,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00338B40,func_00338B40,no,,,0,0,1,0,0,0,library only
 cri,0x00338B90,func_00338B90,no,,sj_mem.c,0,0,4,0,0,0,library only
-cri,0x00338BD8,SJMEM_Create,yes,decompilation symbol,sj_mem.c,0,0,1,0,0,0,library only
+cri,0x00338BD8,sjmem_Create,yes,decompilation symbol,sj_mem.c,0,0,1,0,0,0,library only
 cri,0x00338CD0,func_00338CD0,no,,,0,0,1,0,0,0,library only
 cri,0x00338D90,sjmem_GetUuid,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00338E38,func_00338E38,no,,,0,0,1,0,0,0,library only
-cri,0x00338EC8,func_00338EC8,no,,,0,0,2,0,0,0,library only
-cri,0x00338FD8,func_00338FD8,no,,,0,0,1,0,0,0,library only
-cri,0x00339108,func_00339108,no,,,0,0,1,0,0,0,library only
-cri,0x003391F8,func_003391F8,no,,,0,0,1,0,0,0,library only
+cri,0x00338E38,sjmem_EntryErrFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00338EC8,sjmem_Reset,yes,decompilation symbol,,0,0,2,0,0,0,library only
+cri,0x00338FD8,sjmem_GetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00339108,sjmem_PutChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x003391F8,sjmem_UngetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00339360,sjmem_IsGetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00339430,func_00339430,no,,,0,0,1,0,0,0,library only
 cri,0x00339458,func_00339458,no,,,0,0,13,0,0,0,library only
@@ -703,10 +703,10 @@ cri,0x00339550,func_00339550,no,,,0,0,1,0,0,0,library only
 cri,0x003395A0,func_003395A0,no,,sj_rbf.c,0,0,11,0,0,0,library only
 cri,0x003395F8,sjrbf_Create,yes,decompilation symbol,sj_rbf.c,0,0,1,0,0,0,library only
 cri,0x003396F8,func_003396F8,no,,,0,0,1,0,0,0,library only
-cri,0x003397C8,func_003397C8,no,,,0,0,2,0,0,0,library only
-cri,0x003398F8,func_003398F8,no,,,0,0,1,0,0,0,library only
-cri,0x00339AE8,SjRbf_putChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00339CB8,SjRbf_ungetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x003397C8,sjrbf_Reset,yes,decompilation symbol,,0,0,2,0,0,0,library only
+cri,0x003398F8,sjrbf_GetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00339AE8,sjrbf_PutChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00339CB8,sjrbf_UngetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00339F00,sjrbf_IsGetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00339FF8,func_00339FF8,no,,,0,0,2,0,0,0,library only
 cri,0x0033A000,func_0033A000,no,,,0,0,1,0,0,0,library only
@@ -718,15 +718,15 @@ cri,0x0033A0C0,ResetBufferOnFirstEnterC,no,,,0,0,1,0,0,0,library only
 cri,0x0033A110,SJUNI_Finish,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0033A140,func_0033A140,no,,,0,0,1,0,0,0,library only
 cri,0x0033A190,func_0033A190,no,,sj_uni.c,0,0,1,0,0,0,library only
-cri,0x0033A1E8,SJUNI_Create,yes,decompilation symbol,sj_uni.c,0,0,1,0,0,0,library only
-cri,0x0033A300,func_0033A300,no,,,0,0,1,0,0,0,library only
+cri,0x0033A1E8,sjuni_Create,yes,decompilation symbol,sj_uni.c,0,0,1,0,0,0,library only
+cri,0x0033A300,sjuni_Destroy,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033A3C0,sjuni_GetUuid,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0033A468,func_0033A468,no,,,0,0,1,0,0,0,library only
-cri,0x0033A4F8,func_0033A4F8,no,,,0,0,2,0,0,0,library only
+cri,0x0033A468,sjuni_EntryErrFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0033A4F8,sjuni_Reset,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0033A618,sjuni_GetNumData,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0033A730,func_0033A730,no,,,0,0,1,0,0,0,library only
-cri,0x0033A8D0,func_0033A8D0,no,,,0,0,1,0,0,0,library only
-cri,0x0033AA48,func_0033AA48,no,,,0,0,1,0,0,0,library only
+cri,0x0033A730,sjuni_GetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0033A8D0,sjuni_PutChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0033AA48,sjuni_UngetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033ABD0,sjuni_IsGetChunk,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033ACA0,SJ_SplitChunk,yes,decompilation symbol,sj_utl.c,0,0,31,0,0,0,library only
 cri,0x0033AD08,sj_hexstr_to_val,yes,decompilation symbol,sj_utl.c,0,0,2,0,0,0,library only
@@ -736,9 +736,9 @@ cri,0x0033AED0,SJUNI_CreateRmt,yes,decompilation symbol,sjr_clt.c,0,0,1,0,0,0,li
 cri,0x0033AF28,SJRMT_Destroy,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033AF70,SJRMT_GetNumData,yes,decompilation symbol,sjr_clt.c,0,0,1,0,0,0,library only
 cri,0x0033AFC0,SJRMT_Init,yes,decompilation symbol,sjr_clt.c,0,0,1,0,0,0,library only
-cri,0x0033B010,func_0033B010,no,,sjr_clt.c,0,0,1,0,0,0,library only
+cri,0x0033B010,SJRMT_Finish,yes,decompilation symbol,sjr_clt.c,0,0,1,0,0,0,library only
 cri,0x0033B200,Forward332778_33B200,no,,,0,0,1,0,0,0,library only
-cri,0x0033B218,func_0033B218,no,,,0,0,1,0,0,0,library only
+cri,0x0033B218,SJX_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033B3B0,SJX_Finish,yes,decompilation symbol,sjx.c,0,0,1,0,0,0,library only
 cri,0x0033B428,SJX_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033B520,SJX_Destroy,yes,decompilation symbol,sjx.c,0,0,1,0,0,0,library only
@@ -750,14 +750,14 @@ cri,0x0033B688,SVM_Lock,yes,decompilation comment,,0,0,7,0,0,0,library only
 cri,0x0033B6A0,Forward33B568_33B6A0,no,,,0,0,4,0,0,0,library only
 cri,0x0033B6B8,SVM_Unlock,yes,decompilation comment,,0,0,7,0,0,0,library only
 cri,0x0033B6D0,Forward33B5C8_33B6D0,no,,,0,0,4,0,0,0,library only
-cri,0x0033B6E8,PrintfErrorReport,no,,svm.c,0,0,5,0,0,0,library only
+cri,0x0033B6E8,SVM_CallErr,yes,decompilation symbol,svm.c,0,0,5,0,0,0,library only
 cri,0x0033B790,SVM_CallErr1,yes,decompilation symbol,,0,0,11,0,0,0,library only
 cri,0x0033B810,func_0033B810,no,,,0,0,5,0,0,0,library only
 cri,0x0033B878,svm_SetCbSvr,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033B938,SVM_DelCbSvr,yes,decompilation symbol,,0,0,8,0,0,0,library only
 cri,0x0033B978,func_0033B978,no,,,0,0,1,0,0,0,library only
 cri,0x0033BA10,func_0033BA10,no,,,0,0,3,0,0,0,library only
-cri,0x0033BA80,func_0033BA80,no,,,0,0,1,0,0,0,library only
+cri,0x0033BA80,svm_SetCbSvrId,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033BB80,SVM_SetCbBdr,yes,decompilation symbol,svm.c,0,0,1,0,0,0,library only
 cri,0x0033BBD8,SVM_GotoSvrBorder,yes,decompilation symbol,svm.c,0,0,1,0,0,0,library only
 cri,0x0033BC18,Obj0000_Set_D_007588A0_Pair_33BC18,no,,,0,0,2,0,0,0,library only
@@ -771,8 +771,8 @@ cri,0x0033BD78,Forward33BC48_33BD78,no,,,0,0,2,0,0,0,library only
 cri,0x0033BD90,Forward33BC48_33BD90,no,,,0,0,3,0,0,0,library only
 cri,0x0033BDA8,Forward33BC48_33BDA8,no,,svm.c,0,0,3,0,0,0,library only
 cri,0x0033BDC0,Forward33BC48_33BDC0,no,,,0,0,2,0,0,0,library only
-cri,0x0033BDD8,func_0033BDD8,no,,,0,0,2,0,0,0,library only
-cri,0x0033BE80,func_0033BE80,no,,svm.c,0,0,3,0,0,0,library only
+cri,0x0033BDD8,svm_reset_variable,yes,decompilation symbol,,0,0,2,0,0,0,library only
+cri,0x0033BE80,SVM_Init,yes,decompilation symbol,svm.c,0,0,3,0,0,0,library only
 cri,0x0033BEC0,SVM_Finish,yes,decompilation symbol,svm.c,0,0,3,0,0,0,library only
 cri,0x0033BF18,SVM_TestAndSet,yes,decompilation symbol,svm.c,0,0,6,0,0,0,library only
 cri,0x0033BF88,Obj0000_Set_D_007588C0_Fields_0_1_33BF88,no,,,0,0,2,0,0,0,library only
@@ -791,17 +791,17 @@ cri,0x0033C2F0,ADXB_DecodeHeaderAc3,yes,decompilation symbol,adx_bac3.c,0,0,1,0,
 cri,0x0033C3A0,ADXB_CheckAc3,yes,decompilation symbol,adx_bac3.c,0,0,1,0,0,0,library only
 cri,0x0033C428,func_0033C428,no,,adx_bahx.c,0,0,1,0,0,0,library only
 cri,0x0033C458,ADXB_SetAhxDecSmpl,yes,decompilation symbol,adx_bahx.c,0,0,1,0,0,0,library only
-cri,0x0033C4C0,Tramp_003E9D30_0033C4C0,no,,adx_bahx.c,0,0,1,0,0,0,library only
+cri,0x0033C4C0,ADXB_ExecOneAhx,yes,decompilation symbol,adx_bahx.c,0,0,1,0,0,0,library only
 cri,0x0033C4E8,func_0033C4E8,no,,adx_bahx.c,0,0,1,0,0,0,library only
 cri,0x0033C520,func_0033C520,no,,cri_skg.c,0,0,2,0,0,0,library only
-cri,0x0033C548,func_0033C548,no,,cri_skg.c,0,0,2,0,0,0,library only
+cri,0x0033C548,SKG_GenerateKey,yes,decompilation symbol,cri_skg.c,0,0,2,0,0,0,library only
 cri,0x0033C708,func_0033C708,no,,,0,0,1,0,0,0,library only
 cri,0x0033C718,GetD003E9D5C_33C718,no,,,0,0,2,0,0,0,library only
 cri,0x0033C728,ADXB_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033C7C0,adxb_ResetAinf,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0033C7F8,ADXB_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033C918,ADXB_Destroy,yes,decompilation symbol,adx_bsc.c,0,0,2,0,0,0,library only
-cri,0x0033C960,func_0033C960,no,,,0,0,1,0,0,0,library only
+cri,0x0033C960,ADXB_DecodeHeaderAdx,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033CC50,ADXB_SetDefPrm,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033CCF0,ADXB_DecodeHeader,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033CE68,Obj33C8_SetFields_78_7C,no,,,0,0,1,0,0,0,library only
@@ -822,7 +822,7 @@ cri,0x0033CF98,ADXB_GetAinfLen,yes,decompilation symbol,,0,0,2,0,0,0,library onl
 cri,0x0033CFA0,ADXB_GetDefOutVol,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033CFA8,ADXB_GetDefPan,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033CFB8,ADXB_TakeSnapshot,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
-cri,0x0033CFF8,AdxbLoop_storeLoopInfo,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
+cri,0x0033CFF8,ADXB_RestoreSnapshot,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033D040,Forward33C548_33D040,no,,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033D090,func_0033D090,no,,adx_bsc.c,0,0,2,0,0,0,library only
 cri,0x0033D190,func_0033D190,no,,,0,0,2,0,0,0,library only
@@ -838,22 +838,22 @@ cri,0x0033D378,ADXB_EvokeExpandPl2,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,
 cri,0x0033D3D0,ADXB_EvokeDecode,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033D4D8,memcpy2,no,,adx_bsc.c,0,0,3,0,0,0,library only
 cri,0x0033D508,ADXB_CopyExtraBufSte,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
-cri,0x0033D578,Forward33D4D8_33D578,no,,adx_bsc.c,0,0,1,0,0,0,library only
+cri,0x0033D578,ADXB_CopyExtraBufMono,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033D598,ADXB_EndDecode,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033D720,ADXB_ExecOneAdx,yes,decompilation symbol,adx_bsc.c,0,0,1,0,0,0,library only
 cri,0x0033D870,ADXB_ExecHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0033D958,Obj0000_Call_FnFC_Field_100_94_90_Scaled,no,,,0,0,1,0,0,0,library only
+cri,0x0033D958,adxb_dec_cb_proc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033D9C0,ADX_DecodeInfoSpsd,yes,decompilation symbol,adx_bsps.c,0,0,1,0,0,0,library only
 cri,0x0033DAE0,ADXB_DecodeHeaderSpsd,yes,decompilation symbol,adx_bsps.c,0,0,1,0,0,0,library only
 cri,0x0033DBD8,func_0033DBD8,no,,adx_bsps.c,0,0,1,0,0,0,library only
-cri,0x0033DD50,func_0033DD50,no,,,0,0,1,0,0,0,library only
+cri,0x0033DD50,ADXB_CheckSpsd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033DD78,ADX_DecodeInfoWav,yes,decompilation symbol,adx_bwav.c,0,0,1,0,0,0,library only
 cri,0x0033DFA8,ADXB_DecodeHeaderWav,yes,decompilation symbol,adx_bwav.c,0,0,1,0,0,0,library only
 cri,0x0033E0A8,func_0033E0A8,no,,adx_bwav.c,0,0,1,0,0,0,library only
 cri,0x0033E220,ADXB_ExecOneWav8,yes,decompilation symbol,adx_bwav.c,0,0,1,0,0,0,library only
 cri,0x0033E3B8,ADXB_ExecOneWav4,yes,decompilation symbol,adx_bwav.c,0,0,1,0,0,0,library only
 cri,0x0033E558,func_0033E558,no,,adx_bwav.c,0,0,1,0,0,0,library only
-cri,0x0033E5C0,func_0033E5C0,no,,adx_bwav.c,0,0,1,0,0,0,library only
+cri,0x0033E5C0,ADXB_ExecOneWav,yes,decompilation symbol,adx_bwav.c,0,0,1,0,0,0,library only
 cri,0x0033E618,ADXCRS_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033E648,ADXCRS_Finish,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033E678,Forward33B658_33E678,no,,,0,0,23,0,0,0,library only
@@ -862,7 +862,7 @@ cri,0x0033E6A8,NoOp_33E6A8,no,,,0,0,45,0,0,0,library only
 cri,0x0033E6B0,NoOp_33E6B0,no,,,0,0,45,0,0,0,library only
 cri,0x0033E6B8,ADX_GetCoefficient,yes,decompilation symbol,adx_dcd.c,0,0,2,0,0,0,library only
 cri,0x0033E818,ADX_ScanInfoCode,yes,decompilation symbol,,0,0,2,0,0,0,library only
-cri,0x0033E8A0,func_0033E8A0,no,,adx_dcd.c,0,0,2,0,0,0,library only
+cri,0x0033E8A0,ADX_DecodeInfo,yes,decompilation symbol,adx_dcd.c,0,0,2,0,0,0,library only
 cri,0x0033E9A0,ADX_DecodeInfoExADPCM2,yes,decompilation symbol,adx_dcd.c,0,0,1,0,0,0,library only
 cri,0x0033EA20,ADX_DecodeInfoExVer,yes,decompilation symbol,adx_dcd.c,0,0,5,0,0,0,library only
 cri,0x0033EA98,ADX_DecodeInfoExIdly,yes,decompilation symbol,adx_dcd.c,0,0,1,0,0,0,library only
@@ -877,7 +877,7 @@ cri,0x0033F240,ADXERR_ItoA,yes,decompilation symbol,adx_errs.c,0,0,2,0,0,0,libra
 cri,0x0033F348,ADXERR_ItoA2,yes,decompilation symbol,adx_errs.c,0,0,2,0,0,0,library only
 cri,0x0033F3D0,Forward3B0640_33F3D0,no,,adx_fcch.c,0,0,2,0,0,0,library only
 cri,0x0033F3F0,func_0033F3F0,no,,,0,0,1,0,0,0,library only
-cri,0x0033F4C8,func_0033F4C8,no,,,0,0,1,0,0,0,library only
+cri,0x0033F4C8,ADXF_Finish,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033F590,func_0033F590,no,,,0,0,4,0,0,0,library only
 cri,0x0033F5B8,adxt_ExecFsSvr,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033F690,ADXMNG_CallMainServerFunctions,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -886,18 +886,18 @@ cri,0x0033F7B8,ADXM_ExecSvrAll,yes,decompilation symbol,,0,0,1,0,0,0,library onl
 cri,0x0033F850,adxmng_DecideFramework,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0033F888,Obj33F8_Init_D003EB858_F888,no,,,0,0,1,0,0,0,library only
 cri,0x0033F8B8,ADXPD_Create,yes,decompilation symbol,adx_xpnd.c,0,0,1,0,0,0,library only
-cri,0x0033F988,Obj33F8_Thunk_0033E6B8_F988,no,,adx_xpnd.c,0,0,1,0,0,0,library only
-cri,0x0033F9B0,Obj33F8_StorePair_28_2C_F9B0,no,,adx_xpnd.c,0,0,2,0,0,0,library only
-cri,0x0033F9D8,Obj33F8_LoadPair_28_2C_F9D8,no,,adx_xpnd.c,0,0,1,0,0,0,library only
+cri,0x0033F988,ADXPD_SetCoef,yes,decompilation symbol,adx_xpnd.c,0,0,1,0,0,0,library only
+cri,0x0033F9B0,ADXPD_SetDly,yes,decompilation symbol,adx_xpnd.c,0,0,2,0,0,0,library only
+cri,0x0033F9D8,ADXPD_GetDly,yes,decompilation symbol,adx_xpnd.c,0,0,1,0,0,0,library only
 cri,0x0033FA00,Obj33F8_StoreS16Trio_34_FA00,no,,adx_xpnd.c,0,0,2,0,0,0,library only
 cri,0x0033FA10,Obj33F8_LoadU16Trio_34_FA10,no,,adx_xpnd.c,0,0,1,0,0,0,library only
-cri,0x0033FA30,Obj33F8_InitIfNonNull_FA30,no,,adx_xpnd.c,0,0,1,0,0,0,library only
+cri,0x0033FA30,ADXPD_Destroy,yes,decompilation symbol,adx_xpnd.c,0,0,1,0,0,0,library only
 cri,0x0033FA68,Obj33F8_GetWord_C_FA68,no,,,0,0,11,0,0,0,library only
 cri,0x0033FA70,func_0033FA70,no,,adx_xpnd.c,0,0,1,0,0,0,library only
 cri,0x0033FAA0,ADXPD_EntrySte,yes,decompilation symbol,adx_xpnd.c,0,0,1,0,0,0,library only
 cri,0x0033FAD0,func_0033FAD0,no,,adx_xpnd.c,0,0,1,0,0,0,library only
 cri,0x0033FB00,ADXPD_Start,yes,decompilation symbol,adx_xpnd.c,0,0,3,0,0,0,library only
-cri,0x0033FB20,Obj33F8_ResetLock_FB20,no,,adx_xpnd.c,0,0,1,0,0,0,library only
+cri,0x0033FB20,ADXPD_Stop,yes,decompilation symbol,adx_xpnd.c,0,0,1,0,0,0,library only
 cri,0x0033FB48,ADXPD_Reset,yes,decompilation symbol,adx_xpnd.c,0,0,2,0,0,0,library only
 cri,0x0033FB60,Obj33F8_GetWord_10_FB60,no,,,0,0,1,0,0,0,library only
 cri,0x0033FB68,Obj33F8_SetFlag_D003EB850_FB68,no,,,0,0,1,0,0,0,library only
@@ -907,9 +907,9 @@ cri,0x0033FC88,Obj33F8_Tramp_0033B670_FC88,no,,,0,0,20,0,0,0,library only
 cri,0x0033FCA0,Obj33F8_NoOp_FCA0,no,,,0,0,18,0,0,0,library only
 cri,0x0033FCA8,Obj33F8_NoOp_FCA8,no,,,0,0,18,0,0,0,library only
 cri,0x0033FCB0,Obj33F8_Tramp_0033F130_FCB0,no,,,0,0,25,0,0,0,library only
-cri,0x0033FCD0,NameTable_find,no,,cfg_lib.c,0,0,1,0,0,0,library only
-cri,0x0033FD70,NameTable_getValue,no,,cfg_lib.c,0,0,3,0,0,0,library only
-cri,0x0033FDC0,func_0033FDC0,no,,,0,0,1,0,0,0,library only
+cri,0x0033FCD0,searchCfgInfo,no,,cfg_lib.c,0,0,1,0,0,0,library only
+cri,0x0033FD70,CRICFG_Read,yes,decompilation symbol,cfg_lib.c,0,0,3,0,0,0,library only
+cri,0x0033FDC0,DTR_ExecHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00340128,func_00340128,no,,,0,0,1,0,0,0,library only
 cri,0x00340130,DTR_ExecServer,yes,decompilation symbol,dtr.c,0,0,1,0,0,0,library only
 cri,0x003401F0,DTR_Create,yes,decompilation symbol,dtr.c,0,0,1,0,0,0,library only
@@ -930,29 +930,29 @@ cri,0x00340580,pl2enc_Create,no,,pl2enc.c,0,0,1,0,0,0,library only
 cri,0x00340680,PL2ENC_Destroy,no,,,0,0,1,0,0,0,library only
 cri,0x003406B0,Forward3A52F0_3406B0,no,,,0,0,1,0,0,0,library only
 cri,0x003406D0,PL2ENC_Reset,no,,,0,0,1,0,0,0,library only
-cri,0x00340700,func_00340700,no,,,0,0,2,0,0,0,library only
+cri,0x00340700,pl2enc_Reset,no,,,0,0,2,0,0,0,library only
 cri,0x00340740,PL2ENC_Encode,no,,,0,0,1,0,0,0,library only
-cri,0x003407A0,func_003407A0,no,,,0,0,1,0,0,0,library only
+cri,0x003407A0,pl2enc_Encode,no,,,0,0,1,0,0,0,library only
 cri,0x00340920,PL2ENC_SetPos,no,,,0,0,2,0,0,0,library only
-cri,0x00340970,func_00340970,no,,,0,0,1,0,0,0,library only
+cri,0x00340970,pl2enc_SetPos,no,,,0,0,1,0,0,0,library only
 cri,0x00340A20,PL2ENC_SetFrequency,no,,,0,0,1,0,0,0,library only
-cri,0x00340A60,func_00340A60,no,,,0,0,1,0,0,0,library only
+cri,0x00340A60,pl2enc_SetFrequency,no,,,0,0,1,0,0,0,library only
 cri,0x00340AE8,Forward33B790_340AE8,no,,,0,0,6,0,0,0,library only
-cri,0x00340B00,AIFF_GetInfo,yes,decompilation comment,,0,0,1,0,0,0,library only
+cri,0x00340B00,AIFF_GetInfo,no,,,0,0,1,0,0,0,library only
 cri,0x00340E90,func_00340E90,no,,adx_baif.c,0,0,1,0,0,0,library only
 cri,0x00340EF8,ADX_DecodeInfoAiff,yes,decompilation symbol,adx_baif.c,0,0,1,0,0,0,library only
 cri,0x00341008,ADXB_DecodeHeaderAiff,yes,decompilation symbol,adx_baif.c,0,0,1,0,0,0,library only
 cri,0x00341120,AdxDecodeSwapCopy,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003412D8,func_003412D8,no,,adx_baif.c,0,0,1,0,0,0,library only
 cri,0x00341458,ADXB_ExecOneAiff,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00341480,AU_GetInfo,yes,decompilation comment,,0,0,1,0,0,0,library only
+cri,0x00341480,AU_GetInfo,no,,,0,0,1,0,0,0,library only
 cri,0x00341798,ADXB_CheckAu,yes,decompilation symbol,adx_bau.c,0,0,1,0,0,0,library only
 cri,0x003417F0,ADX_DecodeInfoAu,yes,decompilation symbol,adx_bau.c,0,0,1,0,0,0,library only
 cri,0x00341900,ADXB_DecodeHeaderAu,yes,decompilation symbol,adx_bau.c,0,0,1,0,0,0,library only
 cri,0x00341A00,func_00341A00,no,,adx_bau.c,0,0,1,0,0,0,library only
 cri,0x00341B98,func_00341B98,no,,adx_bau.c,0,0,1,0,0,0,library only
 cri,0x00341D18,ADXB_ExecOneAuUlaw,yes,decompilation symbol,adx_bau.c,0,0,1,0,0,0,library only
-cri,0x00341EC0,func_00341EC0,no,,adx_bau.c,0,0,1,0,0,0,library only
+cri,0x00341EC0,ADXB_ExecOneAu,yes,decompilation symbol,adx_bau.c,0,0,1,0,0,0,library only
 cri,0x00341F00,ADX_DecodeMono4,yes,decompilation symbol,adx_dcd5.c,0,0,1,0,0,0,library only
 cri,0x003420E0,func_003420E0,no,,adx_dcd5.c,0,0,1,0,0,0,library only
 cri,0x003424A8,ADX_DecodeSte4AsSte,yes,decompilation symbol,adx_dcd5.c,0,0,1,0,0,0,library only
@@ -972,7 +972,7 @@ cri,0x00342E80,func_00342E80,no,,,0,0,2,0,0,0,library only
 cri,0x00342E88,mwPlyCalcWorkSfd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00342F40,mwPlyCalcWorkCompo,yes,decompilation symbol,mwsfdcre.c,0,0,1,0,0,0,library only
 cri,0x00342F98,mwPlyCalcWorkCprmSfd,yes,decompilation symbol,,1,0,0,0,0,0,needed
-cri,0x00342FF8,func_00342FF8,no,,,0,0,3,0,0,0,library only
+cri,0x00342FF8,MWSFCRE_SetSupplySj,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x003430C8,mwsfcre_MallocRfb,yes,decompilation symbol,mwsfdcre.c,0,0,1,0,0,0,library only
 cri,0x003431D8,mwsfcre_MallocTab,yes,decompilation symbol,mwsfdcre.c,0,0,1,0,0,0,library only
 cri,0x00343340,func_00343340,no,,,0,0,1,0,0,0,library only
@@ -980,12 +980,12 @@ cri,0x00343A98,mwsfcre_IsPlayAudio,yes,decompilation symbol,mwsfdcre.c,0,0,2,0,0
 cri,0x00343AD0,mwsfcre_SetupInnerPicUsrBuf,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00343AE8,mwsfcre_AttachPicUsrBuf,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00343BD0,MWSFCRE_DestroySfd,yes,decompilation symbol,mwsfdcre.c,0,0,1,0,0,0,library only
-cri,0x00343C18,SfdHn_setPlayConds,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00343C18,MWSFCRE_SetCondSfd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00343D68,MWSFCRE_ResetSfdHn,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00343E00,Obj0000_Call_003395A0_Field_1C4_1C8_1CC,no,,,0,0,1,0,0,0,library only
+cri,0x00343E00,mwsfcre_CreateSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00343E28,func_00343E28,no,,,1,0,0,0,0,0,needed
 cri,0x003441D0,mwsfcre_IsOkUsrMalloc,yes,decompilation symbol,mwsfdcre.c,0,0,1,0,0,0,library only
-cri,0x00344220,Obj0000_Set_Fields_1EC_280_Zero,no,,,0,0,1,0,0,0,library only
+cri,0x00344220,mwsfcre_InitMemMng,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00344278,func_00344278,no,,,0,0,1,0,0,0,library only
 cri,0x00344300,mwsfcre_MallocCompoWork,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003443C8,Forward3443E0_3443C8,no,,,1,0,3,0,0,0,needed
@@ -1006,9 +1006,9 @@ cri,0x003448B0,mwsffrm_SetFrmApi,yes,decompilation symbol,,0,0,2,0,0,0,library o
 cri,0x003448F8,mwsffrm_CheckAinf,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00344948,func_00344948,no,,,0,0,1,0,0,0,library only
 cri,0x00344B28,mwsffrm_SetPicUsrInf,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00344BC0,Forward36C920_344BC0,no,,mwsfdfrm.c,0,0,2,0,0,0,library only
-cri,0x00344BF0,func_00344BF0,no,,mwsfdfrm.c,0,0,1,0,0,0,library only
-cri,0x00344C30,func_00344C30,no,,,0,0,1,0,0,0,library only
+cri,0x00344BC0,mwsffrm_CalcFrmCnt,yes,decompilation symbol,mwsfdfrm.c,0,0,2,0,0,0,library only
+cri,0x00344BF0,mwl_convBufFmtFromSFD,no,,mwsfdfrm.c,0,0,1,0,0,0,library only
+cri,0x00344C30,mwl_convPtypeFromSFD,no,,,0,0,1,0,0,0,library only
 cri,0x00344C98,func_00344C98,no,,,0,0,1,0,0,0,library only
 cri,0x00344D50,mwsffrm_SaveFrmDetail,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00344D98,mwsffrm_SetSudDatInf,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1023,7 +1023,7 @@ cri,0x00345040,MWSFFRM_SetShfCbFn,yes,decompilation symbol,,0,0,1,0,0,0,library 
 cri,0x003451D8,mwsffrm_AnalyColAdj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00345250,MWSFD_GetTotalFrmNum,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003452B0,clone,yes,decompilation comment,,0,0,23,0,0,0,library only
-cri,0x003452D8,func_003452D8,no,,,1,0,0,0,0,0,needed
+cri,0x003452D8,mwPlyInitSfdFx,yes,decompilation symbol,,1,0,0,0,0,0,needed
 cri,0x00345490,mwsflib_SetSvrFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003454F0,mwsflib_InitLibWork,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00345598,MWSFD_GetUsePicUsr,yes,decompilation symbol,mwsfdlib.c,0,0,3,0,0,0,library only
@@ -1031,7 +1031,7 @@ cri,0x003455B8,MWSFD_GetPauseBdr,yes,decompilation symbol,mwsfdlib.c,0,0,1,0,0,0
 cri,0x003455D8,mwsflib_SetDefCond,yes,decompilation symbol,mwsfdlib.c,0,0,1,0,0,0,library only
 cri,0x00345610,mwPlyFinishSfdFx,yes,decompilation symbol,,1,0,0,0,0,0,needed
 cri,0x00345750,MWSFLIB_SetErrCode,yes,decompilation symbol,mwsfdlib.c,0,0,16,0,0,0,library only
-cri,0x00345780,func_00345780,no,,,0,0,1,0,0,0,library only
+cri,0x00345780,mwPlySfdInit,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00345828,func_00345828,no,,,0,0,1,0,0,0,library only
 cri,0x00345AF8,func_00345AF8,no,,,0,0,1,0,0,0,library only
 cri,0x00345B38,func_00345B38,no,,,0,0,2,0,0,0,library only
@@ -1051,18 +1051,18 @@ cri,0x003461B0,MWSFPLY_RecordFname,yes,decompilation symbol,,0,0,2,0,0,0,library
 cri,0x00346228,MWSFPLY_ReqStartAfs,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003462A8,Forward346450_3462A8,no,,,0,0,1,0,0,0,library only
 cri,0x003462C0,Forward346450_3462C0,no,,,0,0,1,0,0,0,library only
-cri,0x003462D8,LatchDmaModeAndQueueTransfers,no,,mwrscps2.c,0,0,1,0,0,0,library only
+cri,0x003462D8,MWRSC_SaveRsc,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
 cri,0x00346368,MWRSC_RestoreRsc,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
 cri,0x003463F8,GetD003EE078_3463F8,no,,,0,0,3,0,0,0,library only
 cri,0x00346410,MWSFD_ExecSetSprCbFn,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
-cri,0x00346450,func_00346450,no,,mwrscps2.c,0,0,2,0,0,0,library only
+cri,0x00346450,mwsfrsc_InitVal,yes,decompilation symbol,mwrscps2.c,0,0,2,0,0,0,library only
 cri,0x00346478,mwrsc_WaitSprDmaEnd,yes,decompilation symbol,mwrscps2.c,0,0,2,0,0,0,library only
 cri,0x00346498,SprMem_save,no,,mwrscps2.c,0,0,2,0,0,0,library only
 cri,0x003464D8,MWSPR_SaveSprByCpu,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
-cri,0x00346510,MWSPR_SaveSprMem,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
+cri,0x00346510,MWSPR_SaveSprByDma,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
 cri,0x00346578,SprMem_restore,no,,mwrscps2.c,0,0,2,0,0,0,library only
 cri,0x003465B8,MWSPR_RestoreSprByCpu,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
-cri,0x003465E8,MWSPR_RestoreSprMem,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
+cri,0x003465E8,MWSPR_RestoreSprByDma,yes,decompilation symbol,mwrscps2.c,0,0,1,0,0,0,library only
 cri,0x00346660,MWDMA_WaitEnd,no,,mwrscps2.c,0,0,6,0,0,0,library only
 cri,0x003466A8,Forward325F20_3466A8,no,,,1,0,0,0,0,0,needed
 cri,0x003466C0,Forward3462D8_3466C0,no,,,0,0,2,0,0,0,library only
@@ -1124,8 +1124,8 @@ cri,0x00347AF8,func_00347AF8,no,,,0,0,1,0,0,0,library only
 cri,0x00347BC0,mwPlyStartAfsLp,yes,decompilation symbol,,1,0,1,0,0,0,needed
 cri,0x00347C80,MwsfdHn_forwardStmRequest,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00347D08,mwPlyStartFnameRangeLp,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00347DF8,func_00347DF8,no,,mwsfdsl.c,0,0,1,0,0,0,library only
-cri,0x00347E20,func_00347E20,no,,,0,0,1,0,0,0,library only
+cri,0x00347DF8,MWSFLSC_IsFsStatErr,yes,decompilation symbol,mwsfdsl.c,0,0,1,0,0,0,library only
+cri,0x00347E20,MWSFLSC_SetFlowLimit,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00347E58,func_00347E58,no,,,0,0,3,0,0,0,library only
 cri,0x00347F20,mwPlyExecInfiniteLoopHandle,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00347FE0,RestartSingleLoop,no,,,0,0,1,0,0,0,library only
@@ -1159,7 +1159,7 @@ cri,0x00348A70,MWSFSVM_EntryIdleFunc,yes,decompilation symbol,,0,0,1,0,0,0,libra
 cri,0x00348AA8,Forward33B938_348AA8,no,,mwsfdsvm.c,0,0,1,0,0,0,library only
 cri,0x00348AC8,MWSFSVM_EntryMainFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00348B00,MWSFSVM_DeleteIdleFunc,yes,decompilation symbol,mwsfdsvm.c,0,0,1,0,0,0,library only
-cri,0x00348B20,func_00348B20,no,,,0,0,1,0,0,0,library only
+cri,0x00348B20,MWSFSVM_EntryWaitVsyncFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00348B50,MWSFSVM_DeleteWaitVsyncFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00348BC8,Forward33BF18_348BC8,no,,,0,0,3,0,0,0,library only
 cri,0x00348BE0,MWSFSVM_Error,yes,decompilation symbol,mwsfdsvm.c,0,0,79,0,0,0,library only
@@ -1171,11 +1171,11 @@ cri,0x00348D58,mwlSfdExecDecSvrPrep,no,,,0,0,1,0,0,0,library only
 cri,0x00348DD8,mwsfsvr_StartPlayback,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00348E18,func_00348E18,no,,,0,0,1,0,0,0,library only
 cri,0x00348F68,mwsfsvr_StartSfd,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00348FF0,func_00348FF0,no,,,0,0,1,0,0,0,library only
+cri,0x00348FF0,mwsfsvr_StartStream,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003490B0,func_003490B0,no,,,0,0,1,0,0,0,library only
 cri,0x00349158,mwSfdExecDecSvrHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003491D0,mwsfd_CheckFsErr,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x003492E8,func_003492E8,no,,mwsfdsvr.c,0,0,2,0,0,0,library only
+cri,0x003492E8,MWSFSVR_GetDecSvrFromIprm,yes,decompilation symbol,mwsfdsvr.c,0,0,2,0,0,0,library only
 cri,0x00349308,func_00349308,no,,,0,0,1,0,0,0,library only
 cri,0x00349328,MwsfdSvr_leaveServer,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003493D8,mwsfsvr_ExecCbFnDecSvrTop,yes,decompilation symbol,mwsfdsvr.c,0,0,1,0,0,0,library only
@@ -1184,8 +1184,8 @@ cri,0x00349438,mwsfsvr_ExecCbFnRestDecSvr,yes,decompilation symbol,mwsfdsvr.c,0,
 cri,0x00349468,Forward349480_349468,no,,,0,0,2,0,0,0,library only
 cri,0x00349480,func_00349480,no,,,0,0,1,0,0,0,library only
 cri,0x00349578,Forward349590_349578,no,,,0,0,1,0,0,0,library only
-cri,0x00349590,MWSFSVR_TakeFreeHn,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00349630,func_00349630,no,,,0,0,1,0,0,0,library only
+cri,0x00349590,mwSfdExecSvrHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00349630,mwsfd_ExecSvrHndl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003496F0,MWSFSVR_SetMwsfdSvrFlg,yes,decompilation symbol,mwsfdsvr.c,0,0,3,0,0,0,library only
 cri,0x00349718,func_00349718,no,,,0,0,4,0,0,0,library only
 cri,0x00349720,func_00349720,no,,,0,0,1,0,0,0,library only
@@ -1211,7 +1211,7 @@ cri,0x00349B60,func_00349B60,no,,,0,0,1,0,0,0,library only
 cri,0x00349B88,Forward328098_349B88,no,,,0,0,2,0,0,0,library only
 cri,0x00349CE0,SFD_SetAdxtPara,yes,decompilation symbol,sfd_adxt.c,0,0,1,0,0,0,library only
 cri,0x00349DA0,sfadxt_HeadDecCallBack,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00349E48,func_00349E48,no,,,0,0,1,0,0,0,library only
+cri,0x00349E48,sfadxt_ExecServerSub,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00349EE8,func_00349EE8,no,,,0,0,1,0,0,0,library only
 cri,0x00349EF0,sfadxt_SupplyData,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00349F80,sfadxt_GetFreeChunk,yes,decompilation symbol,sfd_adxt.c,0,0,1,0,0,0,library only
@@ -1232,7 +1232,7 @@ cri,0x0034AAF8,sfadxt_SetTermDst,yes,decompilation symbol,,0,0,2,0,0,0,library o
 cri,0x0034AB18,sfadxt_SetAdxtHd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034ABD0,sfadxt_IsEndDecinfo,yes,decompilation symbol,sfd_adxt.c,0,0,2,0,0,0,library only
 cri,0x0034ABF8,sfadxt_SetSvrFreq,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0034ADB8,func_0034ADB8,no,,,0,0,1,0,0,0,library only
+cri,0x0034ADB8,sfadxt_InitInf,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034AF70,sfadxt_CreateEx,yes,decompilation symbol,sfd_adxt.c,0,0,1,0,0,0,library only
 cri,0x0034AFE0,Obj0000_ReturnD_003EE2C0_34AFE0,no,,,0,0,1,0,0,0,library only
 cri,0x0034AFF0,sfadxt_SetTimeFn,yes,decompilation symbol,sfd_adxt.c,0,0,1,0,0,0,library only
@@ -1258,7 +1258,7 @@ cri,0x0034BBC0,sfbuf_MakeBufPtr,yes,decompilation symbol,sfd_buf.c,0,0,1,0,0,0,l
 cri,0x0034BC00,sfbuf_InitRingSj,yes,decompilation symbol,sfd_buf.c,0,0,3,0,0,0,library only
 cri,0x0034BCC0,sfbuf_CreateSj,yes,decompilation symbol,sfd_buf.c,0,0,1,0,0,0,library only
 cri,0x0034BD58,SFBUF_DestroySj,yes,decompilation symbol,,0,0,2,0,0,0,library only
-cri,0x0034BD98,func_0034BD98,no,,,0,0,3,0,0,0,library only
+cri,0x0034BD98,sfbuf_DestroySjSub,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x0034BE00,sfbuf_InitVfrmBuf,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0034BEB8,sfbuf_InitAringBuf,yes,decompilation symbol,sfd_buf.c,0,0,2,0,0,0,library only
 cri,0x0034BF58,sfbuf_InitUoSjBuf,yes,decompilation symbol,sfd_buf.c,0,0,1,0,0,0,library only
@@ -1276,7 +1276,7 @@ cri,0x0034C2B8,SFBUF_RingGetRead,yes,decompilation symbol,,0,0,6,0,0,0,library o
 cri,0x0034C2D0,func_0034C2D0,no,,,0,0,2,0,0,0,library only
 cri,0x0034C378,func_0034C378,no,,,0,0,2,0,0,0,library only
 cri,0x0034C390,SFBUF_RingAddRead,yes,decompilation symbol,,0,0,3,0,0,0,library only
-cri,0x0034C3A8,func_0034C3A8,no,,,0,0,2,0,0,0,library only
+cri,0x0034C3A8,sfbuf_RingAddSub,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0034C4F8,sfbuf_ResetConti,yes,decompilation symbol,sfd_buf.c,0,0,1,0,0,0,library only
 cri,0x0034C588,sfbuf_PeekChunk,yes,decompilation symbol,sfd_buf.c,0,0,2,0,0,0,library only
 cri,0x0034C680,Obj0000_Call_Vtbl6_Vtbl8_Field_1_0034C680,no,,sfd_buf.c,0,0,2,0,0,0,library only
@@ -1285,7 +1285,7 @@ cri,0x0034C748,SFBUF_RingSetDlm,yes,decompilation symbol,,0,0,1,0,0,0,library on
 cri,0x0034C7B0,SFBUF_GetRingBufSiz,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x0034C7D0,SFBUF_GetRTot,yes,decompilation symbol,,0,0,4,0,0,0,library only
 cri,0x0034C7F0,SFBUF_GetWTot,yes,decompilation symbol,,0,0,7,0,0,0,library only
-cri,0x0034C890,SfdTrack_getObj,yes,decompilation symbol,,0,0,3,0,0,0,library only
+cri,0x0034C890,SFBUF_RingGetSj,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x0034C8F0,SFBUF_AddRtotSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034C930,SfdTrack_callIfIdle,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034C990,SFBUF_VfrmAddRead,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1293,7 +1293,7 @@ cri,0x0034CA00,SFBUF_SetPrepFlg,yes,decompilation symbol,,0,0,6,0,0,0,library on
 cri,0x0034CA30,SFBUF_GetPrepFlg,yes,decompilation symbol,,0,0,11,0,0,0,library only
 cri,0x0034CA68,SFBUF_SetTermFlg,yes,decompilation symbol,,0,0,6,0,0,0,library only
 cri,0x0034CA98,SFBUF_GetTermFlg,yes,decompilation symbol,,0,0,13,0,0,0,library only
-cri,0x0034CAD0,func_0034CAD0,no,,sfd_buf.c,0,0,3,0,0,0,library only
+cri,0x0034CAD0,SFBUF_RingGetDataSiz,yes,decompilation symbol,sfd_buf.c,0,0,3,0,0,0,library only
 cri,0x0034CAF8,SFBUF_GetFlowCnt,yes,decompilation symbol,sfd_buf.c,0,0,4,0,0,0,library only
 cri,0x0034CBB0,sfbuf_InitSjUuid,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034CC40,func_0034CC40,no,,,0,0,1,0,0,0,library only
@@ -1306,7 +1306,7 @@ cri,0x0034CDB0,SFCON_IsVideoEndcodeSkip,yes,decompilation symbol,sfd_con.c,0,0,2
 cri,0x0034CDF8,SFCON_UpdateConcatTime,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034CE80,SFCON_WriteTotSmplQue,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034CF38,SFCON_ReadTotSmplQue,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0034D048,Forward35D538_34D048,no,,sfd_hds.c,0,0,1,0,0,0,library only
+cri,0x0034D048,SFHDS_Init,yes,decompilation symbol,sfd_hds.c,0,0,1,0,0,0,library only
 cri,0x0034D068,func_0034D068,no,,,0,0,1,0,0,0,library only
 cri,0x0034D080,SFHDS_InitFhd,yes,decompilation symbol,sfd_hds.c,0,0,1,0,0,0,library only
 cri,0x0034D098,SFHDS_FinishFhd,yes,decompilation symbol,sfd_hds.c,0,0,2,0,0,0,library only
@@ -1315,8 +1315,8 @@ cri,0x0034D160,sfhds_IsPrvate2PketStart,yes,decompilation symbol,sfd_hds.c,0,0,2
 cri,0x0034D188,sfhds_ReadLong,yes,decompilation symbol,sfd_hds.c,0,0,1,0,0,0,library only
 cri,0x0034D1B8,SFHDS_IsSfdHeader,yes,decompilation symbol,sfd_hds.c,0,0,1,0,0,0,library only
 cri,0x0034D210,sfhds_SetHdrRaw,yes,decompilation symbol,sfd_hds.c,0,0,1,0,0,0,library only
-cri,0x0034D2D8,func_0034D2D8,no,,,0,0,1,0,0,0,library only
-cri,0x0034D318,func_0034D318,no,,,0,0,2,0,0,0,library only
+cri,0x0034D2D8,sfhds_SetHdrSeek,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0034D318,sfhds_CopyFhd,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0034D3E8,SFHDS_ReprocessHdr,yes,decompilation symbol,sfd_hds.c,0,0,1,0,0,0,library only
 cri,0x0034D450,sfhds_GetHd,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0034D4A0,SFHDS_ProcessHdr,yes,decompilation symbol,sfd_hds.c,0,0,2,0,0,0,library only
@@ -1328,19 +1328,19 @@ cri,0x0034D820,sfhds_AnlyAudio,yes,decompilation symbol,,0,0,1,0,0,0,library onl
 cri,0x0034D8B8,sfhds_AnlyVideo,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034DA50,sfhds_CallN,yes,decompilation symbol,sfd_hds.c,0,0,11,0,0,0,library only
 cri,0x0034DA88,sfhds_CallS,yes,decompilation symbol,sfd_hds.c,0,0,14,0,0,0,library only
-cri,0x0034DAC0,Obj34D8_CopyVec3_From98_To934,no,,sfd_hds.c,0,0,2,0,0,0,library only
-cri,0x0034DAE8,Obj34D8_GetTri78_Times100,no,,sfd_hds.c,0,0,3,0,0,0,library only
+cri,0x0034DAC0,sfhds_SetMvInf,yes,decompilation symbol,sfd_hds.c,0,0,2,0,0,0,library only
+cri,0x0034DAE8,SFHDS_GetMuxVerNum,yes,decompilation symbol,sfd_hds.c,0,0,3,0,0,0,library only
 cri,0x0034DB20,SFHDS_GetColType,yes,decompilation symbol,sfd_hds.c,0,0,1,0,0,0,library only
 cri,0x0034DB50,Cmp_a1_Eq_0x37B0,no,,,0,0,1,0,0,0,library only
-cri,0x0034DB60,SfdSys_initWithWork,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0034DBC8,SfdSys_init,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0034DB60,SFD_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0034DBC8,sflib_InitLibWork,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034DC88,Obj34D8_ClearTwoWords_1FC,no,,sfd_lib.c,0,0,1,0,0,0,library only
 cri,0x0034DC98,SfdLib_init,yes,decompilation symbol,sfd_lib.c,0,0,1,0,0,0,library only
 cri,0x0034DD40,Obj34D8_Thunk_DD58,no,,,0,0,1,0,0,0,library only
 cri,0x0034DD58,func_0034DD58,no,,,0,0,2,0,0,0,library only
-cri,0x0034DD70,func_0034DD70,no,,,0,0,112,0,0,0,library only
-cri,0x0034DDE0,SfErrSlot_report,yes,decompilation symbol,sfd_lib.c,0,0,2,0,0,0,library only
-cri,0x0034DE20,func_0034DE20,no,,,0,0,4,0,0,0,library only
+cri,0x0034DD70,SFLIB_SetErr,yes,decompilation symbol,,0,0,112,0,0,0,library only
+cri,0x0034DDE0,sflib_SetErrSub,yes,decompilation symbol,sfd_lib.c,0,0,2,0,0,0,library only
+cri,0x0034DE20,SFD_SetErrFn,yes,decompilation symbol,,0,0,4,0,0,0,library only
 cri,0x0034DEB8,Obj34D8_SetFields_0_4,no,,,0,0,2,0,0,0,library only
 cri,0x0034DEC8,Obj34D8_SetGlobalEE0B8_IfField48,no,,,0,0,39,0,0,0,library only
 cri,0x0034DEF0,Thunk_func_003394A0,no,,,0,0,1,0,0,0,library only
@@ -1353,7 +1353,7 @@ cri,0x0034DF68,Thunk_func_0033B658,no,,,0,0,15,0,0,0,library only
 cri,0x0034DF80,Thunk_func_0033B670,no,,,0,0,15,0,0,0,library only
 cri,0x0034E090,SFD_SetElementOutSj,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x0034E1B0,func_0034E1B0,no,,,0,0,1,0,0,0,library only
-cri,0x0034E1F0,func_0034E1F0,no,,,0,0,1,0,0,0,library only
+cri,0x0034E1F0,sfmps_ExecServerSub,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034E268,sfmps_SetOption,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034E2C8,sfmps_DecodeSomeUnit,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034E3A0,sfmps_RingGetRead,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1363,7 +1363,7 @@ cri,0x0034E808,sfmps_SkipNext,yes,decompilation symbol,sfd_mps.c,0,0,1,0,0,0,lib
 cri,0x0034E8E8,sfmps_IsZero,yes,decompilation symbol,sfd_mps.c,0,0,1,0,0,0,library only
 cri,0x0034E928,sfmps_IsEndOfRingBuf,yes,decompilation symbol,sfd_mps.c,0,0,1,0,0,0,library only
 cri,0x0034E988,sfmps_GetSupSj,yes,decompilation symbol,,0,0,2,0,0,0,library only
-cri,0x0034E9B0,StreamReadBlock,no,,,0,0,1,0,0,0,library only
+cri,0x0034E9B0,sfmps_CopyPketData,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034EB28,sfmps_CopyElemOutSj,yes,decompilation symbol,sfd_mps.c,0,0,1,0,0,0,library only
 cri,0x0034EEE0,sfmps_AutoVchPlay,yes,decompilation symbol,sfd_mps.c,0,0,1,0,0,0,library only
 cri,0x0034F008,sfmps_CopyUsrSj,yes,decompilation symbol,,0,0,2,0,0,0,library only
@@ -1376,7 +1376,7 @@ cri,0x0034F4A8,sfmps_Concat,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034F4C0,sfmps_ChkSupply,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034F608,sfmps_IsEffectiveEndcode,yes,decompilation symbol,sfd_mps.c,0,0,1,0,0,0,library only
 cri,0x0034F658,sfmps_ShortSupply,yes,decompilation symbol,,0,0,4,0,0,0,library only
-cri,0x0034F6C0,UpdateObj0000Fields_34F6C0,no,,sfd_mps.c,0,0,1,0,0,0,library only
+cri,0x0034F6C0,sfmps_ProcPrep,yes,decompilation symbol,sfd_mps.c,0,0,1,0,0,0,library only
 cri,0x0034F718,sfmps_ChkPrepFlg,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034F7A0,sfmps_GetPrepDst,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0034F830,sfmps_SetPrepDst,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1402,7 +1402,7 @@ cri,0x00350418,SFMPV_RestoreCond,yes,decompilation symbol,,0,0,1,0,0,0,library o
 cri,0x003504A0,SFD_SetPicUsrBuf,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00350528,func_00350528,no,,,0,0,2,0,0,0,library only
 cri,0x003506D8,func_003506D8,no,,,0,0,1,0,0,0,library only
-cri,0x00350718,func_00350718,no,,,0,0,1,0,0,0,library only
+cri,0x00350718,sfmpv_ExecServerSub,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003507B0,sfmpv_SetCondY16,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x00350820,sfmpv_ProcessAuxShc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003508C0,sfmpv_GetTermDst,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1410,7 +1410,7 @@ cri,0x003508D8,sfmpv_ChkPrepFlg,yes,decompilation symbol,,0,0,1,0,0,0,library on
 cri,0x00350988,sfmpv_IsPrepEnd,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x003509E8,sfmpv_IsPrepFrmEnough,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00350A50,sfmpv_IsVbvEnough,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00350B38,sfmpv_FixedStartTtu,yes,decompilation comment,,0,0,1,0,0,0,library only
+cri,0x00350B38,sfmpv_FixedStartTtu,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00350B60,sfmpv_ChkTermFlg,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00350BE8,sfmpv_IsFinalFrmGotten,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00350C58,sfmpv_SetTermDst,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1437,23 +1437,23 @@ cri,0x00351CB0,sfmpv_DecodePicAtr,yes,decompilation symbol,,0,0,1,0,0,0,library 
 cri,0x00352008,sfmpv_ReadPtsQue,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003520B0,sfmpv_InitComplementPts,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x003520D8,sfmpv_ComplementPts,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
-cri,0x00352258,Sftim_toClock90M,yes,decompilation symbol,sfd_mpv.c,0,0,2,0,0,0,library only
+cri,0x00352258,sfmpv_Nfrm2Pts,yes,decompilation symbol,sfd_mpv.c,0,0,2,0,0,0,library only
 cri,0x00352298,sfmpv_CalcRepeatField,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00352520,sfmpv_CalcFrmTtu,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003525F0,sfmpv_ReformTc,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x003526D0,sfmpv_DetectTcErr,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00352790,Sftim_setTimecode,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00352790,sfmpv_DoReformTc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00352888,sfmpv_Pts2Tc,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
-cri,0x00352AA0,func_00352AA0,no,,sfd_mpv.c,0,0,2,0,0,0,library only
+cri,0x00352AA0,sfmpv_NextTc,yes,decompilation symbol,sfd_mpv.c,0,0,2,0,0,0,library only
 cri,0x00352B98,sfmpv_SetHeadTtu,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00352C78,SftimHn_recordLastFrame,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00352C78,sfmpv_SetDecTtu,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00352DC0,sfmpv_ReadTcode,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x00352E10,sfmpv_FirstPicAtr,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00352F40,sfmpv_SetMpvHd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00353060,sfmpv_SetMvInf,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x00353098,sfmpv_ChkBufSiz,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00353250,sfmpv_IsSkip,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00353348,SfdHn_acceptsRequest,yes,decompilation symbol,,0,0,2,0,0,0,library only
+cri,0x00353348,sfmpv_IsDefect,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x003533A8,sfmpv_UpdateDefect,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003534B0,sfmpv_IsSeekSkip,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00353500,sfmpv_IsPtypeSkip,yes,decompilation symbol,,0,0,2,0,0,0,library only
@@ -1464,7 +1464,7 @@ cri,0x003537C0,sfmpv_SkipFrm,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003538B0,sfmpv_SetSkipTtu,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00353928,sfmpv_DecodeFrm,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00353BD8,sfmpv_SetFrmPara,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00353EE0,SfdWork_getPicOffset,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
+cri,0x00353EE0,sfmpv_ReadRefErrCnt,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x00353F68,sfmpv_SetStartTtu,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00354080,sfmpv_SetFrmTime,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00354128,sfmpv_CalcFrmTime,yes,decompilation symbol,,0,0,2,0,0,0,library only
@@ -1474,11 +1474,11 @@ cri,0x00354430,sfmpv_CopyPicUsrInf,yes,decompilation symbol,sfd_mpv.c,0,0,3,0,0,
 cri,0x00354478,sfmpv_GoDdelim,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003545D8,sfmpv_RingAddRead,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003545F8,sfmpv_UpdateFlowCnt,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x003547B0,SfdDec_init,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x003547B0,sfmpv_InitInf,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003549A8,sfmpv_CheckMpvPara,yes,decompilation symbol,sfd_mpv.c,0,0,1,0,0,0,library only
 cri,0x00354A70,sfmpv_InitFrmObj,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00354B20,sfmpv_InitPicAtr,yes,decompilation symbol,sfd_mpv.c,0,0,2,0,0,0,library only
-cri,0x00354B40,func_00354B40,no,,sfd_mpv.c,0,0,2,0,0,0,library only
+cri,0x00354B40,sfmpv_InitPicUsr,yes,decompilation symbol,sfd_mpv.c,0,0,2,0,0,0,library only
 cri,0x00354D68,func_00354D68,no,,,0,0,2,0,0,0,library only
 cri,0x00354EC8,sfmpv_SetFrmInf,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00355130,sfmpv_AddReadSub,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1511,7 +1511,7 @@ cri,0x00355AC8,viBufBeginPut,no,,,0,0,1,0,0,0,library only
 cri,0x00355BB8,viBufEndPut,no,,,0,0,1,0,0,0,library only
 cri,0x00355C08,viBufUnput,no,,sfd_vib.c,0,0,1,0,0,0,library only
 cri,0x00355C88,viBufAddDMA,no,,sfd_vib.c,0,0,4,0,0,0,library only
-cri,0x00355E88,func_00355E88,no,,,0,0,3,0,0,0,library only
+cri,0x00355E88,viBufStopDMA,no,,,0,0,3,0,0,0,library only
 cri,0x00355F88,viBufRestartDMA,no,,sfd_vib.c,0,0,2,0,0,0,library only
 cri,0x003562A0,viBufDelete,no,,,0,0,1,0,0,0,library only
 cri,0x003562F8,viBufFlush,no,,sfd_vib.c,0,0,1,0,0,0,library only
@@ -1528,7 +1528,7 @@ cri,0x003568B8,SFMPVP_Put,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00356928,SFMPVP_Unput,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00356988,SFMPVP_Flush,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x003569E0,copy2area,no,,,0,0,1,0,0,0,library only
-cri,0x00356B10,sfdmpv_DecodePicture,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00356B10,SFMPVP_DecodeFrmSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00356C58,func_00356C58,no,,,0,0,2,0,0,0,library only
 cri,0x00356C68,SFMPVP_SearchPsc,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00356E80,sfmpvp_ConsumePsc,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1536,15 +1536,15 @@ cri,0x00356E98,SFMPVP_IsPscEnough,yes,decompilation symbol,,0,0,1,0,0,0,library 
 cri,0x00356EF8,SFD_GetPaStat,yes,decompilation symbol,sfd_pl2.c,0,0,1,0,0,0,library only
 cri,0x00356F48,SFD_Pause,yes,decompilation symbol,sfd_pl2.c,0,0,1,0,0,0,library only
 cri,0x00356FD8,SFPL2_Pause,yes,decompilation symbol,sfd_pl2.c,0,0,3,0,0,0,library only
-cri,0x00357068,func_00357068,no,,,0,0,1,0,0,0,library only
+cri,0x00357068,sfpl2_PauseExec,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003570D0,sfpl2_TrPause,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003570F8,SFD_Standby,yes,decompilation symbol,sfd_pl2.c,0,0,1,0,0,0,library only
 cri,0x00357140,SFPL2_Standby,yes,decompilation symbol,sfd_pl2.c,0,0,2,0,0,0,library only
 cri,0x00357150,SFD_SetSpeed,yes,decompilation symbol,sfd_pl2.c,0,0,1,0,0,0,library only
-cri,0x003571D0,func_003571D0,no,,sfd_ply.c,0,0,1,0,0,0,library only
+cri,0x003571D0,SFPLY_Init,yes,decompilation symbol,sfd_ply.c,0,0,1,0,0,0,library only
 cri,0x003571F8,sfply_ChkCondDfl,yes,decompilation symbol,sfd_ply.c,0,0,1,0,0,0,library only
 cri,0x00357240,func_00357240,no,,,0,0,1,0,0,0,library only
-cri,0x00357258,Obj0000_Get_Field_44_LT_1_If_Field_48_In_1_4,no,,sfd_ply.c,0,0,2,0,0,0,library only
+cri,0x00357258,SFD_IsHnSvrWait,yes,decompilation symbol,sfd_ply.c,0,0,2,0,0,0,library only
 cri,0x00357280,SFD_IsSvrWait,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003572F8,SFD_ExecOne,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00357350,sfply_ExecOne,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1562,7 +1562,7 @@ cri,0x00357910,sfply_StatPlay,yes,decompilation symbol,sfd_ply.c,0,0,1,0,0,0,lib
 cri,0x00357980,func_00357980,no,,,0,0,1,0,0,0,library only
 cri,0x00357988,sfply_IsStartSync,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x003579F0,sfply_ChkBpa,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00357AA0,sfply_CanStart,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00357AA0,sfply_IsBpaOn,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00357C20,sfply_IsBpaOff,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00357D00,sfply_IsAnyoneTerm,yes,decompilation symbol,sfd_ply.c,0,0,2,0,0,0,library only
 cri,0x00357DA0,sfply_EnoughViData,yes,decompilation symbol,,0,0,2,0,0,0,library only
@@ -1573,7 +1573,7 @@ cri,0x00357FC8,sfply_IsEtrg,yes,decompilation symbol,,0,0,2,0,0,0,library only
 cri,0x00358090,sfply_IsStagnant,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003580E8,sfply_IsPlayTimeAutoStop,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003581E0,sfply_Fin,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00358228,func_00358228,no,,,0,0,1,0,0,0,library only
+cri,0x00358228,SFD_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003582C0,sfply_ChkCrePara,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00358328,sfply_SearchFreeHn,yes,decompilation symbol,sfd_ply.c,0,0,1,0,0,0,library only
 cri,0x00358368,func_00358368,no,,,0,0,2,0,0,0,library only
@@ -1607,10 +1607,10 @@ cri,0x003592D0,func_003592D0,no,,,0,0,1,0,0,0,library only
 cri,0x003592E8,SFD_SetVideoPts,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00359370,sfpts_SetupPtsQue,yes,decompilation symbol,sfd_pts.c,0,0,1,0,0,0,library only
 cri,0x003593F0,SFPTS_WritePtsQue,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00359480,func_00359480,no,,sfd_pts.c,0,0,1,0,0,0,library only
+cri,0x00359480,sfpts_WritePtsQueSub,yes,decompilation symbol,sfd_pts.c,0,0,1,0,0,0,library only
 cri,0x00359518,SFPTS_ReadPtsQue,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00359590,sfpts_ReadPtsQueSub,yes,decompilation symbol,sfd_pts.c,0,0,1,0,0,0,library only
-cri,0x00359628,func_00359628,no,,sfd_pts.c,0,0,1,0,0,0,library only
+cri,0x00359628,sfpts_SearchPtsQue,yes,decompilation symbol,sfd_pts.c,0,0,1,0,0,0,library only
 cri,0x003596F0,SFPTS_IsPtsQueFull,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00359730,SFSEE_InitHn,yes,decompilation symbol,sfd_see.c,0,0,1,0,0,0,library only
 cri,0x00359758,SFD_EntrySeek,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -1648,7 +1648,7 @@ cri,0x0035A620,SFTIM_VbIn,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035A6A8,sftim_HnVbIn,yes,decompilation symbol,sfd_tim.c,0,0,1,0,0,0,library only
 cri,0x0035A6F8,sftim_CntupHnVbIn,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035A768,sftim_IsTimeIncre,yes,decompilation symbol,,0,0,2,0,0,0,library only
-cri,0x0035A7A0,func_0035A7A0,no,,sfd_tim.c,0,0,1,0,0,0,library only
+cri,0x0035A7A0,sftim_IsVbinStIncre,yes,decompilation symbol,sfd_tim.c,0,0,1,0,0,0,library only
 cri,0x0035A7C8,sftim_ResetVtimeTmr,yes,decompilation symbol,sfd_tim.c,0,0,1,0,0,0,library only
 cri,0x0035A810,sftim_GetVtimeTmr,yes,decompilation symbol,sfd_tim.c,0,0,1,0,0,0,library only
 cri,0x0035A8A8,SFTIM_IsStagnant,yes,decompilation symbol,sfd_tim.c,0,0,1,0,0,0,library only
@@ -1677,16 +1677,16 @@ cri,0x0035B5B8,SFTIM_GetTimeOneFrmVideo,yes,decompilation symbol,sfd_tim.c,0,0,2
 cri,0x0035B5F8,SFD_GetFps,yes,decompilation symbol,sfd_tim.c,0,0,2,0,0,0,library only
 cri,0x0035B678,SFTIM_IsGetFrmTime,yes,decompilation symbol,sfd_tim.c,0,0,1,0,0,0,library only
 cri,0x0035B6B0,SFTIM_IsGetFrmTimeTunit,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0035B6F8,func_0035B6F8,no,,,0,0,1,0,0,0,library only
+cri,0x0035B6F8,SFTIM_IsExecTime,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035B848,sftim_IsTakeOffExecTime,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0035B8C0,func_0035B8C0,no,,,0,0,1,0,0,0,library only
+cri,0x0035B8C0,sftim_IsGrExecTime,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035B9B0,SFTIM_IsVideoTerm,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035BA48,func_0035BA48,no,,,0,0,1,0,0,0,library only
 cri,0x0035BA50,func_0035BA50,no,,,0,0,1,0,0,0,library only
 cri,0x0035BA58,func_0035BA58,no,,,0,0,7,0,0,0,library only
 cri,0x0035BB08,SFTMR_GetTmrUnit,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035BB40,func_0035BB40,no,,sfd_tmr.c,0,0,2,0,0,0,library only
-cri,0x0035BB60,func_0035BB60,no,,sfd_tmr.c,0,0,2,0,0,0,library only
+cri,0x0035BB60,SFTMR_AddTsum,yes,decompilation symbol,sfd_tmr.c,0,0,2,0,0,0,library only
 cri,0x0035BBA0,SFTRN_Init,yes,decompilation symbol,sfd_trn.c,0,0,1,0,0,0,library only
 cri,0x0035BC38,sftrn_CallTrEntry1_35BC38,no,,,0,0,1,0,0,0,library only
 cri,0x0035BC50,sftrn_CallTrEntry,yes,decompilation symbol,,0,0,2,0,0,0,library only
@@ -1710,8 +1710,8 @@ cri,0x0035C338,Obj35C0_GetIndexed_1F30_C338,no,,,0,0,7,0,0,0,library only
 cri,0x0035C350,Obj35C0_SetIndexed_1F34_C350,no,,,0,0,3,0,0,0,library only
 cri,0x0035C368,Obj35C0_GetIndexed_1F34_C368,no,,,0,0,9,0,0,0,library only
 cri,0x0035C380,SFTRN_IsSetup,yes,decompilation comment,,0,0,10,0,0,0,library only
-cri,0x0035C3A0,SftrnHn_init,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0035C480,func_0035C480,no,,,0,0,3,0,0,0,library only
+cri,0x0035C3A0,SFTST_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0035C480,sftst_ResetHist,yes,decompilation symbol,,0,0,3,0,0,0,library only
 cri,0x0035C4C0,Obj35C0_SetField_0_C4C0,no,,,0,0,1,0,0,0,library only
 cri,0x0035C4C8,Obj35C0_CopyPair_138_C4C8,no,,sfd_tst.c,0,0,1,0,0,0,library only
 cri,0x0035C4E0,Obj35C0_CopyPair_148_C4E0,no,,sfd_tst.c,0,0,1,0,0,0,library only
@@ -1722,7 +1722,7 @@ cri,0x0035C538,Obj35C0_SetField_4_C538,no,,,0,0,1,0,0,0,library only
 cri,0x0035C540,Obj35C0_SetField_C_C540,no,,,0,0,1,0,0,0,library only
 cri,0x0035C548,SFTST_GoNextFrame,yes,decompilation symbol,sfd_tst.c,0,0,1,0,0,0,library only
 cri,0x0035C5A0,SFTST_Calc,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0035CA08,func_0035CA08,no,,,0,0,1,0,0,0,library only
+cri,0x0035CA08,sftst_UpdateMovAve,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035CA68,sftst_ModifyHist,yes,decompilation symbol,sfd_tst.c,0,0,1,0,0,0,library only
 cri,0x0035CAC8,sftst_CalcMovAve,yes,decompilation symbol,sfd_tst.c,0,0,2,0,0,0,library only
 cri,0x0035CB20,sftst_DebInit,yes,decompilation symbol,sfd_tst.c,0,0,1,0,0,0,library only
@@ -1807,7 +1807,7 @@ cri,0x0035F8A8,Obj0000_Get_D_00459FA8_35F8A8,no,,,0,0,1,0,0,0,library only
 cri,0x0035F8B8,sfx_InitLibWork,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035F900,SFX_Finish,yes,decompilation symbol,sfx_lib.c,0,0,1,0,0,0,library only
 cri,0x0035F958,Obj0000_Set_D_003EE340_Args_0_1_35F958,no,,,0,0,1,0,0,0,library only
-cri,0x0035F970,func_0035F970,no,,,0,0,1,0,0,0,library only
+cri,0x0035F970,SFX_Create,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035FA88,sfx_SearchFreeHn,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035FAD8,StageBuf_init,no,,,0,0,1,0,0,0,library only
 cri,0x0035FB78,func_0035FB78,no,,,0,0,1,0,0,0,library only
@@ -1827,7 +1827,7 @@ cri,0x0035FE20,func_0035FE20,no,,,0,0,3,0,0,0,library only
 cri,0x0035FE60,func_0035FE60,no,,,0,0,1,0,0,0,library only
 cri,0x0035FE78,func_0035FE78,no,,,0,0,1,0,0,0,library only
 cri,0x0035FE90,SFXZ_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0035FEA8,func_0035FEA8,no,,,0,0,1,0,0,0,library only
+cri,0x0035FEA8,sfxzmv_InitLibWork,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0035FEE8,func_0035FEE8,no,,,0,0,1,0,0,0,library only
 cri,0x0035FEF0,func_0035FEF0,no,,sfx_zmv.c,0,0,1,0,0,0,library only
 cri,0x0035FF48,sfxzmv_SearchFreeHn,yes,decompilation symbol,sfx_zmv.c,0,0,1,0,0,0,library only
@@ -1841,7 +1841,7 @@ cri,0x00360280,func_00360280,no,,,0,0,1,0,0,0,library only
 cri,0x00360298,sfxzmv_MakeOrgZ32TblByDirect,yes,decompilation symbol,sfx_zmv.c,0,0,1,0,0,0,library only
 cri,0x003603D8,SFXZ_MakeCnvZTbl,yes,decompilation symbol,sfx_zmv.c,0,0,1,0,0,0,library only
 cri,0x00360428,sfxzmv_MakeCnvZTbl,yes,decompilation symbol,sfx_zmv.c,0,0,1,0,0,0,library only
-cri,0x00360520,func_00360520,no,,,0,0,1,0,0,0,library only
+cri,0x00360520,sfxzmv_MakeZ16TblFromOrgZ32,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003605B0,sfxzmv_MakeZ32TblFromOrgZ32,yes,decompilation symbol,sfx_zmv.c,0,0,1,0,0,0,library only
 cri,0x00360710,func_00360710,no,,,0,0,1,0,0,0,library only
 cri,0x00360720,GetD003EE804_360720,no,,,0,0,2,0,0,0,library only
@@ -1852,9 +1852,9 @@ cri,0x003607C8,SUD_AnalyTypeDivField,yes,decompilation symbol,sud_lib.c,0,0,1,0,
 cri,0x00360808,SUD_AnalyTypeCcs,yes,decompilation symbol,sud_lib.c,0,0,1,0,0,0,library only
 cri,0x00360878,SUD_SearchSudDat,yes,decompilation symbol,sud_lib.c,0,0,1,0,0,0,library only
 cri,0x00360940,func_00360940,no,,,0,0,1,0,0,0,library only
-cri,0x00360950,func_00360950,no,,,0,0,1,0,0,0,library only
-cri,0x00360AA8,IntrNest_leave,no,,uty_tmr.c,0,0,1,0,0,0,library only
-cri,0x00360B18,func_00360B18,no,,uty_tmr.c,0,0,2,0,0,0,library only
+cri,0x00360950,UTY_InitTmr,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x00360AA8,UTY_FinishTmr,yes,decompilation symbol,uty_tmr.c,0,0,1,0,0,0,library only
+cri,0x00360B18,UTY_GetTmr,yes,decompilation symbol,uty_tmr.c,0,0,2,0,0,0,library only
 cri,0x00360C40,Obj0000_Get_D_003EEA70_LT_2_360C40,no,,,0,0,2,0,0,0,library only
 cri,0x00360C58,Obj0000_Get_D_003EEA70_360C58,no,,,0,0,2,0,0,0,library only
 cri,0x00360C80,Obj0000_Set_D_003EEA70_360C80,no,,,0,0,2,0,0,0,library only
@@ -1862,7 +1862,7 @@ cri,0x00360CA0,CFT_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00360CC8,func_00360CC8,no,,,0,0,1,0,0,0,library only
 cri,0x00360CF0,CFTPS2_InitMaxAlpha,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00360D18,GetD003EEA90_360D18,no,,,0,0,3,0,0,0,library only
-cri,0x00360D28,func_00360D28,no,,cft_lib.c,0,0,1,0,0,0,library only
+cri,0x00360D28,CFT_SetMaxAlpha,yes,decompilation symbol,cft_lib.c,0,0,1,0,0,0,library only
 cri,0x00360D50,func_00360D50,no,,cft_lib.c,0,0,1,0,0,0,library only
 cri,0x00360D78,cftraw_CnvMbRAW8toARGB,yes,decompilation symbol,cft_mbraw8rgb.c,0,0,1,0,0,0,library only
 cri,0x00363528,func_00363528,no,,,0,0,1,0,0,0,library only
@@ -1872,7 +1872,7 @@ cri,0x00365EB0,Obj0000_Get_D_003EEA98_365EB0,no,,,0,0,2,0,0,0,library only
 cri,0x00366918,UTY_CmpTime,yes,decompilation symbol,cmptime.c,0,0,6,0,0,0,library only
 cri,0x00366960,MEM_Copy,no,,,0,0,14,0,0,0,library only
 cri,0x003669B0,UTY_MemcpyByte,yes,decompilation symbol,memcpyb.c,0,0,2,0,0,0,library only
-cri,0x00366B80,UTY_MemsetByte,yes,decompilation comment,memsetb.c,0,0,1,0,0,0,library only
+cri,0x00366B80,UTY_MemsetByte,yes,decompilation symbol,memsetb.c,0,0,1,0,0,0,library only
 cri,0x00366C50,UTY_MemsetDword,yes,decompilation symbol,memsetd.c,0,0,10,0,0,0,library only
 cri,0x00366D18,func_00366D18,no,,,0,0,1,0,0,0,library only
 cri,0x00366D20,func_00366D20,no,,,0,0,1,0,0,0,library only
@@ -1881,9 +1881,9 @@ cri,0x00366D78,MPS_SetPsMapFn,yes,decompilation symbol,mps_dec.c,0,0,1,0,0,0,lib
 cri,0x00366DC8,MPS_SetPesFn,yes,decompilation symbol,mps_dec.c,0,0,2,0,0,0,library only
 cri,0x00366E18,MPS_DecHd,yes,decompilation symbol,mps_dec.c,0,0,3,0,0,0,library only
 cri,0x00366FE0,mpsdec_DecOneHd,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x003670E8,func_003670E8,no,,mps_dec.c,0,0,1,0,0,0,library only
+cri,0x003670E8,mpsdec_DecPackHd,yes,decompilation symbol,mps_dec.c,0,0,1,0,0,0,library only
 cri,0x00367550,mpsdec_DecSysHd,yes,decompilation symbol,mps_dec.c,0,0,1,0,0,0,library only
-cri,0x00367DC0,func_00367DC0,no,,mps_dec.c,0,0,1,0,0,0,library only
+cri,0x00367DC0,mpsdec_DecPketHd,yes,decompilation symbol,mps_dec.c,0,0,1,0,0,0,library only
 cri,0x00368A28,MPS_CheckDelim,yes,decompilation symbol,mps_del.c,0,0,6,0,0,0,library only
 cri,0x00368AA0,func_00368AA0,no,,,0,0,1,0,0,0,library only
 cri,0x00368AA8,func_00368AA8,no,,,0,0,1,0,0,0,library only
@@ -1891,7 +1891,7 @@ cri,0x00368AB0,MPS_GetPackHd,yes,decompilation symbol,mps_get.c,0,0,1,0,0,0,libr
 cri,0x00368B18,MPS_GetSysHd,yes,decompilation symbol,mps_get.c,0,0,2,0,0,0,library only
 cri,0x00368BC8,MPS_GetLastSysHd,yes,decompilation symbol,mps_get.c,0,0,1,0,0,0,library only
 cri,0x00368C60,MPS_GetPketHd,yes,decompilation symbol,mps_get.c,0,0,1,0,0,0,library only
-cri,0x00368CE8,sfd_InitPool,yes,decompilation symbol,mps_lib.c,0,0,1,0,0,0,library only
+cri,0x00368CE8,MPS_Init,yes,decompilation symbol,mps_lib.c,0,0,1,0,0,0,library only
 cri,0x00368D60,mpslib_InitLibWork,yes,decompilation symbol,mps_lib.c,0,0,1,0,0,0,library only
 cri,0x00368DF0,MPS_Finish,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x00368E68,func_00368E68,no,,,0,0,1,0,0,0,library only
@@ -1905,7 +1905,7 @@ cri,0x00368FE8,func_00368FE8,no,,mps_lib.c,0,0,1,0,0,0,library only
 cri,0x00369020,mpslib_SearchFreeHn,yes,decompilation symbol,mps_lib.c,0,0,1,0,0,0,library only
 cri,0x00369078,mpslib_InitHn,yes,decompilation symbol,mps_lib.c,0,0,1,0,0,0,library only
 cri,0x00369118,mpslib_InitPack,yes,decompilation symbol,mps_lib.c,0,0,1,0,0,0,library only
-cri,0x00369130,func_00369130,no,,mps_lib.c,0,0,4,0,0,0,library only
+cri,0x00369130,mpslib_InitSys,yes,decompilation symbol,mps_lib.c,0,0,4,0,0,0,library only
 cri,0x00369158,mpslib_InitPket,yes,decompilation symbol,mps_lib.c,0,0,1,0,0,0,library only
 cri,0x00369188,MPS_Destroy,yes,decompilation symbol,mps_lib.c,0,0,2,0,0,0,library only
 cri,0x003691D8,MPV_CheckDelim,yes,decompilation symbol,mpv_deli.c,0,0,19,0,0,0,library only
@@ -1916,7 +1916,7 @@ cri,0x00369920,MPV_IsEmptyPpic,yes,decompilation symbol,mpv_emp.c,0,0,1,0,0,0,li
 cri,0x00369E60,func_00369E60,no,,,0,0,1,0,0,0,library only
 cri,0x00369E80,func_00369E80,no,,,0,0,2,0,0,0,library only
 cri,0x00369E98,MPV_SetErrFunc,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x00369F20,func_00369F20,no,,,0,0,14,0,0,0,library only
+cri,0x00369F20,MPVERR_SetCode,yes,decompilation symbol,,0,0,14,0,0,0,library only
 cri,0x00369F70,func_00369F70,no,,,0,0,2,0,0,0,library only
 cri,0x00369FB0,ReturnK_Neg1_369FB0,no,,,0,0,1,0,0,0,library only
 cri,0x00369FB8,func_00369FB8,no,,mpv_frm.c,0,0,2,0,0,0,library only
@@ -1944,11 +1944,11 @@ cri,0x0036BB78,MPV_GoNextDelimSj,yes,decompilation symbol,mpv_hdec.c,0,0,6,0,0,0
 cri,0x0036BCD0,mpvhdec_RecoverSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0036BDA0,MPV_MoveChunk,yes,decompilation comment,mpv_hdec.c,0,0,3,0,0,0,library only
 cri,0x0036BE00,M2vDec_init,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0036BED8,Obj0000_Check_D_0045A460_Magic_And_D_0045A470_Val,no,,mpv_lib.c,0,0,1,0,0,0,library only
+cri,0x0036BED8,mpvlib_ChkFatal,yes,decompilation symbol,mpv_lib.c,0,0,1,0,0,0,library only
 cri,0x0036BF50,func_0036BF50,no,,,0,0,1,0,0,0,library only
 cri,0x0036BF58,func_0036BF58,no,,,0,0,1,0,0,0,library only
-cri,0x0036BF60,func_0036BF60,no,,mpv_lib.c,0,0,1,0,0,0,library only
-cri,0x0036BFB0,func_0036BFB0,no,,mpv_lib.c,0,0,1,0,0,0,library only
+cri,0x0036BF60,mpvlib_InitClip,yes,decompilation symbol,mpv_lib.c,0,0,1,0,0,0,library only
+cri,0x0036BFB0,mpvlib_InitClip0255,yes,decompilation symbol,mpv_lib.c,0,0,1,0,0,0,library only
 cri,0x0036C038,mpvlib_InitObjTbl,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0036C080,mpvlib_InitObj,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0036C0A8,func_0036C0A8,no,,,0,0,1,0,0,0,library only
@@ -1978,7 +1978,7 @@ cri,0x0036C920,UTY_MulDiv,yes,decompilation symbol,muldiv.c,0,0,13,0,0,0,library
 cri,0x0036C990,UTY_MulDivRound64,yes,decompilation symbol,muldivr.c,0,0,1,0,0,0,library only
 cri,0x0036CA38,func_0036CA38,no,,,0,0,1,0,0,0,library only
 cri,0x0036CA50,SFXA_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
-cri,0x0036CA68,func_0036CA68,no,,,0,0,1,0,0,0,library only
+cri,0x0036CA68,sfxalp_InitLibWork,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0036CAA8,func_0036CAA8,no,,,0,0,1,0,0,0,library only
 cri,0x0036CAB0,func_0036CAB0,no,,sfx_alp.c,0,0,1,0,0,0,library only
 cri,0x0036CB08,sfxalp_SearchFreeHn,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -2017,7 +2017,7 @@ cri,0x0036D7C0,func_0036D7C0,no,,,0,0,1,0,0,0,library only
 cri,0x0036D7E0,func_0036D7E0,no,,,0,0,1,0,0,0,library only
 cri,0x0036D8E8,M2VERR_SetCode,yes,decompilation symbol,,0,0,12,0,0,0,library only
 cri,0x0036D938,func_0036D938,no,,,0,0,2,0,0,0,library only
-cri,0x0036DCE8,func_0036DCE8,no,,m2v_hdec.c,0,0,1,0,0,0,library only
+cri,0x0036DCE8,M2VHDEC_Init,yes,decompilation symbol,m2v_hdec.c,0,0,1,0,0,0,library only
 cri,0x0036DD18,M2VHDEC_InitHn,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0036DE80,func_0036DE80,no,,,0,0,1,0,0,0,library only
 cri,0x0036DFF0,m2vhdec_ParseSj,yes,decompilation symbol,,0,0,1,0,0,0,library only
@@ -2028,7 +2028,7 @@ cri,0x0036E308,calcPictureCodingExt,no,,m2v_hdec.c,0,0,1,0,0,0,library only
 cri,0x0036E378,func_0036E378,no,,,0,0,2,0,0,0,library only
 cri,0x0036E380,parseShc,no,,,0,0,1,0,0,0,library only
 cri,0x0036EB58,parseSec,no,,,0,0,1,0,0,0,library only
-cri,0x0036EC78,MpvBits_searchStartCode,yes,decompilation symbol,,0,0,1,0,0,0,library only
+cri,0x0036EC78,parseUdsc,no,,,0,0,1,0,0,0,library only
 cri,0x0036EE90,m2vhdec_AnalyUd,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0036F008,appendUd,no,,,0,0,2,0,0,0,library only
 cri,0x0036F048,parseEsc,no,,,0,0,1,0,0,0,library only
@@ -2236,9 +2236,9 @@ sde,0x00387160,BuildObjEntry_387160,no,,sde_str0.cpp,0,1,0,0,0,0,excluded
 sde,0x00387270,SdeStrFadeSet2,yes,decompilation symbol,sde_str0.cpp,0,1,0,0,0,0,excluded
 sde,0x00387328,strFadeSetOne,yes,decompilation symbol,sde_str0.cpp,0,0,2,0,0,0,library only
 sde,0x00387430,SdeStrStatusGetByWorkId,yes,decompilation symbol,sde_str0.cpp,0,3,2,0,0,0,excluded
-graphics,0x00395058,func_00395058,no,,vu.c,1,0,0,0,0,0,needed
+graphics,0x00395058,sceGsResetPath,yes,decompilation symbol,vu.c,1,0,0,0,0,0,needed
 graphics,0x003950F8,sceGsSyncPath,yes,game's export table,vu.c,6,0,0,0,0,0,needed
-graphics,0x00395180,func_00395180,no,,,0,0,2,2,0,0,library only
+graphics,0x00395180,snDllCacheFlush,yes,decompilation symbol,,0,0,2,2,0,0,library only
 graphics,0x003951B0,func_003951B0,no,,,0,0,2,2,0,0,library only
 graphics,0x003951C0,func_003951C0,no,,,0,0,2,2,0,0,library only
 graphics,0x003951D0,func_003951D0,no,,,0,0,3,3,0,0,library only
@@ -2267,9 +2267,9 @@ graphics,0x00396D60,sceGsPutDrawEnv,yes,decompilation symbol,,0,0,2,0,0,0,librar
 graphics,0x00396E48,sceGsSetDefDrawEnv2,yes,decompilation symbol,graphdev.c,0,0,2,0,0,0,library only
 graphics,0x00397028,WaitDma,yes,decompilation symbol,libdma.c,0,0,4,0,0,0,library only
 graphics,0x003970A0,CheckAddress,yes,decompilation symbol,libdma.c,0,0,3,0,0,0,library only
-graphics,0x003970C8,func_003970C8,no,,libdma.c,0,0,1,0,0,0,library only
+graphics,0x003970C8,memclr,yes,decompilation symbol,libdma.c,0,0,1,0,0,0,library only
 graphics,0x00397100,sceDmaGetChan,yes,decompilation symbol,libdma.c,0,0,3,3,0,0,library only
-graphics,0x00397128,func_00397128,no,,libdma.c,1,0,0,0,0,0,needed
+graphics,0x00397128,sceDmaReset,yes,decompilation symbol,libdma.c,1,0,0,0,0,0,needed
 graphics,0x00397208,sceDmaPutEnv,yes,decompilation symbol,,0,0,1,0,0,0,library only
 graphics,0x003973E8,sceDmaSend,yes,decompilation symbol,libdma.c,6,0,0,0,0,0,needed
 graphics,0x00397450,sceDmaSendN,yes,decompilation symbol,libdma.c,0,0,1,1,0,0,library only
@@ -2277,11 +2277,11 @@ graphics,0x003974D0,sceDmaRecvN,yes,decompilation symbol,libdma.c,0,0,1,1,0,0,li
 graphics,0x00397550,sceDmaSync,yes,decompilation symbol,libdma.c,6,0,1,1,0,0,needed
 graphics,0x00397590,sceDmaPause,yes,decompilation symbol,libdma.c,0,0,1,0,0,0,library only
 pad,0x00397630,scePadInit,yes,decompilation symbol,,1,0,0,0,0,0,needed
-pad,0x003977C8,func_003977C8,no,,,0,0,1,0,0,0,library only
-pad,0x003978C8,func_003978C8,no,,,0,0,1,0,0,0,library only
+pad,0x003977C8,scePadInit2,yes,decompilation symbol,,0,0,1,0,0,0,library only
+pad,0x003978C8,_send_to_iop,yes,decompilation symbol,,0,0,1,0,0,0,library only
 pad,0x003979E0,scePadPortOpen,yes,decompilation symbol,,2,0,0,0,0,0,needed
 pad,0x00397BC8,scePadGetDmaStr,yes,decompilation symbol,libpad.c,0,0,7,0,0,0,library only
-pad,0x00397D20,func_00397D20,no,,libpad.c,3,0,0,0,0,0,needed
+pad,0x00397D20,scePadRead,yes,decompilation symbol,libpad.c,3,0,0,0,0,0,needed
 pad,0x00397D98,scePadGetState,yes,decompilation symbol,libpad.c,2,0,0,0,0,0,needed
 pad,0x00397E18,scePadSetReqState,yes,decompilation symbol,libpad.c,0,0,3,0,0,0,library only
 pad,0x00397ED0,scePadGetReqState,yes,decompilation symbol,libpad.c,6,0,0,0,0,0,needed
@@ -2299,12 +2299,12 @@ files,0x00398720,cdvd_exit,yes,decompilation symbol,,0,0,1,0,0,0,library only
 files,0x00398818,PowerOffCB,yes,decompilation symbol,eecdvd.c,0,0,1,0,0,0,library only
 files,0x00398890,sceCdLayerSearchFile,yes,decompilation symbol,,0,0,2,1,0,0,library only
 files,0x00398B90,sceCdSearchFile,yes,decompilation comment,eecdvd.c,1,0,0,0,0,0,needed
-files,0x00398BB0,_sceCd_ncmd_prechk,yes,decompilation comment,,0,0,2,0,0,0,library only
-files,0x00398D08,sceCdNcmdDiskReady,yes,decompilation comment,,0,0,1,0,0,0,library only
-files,0x00398DA0,sceCdSync,yes,decompilation comment,,1,0,14,12,0,0,needed
+files,0x00398BB0,_sceCd_ncmd_prechk,yes,decompilation symbol,,0,0,2,0,0,0,library only
+files,0x00398D08,sceCdNcmdDiskReady,yes,decompilation symbol,,0,0,1,0,0,0,library only
+files,0x00398DA0,sceCdSync,yes,decompilation symbol,,1,0,14,12,0,0,needed
 files,0x00398E40,sceCdSyncS,yes,decompilation symbol,,0,0,3,0,0,0,library only
-files,0x00398EB0,_sceCd_scmd_prechk,yes,decompilation comment,,0,0,6,0,0,0,library only
-files,0x00399008,func_00399008,no,,,2,0,0,0,0,0,needed
+files,0x00398EB0,_sceCd_scmd_prechk,yes,decompilation symbol,,0,0,6,0,0,0,library only
+files,0x00399008,sceCdInit,yes,decompilation symbol,,2,0,0,0,0,0,needed
 files,0x003992F0,sceCdDiskReady_old,yes,decompilation symbol,,0,0,1,0,0,0,library only
 files,0x00399508,sceCdDiskReady,yes,decompilation symbol,,1,0,0,0,0,0,needed
 files,0x00399728,sceCdRead,yes,decompilation symbol,,1,0,2,2,0,0,needed
@@ -2312,76 +2312,76 @@ files,0x00399910,func_00399910,no,,,0,0,1,0,0,0,library only
 files,0x003999A8,func_003999A8,no,,eecdvd.c,1,0,0,0,0,0,needed
 files,0x003999D0,func_003999D0,no,,,0,0,2,2,0,0,library only
 files,0x00399A68,func_00399A68,no,,,0,0,1,1,0,0,library only
-files,0x00399B20,func_00399B20,no,,,0,0,1,1,0,0,library only
-files,0x00399BD8,func_00399BD8,no,,,1,0,0,0,0,0,needed
+files,0x00399B20,sceCdBreak,yes,decompilation symbol,,0,0,1,1,0,0,library only
+files,0x00399BD8,sceCdMmode,yes,decompilation symbol,,1,0,0,0,0,0,needed
 files,0x00399CB0,sceCdReadClock,yes,game's export table,,0,0,0,0,0,0,needed
 mpeg,0x00399D70,_clearOnce,yes,decompilation symbol,mpeg.c,0,0,1,0,0,0,library only
-mpeg,0x00399E40,func_00399E40,no,,,0,0,1,1,0,0,library only
+mpeg,0x00399E40,sceMpegCreate,yes,decompilation symbol,,0,0,1,1,0,0,library only
 mpeg,0x0039A078,_clearEach,yes,decompilation symbol,mpeg.c,0,0,1,0,0,0,library only
-mpeg,0x0039A140,func_0039A140,no,,,0,0,2,0,0,0,library only
-mpeg,0x0039A2F8,func_0039A2F8,no,,mpeg.c,0,0,4,0,0,0,library only
-mpeg,0x0039A5B0,func_0039A5B0,no,,mpeg.c,0,0,1,0,0,0,library only
-mpeg,0x0039A720,func_0039A720,no,,mpeg.c,0,0,1,0,0,0,library only
+mpeg,0x0039A140,_getpic,yes,decompilation symbol,,0,0,2,0,0,0,library only
+mpeg,0x0039A2F8,_updateRefImage,yes,decompilation symbol,mpeg.c,0,0,4,0,0,0,library only
+mpeg,0x0039A5B0,_decodeOrSkipFrame,yes,decompilation symbol,mpeg.c,0,0,1,0,0,0,library only
+mpeg,0x0039A720,_decodeOrSkipField,yes,decompilation symbol,mpeg.c,0,0,1,0,0,0,library only
 mpeg,0x0039A8E8,sceMpegInit,yes,decompilation symbol,mpeg.c,0,0,1,1,0,0,library only
 mpeg,0x0039A998,func_0039A998,no,,,0,0,1,1,0,0,library only
 mpeg,0x0039A9A8,sceMpegGetPicture,yes,decompilation symbol,mpeg.c,0,0,1,1,0,0,library only
 mpeg,0x0039A9F0,sceMpegGetPictureRAW8,yes,decompilation symbol,mpeg.c,0,0,1,1,0,0,library only
 mpeg,0x0039AA38,sceMpegGetPictureAbort,yes,decompilation symbol,mpeg.c,0,0,1,1,0,0,library only
-mpeg,0x0039AA48,func_0039AA48,no,,mpeg.c,0,0,2,1,0,0,library only
-mpeg,0x0039AAD8,func_0039AAD8,no,,mpeg.c,0,0,4,4,0,0,library only
-mpeg,0x0039AB20,_sceMpegDispatchMpegCallback,yes,decompilation comment,mpeg.c,0,0,13,0,0,0,library only
-mpeg,0x0039AB98,func_0039AB98,no,,mpeg.c,0,0,6,0,0,0,library only
-mpeg,0x0039AC10,func_0039AC10,no,,mpeg.c,0,0,3,0,0,0,library only
+mpeg,0x0039AA48,sceMpegReset,yes,decompilation symbol,mpeg.c,0,0,2,1,0,0,library only
+mpeg,0x0039AAD8,sceMpegAddCallback,yes,decompilation symbol,mpeg.c,0,0,4,4,0,0,library only
+mpeg,0x0039AB20,_sceMpegDispatchMpegCallback,yes,decompilation symbol,mpeg.c,0,0,13,0,0,0,library only
+mpeg,0x0039AB98,_sceMpegDispatchMpegCbNodata,yes,decompilation symbol,mpeg.c,0,0,6,0,0,0,library only
+mpeg,0x0039AC10,_decodeOrSkip,yes,decompilation symbol,mpeg.c,0,0,3,0,0,0,library only
 mpeg,0x0039AC58,sceMpegClearRefBuff,yes,decompilation symbol,mpeg.c,0,0,1,0,0,0,library only
-mpeg,0x0039ACD8,func_0039ACD8,no,,,0,0,3,0,0,0,library only
+mpeg,0x0039ACD8,_decPicture,yes,decompilation symbol,,0,0,3,0,0,0,library only
 mpeg,0x0039ADA8,func_0039ADA8,no,,,0,0,1,0,0,0,library only
 mpeg,0x0039ADC0,func_0039ADC0,no,,,0,0,1,0,0,0,library only
 mpeg,0x0039ADD0,func_0039ADD0,no,,,0,0,1,0,0,0,library only
-mpeg,0x0039ADE0,func_0039ADE0,no,,,0,0,4,0,0,0,library only
+mpeg,0x0039ADE0,_sceMpegAlalcAlloc,yes,decompilation symbol,,0,0,4,0,0,0,library only
 mpeg,0x0039AEA0,_cpr8,yes,decompilation symbol,output.c,0,0,2,0,0,0,library only
 mpeg,0x0039B130,_dispRefImage,yes,decompilation symbol,output.c,0,0,2,0,0,0,library only
 mpeg,0x0039B3F0,_dispRefImageField,yes,decompilation symbol,output.c,0,0,2,0,0,0,library only
-mpeg,0x0039B810,func_0039B810,no,,,0,0,2,0,0,0,library only
-mpeg,0x0039B8D0,func_0039B8D0,no,,output.c,0,0,2,0,0,0,library only
-mpeg,0x0039B960,func_0039B960,no,,,0,0,2,0,0,0,library only
-mpeg,0x0039BB20,func_0039BB20,no,,csc.c,0,0,2,0,0,0,library only
+mpeg,0x0039B810,_sceMpegFlush,yes,decompilation symbol,,0,0,2,0,0,0,library only
+mpeg,0x0039B8D0,_sceMpegOutputFrame,yes,decompilation symbol,output.c,0,0,2,0,0,0,library only
+mpeg,0x0039B960,_doCSC2,yes,decompilation symbol,,0,0,2,0,0,0,library only
+mpeg,0x0039BB20,_sceMpegCscStoreRefImage,yes,decompilation symbol,csc.c,0,0,2,0,0,0,library only
 mpeg,0x0039C218,func_0039C218,no,,init.c,0,0,1,0,0,0,library only
 mpeg,0x0039C228,_sceMpegStopIpuDma,yes,decompilation symbol,error.c,0,0,4,0,0,0,library only
 mpeg,0x0039C2C8,_sceMpegErrorBdec,yes,decompilation symbol,error.c,0,0,2,0,0,0,library only
 mpeg,0x0039C390,_sceMpegError,yes,decompilation symbol,error.c,0,0,26,0,0,0,library only
-mpeg,0x0039C3E8,func_0039C3E8,no,,error.c,0,0,8,0,0,0,library only
+mpeg,0x0039C3E8,_sceMpegError1,yes,decompilation symbol,error.c,0,0,8,0,0,0,library only
 mpeg,0x0039C430,_dualPrimeVector,yes,decompilation symbol,mpc.c,0,0,2,0,0,0,library only
-mpeg,0x0039C5B8,func_0039C5B8,no,,,0,0,1,0,0,0,library only
-mpeg,0x0039CCC0,func_0039CCC0,no,,mpc.c,0,0,1,0,0,0,library only
+mpeg,0x0039C5B8,_getAllRefs,yes,decompilation symbol,,0,0,1,0,0,0,library only
+mpeg,0x0039CCC0,_motionComp0,yes,decompilation symbol,mpc.c,0,0,1,0,0,0,library only
 mpeg,0x0039CF10,_getRef0,yes,decompilation symbol,mpc.c,0,0,13,0,0,0,library only
 mpeg,0x0039D398,_doMC,yes,decompilation symbol,,0,0,2,0,0,0,library only
-mpeg,0x0039D5B8,func_0039D5B8,no,,,0,0,1,0,0,0,library only
+mpeg,0x0039D5B8,_sceMpegPictureData0,yes,decompilation symbol,,0,0,1,0,0,0,library only
 mpeg,0x0039D7F8,_slice0,yes,decompilation symbol,,0,0,1,0,0,0,library only
 mpeg,0x0039DB28,_motionVector,yes,decompilation symbol,mpc.c,0,0,5,0,0,0,library only
-mpeg,0x0039DF50,func_0039DF50,no,,mpc.c,0,0,2,0,0,0,library only
+mpeg,0x0039DF50,_motionVectors,yes,decompilation symbol,mpc.c,0,0,2,0,0,0,library only
 mpeg,0x0039E0F0,_decMB0,yes,decompilation symbol,,0,0,1,0,0,0,library only
-mpeg,0x0039E648,func_0039E648,no,,mpc.c,0,0,2,0,0,0,library only
+mpeg,0x0039E648,_sceMpegMbAddressIncrement,yes,decompilation symbol,mpc.c,0,0,2,0,0,0,library only
 mpeg,0x0039E7C0,_sceMpegWaitIpuIdle,yes,decompilation symbol,mpc.c,0,0,2,0,0,0,library only
 mpeg,0x0039E928,_sceMpegWaitIpuIdle64,yes,decompilation symbol,mpc.c,0,0,10,0,0,0,library only
-mpeg,0x0039EAA8,func_0039EAA8,no,,mpc.c,0,0,83,0,0,0,library only
-mpeg,0x0039EB90,func_0039EB90,no,,mpc.c,0,0,9,0,0,0,library only
-mpeg,0x0039EC20,func_0039EC20,no,,mpc.c,0,0,2,0,0,0,library only
+mpeg,0x0039EAA8,_sceMpegNextBit,yes,decompilation symbol,mpc.c,0,0,83,0,0,0,library only
+mpeg,0x0039EB90,_sceMpegPeepBit,yes,decompilation symbol,mpc.c,0,0,9,0,0,0,library only
+mpeg,0x0039EC20,_sceMpegFlushBuf,yes,decompilation symbol,mpc.c,0,0,2,0,0,0,library only
 mpeg,0x0039ECB8,_waitIpuIdle,yes,decompilation symbol,mpeg.h,0,0,13,0,0,0,library only
 mpeg,0x0039ECF0,func_0039ECF0,no,,,0,0,2,0,0,0,library only
-mpeg,0x0039ECF8,func_0039ECF8,no,,,0,0,1,0,0,0,library only
-mpeg,0x0039EDB8,func_0039EDB8,no,,mpc.c,0,0,1,0,0,0,library only
-mpeg,0x0039EEA8,func_0039EEA8,no,,,0,0,2,0,0,0,library only
+mpeg,0x0039ECF8,_skipMB0,yes,decompilation symbol,,0,0,1,0,0,0,library only
+mpeg,0x0039EDB8,_copyAddRefImage,yes,decompilation symbol,mpc.c,0,0,1,0,0,0,library only
+mpeg,0x0039EEA8,_copyRefImage,yes,decompilation symbol,,0,0,2,0,0,0,library only
 mpeg,0x0039EF68,dmaRefImage,yes,decompilation symbol,mpc.c,0,0,1,0,0,0,library only
 mpeg,0x0039FDD8,receiveDataFromIPU,yes,decompilation symbol,mpc.c,0,0,1,0,0,0,library only
-mpeg,0x0039FE78,func_0039FE78,no,,,0,0,1,0,0,0,library only
+mpeg,0x0039FE78,_sceMpegSliceA0,yes,decompilation symbol,,0,0,1,0,0,0,library only
 mpeg,0x003A0018,_initSeq,yes,decompilation symbol,ext.c,0,0,1,0,0,0,library only
-mpeg,0x003A0330,_sequenceHeader,yes,decompilation comment,,0,0,1,0,0,0,library only
-mpeg,0x003A05E0,_groupOfPicturesHeader,yes,decompilation comment,ext.c,0,0,1,0,0,0,library only
-mpeg,0x003A0680,_pictureHeader,yes,decompilation comment,ext.c,0,0,1,0,0,0,library only
-mpeg,0x003A0C18,_extensionAndUserData,yes,decompilation comment,ext.c,0,0,3,0,0,0,library only
+mpeg,0x003A0330,_sequenceHeader,yes,decompilation symbol,,0,0,1,0,0,0,library only
+mpeg,0x003A05E0,_groupOfPicturesHeader,yes,decompilation symbol,ext.c,0,0,1,0,0,0,library only
+mpeg,0x003A0680,_pictureHeader,yes,decompilation symbol,ext.c,0,0,1,0,0,0,library only
+mpeg,0x003A0C18,_extensionAndUserData,yes,decompilation symbol,ext.c,0,0,3,0,0,0,library only
 mpeg,0x003A0DE8,_waitIpuIdle,yes,decompilation comment,mpeg.h,0,0,15,0,0,0,library only
-mpeg,0x003A0E20,flushBits,yes,decompilation comment,,0,0,10,0,0,0,library only
-mpeg,0x003A0E28,func_003A0E28,no,,ext.c,0,0,2,0,0,0,library only
+mpeg,0x003A0E20,func_003A0E20,no,,,0,0,10,0,0,0,library only
+mpeg,0x003A0E28,_sceMpegNextHeader,yes,decompilation symbol,ext.c,0,0,2,0,0,0,library only
 mpeg,0x003A0F80,func_003A0F80,no,,,0,0,3,0,0,0,library only
 mpeg,0x003A0F88,flushByteBoundary,yes,decompilation symbol,ext.c,0,0,5,0,0,0,library only
 sif,0x003A11F8,func_003A11F8,no,,,1,0,0,0,0,0,needed
@@ -2469,15 +2469,15 @@ kernel,0x003B0E68,ftoi,yes,decompilation symbol,kprintf.c,0,0,1,0,0,0,library on
 kernel,0x003B0EF8,printfloat,yes,decompilation symbol,kprintf2.c,0,0,1,0,0,0,library only
 kernel,0x003B10D0,_sceSnprintf,yes,decompilation symbol,kprintf2.c,0,0,4,0,0,0,library only
 kernel,0x003B1E90,_sceSnprintf_pf,yes,decompilation symbol,kprintf2.c,0,0,2,0,0,0,library only
-kernel,0x003B1EE0,func_003B1EE0,no,,kprintf2.c,0,0,3,3,0,0,library only
+kernel,0x003B1EE0,sceSnprintf,yes,decompilation symbol,kprintf2.c,0,0,3,3,0,0,library only
 kernel,0x003B1F28,scePrintf,yes,game's export table,kprintf2.c,3,0,58,58,0,0,needed
 kernel,0x003B1FA8,func_003B1FA8,no,,kprintf2.c,0,0,5,0,0,0,library only
 sif,0x003B2058,sceSifGetSreg,yes,decompilation comment,sifcmd.c,0,0,1,0,0,0,library only
 sif,0x003B2080,func_003B2080,no,,sifcmd.c,0,0,1,0,0,0,library only
 sif,0x003B2148,func_003B2148,no,,sifcmd.c,2,0,4,3,0,0,needed
-sif,0x003B21D0,sceSifInitCmd,yes,decompilation comment,,0,0,1,0,0,0,library only
-sif,0x003B2450,func_003B2450,no,,,0,0,1,0,0,0,library only
-sif,0x003B2488,sceSifAddCmdHandler,yes,decompilation comment,sifcmd.c,0,0,8,4,0,0,library only
+sif,0x003B21D0,sceSifInitCmd,yes,decompilation symbol,,0,0,1,0,0,0,library only
+sif,0x003B2450,sceSifExitCmd,yes,decompilation symbol,,0,0,1,0,0,0,library only
+sif,0x003B2488,sceSifAddCmdHandler,yes,decompilation symbol,sifcmd.c,0,0,8,4,0,0,library only
 sif,0x003B2500,sceSifRemoveCmdHandler,yes,decompilation symbol,sifcmd.c,0,0,1,1,0,0,library only
 sif,0x003B2550,_sceSifSendCmd,yes,decompilation symbol,sifcmd.c,0,0,2,0,0,0,library only
 sif,0x003B2688,sceSifSendCmd,yes,decompilation symbol,sifcmd.c,0,0,8,0,0,0,library only
@@ -2485,22 +2485,22 @@ sif,0x003B26C8,isceSifSendCmd,yes,decompilation symbol,sifcmd.c,0,0,4,0,0,0,libr
 sif,0x003B2850,sceSifWriteBackDCache,yes,game's export table,sifcmd.c,0,0,21,13,0,0,library only
 sif,0x003B2900,sceSifInitRpc,yes,game's export table,,2,0,10,8,0,0,needed
 sif,0x003B2AA0,sceSifExitRpc,yes,decompilation symbol,sifrpc.c,0,0,1,0,0,0,library only
-sif,0x003B2AC8,_sceRpcGetPacket,yes,decompilation comment,,0,0,2,0,0,0,library only
+sif,0x003B2AC8,_sceRpcGetPacket,yes,decompilation symbol,,0,0,2,0,0,0,library only
 sif,0x003B2B70,_sceRpcFreePacket,yes,decompilation comment,,0,0,6,0,0,0,library only
-sif,0x003B2B90,func_003B2B90,no,,sifrpc.c,0,0,4,0,0,0,library only
+sif,0x003B2B90,_sceRpcGetFPacket,yes,decompilation symbol,sifrpc.c,0,0,4,0,0,0,library only
 sif,0x003B2BC0,_sceRpcGetFPacket2,yes,decompilation symbol,sifrpc.c,0,0,2,0,0,0,library only
-sif,0x003B2DE8,func_003B2DE8,no,,,0,0,1,0,0,0,library only
+sif,0x003B2DE8,_search_svdata,yes,decompilation symbol,,0,0,1,0,0,0,library only
 sif,0x003B2F48,sceSifBindRpc,yes,game's export table,sifrpc.c,0,0,14,11,0,0,library only
 sif,0x003B3128,sceSifCallRpc,yes,game's export table,,0,0,31,23,0,0,library only
 sif,0x003B3328,sceSifCheckStatRpc,yes,decompilation symbol,sifrpc.c,0,0,5,5,0,0,library only
-sif,0x003B35F8,func_003B35F8,no,,sifrpc.c,0,0,1,0,0,0,library only
+sif,0x003B35F8,sceSifGetNextRequest,yes,decompilation symbol,sifrpc.c,0,0,1,0,0,0,library only
 sif,0x003B3650,sceSifExecRequest,yes,decompilation symbol,sifrpc.c,0,0,1,0,0,0,library only
-sif,0x003B3858,func_003B3858,no,,,0,0,3,3,0,0,library only
+sif,0x003B3858,_sceFsIobSemaMK,yes,decompilation symbol,,0,0,3,3,0,0,library only
 files,0x003B38D0,new_iob,yes,decompilation symbol,filestub.c,0,0,2,0,0,0,library only
 files,0x003B3958,sceFsSifCallRpc,yes,decompilation symbol,filestub.c,0,0,11,0,0,0,library only
 files,0x003B3A48,get_iob,yes,decompilation symbol,,0,0,8,0,0,0,library only
-files,0x003B3E70,func_003B3E70,no,,filestub.c,0,0,1,0,0,0,library only
-files,0x003B3EC8,func_003B3EC8,no,,,0,0,11,0,0,0,library only
+files,0x003B3E70,_sceFsSemInit,yes,decompilation symbol,filestub.c,0,0,1,0,0,0,library only
+files,0x003B3EC8,_sceFsWaitS,yes,decompilation symbol,,0,0,11,0,0,0,library only
 files,0x003B3EF8,SignalSema_3B3EF8,no,,,0,0,32,0,0,0,library only
 files,0x003B3F50,sceFsInit,yes,decompilation symbol,filestub.c,0,0,4,0,0,0,library only
 files,0x003B4158,func_003B4158,no,,filestub.c,0,0,1,0,0,0,library only
@@ -2520,12 +2520,12 @@ sif,0x003B58E0,sceSifInitIopHeap,yes,decompilation symbol,,1,0,0,0,0,0,needed
 sif,0x003B5968,sceSifAllocIopHeap,yes,decompilation symbol,,3,0,4,4,0,0,needed
 sif,0x003B59D8,sceSifFreeSysMemory,yes,decompilation symbol,,0,0,1,0,0,0,library only
 sif,0x003B5A50,Tramp_sceSifFreeSysMemory_3B5A50,no,,,4,0,4,4,0,0,needed
-sif,0x003B5A80,func_003B5A80,no,,,0,0,2,0,0,0,library only
+sif,0x003B5A80,_lf_bind,yes,decompilation symbol,,0,0,2,0,0,0,library only
 sif,0x003B5B80,func_003B5B80,no,,,0,0,2,0,0,0,library only
 sif,0x003B5C10,sceSifLoadFileReset,yes,decompilation symbol,,1,0,0,0,0,0,needed
 sif,0x003B5C48,_sceSifLoadModuleBuffer,yes,decompilation symbol,,0,0,1,0,0,0,library only
 sif,0x003B5E50,func_003B5E50,no,,eeloadfile.c,1,0,0,0,0,0,needed
-sif,0x003B5E78,func_003B5E78,no,,,0,0,1,0,0,0,library only
+sif,0x003B5E78,_sceSifLoadModule,yes,decompilation symbol,,0,0,1,0,0,0,library only
 sif,0x003B60A0,sceSifLoadModule,yes,decompilation symbol,eeloadfile.c,1,0,0,0,0,0,needed
 sif,0x003B60E8,sceSifResetIop,yes,decompilation symbol,iopreset.c,0,0,1,0,0,0,library only
 sif,0x003B6240,sceSifSyncIop,yes,decompilation symbol,iopreset.c,1,0,0,0,0,0,needed
@@ -2543,7 +2543,7 @@ kernel,0x003B66C0,func_003B66C0,no,,,0,0,1,0,0,0,library only
 kernel,0x003B66D0,PatchIsNeeded,yes,decompilation symbol,libosd.c,0,0,1,0,0,0,library only
 kernel,0x003B6738,InitExecPS2,yes,decompilation symbol,libosd.c,0,0,1,0,0,0,library only
 kernel,0x003B6818,func_003B6818,no,,,0,0,1,0,0,0,library only
-kernel,0x003B6820,func_003B6820,no,,,1,0,3,0,0,0,needed
+kernel,0x003B6820,Exit,yes,decompilation symbol,,1,0,3,0,0,0,needed
 kernel,0x003B6850,func_003B6850,no,,,0,0,3,0,0,0,library only
 kernel,0x003B6860,func_003B6860,no,,,0,0,2,0,0,0,library only
 kernel,0x003B68A8,func_003B68A8,no,,,0,0,1,0,0,0,library only
@@ -2562,24 +2562,24 @@ kernel,0x003B7180,GetTimerSystemTime,yes,decompilation symbol,timer.c,0,0,2,2,0,
 kernel,0x003B7200,iAllocTimerCounter,yes,decompilation symbol,timer.c,0,0,2,0,0,0,library only
 kernel,0x003B7270,AllocTimerCounter,yes,decompilation symbol,timer.c,0,0,1,0,0,0,library only
 kernel,0x003B72D0,iStartTimerCounter,yes,decompilation symbol,,0,0,2,0,0,0,library only
-kernel,0x003B7380,StartTimerCounter,yes,decompilation comment,timer.c,0,0,1,0,0,0,library only
+kernel,0x003B7380,StartTimerCounter,yes,decompilation symbol,timer.c,0,0,1,0,0,0,library only
 kernel,0x003B7400,iSetTimerHandler,yes,decompilation comment,,0,0,2,0,0,0,library only
 kernel,0x003B7510,SetTimerHandler,yes,decompilation symbol,timer.c,0,0,1,0,0,0,library only
 kernel,0x003B7590,TimerBusClock2USec,yes,decompilation symbol,timer.c,0,0,1,1,0,0,library only
 kernel,0x003B7638,TimerUSec2BusClock,yes,decompilation symbol,,0,0,1,0,0,0,library only
 kernel,0x003B76B8,_InitAlarm,yes,decompilation symbol,,0,0,1,0,0,0,library only
-kernel,0x003B7768,func_003B7768,no,,timeralarm.c,0,0,1,0,0,0,library only
-kernel,0x003B7898,func_003B7898,no,,timeralarm.c,0,0,2,2,0,0,library only
+kernel,0x003B7768,SetTimerAlarm,yes,decompilation symbol,timeralarm.c,0,0,1,0,0,0,library only
+kernel,0x003B7898,iSetTimerAlarm,yes,decompilation symbol,timeralarm.c,0,0,2,2,0,0,library only
 sif,0x003B7988,sceSifInitRebootNotify,yes,decompilation symbol,,0,0,1,0,0,0,library only
-kernel,0x003B79C0,func_003B79C0,no,,,0,0,4,4,0,0,library only
-kernel,0x003B7AA8,func_003B7AA8,no,,,0,0,2,0,0,0,library only
+sif,0x003B79C0,sceSifExecNotifyHandler,yes,decompilation symbol,,0,0,4,4,0,0,library only
+kernel,0x003B7AA8,kputs,yes,decompilation symbol,,0,0,2,0,0,0,library only
 kernel,0x003B7AD8,func_003B7AD8,no,,,0,0,1,0,0,0,library only
 kernel,0x003B7B20,func_003B7B20,no,,,0,0,2,0,0,0,library only
 kernel,0x003B7B30,func_003B7B30,no,,,0,0,4,0,0,0,library only
 kernel,0x003B7B40,InitTLBFunctions,yes,decompilation symbol,tlbfunc.c,0,0,1,0,0,0,library only
 kernel,0x003B7C08,func_003B7C08,no,,tlbfunc.c,0,0,4,0,0,0,library only
 kernel,0x003B7C18,func_003B7C18,no,,tlbfunc.c,0,0,1,0,0,0,library only
-kernel,0x003B7C58,func_003B7C58,no,,,0,0,1,0,0,0,library only
+kernel,0x003B7C58,InitTLB32MB,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x003B9D60,func_003B9D60,no,,,0,0,1,0,0,0,library only
 cri,0x003B9D68,Obj0000_PostInc_D_003FC50C_3B9D68,no,,,0,0,1,0,0,0,library only
 cri,0x003B9D80,Obj0000_PreDec_D_003FC50C_3B9D80,no,,,0,0,1,0,0,0,library only

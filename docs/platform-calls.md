@@ -5,20 +5,20 @@ What God Hand (NTSC-U, SLUS-21503) asks the PlayStation 2 for: the library funct
 <!-- begin summary -->
 | Library | Functions the port needs | Not identified | Calls: boot ELF | Excluded functions |
 |---|---:|---:|---:|---:|
-| Graphics (libgraph, DMA, GS system calls) | 18 | 6 | 63 | 0 |
+| Graphics (libgraph, DMA, GS system calls) | 18 | 4 | 63 | 0 |
 | VU0 math | 26 | 5 | 840 | 0 |
-| Pad | 11 | 1 | 33 | 0 |
-| CD/DVD and files | 11 | 3 | 11 | 6 |
+| Pad | 11 | 0 | 33 | 0 |
+| CD/DVD and files | 11 | 1 | 11 | 6 |
 | Memory card | 17 | 0 | 0 | 0 |
 | IOP RPC (SIF) and IOP modules | 13 | 4 | 23 | 0 |
-| Kernel (threads, semaphores, interrupts, timers, cache) | 19 | 2 | 36 | 0 |
+| Kernel (threads, semaphores, interrupts, timers, cache) | 19 | 1 | 36 | 0 |
 | IPU/MPEG | 0 | 0 | 0 | 0 |
-| CRI ADX and Sofdec | 56 | 39 | 76 | 43 |
+| CRI ADX and Sofdec | 56 | 34 | 76 | 43 |
 | `Sde*` sound driver | 22 | 13 | 61 | 13 |
 | Sound layer between ADX and the driver, original name unknown | 24 | 24 | 71 | 0 |
-| **Platform total** | **217** | **97** | **1214** | **62** |
-| SN Systems module loader and runtime | 3 | 1 | 5 | 0 |
-| C and C++ runtime | 38 | 8 | 1129 | 7 |
+| **Platform total** | **217** | **86** | **1214** | **62** |
+| SN Systems module loader and runtime | 3 | 0 | 5 | 0 |
+| C and C++ runtime | 38 | 6 | 1129 | 7 |
 <!-- end summary -->
 
 The counts are call sites, not how often a call runs.
@@ -261,13 +261,13 @@ A few helpers at `0x0031C890` to `0x0031CC47` are only used by the menu too, but
 | `sceGsSetDefLoadImage` | 0x00395430 | 3 | 0 | needed |
 | `sceGsExecLoadImage` | 0x00395758 | 3 | 0 | needed |
 | `Tramp_GsGetIMR_3964A0` (not identified) | 0x003964A0 | 2 | 0 | needed |
-| `func_00395058` (not identified, from vu.c) | 0x00395058 | 1 | 0 | needed |
+| `sceGsResetPath` | 0x00395058 | 1 | 0 | needed |
 | `sceGsSetDefStoreImage` | 0x00395618 | 1 | 0 | needed |
 | `sceGsExecStoreImage` | 0x003958D8 | 1 | 0 | needed |
 | `sceGsSyncVCallback` | 0x00395F68 | 1 | 0 | needed |
 | `func_00396158` (not identified, from graphdev.c) | 0x00396158 | 1 | 0 | needed |
 | `sceGsSwapDBuff` | 0x00396440 | 1 | 0 | needed |
-| `func_00397128` (not identified, from libdma.c) | 0x00397128 | 1 | 0 | needed |
+| `sceDmaReset` | 0x00397128 | 1 | 0 | needed |
 
 ### VU0 math
 
@@ -306,7 +306,7 @@ A few helpers at `0x0031C890` to `0x0031CC47` are only used by the menu too, but
 |---|---:|---:|---:|---|
 | `scePadInfoMode` | 0x00397F38 | 10 | 0 | needed |
 | `scePadGetReqState` | 0x00397ED0 | 6 | 0 | needed |
-| `func_00397D20` (not identified, from libpad.c) | 0x00397D20 | 3 | 0 | needed |
+| `scePadRead` | 0x00397D20 | 3 | 0 | needed |
 | `scePadPortOpen` | 0x003979E0 | 2 | 0 | needed |
 | `scePadGetState` | 0x00397D98 | 2 | 0 | needed |
 | `scePadSetMainMode` | 0x00398070 | 2 | 0 | needed |
@@ -320,14 +320,14 @@ A few helpers at `0x0031C890` to `0x0031CC47` are only used by the menu too, but
 
 | Name | Address | Boot ELF | Sound test | Status |
 |---|---:|---:|---:|---|
-| `func_00399008` (not identified) | 0x00399008 | 2 | 0 | needed |
+| `sceCdInit` | 0x00399008 | 2 | 0 | needed |
 | `sceOpen` | 0x003B4220 | 1 | 1 | needed |
 | `sceCdSearchFile` | 0x00398B90 | 1 | 0 | needed |
 | `sceCdSync` | 0x00398DA0 | 1 | 0 | needed |
 | `sceCdDiskReady` | 0x00399508 | 1 | 0 | needed |
 | `sceCdRead` | 0x00399728 | 1 | 0 | needed |
 | `func_003999A8` (not identified, from eecdvd.c) | 0x003999A8 | 1 | 0 | needed |
-| `func_00399BD8` (not identified) | 0x00399BD8 | 1 | 0 | needed |
+| `sceCdMmode` | 0x00399BD8 | 1 | 0 | needed |
 | `sceFsReset` | 0x003B41E8 | 1 | 0 | needed |
 | `sceWrite` | 0x003B4AD8 | 1 | 0 | needed |
 | `sceCdReadClock` | 0x00399CB0 | 0 | 0 | needed |
@@ -400,7 +400,7 @@ A few helpers at `0x0031C890` to `0x0031CC47` are only used by the menu too, but
 | `EnableIntc` | 0x003B0740 | 1 | 0 | needed |
 | `StartThread` | 0x003B0BA8 | 1 | 0 | needed |
 | `_InitSys` | 0x003B6610 | 1 | 0 | needed |
-| `func_003B6820` (not identified) | 0x003B6820 | 1 | 0 | needed |
+| `Exit` | 0x003B6820 | 1 | 0 | needed |
 
 ### IPU/MPEG
 
@@ -434,9 +434,9 @@ ADX functions play and stream sound and read files from AFS archives. The `mwPly
 | `func_00322AF8` (not identified) | 0x00322AF8 | 1 | 0 | needed |
 | `func_00324258` (not identified) | 0x00324258 | 1 | 0 | needed |
 | `func_003243C8` (not identified) | 0x003243C8 | 1 | 0 | needed |
-| `StmMgr_start` (not identified) | 0x00324950 | 1 | 0 | needed |
+| `ADXT_Init` | 0x00324950 | 1 | 0 | needed |
 | `ADXT_Finish` | 0x00324AC8 | 1 | 0 | needed |
-| `func_00325638` (not identified) | 0x00325638 | 1 | 0 | needed |
+| `ADXM_SetupThrd` | 0x00325638 | 1 | 0 | needed |
 | `ADXM_ShutdownThrd` | 0x00325818 | 1 | 0 | needed |
 | `Forward325C98_325DC0` (not identified) | 0x00325DC0 | 1 | 0 | needed |
 | `Forward33F690_325DD8` (not identified) | 0x00325DD8 | 1 | 0 | needed |
@@ -444,7 +444,7 @@ ADX functions play and stream sound and read files from AFS archives. The `mwPly
 | `Obj3260_Tramp_00336E88_D148` (not identified) | 0x00326148 | 1 | 0 | needed |
 | `Obj3260_Tramp_00337C00_D1F0` (not identified) | 0x003261F0 | 1 | 0 | needed |
 | `Obj3260_Tramp_00337C88_D208` (not identified) | 0x00326208 | 1 | 0 | needed |
-| `func_003290B8` (not identified) | 0x003290B8 | 1 | 0 | needed |
+| `ADXPS2_SetupDvdFs` | 0x003290B8 | 1 | 0 | needed |
 | `ADXPS2_LoadFcacheDvd` | 0x003291B8 | 1 | 0 | needed |
 | `Obj3290_SetGlobal_D003D1400` (not identified) | 0x00329260 | 1 | 0 | needed |
 | `Obj3290_Tramp_003313F0_9278` (not identified) | 0x00329278 | 1 | 0 | needed |
@@ -452,7 +452,7 @@ ADX functions play and stream sound and read files from AFS archives. The `mwPly
 | `ADX_InitHandlers` | 0x003292D8 | 1 | 0 | needed |
 | `ADXT_SetOutputMono` | 0x0032BA30 | 1 | 0 | needed |
 | `func_0032BAF0` (not identified) | 0x0032BAF0 | 1 | 0 | needed |
-| `ModuleStart_refCounted` (not identified) | 0x0032D1A0 | 1 | 0 | needed |
+| `AIXP_Init` | 0x0032D1A0 | 1 | 0 | needed |
 | `AIXP_Finish` | 0x0032D250 | 1 | 0 | needed |
 | `Forward3428A0_342870` (not identified) | 0x00342870 | 1 | 0 | needed |
 | `Forward342910_342888` (not identified) | 0x00342888 | 1 | 0 | needed |
@@ -462,7 +462,7 @@ ADX functions play and stream sound and read files from AFS archives. The `mwPly
 | `mwPlySetMallocFn` | 0x00344520 | 1 | 0 | needed |
 | `func_003447A8` (not identified) | 0x003447A8 | 1 | 0 | needed |
 | `mwPlyRelFrm` | 0x00344E88 | 1 | 0 | needed |
-| `func_003452D8` (not identified) | 0x003452D8 | 1 | 0 | needed |
+| `mwPlyInitSfdFx` | 0x003452D8 | 1 | 0 | needed |
 | `mwPlyFinishSfdFx` | 0x00345610 | 1 | 0 | needed |
 | `func_00345B88` (not identified) | 0x00345B88 | 1 | 0 | needed |
 | `mwPlyStartAfs` | 0x00346078 | 1 | 0 | needed |
@@ -607,7 +607,7 @@ Calls to a platform function from a different library in the boot ELF, including
 | `func_003951D0` (not identified) | 0x003951D0 | 3 | no |
 | `sceDmaGetChan` | 0x00397100 | 3 | no |
 | `GsGetIMR` | 0x003AFFC0 | 3 | no |
-| `func_00395180` (not identified) | 0x00395180 | 2 | no |
+| `snDllCacheFlush` | 0x00395180 | 2 | no |
 | `func_003951B0` (not identified) | 0x003951B0 | 2 | no |
 | `func_003951C0` (not identified) | 0x003951C0 | 2 | no |
 | `SetGsCrt` | 0x003AF8A0 | 2 | no |
@@ -627,7 +627,7 @@ Calls to a platform function from a different library in the boot ELF, including
 | `sceRead` | 0x003B4868 | 2 | no |
 | `sceCdLayerSearchFile` | 0x00398890 | 1 | no |
 | `func_00399A68` (not identified) | 0x00399A68 | 1 | no |
-| `func_00399B20` (not identified) | 0x00399B20 | 1 | no |
+| `sceCdBreak` | 0x00399B20 | 1 | no |
 | `sceLseek` | 0x003B4628 | 1 | no |
 | `sceIoctl` | 0x003B4D98 | 1 | no |
 | `func_003B56A0` (not identified) | 0x003B56A0 | 1 | no |
@@ -647,9 +647,10 @@ Calls to a platform function from a different library in the boot ELF, including
 | `sceSifAddCmdHandler` | 0x003B2488 | 4 | no |
 | `sceSifAllocIopHeap` | 0x003B5968 | 4 | yes |
 | `Tramp_sceSifFreeSysMemory_3B5A50` (not identified) | 0x003B5A50 | 4 | yes |
+| `sceSifExecNotifyHandler` | 0x003B79C0 | 4 | no |
 | `SifDmaStat` | 0x003B0040 | 3 | yes |
 | `func_003B2148` (not identified, from sifcmd.c) | 0x003B2148 | 3 | yes |
-| `func_003B3858` (not identified) | 0x003B3858 | 3 | no |
+| `_sceFsIobSemaMK` | 0x003B3858 | 3 | no |
 | `isceSifSetDma` | 0x003B0070 | 2 | no |
 | `SifStopDma` | 0x003AFF70 | 1 | no |
 | `SifSetDChain` | 0x003B0080 | 1 | no |
@@ -680,14 +681,13 @@ Calls to a platform function from a different library in the boot ELF, including
 | `GetThreadId` | 0x003AFB90 | 4 | no |
 | `iSignalSema` | 0x003AFCD0 | 4 | no |
 | `StartThread` | 0x003B0BA8 | 4 | yes |
-| `func_003B79C0` (not identified) | 0x003B79C0 | 4 | no |
 | `RemoveIntcHandler` | 0x003AF9A0 | 3 | no |
 | `RemoveDmacHandler` | 0x003AF9D0 | 3 | no |
 | `func_003B06D8` (not identified, from intr.c) | 0x003B06D8 | 3 | no |
 | `DisableDmac` | 0x003B07A8 | 3 | no |
 | `EnableDmac` | 0x003B0810 | 3 | no |
 | `DelayThread` | 0x003B0AE0 | 3 | no |
-| `func_003B1EE0` (not identified, from kprintf2.c) | 0x003B1EE0 | 3 | no |
+| `sceSnprintf` | 0x003B1EE0 | 3 | no |
 | `AddDmacHandler2` | 0x003AF9C0 | 2 | no |
 | `SleepThread` | 0x003AFBC0 | 2 | yes |
 | `read` | 0x003B02E8 | 2 | no |
@@ -697,7 +697,7 @@ Calls to a platform function from a different library in the boot ELF, including
 | `func_003B0450` (not identified, from glue.c) | 0x003B0450 | 2 | no |
 | `iWakeupThread_3B0A40` (not identified, from thread.c) | 0x003B0A40 | 2 | no |
 | `GetTimerSystemTime` | 0x003B7180 | 2 | no |
-| `func_003B7898` (not identified, from timeralarm.c) | 0x003B7898 | 2 | no |
+| `iSetTimerAlarm` | 0x003B7898 | 2 | no |
 | `AddIntcHandler` | 0x003AF980 | 1 | yes |
 | `AddDmacHandler` | 0x003AF9B0 | 1 | no |
 | `iReferThreadStatus` | 0x003AFBB0 | 1 | no |
@@ -715,14 +715,14 @@ Calls to a platform function from a different library in the boot ELF, including
 
 | Name | Address | Calls from other libraries | Game calls it too |
 |---|---:|---:|---:|
-| `func_0039AAD8` (not identified, from mpeg.c) | 0x0039AAD8 | 4 | no |
-| `func_00399E40` (not identified) | 0x00399E40 | 1 | no |
+| `sceMpegAddCallback` | 0x0039AAD8 | 4 | no |
+| `sceMpegCreate` | 0x00399E40 | 1 | no |
 | `sceMpegInit` | 0x0039A8E8 | 1 | no |
 | `func_0039A998` (not identified) | 0x0039A998 | 1 | no |
 | `sceMpegGetPicture` | 0x0039A9A8 | 1 | no |
 | `sceMpegGetPictureRAW8` | 0x0039A9F0 | 1 | no |
 | `sceMpegGetPictureAbort` | 0x0039AA38 | 1 | no |
-| `func_0039AA48` (not identified, from mpeg.c) | 0x0039AA48 | 1 | no |
+| `sceMpegReset` | 0x0039AA48 | 1 | no |
 
 ### CRI ADX and Sofdec
 
@@ -735,7 +735,7 @@ Calls to a platform function from a different library in the boot ELF, including
 | `ADXT_SetOutputMono` | 0x0032BA30 | 2 | yes |
 | `func_0032E040` (not identified) | 0x0032E040 | 2 | no |
 | `AIXP_SetTrackVol` | 0x0032EC78 | 2 | no |
-| `fde_split` | 0x00322748 | 1 | no |
+| `fde_split` (not identified) | 0x00322748 | 1 | no |
 | `Forward33B658_325C60` (not identified) | 0x00325C60 | 1 | no |
 | `Forward33B670_325C78` (not identified) | 0x00325C78 | 1 | no |
 | `Obj3260_TrampVia0C_00337B30_D220` (not identified) | 0x00326220 | 1 | no |
@@ -988,6 +988,8 @@ These functions load and unload modules:
 | `cRelSys_unlinkNoFree` | 0x002BE8B0 | 2 |
 | `snInitDllSystem` | 0x00394D58 | 1 |
 | `snDllLoaded` | 0x00394DD8 | 2 |
+| `snDllUnload` | 0x00394F20 | 2 |
+| `snDllCacheFlush` | 0x00395180 | 0 |
 <!-- end loader -->
 
 The number of modules in the archive:

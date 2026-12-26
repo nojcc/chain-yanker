@@ -8,6 +8,7 @@
 #include "game/draw.h"
 #include "game/game.h"
 #include "godhand/cScrSpriteDraw.h"
+#include "godhand/drawPrim.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
 #include "ps2/libc.h"
@@ -107,8 +108,8 @@ void func_00307388(classFADE* self) {
     /* The original passes on the numbers from classFADE_start as they are. They're in sixteenths of a pixel, but the
      * next function takes pixels, so the rectangle ends up much larger than the screen. This one is as well, because a
      * wide picture has more on both sides. */
-    func_0015C928((float)D_003C1180 / 2.0f, (float)D_003C118C / 2.0f, (float)(0xFFFF - self->kind), FADE_WIDTH,
-                  FADE_HEIGHT, 0.0f, color, &config, (int)self->otMin, (int)self->otMax, 0);
+    func_0015C928((int)color, &config, (int)self->otMin, (int)self->otMax, 0, (float)D_003C1180 / 2.0f,
+                  (float)D_003C118C / 2.0f, (float)(0xFFFF - self->kind), FADE_WIDTH, FADE_HEIGHT, 0.0f);
 }
 
 /* A way to look at the game's fades: this starts the ones it uses most, to black and

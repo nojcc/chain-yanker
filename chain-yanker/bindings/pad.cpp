@@ -60,8 +60,8 @@ int scePadPortOpen(int port, int slot, void* data) {
     return 1;
 }
 
-/* scePadRead. Buttons are sent inverted: a clear bit is a held button. */
-int func_00397D20(int port, int slot, unsigned char* data) {
+/* Buttons are sent inverted: a clear bit is a held button. */
+int scePadRead(int port, int slot, unsigned char* data) {
     PadState state;
     int length;
     if (!IsConnected(port, slot) || !ReadPad(port, &state)) {

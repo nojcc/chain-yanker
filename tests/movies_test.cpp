@@ -424,7 +424,7 @@ int main(int, char**) {
     Ps2Host::AddFunction(kAllocate, reinterpret_cast<Ps2HostFunction>(Allocate));
     Ps2Host::AddFunction(kFree, reinterpret_cast<Ps2HostFunction>(Free));
     const float setup[8] = {59.94f};
-    func_003452D8(const_cast<float*>(setup));
+    mwPlyInitSfdFx(const_cast<float*>(setup));
     mwPlySetMallocFn(Ps2Host::PointerTo(kAllocate), Ps2Host::PointerTo(kFree), Ps2Host::PointerTo(kMemory));
     TestPackets();
     TestWhole();

@@ -46,7 +46,7 @@ static void TestPadFunctions() {
     CHECK(Ps2Host::UpdateWindow());
     CHECK(scePadGetState(0, 0) == 6);
     CHECK(scePadGetState(1, 0) == 0);
-    CHECK(func_00397D20(1, 0, data) == 0);
+    CHECK(scePadRead(1, 0, data) == 0);
     CHECK(scePadInfoMode(1, 0, 1, 0) == 0);
 
     SDL_Joystick* joystick = AttachGamepad();
@@ -59,7 +59,7 @@ static void TestPadFunctions() {
 
     // The pad starts in digital mode.
     CHECK(scePadInfoMode(0, 0, 1, 0) == 4);
-    CHECK(func_00397D20(0, 0, data) == 32);
+    CHECK(scePadRead(0, 0, data) == 32);
     CHECK(SameBytes(data, {0, 0x41, 0xFF, 0xFF}));
 
     CHECK(scePadInfoMode(0, 0, 4, -1) == 2);
@@ -67,7 +67,7 @@ static void TestPadFunctions() {
     CHECK(scePadSetMainMode(0, 0, 1, 3) == 1);
     CHECK(scePadGetReqState(0, 0) == 0);
     CHECK(scePadInfoMode(0, 0, 1, 0) == 7);
-    CHECK(func_00397D20(0, 0, data) == 32);
+    CHECK(scePadRead(0, 0, data) == 32);
     CHECK(SameBytes(data, {0, 0x73, 0xFF, 0xFF, 0x80, 0x80, 0x80, 0x80}));
 
     CHECK(scePadInfoPressMode(0, 0) == 1);
@@ -80,7 +80,7 @@ static void TestPadFunctions() {
     SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, SDL_JOYSTICK_AXIS_MIN);
     SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_RIGHTY, SDL_JOYSTICK_AXIS_MAX);
     CHECK(Ps2Host::UpdateWindow());
-    CHECK(func_00397D20(0, 0, data) == 32);
+    CHECK(scePadRead(0, 0, data) == 32);
     CHECK(data[18] >= 0x7F && data[18] <= 0x80);
     data[18] = 0;
     CHECK(SameBytes(data, {0, 0x79, 0x7F, 0xBE, 0x80, 0xFF, 0x00, 0x80, 0, 0xFF, 0, 0, 0, 0, 0xFF, 0}));
@@ -88,7 +88,7 @@ static void TestPadFunctions() {
     // A trigger that is barely touched isn't held.
     SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN + 0x0800);
     CHECK(Ps2Host::UpdateWindow());
-    CHECK(func_00397D20(0, 0, data) == 32);
+    CHECK(scePadRead(0, 0, data) == 32);
     CHECK(data[3] == 0xBF && data[18] == 0);
 
     // The second gamepad takes the second port, which goes back to digital mode

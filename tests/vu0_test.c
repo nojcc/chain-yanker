@@ -132,6 +132,27 @@ static void test_fpu(void) {
     FPU_CVT_W_S(f, f);
     FPU_MFC1(i, f);
     CHECK((unsigned int)i, 0x7FFFFFFFu);
+
+    CHECK(fpu_truncNonNeg(255.99f), 255);
+    CHECK(fpu_truncNonNeg(0.0f), 0);
+    CHECK(fpu_truncNonNeg(-0.5f), 0);
+    CHECK(fpu_truncNonNeg(-300.0f), 0);
+
+    f = -2.5f;
+    CHECK(ps2_float_bits(fpu_absInPlace(f)), 0x40200000u);
+    CHECK(ps2_float_bits(f), 0xC0200000u);
+    FPU_ABS_S(f);
+    CHECK(ps2_float_bits(f), 0x40200000u);
+    f = ps2_float_from_bits(NEG_ZERO);
+    FPU_ABS_S(f);
+    CHECK(ps2_float_bits(f), 0);
+
+    FPU_NOP_DIV_S(f, 1.0f, 3.0f);
+    CHECK(ps2_float_bits(f), 0x3EAAAAAAu); /* rounded to nearest it would end in B */
+    FPU_NOP_DIV_S(f, -7.0f, 2.0f);
+    CHECK(ps2_float_bits(f), 0xC0600000u);
+    FPU_NOP_DIV_S(f, 1.0f, 0.0f);
+    CHECK(ps2_float_bits(f), PS2_FLOAT_MAX);
 }
 
 static void test_load_and_store(void) {

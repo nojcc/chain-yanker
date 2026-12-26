@@ -311,7 +311,7 @@ static void Destroy(Movie* movie) {
 }
 
 // Starts the library. a0 begins with how many vertical blanks there are in a second.
-void func_003452D8(void* a0) {
+void mwPlyInitSfdFx(void* a0) {
     float rate;
     std::memcpy(&rate, a0, sizeof(rate));
     if (rate > 0) {

@@ -203,16 +203,16 @@ int func_003244C8(void* a0) {
     return handle != NULL ? handle->status : STATUS_DONE;
 }
 
-void StmMgr_start(void) {
-    STAND_IN(StmMgr_start);
+void ADXT_Init(void) {
+    STAND_IN(ADXT_Init);
 }
 
 void ADXT_Finish(void) {
     STAND_IN(ADXT_Finish);
 }
 
-void func_00325638(AdxmInitArg* arg) {
-    STAND_IN(func_00325638, ARG(arg));
+void ADXM_SetupThrd(AdxmInitArg* arg) {
+    STAND_IN(ADXM_SetupThrd, ARG(arg));
 }
 
 void ADXM_ShutdownThrd(void) {
@@ -240,8 +240,8 @@ void Obj3260_Tramp_00337C88_D208(void) {
     STAND_IN(Obj3260_Tramp_00337C88_D208);
 }
 
-void func_003290B8(void* p) {
-    STAND_IN(func_003290B8, ARG(p));
+void ADXPS2_SetupDvdFs(void* p) {
+    STAND_IN(ADXPS2_SetupDvdFs, ARG(p));
 }
 
 int ADXPS2_LoadFcacheDvd(void* p) {
@@ -270,8 +270,8 @@ void ADXT_SetOutputMono(int a0) {
     STAND_IN(ADXT_SetOutputMono, ARG(a0));
 }
 
-void ModuleStart_refCounted(void) {
-    STAND_IN(ModuleStart_refCounted);
+void AIXP_Init(void) {
+    STAND_IN(AIXP_Init);
 }
 
 void AIXP_Finish(void) {

@@ -7,7 +7,7 @@ PS2_BEGIN_DECLS
 
 int scePadInit(int mode);
 int scePadPortOpen(int port, int slot, void* data);
-int func_00397D20(int port, int slot, unsigned char* data);
+int scePadRead(int port, int slot, unsigned char* data);
 int scePadGetState(int port, int slot);
 int scePadGetReqState(int port, int slot);
 int scePadInfoMode(int port, int slot, int term, int offs);

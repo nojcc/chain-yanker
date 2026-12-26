@@ -121,6 +121,6 @@ void _InitSys(void) {
     STAND_IN(_InitSys);
 }
 
-void func_003B6820(int obj) {
-    STAND_IN(func_003B6820, ARG(obj));
+void Exit(int obj) {
+    STAND_IN(Exit, ARG(obj));
 }

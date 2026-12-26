@@ -63,10 +63,6 @@ enum { TEX_CORNERS = 0x10, TEX_BLEND = 0x40, TEX_CLAMP = 0x80 };
  * behind it. The port has it for corners on the screen only. This is where its packet has the value for TEST. */
 enum { POLY_FT4_TEST = 0x1A0 / 8 };
 
-/* A rectangle in one colour. */
-void func_0015C928(float x, float y, float z, float width, float height, float angle, unsigned int color,
-                   cScrTexCfg* cfg, int list, int priority, int startsInMiddle);
-
 #ifdef __cplusplus
 }
 #endif

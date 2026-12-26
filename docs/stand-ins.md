@@ -15,13 +15,13 @@ The VU0 math functions do the real calculations, the pad, memory card, thread an
 | cri | 56 | 5 | 51 | 0 |
 | sound-layer | 24 | 1 | 23 | 0 |
 | sde | 22 | 11 | 11 | 0 |
-| graphics | 18 | 3 | 13 | 2 |
+| graphics | 18 | 4 | 13 | 1 |
 | pad | 11 | 11 | 0 | 0 |
 | files | 11 | 0 | 9 | 2 |
 | sif | 13 | 1 | 11 | 1 |
 | kernel | 19 | 4 | 15 | 0 |
 | memcard | 17 | 0 | 0 | 17 |
-| **Total** | **217** | **51** | **144** | **22** |
+| **Total** | **217** | **52** | **144** | **21** |
 <!-- end summary -->
 
 - **Confirmed**: a header in the decompilation declares the function, and the stand-in's signature is the same.
@@ -33,7 +33,7 @@ The VU0 math functions do the real calculations, the pad, memory card, thread an
 
 `scripts/stand_ins.py` checks that every function the port needs has exactly one stand-in, that confirmed signatures match the decompilation's headers, that unconfirmed ones are marked and agree with its source files, and that `pointers.csv` lists every pointer in an unconfirmed signature. It fails if a signature stops matching. If the decompilation only renames a function or adds a header for it, the script prints a note.
 
-Some functions have a different name in the decompilation's code than in the list. Their headers define the listed name as a macro, so `sceOpen` compiles to `func_003B4220`, the name game code calls.
+Some functions have a different name in the decompilation's code than in the list. Their headers define the listed name as a macro, so `sceCdSearchFile` compiles to `func_00398B90`, the name game code calls.
 
 ## Pointers
 
@@ -79,7 +79,7 @@ The decompilation's code disagrees with these, or with itself:
 | `sceSifAllocIopHeap` | result | IOP address | certain | An address in IOP memory |
 | `func_003B5E50` | parameter 3 | pointer | certain | Dereferenced |
 | `sceSifLoadModule` | parameter 3 | pointer | certain | Dereferenced |
-| `func_003B6820` | parameter 1 | integer | certain | The exit status, passed to the kernel |
+| `Exit` | parameter 1 | integer | certain | The exit status, passed to the kernel |
 <!-- end changed -->
 
 These are unsettled:
@@ -194,7 +194,7 @@ The PS2 reads and decodes in the background. The port does it in `Forward33F690_
 
 | Function | Does |
 |---|---|
-| `func_003452D8`, `mwPlyFinishSfdFx` | Starts the library, with how many vertical blanks there are in a second, and ends it |
+| `mwPlyInitSfdFx`, `mwPlyFinishSfdFx` | Starts the library, with how many vertical blanks there are in a second, and ends it |
 | `mwPlySetMallocFn` | Sets where to get memory. The port only keeps the pictures there that the game has |
 | `mwPlyCalcWorkCprmSfd` | Returns 0: the port needs no other memory from the game |
 | `mwPlySetTimerCh` | Nothing: the port doesn't use the PS2's timers |
@@ -210,7 +210,7 @@ The other 10 still do nothing. They play a movie in a loop, change its brightnes
 
 ## Pad
 
-`scePadRead` is `func_00397D20` in the decompilation. It fills in the 32 bytes the PS2 library does:
+`scePadRead` fills in the 32 bytes the PS2 library does:
 
 | Byte | Contents |
 |---|---|

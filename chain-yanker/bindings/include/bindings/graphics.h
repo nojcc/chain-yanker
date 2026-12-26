@@ -6,8 +6,9 @@
 PS2_BEGIN_DECLS
 
 typedef struct sceDmaChan sceDmaChan;
+typedef struct sceGsDrawEnv1 sceGsDrawEnv1;
 
-PS2_UNCONFIRMED void func_00395058(void);
+PS2_UNCONFIRMED void sceGsResetPath(void);
 int sceGsSyncPath(int mode, int timeout);
 PS2_UNCONFIRMED int sceGsResetGraph(short mode, short inter, short omode, short ffmode);
 PS2_UNCONFIRMED int sceGsSyncV(int mode);
@@ -21,10 +22,10 @@ PS2_UNCONFIRMED int sceGsExecStoreImage(void* sp, void* dstaddr);
 PS2_UNCONFIRMED unsigned long long func_00396008(unsigned long long newMask);
 PS2_UNCONFIRMED void func_00396158(void* db, short psm, short w, short h, short ztest, short zpsm, short clear);
 PS2_UNCONFIRMED int sceGsSwapDBuff(void* db, int id);
-PS2_UNCONFIRMED void sceGsSetHalfOffset(void* draw, short centerx, short centery, short halfoff);
+void sceGsSetHalfOffset(sceGsDrawEnv1* draw, short centerx, short centery, short halfoff);
 PS2_UNCONFIRMED void func_003960D0(void* a0, short a1, short a2, short a3);
 PS2_UNCONFIRMED unsigned long long Tramp_GsGetIMR_3964A0(void);
-PS2_UNCONFIRMED int func_00397128(int mode);
+PS2_UNCONFIRMED int sceDmaReset(int mode);
 void sceDmaSend(sceDmaChan* chan, void* tag);
 int sceDmaSync(volatile sceDmaChan* chan, int mode, int timeout);
 

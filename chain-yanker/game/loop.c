@@ -55,7 +55,7 @@ void cDvd_cancelAll(cDvd* self);
 void func_0030B298(void);
 void func_0030B698(void);
 void func_0030B728(void);
-void func_0031DB50(void);
+void __main(void);
 void func_0030E568(int initialize, int priority);
 void func_0030ECF8(int keep);
 void ClearActorList_2C32C0(void* scenario);
@@ -154,7 +154,7 @@ int Game_Start(void) {
     if (!Game_LoadData()) {
         return 0;
     }
-    func_0031DB50();
+    __main();
     Game_PlaceChosenMovie();
     func_0030B298();
     if (D_00580D40.root == NULL) {

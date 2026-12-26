@@ -155,64 +155,6 @@ int func_002AC878(cIDBaseObj* self, float t, float* x, float* y, cIDBaseEnt* ent
     return 1;
 }
 
-static unsigned int Scale(unsigned int color, int shift, float scale) {
-    const int part = (int)((float)(color >> shift & 0xFF) * scale);
-    return part > 0 ? (unsigned int)part << shift : 0;
-}
-
-void* func_002C5EA8(cScrSpriteDraw* draw, void* tex, unsigned int color, int align, float x, float y, float w, float h,
-                    float angle, float u0, float v0, float u1, float v1, float scale) {
-    float right[2], down[2], start[2];
-    cScrVtx corners[4];
-    cScrTexCfg config;
-    unsigned long long* packet;
-    float c, s;
-    int i;
-    if (tex == NULL || align < ALIGN_MIDDLE || align > ALIGN_BOTTOM_RIGHT) {
-        return NULL;
-    }
-    c = capVu0Cos(angle);
-    s = capVu0Sin(angle);
-    w *= draw->scaleX;
-    h *= draw->scaleY;
-    right[0] = w * c;
-    right[1] = w * s;
-    down[0] = -h * s;
-    down[1] = h * c;
-    start[0] = x + draw->shiftX;
-    start[1] = y + draw->shiftY;
-    for (i = 0; i < 2; i++) {
-        if (align == ALIGN_MIDDLE) {
-            start[i] -= (right[i] + down[i]) * 0.5f;
-        }
-        if (align == ALIGN_TOP_RIGHT || align == ALIGN_BOTTOM_RIGHT) {
-            start[i] -= right[i];
-        }
-        if (align == ALIGN_BOTTOM_LEFT || align == ALIGN_BOTTOM_RIGHT) {
-            start[i] -= down[i];
-        }
-    }
-    for (i = 0; i < 4; i++) {
-        const float across = (float)(i & 1), along = (float)(i >> 1);
-        cScrVtx_set(&corners[i], start[0] + right[0] * across + down[0] * along,
-                    start[1] + right[1] * across + down[1] * along, draw->clip);
-        corners[i].x = corners[i].x * scale + D_003C1184 * (1.0f - scale) * 0.5f;
-    }
-    memset(&config, 0, sizeof(config));
-    config.mode = SCR_TEX_RECT;
-    config.u0 = u0;
-    config.v0 = v0;
-    config.u1 = u1;
-    config.v1 = v1;
-    color = Scale(color, 24, draw->alphaScale) | Scale(color, 16, draw->blueScale) | Scale(color, 8, draw->greenScale) |
-            Scale(color, 0, draw->redScale);
-    packet = Gp_draw_polyFT4(corners, color, 1, tex, 0, 0, &config, draw->colorNo, draw->fontNo);
-    if (packet != NULL) {
-        packet[POLY_FT4_TEST] = SCR_PKT_TAG; /* ignore the depth of what's behind it */
-    }
-    return packet;
-}
-
 /* Queues an entry's picture. */
 void cIDBase_transTex(cIDBaseObj* self, cIDBaseDraw* draw, cIDBaseEnt* ent) {
     void* tex = ent->tex;

@@ -7,14 +7,14 @@ Matched C and C++ that compiles with 4-byte pointers:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 1,910,244 / 1,967,136 (97.11%) | 8,751 / 9,498 (92.14%) | 3,918 / 4,098 (95.61%) |
-| - of which C++, which the port can't build yet | 56,444 / 1,967,136 (2.87%) | 46 / 9,498 (0.48%) | 42 / 4,098 (1.02%) |
-| - of which calls a function that isn't declared | 455,216 / 1,967,136 (23.14%) | 2,867 / 9,498 (30.19%) | 628 / 4,098 (15.32%) |
-| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,347,592 / 1,967,136 (68.51%) | 7,319 / 9,498 (77.06%) | 3,254 / 4,098 (79.40%) |
+| **Compiles** | 1,925,500 / 1,982,392 (97.13%) | 8,774 / 9,521 (92.15%) | 3,933 / 4,113 (95.62%) |
+| - of which C++, which the port can't build yet | 62,576 / 1,982,392 (3.16%) | 50 / 9,521 (0.53%) | 46 / 4,113 (1.12%) |
+| - of which calls a function that isn't declared | 455,540 / 1,982,392 (22.98%) | 2,868 / 9,521 (30.12%) | 628 / 4,113 (15.27%) |
+| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,350,668 / 1,982,392 (68.13%) | 7,332 / 9,521 (77.01%) | 3,259 / 4,113 (79.24%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 
-Decompilation commit `3d4c70b2143b`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
+Decompilation commit `91ec87584cb1`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
 <!-- end result -->
 
 ## What the numbers mean

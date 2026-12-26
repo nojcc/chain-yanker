@@ -58,7 +58,7 @@ cod/00126770.c cDvd_CheckWaitFrame
 cod/002c2138.c ClearActorList_2C32C0
 
 # Starting the game.
-cod/0031db50.c func_0031DB50
+cod/0031db50.c __main
 cod/0030e0.c func_0030E568 Set_bg_mode
 cod/0030b298.c func_0030B298
 cod/0030b698.c func_0030B698
@@ -118,7 +118,8 @@ cod/002bdf30.c func_002BDF30
 # The memory that what's drawn in a frame is described in.
 cod/0015b0c0.c func_0015B0C0
 
-# Matrices, for the rectangle that a fade draws.
+# The rectangle that a fade draws.
+cod/0015c928.c func_0015C928
 cod/00147728.c MtxInitRotVec
 
 # Debug text.
@@ -148,6 +149,7 @@ cod/002aa480.c cIDBase_linkParents
 cod/002aa6e0.c cIDBase_calcEntries
 cod/002ab2a0.c cIDBase_resetAnim
 cod/002c54e8.c cScrSpriteDraw_drawInit
+cod/002c5ea8.c func_002C5EA8
 
 # The animations of a layout: along a path, in size, turning, and between two colours.
 cod/002abc18.c func_002ABC18

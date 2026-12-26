@@ -19,8 +19,8 @@ unsigned int Ps2_VblankCount(void) {
     return sVblankCount;
 }
 
-void func_00395058(void) {
-    STAND_IN(func_00395058);
+void sceGsResetPath(void) {
+    STAND_IN(sceGsResetPath);
 }
 
 int sceGsSyncPath(int mode, int timeout) {
@@ -89,7 +89,7 @@ int sceGsSwapDBuff(void* db, int id) {
     return 0;
 }
 
-void sceGsSetHalfOffset(void* draw, short centerx, short centery, short halfoff) {
+void sceGsSetHalfOffset(sceGsDrawEnv1* draw, short centerx, short centery, short halfoff) {
     STAND_IN(sceGsSetHalfOffset, ARG(draw), ARG(centerx), ARG(centery), ARG(halfoff));
 }
 
@@ -102,8 +102,8 @@ unsigned long long Tramp_GsGetIMR_3964A0(void) {
     return 0;
 }
 
-int func_00397128(int mode) {
-    STAND_IN(func_00397128, ARG(mode));
+int sceDmaReset(int mode) {
+    STAND_IN(sceDmaReset, ARG(mode));
     return 0;
 }
 

@@ -12,8 +12,8 @@ int sceCdSync(int mode) {
     return 0;
 }
 
-int func_00399008(int a0) {
-    STAND_IN(func_00399008, ARG(a0));
+int sceCdInit(int a0) {
+    STAND_IN(sceCdInit, ARG(a0));
     return 0;
 }
 
@@ -32,8 +32,8 @@ int func_003999A8(void) {
     return 0;
 }
 
-int func_00399BD8(int media) {
-    STAND_IN(func_00399BD8, ARG(media));
+int sceCdMmode(int media) {
+    STAND_IN(sceCdMmode, ARG(media));
     return 0;
 }
 

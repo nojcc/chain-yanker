@@ -29,7 +29,6 @@ static const short kPlaceCounts[LIST_COUNT] = {2, 16, 1024, 6, 13, 1024, 9, 2, 3
 static Shape* sPlaces[PLACE_COUNT];
 static int sIsPartLeftOut; /* lists 1 to 3 aren't drawn */
 
-void MtxInitRotVec(float* matrix, const void* angles, unsigned char order);
 char* PostInc_D_00566E10_0015B0F0_15B0F0(int size);
 
 /* This one only calls the other. */
@@ -237,28 +236,4 @@ void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, int 
     SetBlend(shape, GS_SET_ALPHA(0, 1, 0, 1, 0x80));
     Game_QueueShape(shape, list, (unsigned int)priority);
     return packet;
-}
-
-/* Queues a rectangle around a place on the screen, turned by an angle. The width and the height are from the middle to
- * an edge. */
-void func_0015C928(float x, float y, float z, float width, float height, float angle, unsigned int color,
-                   cScrTexCfg* cfg, int list, int priority, int startsInMiddle) {
-    /* The original does this for a television of 640 by 480. */
-    const float scaleX = (float)D_003C1180 / 640.0f / (448.0f / 480.0f);
-    const float scaleY = D_00586B88;
-    const float left = startsInMiddle & 1 ? 0.0f : -width;
-    float corners[4][4] = {
-        {left, -height, z, 1.0f}, {width, -height, z, 1.0f}, {left, height, z, 1.0f}, {width, height, z, 1.0f}};
-    float matrix[4][4];
-    const float turn[4] = {0.0f, 0.0f, angle, 1.0f};
-    int i;
-    MtxInitRotVec(matrix[0], turn, 0);
-    for (i = 0; i < 4; i++) {
-        float turned[4];
-        sceVu0ApplyMatrix(turned, matrix, corners[i]);
-        corners[i][0] = turned[0] * scaleX + x;
-        corners[i][1] = turned[1] * scaleY + y;
-        corners[i][2] = turned[2];
-    }
-    Gp_draw_poly4(corners, (int)color, 1, cfg, list, priority);
 }
