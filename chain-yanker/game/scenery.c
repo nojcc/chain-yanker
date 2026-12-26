@@ -20,6 +20,8 @@
 
 /* Bits of a record's flags that the decompilation doesn't name, about what its pixels hide. */
 enum {
+    RECORD_PULSES_FAST = 0x40,
+    RECORD_BLINKS = 0x80, /* it's either on or off, with nothing between */
     RECORD_TURNS_TEXTURE = 0x10000,
     RECORD_ONLY_SOLID = 0x20000,
     RECORD_TEXTURE_FOLLOWS_CAMERA = 0x80000,
@@ -49,7 +51,7 @@ enum { MODEL_ON_SCREEN = 0x80000, MODEL_SKIPPED = 0x8000, MODEL_NOT_YET_DRAWN = 
 enum { WORK_FAR_AWAY = 0x100000, WORK_ALL_VISIBLE = 0x20000000, WORK_NO_FOG = 0x1000 };
 
 /* An object's bits[0], from its record */
-enum { SCENERY_TURNS = 0x10000000 };
+enum { SCENERY_TURNS = 0x10000000, SCENERY_KEEPS_COLOR = 0x40000000 };
 
 enum { LIST_SOLID = 1, LIST_SORTED = 2, SOLID_PRIORITY = 13, LAST_PRIORITY = 0x3FE };
 
@@ -67,6 +69,7 @@ int cBoundingBox(cBox* box);
 void cBoundingBox__dtor(cBox* box, int mode);
 void cModel_addMesh(cModel* self, cModelNode* node, cBox* box);
 void cModel_calcParts(cModel* self);
+void cParts_setRotationOrder(void* self, int order);
 cModelNode* cModel_getMeshPtr(cModel* self, int n);
 void func_00148F50(cModelNode* node, struct cMeshData** data, cBox* box); /* its box, from places in shorts */
 void func_0031D2B8(int mesh, int unused);
@@ -144,12 +147,6 @@ static void LogMissing(const objScroll* self, const SceneryRecord* record, const
     LogFlag(record, RECORD_IS_PAIRED, "scenery in the list of func_0031D2B8");
     LogFlag(record, CMODEL_MESH_SPECIAL, "scenery for the special pass, such as water");
     LogFlag(record, CMODEL_MESH_FAR, "simpler scenery for what is far away");
-    if (self->bits[0] & SCENERY_TURNS) {
-        Room_LogMissing("scenery that turns by itself");
-    }
-    if (record->pulseSpeed != 0 && record->pulseSize != 0) {
-        Room_LogMissing("scenery with colours that pulse");
-    }
     switch (record->kinds >> 4) {
     case 0:
     case 2:
@@ -244,12 +241,46 @@ void VecRotVec(float* to, float* from, float* rotation, int order) {
     sceVu0ApplyMatrix(to, matrix, from);
 }
 
-/* Goes on with a part of the scenery. The original also turns some parts by themselves, lets colours pulse, makes the
- * scenery darker during some attacks, and has a special pass. */
+/* Turns a part by its speed, an angle around each axis. */
+static void Turn(objScroll* self) {
+    const float rate = D_007474A0.timeScale * D_00754C38.unk10;
+    self->rot.x += self->startRot.x * rate;
+    self->rot.y += self->startRot.y * rate;
+    self->rot.z += self->startRot.z * rate;
+    Adjust_theta_vec(&self->rot.x);
+    cParts_setRotationOrder(self, 4);
+    if (!(self->objFlags & MODEL_NOT_YET_DRAWN)) {
+        cModel_calcParts((cModel*)self);
+    }
+}
+
+/* Lets a part's colour go up and down between black and as much of its own as the record says. */
+static void Pulse(objScroll* self, const SceneryRecord* record) {
+    const float pi = 3.1415927f;
+    const float half = record->pulseSize / 255.0f * 0.5f;
+    const float time = (float)(unsigned int)D_007474A0.frame * (record->flags & RECORD_PULSES_FAST ? 1.0f : 0.0625f);
+    float part = record->pulseSpeed * 0.00390625f;
+    part = capVu0Cos(Adjust_theta(((part + part) * pi - pi) * time)) * half + half;
+    part = part < 0.0f ? 0.0f : part < 1.0f ? part : 1.0f;
+    if (record->flags & RECORD_BLINKS) {
+        part = part >= 0.5f ? 1.0f : 0.0f;
+    }
+    self->unk310.x = self->unk310.y = self->unk310.z = part;
+}
+
+/* Goes on with a part of the scenery. The original also makes the scenery darker during some attacks, and has a special
+ * pass. */
 void func_00318B58(objScroll* self) {
+    const SceneryRecord* record = (const SceneryRecord*)self->set;
     memcpy(&self->tint, &self->unk310, 3 * sizeof(float));
     func_00319970(self);
     self->alphaA = 0xFF;
+    if (self->bits[0] & SCENERY_TURNS) {
+        Turn(self);
+    }
+    if (!(self->bits[0] & SCENERY_KEEPS_COLOR) && record->pulseSpeed != 0 && record->pulseSize != 0) {
+        Pulse(self, record);
+    }
 }
 
 static void DrawQueuedMesh(const Queued* item) {

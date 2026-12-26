@@ -62,13 +62,15 @@ A room's file has a pack with the models of its scenery and their textures. [For
 
 Each frame, `MoveObj` calls each object's method for moving, which is `func_00318B58` for scenery. `ObjTrans` calls the one for drawing, `cModel_Trans`. It leaves out what is hidden or too far away, makes what is almost too far away see-through, and queues the rest in the same [lists](#drawing) as the shapes. Meshes that hide what is behind them come first, and those that mix with it are drawn from the farthest to the nearest.
 
+`func_00318B58` moves the textures of water and clouds, turns parts such as a windmill's sails, and lets the colours of others pulse or blink.
+
 After the camera has moved, `ForwardListEntries_2C5470` goes through the parts that depend on it. Some turn to face the camera, either all the way or only around the vertical, such as a moon or the glow of a lamp. Others lie on a surface, such as a poster on a wall. They're lifted off it by a hundredth of the distance to the camera, so that they don't flicker into it.
 
 `D_00450CE8` in the executable says which function is which method. `Game_LoadData` checks that the ones that the port calls are what it expects.
 
 `game/scenery.c` has the functions without matching C code, and those that make packets. This is what it leaves out:
 
-- Parts that turn by themselves, textures that turn, and colours that pulse. Two ways of blending.
+- Textures that turn, and two ways of blending.
 - The dark scenery during some attacks.
 - Whether a part is in front of the camera. The original's camera has three more matrices for that. The renderer leaves out the triangles that aren't in the picture, and a wide picture shows more than the original's.
 - Meshes that bend, and lights that shine from a place.

@@ -35,6 +35,8 @@ struct Part {
     int fog, blend;
     float speed = 0;
     float width = 1, angle = 0; // around z
+    float turn = 0;             // in degrees for each frame, around z too
+    int pulse = 0;              // the speed, and in the high byte how far it goes
 };
 
 // Every part is a square of 4 by 4.
@@ -49,8 +51,12 @@ static const Part kParts[] = {
     {-20, 0, 30, kPlain, 1, 0x4000000, 0, 0}, // faces the camera
     {0, 0, 30, kPlain, 1, 0x2000000, 0, 0},   // the same, but stays upright
     {20, 0, 30, kPlain, 1, 0x20, 0, 0},       // is lifted
+    {40, 0, 30, kPlain, 1, 0, 0, 0, 0, 1, 0.5f, 10},
+    // Two with a pulse of a quarter of its way for each frame. The second is either on or off.
+    {60, 0, 30, kPlain, 1, 0x40, 0, 0, 0, 1, 0, 0, 0xFFC0},
+    {80, 0, 30, kPlain, 1, 0x40 | 0x80, 0, 0, 0, 1, 0, 0, 0x80C0},
 };
-constexpr uint32_t kFacing = 6, kUpright = 7, kLifted = 8;
+constexpr uint32_t kFacing = 6, kUpright = 7, kLifted = 8, kTurning = 9, kPulsing = 10, kBlinking = 11;
 constexpr uint32_t kPartCount = std::size(kParts);
 
 static Picture sPicture;
@@ -75,6 +81,8 @@ static Bytes MakeScenery() {
         Put32(&model, record + 0x30, Float(part.z));
         Put32(&model, record + 0x3C, static_cast<uint32_t>(part.fog | part.blend << 4) | Half(part.speed) << 16);
         Put32(&model, record + 0x44, Float(100)); // how far away it's drawn
+        Put32(&model, record + 0x48, static_cast<uint32_t>(part.pulse) << 16);
+        Put32(&model, record + 0x54, Float(part.turn));
     }
     const std::vector<Bytes> textures = {MakeHalves(0x80286496, 0x80286496), MakeHalves(0x80402000, 0x80402000),
                                          MakeHalves(0x800000FF, 0x8000FF00)};
@@ -216,6 +224,35 @@ static void TestFacing() {
     CHECK(Faces(kUpright, 0, 0, -1) && IsAt(kLifted, 20, 0, 30));
 }
 
+static void TestTurning() {
+    const float before = PartOf(kTurning).rot.z;
+    RunFrames(3);
+    const objScroll& part = PartOf(kTurning);
+    CHECK(std::abs(part.rot.z - before - 30 * 3.14159265f / 180) < 1e-4f && part.rot.x == 0 && part.rot.y == 0);
+    CHECK(std::abs(part.mtx[0] - std::cos(part.rot.z)) < 1e-4f && std::abs(part.mtx[1] - std::sin(part.rot.z)) < 1e-4f);
+}
+
+static void TestPulsing() {
+    cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
+    camera.eye = {60, 0, 40, 1};
+    camera.target = {60, 0, 30, 1};
+    const float parts[] = {1, 0.5f, 0, 0.5f}; // of its own colour
+    for (int i = 0; i < 8; i++) {
+        RunFrames(1);
+        // The next frame takes what one works out, and its lists are drawn in the one after that.
+        const int step = D_007474A0.frame & 3;
+        const float drawn = parts[(step + 2) & 3];
+        CHECK(std::abs(PartOf(kPulsing).unk310.x - parts[step]) < 1e-4f &&
+              PartOf(kPulsing).tint.x == PartOf(kPulsing).tint.z);
+        if (i > 1) {
+            CHECK(Is(0, 0, static_cast<uint32_t>(0x40 * drawn) << 16 | static_cast<uint32_t>(0x20 * drawn) << 8));
+        }
+        if (step % 2 == 0) {
+            CHECK(PartOf(kBlinking).unk310.y == (step == 0 ? 1 : 0)); // it goes up to 0.502
+        }
+    }
+}
+
 int main(int, char**) {
     if (!StartPs2()) {
         return 1;
@@ -253,6 +290,8 @@ int main(int, char**) {
     TestPicture();
     TestMoves();
     TestFacing();
+    TestTurning();
+    TestPulsing();
 
     // The room again, after a restart.
     const unsigned left = FreeSize();
