@@ -1,4 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
+# Names a library only once for a linker that doesn't need it twice. Apple's warns about that.
+if(POLICY CMP0156)
+    cmake_policy(SET CMP0156 NEW)
+endif()
 
 project(ChainYanker VERSION 0.1.0 LANGUAGES C CXX)
 
