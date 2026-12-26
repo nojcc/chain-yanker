@@ -52,6 +52,9 @@ int Title_Start(void);
 /* Goes on to the next frame, and queues its pictures. */
 void Title_Move(void);
 
+/* Leaves for a new game in a room, at one of its places. Every file of the startup has to be there. */
+void Title_StartGame(int room, int number);
+
 #ifdef __cplusplus
 }
 #endif

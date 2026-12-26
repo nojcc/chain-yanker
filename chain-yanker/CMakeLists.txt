@@ -178,6 +178,7 @@ add_translated_library(game-port
         game/sound_effects.c
         game/text.c
         game/title.c
+        tools/room_tools.c
     BRIDGE game-bridge
     # Most files need only some of the functions that a header defines.
     ${GAME_OPTIONS} -Wall -Wextra -Wno-unused-function -Wno-unused-parameter)
@@ -284,6 +285,7 @@ if(BUILD_TESTING)
     add_game_test(game-text-test 30)
     add_game_test(game-scenery-test 60)
     add_game_test(game-screen-test 120)
+    add_game_test(room-tools-test 60)
     add_game_test(sound-driver-test 30)
     add_game_test(title-test 120)
     # Skipped without a graphics card that can do it.

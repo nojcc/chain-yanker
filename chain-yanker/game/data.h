@@ -32,6 +32,9 @@ extern char D_00450540[GAME_TEXT_SIZE], D_0044AD58[GAME_TEXT_SIZE];
  * called in it. MoveObj: the line that it prints. */
 extern char D_00450EC0[GAME_TEXT_SIZE], D_0044AD60[GAME_TEXT_SIZE], D_00450AF8[GAME_TEXT_SIZE];
 
+/* func_002A5EC0: what the lists of enemies and objects are called in it. */
+extern char D_0044AD68[GAME_TEXT_SIZE], D_0044AD70[GAME_TEXT_SIZE];
+
 /* func_0031D1B0: what the scenery is called in a room's file, and inside of that its textures, in either of two
  * formats, and its models. */
 extern char D_00450EF0[GAME_TEXT_SIZE], D_00450EF8[GAME_TEXT_SIZE], D_00450F00[GAME_TEXT_SIZE],

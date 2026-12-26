@@ -21,7 +21,10 @@ typedef struct SceneryRecord {
     unsigned char kinds; /* 0x3C the kind of fog, and in the high half how it's blended */
     char unk3D[6];
     unsigned char layer; /* 0x43 */
-    char unk44[0x2C];
+    char unk44[6];
+    unsigned char pulseSpeed; /* 0x4A */
+    unsigned char pulseSize;  /* 0x4B */
+    char unk4C[0x24];
 } SceneryRecord; /* 0x70 */
 
 /* The scenery's method table. Its entries say which of the functions below does what. */

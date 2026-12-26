@@ -234,6 +234,7 @@ inline std::string RoomFile(int room) {
     return path;
 }
 constexpr const char* kSizesTag = "NUM";
+constexpr const char *kEnemiesTag = "EN", *kObjectsTag = "OB";
 // And what its scenery is called, the textures and the models in that, and its lights.
 constexpr const char* kSceneryTag = "ALL";
 constexpr const char* kTexturesTag = "PIC";
@@ -363,6 +364,8 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
                             0x00112260, 0x00112270, 0x00112280, 1, 0xFFFF})},
         {0x00450EC0, Text("area%x/%x-%02x.r")},
         {0x0044AD60, Text(kSizesTag)},
+        {0x0044AD68, Text(kEnemiesTag)},
+        {0x0044AD70, Text(kObjectsTag)},
         {0x00450AF8, Text("f%d")},
         {0x003C3B60, Words(TextColors())},
         {0x00450EF0, Text(kSceneryTag)},

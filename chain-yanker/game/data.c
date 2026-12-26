@@ -114,7 +114,8 @@ static int IsExpected(void) {
         /* FileNameFromObjId: the folder for each kind of object. func_0030D5C8: the objects it loads */
         AreTexts(D_003C3BF8, OBJECT_KIND_COUNT) && AreObjects(D_003C3CC4) &&
         /* The rooms, the path of a room's file, and what the sizes of its lists are called in it */
-        AreRooms(D_003C26C0) && IsFormat(D_00450EC0, 3) && IsText(D_0044AD60) &&
+        AreRooms(D_003C26C0) && IsFormat(D_00450EC0, 3) && IsText(D_0044AD60) && IsText(D_0044AD68) &&
+        IsText(D_0044AD70) &&
         /* The scenery and the light in a room's file, and the camera */
         IsText(D_00450EF0) && IsText(D_00450EF8) && IsText(D_00450F00) && IsText(D_00450F08) && AreSceneryMethods() &&
         IsText(D_0044D248) && IsText(D_0044D258) && IsText(D_0044D260) && IsText(D_0044D268) && AreCameraMethods() &&

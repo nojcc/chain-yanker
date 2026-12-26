@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "game/data.h"
+#include "game/room.h"
 #include "godhand/gameWork.h"
 #include "ps2/libc.h"
 
@@ -22,6 +23,9 @@ int LightData_Load(cWorldLightBlob4* header) {
     int i;
     if (data == NULL || strcmp(data, D_0044D250) == 0) {
         return 0;
+    }
+    if (SearchData(D_007474A0.pack, D_0044D260, 0) != NULL) {
+        Room_LogMissing("fog that depends on the place");
     }
     memcpy(header, data, sizeof(*header));
     if (strncmp(data, D_0044D258, sizeof(*header)) != 0) {

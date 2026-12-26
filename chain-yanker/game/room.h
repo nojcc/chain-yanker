@@ -36,6 +36,10 @@ void func_002A5EC0(cGame* self);
 /* Gives a room its functions. */
 void func_002BE708(void* modules, int room);
 
+/* Logs that the current room uses something that the port doesn't have yet: once for each room and each text, which
+ * has to be a string literal. */
+void Room_LogMissing(const char* what);
+
 #ifdef __cplusplus
 }
 #endif

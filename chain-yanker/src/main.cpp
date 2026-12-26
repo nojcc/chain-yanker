@@ -17,12 +17,14 @@
 #include "game/game.h"
 #include "platform/platform.h"
 #include "ps2/translated.h"
+#include "tools/room_tools.h"
 
 static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [--game PATH] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
                  "       %*s [--renderer gpu|processor] [--resolution 1-4] [--aspect WIDTH:HEIGHT]\n"
                  "       %*s [--save-image FILE] [--movie 1-6] [--debug-text] [--fades]\n"
+                 "       %*s [--room NUMBER] [--place NUMBER] [--free-camera] [--camera X,Y,Z,TURN,TILT]\n"
                  "       %*s [--list-calls] [--strict]\n"
                  "       %s --set-game PATH [--config FILE]\n"
                  "  --set-game PATH    save where your copy of the game is, an .iso file or a folder, then quit\n"
@@ -31,18 +33,25 @@ static int Usage(const char* program) {
                  "  --renderer NAME    draw with the graphics card (gpu) or the processor\n"
                  "  --resolution 1-4   draw in this many times the PS2's resolution\n"
                  "  --aspect W:H       the shape of the picture, from 4:3 to 4:1\n"
-                 "  --headless         run without a window or sound hardware\n"
+                 "  --headless         run without a window or sound hardware, and draw with the processor unless\n"
+                 "                     --renderer gpu is there too\n"
                  "  --log-input        print what the keyboard and gamepads do\n"
                  "  --frames COUNT     quit after COUNT frames\n"
                  "  --save-image FILE  save what the window shows as a PNG file before quitting\n"
                  "  --movie 1-6        play this one of the game's movies at the start\n"
+                 "  --room NUMBER      open this room in place of the title screen, such as 100. --frames counts\n"
+                 "                     from there\n"
+                 "  --place NUMBER     start at this one of the room's places, from 0\n"
+                 "  --free-camera      fly the camera with the first pad\n"
+                 "  --camera X,Y,Z,TURN,TILT\n"
+                 "                     the same, from this place and with these angles in degrees\n"
                  "  --debug-text       show the text that the game prints for its developers\n"
                  "  --fades            fade a coloured screen to black and back, over and over\n"
                  "  --list-calls       print the functions that aren't in the port yet when the game calls them, and\n"
                  "                     the calls to PS2 functions that do nothing yet before quitting\n"
                  "  --strict           stop at the first of those calls\n",
                  program, static_cast<int>(std::strlen(program)), "", static_cast<int>(std::strlen(program)), "",
-                 static_cast<int>(std::strlen(program)), "", program);
+                 static_cast<int>(std::strlen(program)), "", static_cast<int>(std::strlen(program)), "", program);
     return 2;
 }
 
@@ -93,14 +102,17 @@ static bool SetVideo(VideoOptions options, const std::string& config, std::strin
 }
 
 int main(int argc, char** argv) {
-    bool listCalls = false, showsDebugText = false, repeatsFades = false;
-    int movie = 1;
+    bool isHeadless = false, listCalls = false, showsDebugText = false, repeatsFades = false;
+    int movie = 1, place = 0;
+    long room = -1;
+    bool isFlying = false, isPlaced = false;
+    float view[5] = {};
     std::string game, newGame, config, image;
     VideoOptions video;
     long frames = 0;
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--headless") == 0) {
-            Ps2Host::RunHeadless();
+            isHeadless = true;
         } else if (std::strcmp(argv[i], "--log-input") == 0) {
             Ps2Host::LogInput(true);
         } else if (std::strcmp(argv[i], "--debug-text") == 0) {
@@ -132,6 +144,27 @@ int main(int argc, char** argv) {
                 return Usage(argv[0]);
             }
             movie = number[0] - '0';
+        } else if (std::strcmp(argv[i], "--room") == 0 && i + 1 < argc) {
+            // As in the names of the rooms' files, which are hexadecimal
+            char* end;
+            room = std::strtol(argv[++i], &end, 16);
+            if (*end != '\0' || end == argv[i] || room < 0 || room >= 0xFFFF) {
+                return Usage(argv[0]);
+            }
+        } else if (std::strcmp(argv[i], "--place") == 0 && i + 1 < argc) {
+            char rest;
+            if (std::sscanf(argv[++i], "%d%c", &place, &rest) != 1 || place < 0 || place > 0xFF) {
+                return Usage(argv[0]);
+            }
+        } else if (std::strcmp(argv[i], "--free-camera") == 0) {
+            isFlying = true;
+        } else if (std::strcmp(argv[i], "--camera") == 0 && i + 1 < argc) {
+            char rest;
+            if (std::sscanf(argv[++i], "%f,%f,%f,%f,%f%c", &view[0], &view[1], &view[2], &view[3], &view[4], &rest) !=
+                5) {
+                return Usage(argv[0]);
+            }
+            isPlaced = true;
         } else if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             char* end;
             frames = std::strtol(argv[++i], &end, 10);
@@ -148,6 +181,9 @@ int main(int argc, char** argv) {
 
     if (config.empty()) {
         config = Copy::DefaultConfigPath();
+    }
+    if (isHeadless) {
+        Ps2Host::RunHeadless(video.renderer == "gpu");
     }
     std::string error;
     if (!newGame.empty()) {
@@ -172,6 +208,15 @@ int main(int argc, char** argv) {
     Game_ChooseMovie(movie);
     Game_ShowDebugText(showsDebugText);
     Game_RepeatFades(repeatsFades);
+    if (room >= 0) {
+        RoomTools_OpenRoom(static_cast<int>(room), place);
+    }
+    if (isFlying) {
+        RoomTools_UseFreeCamera();
+    }
+    if (isPlaced) {
+        RoomTools_PlaceCamera(view[0], view[1], view[2], view[3], view[4]);
+    }
     // Next to the settings, so that each settings file has its own saves.
     const std::string cards = config.substr(0, config.find_last_of("/\\") + 1) + "memory-cards";
     Ps2Host::SetMemoryCardFolder(cards.c_str());
@@ -183,7 +228,8 @@ int main(int argc, char** argv) {
         worked = Game_Start();
     }
     if (worked) {
-        for (long frame = 1; Ps2Host::UpdateWindow() && (frames == 0 || frame <= frames); frame++) {
+        for (long frame = 0; Ps2Host::UpdateWindow() && (frames == 0 || frame < frames);) {
+            frame += RoomTools_Step();
             Game_RunFrame();
         }
         worked = image.empty() || Ps2Host::SaveWindowImage(image.c_str());

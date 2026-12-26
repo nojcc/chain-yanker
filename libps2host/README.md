@@ -58,7 +58,7 @@ The colours of a mesh follow its surface, as its texture does. The console chang
 `SetVideo` chooses what draws, before `OpenWindow`:
 
 - **A graphics card**, if there is one that can do it.
-- **The processor** if there isn't, and in a program that runs headless. It's slow in high resolutions.
+- **The processor** if there isn't, and in a program that runs headless, unless that asks for the card. It's slow in high resolutions.
 
 Both can draw in up to 4 times the resolution that a program asks for, and in every shape from 4 by 3 to 4 by 1. The places in a picture stay the same: a wider one has more on both sides of them.
 

@@ -45,7 +45,7 @@ A room starts in these steps:
 3. `System_initPools` reads from that file how many objects the room needs, and makes the lists and the heaps for them.
 4. Each part of the game takes what it needs from the file.
 
-`cGame_gameLoop` then calls `Move` and `Trans` for each frame. `Move` steps every part of the game in turn, the objects and the room's own function among them. `Trans` draws. Most of what they call is empty in the port, so a room only has its [scenery](#scenery) and what its own function shows.
+`cGame_gameLoop` then calls `Move` and `Trans` for each frame. `Move` steps every part of the game in turn, the objects and the room's own function among them. `Trans` draws. Most of what they call is empty in the port, so a room only has its [scenery](#scenery) and what its own function shows. When a room's file asks for something that the port doesn't have, `Room_LogMissing` logs it, once for each kind.
 
 `func_002A5EC0` is in `game/room.c`, with two things that the original doesn't have:
 
@@ -66,7 +66,7 @@ Each frame, `MoveObj` calls each object's method for moving, which is `func_0031
 
 `game/scenery.c` has the functions without matching C code, and those that make packets. This is what it leaves out:
 
-- Parts that turn by themselves or towards the camera, textures that turn, and colours that pulse. The port logs when a room has one of the first three or the special pass.
+- Parts that turn by themselves or towards the camera, or that are lifted off the surface they lie on. Textures that turn, and colours that pulse. Two ways of blending.
 - The dark scenery during some attacks.
 - Whether a part is in front of the camera. The original's camera has three more matrices for that. The renderer leaves out the triangles that aren't in the picture, and a wide picture shows more than the original's.
 - Meshes that bend, and lights that shine from a place.

@@ -10,6 +10,7 @@
 #include "game/layout.h"
 #include "game/pad.h"
 #include "game/lights.h"
+#include "game/room.h"
 #include "godhand/cCamera.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
@@ -18,9 +19,13 @@
 
 /* Bits of a record's flags that the decompilation doesn't name, about what its pixels hide. */
 enum {
-    RECORD_SPINS_TEXTURE = 0x10000,
+    RECORD_IS_LIFTED = 0x20, /* towards the camera, off the surface that it lies on */
+    RECORD_TURNS_TEXTURE = 0x10000,
     RECORD_ONLY_SOLID = 0x20000,
-    RECORD_FACES_CAMERA = 0x80000,
+    RECORD_TEXTURE_FOLLOWS_CAMERA = 0x80000,
+    RECORD_IS_PAIRED = 0x400000,
+    RECORD_FACES_CAMERA_UPRIGHT = 0x2000000,
+    RECORD_FACES_CAMERA = 0x4000000,
     RECORD_HIDES_NOTHING = 0x4000,
     RECORD_SWINGS_U = 0x800,
     RECORD_SWINGS_V = 0x400,
@@ -44,6 +49,9 @@ enum { MODEL_ON_SCREEN = 0x80000, MODEL_SKIPPED = 0x8000, MODEL_NOT_YET_DRAWN = 
 
 /* Bits of the game work's flags. */
 enum { WORK_FAR_AWAY = 0x100000, WORK_ALL_VISIBLE = 0x20000000, WORK_NO_FOG = 0x1000 };
+
+/* An object's bits[0], from its record */
+enum { SCENERY_TURNS = 0x10000000 };
 
 enum { LIST_SOLID = 1, LIST_SORTED = 2, SOLID_PRIORITY = 13, LAST_PRIORITY = 0x3FE };
 
@@ -125,6 +133,47 @@ void func_00319CC0(void* self, int program) {
     (void)program;
 }
 
+static void LogFlag(const SceneryRecord* record, int flags, const char* what) {
+    if (record->flags & flags) {
+        Room_LogMissing(what);
+    }
+}
+
+/* Logs what a record asks for and the port doesn't draw. */
+static void LogMissing(const objScroll* self, const SceneryRecord* record, const cMeshData* data) {
+    LogFlag(record, RECORD_FACES_CAMERA | RECORD_FACES_CAMERA_UPRIGHT, "scenery that turns towards the camera");
+    LogFlag(record, RECORD_IS_LIFTED, "scenery that is lifted off the surface behind it");
+    LogFlag(record, RECORD_TURNS_TEXTURE, "textures that turn");
+    LogFlag(record, RECORD_TEXTURE_FOLLOWS_CAMERA, "textures that follow the camera");
+    LogFlag(record, RECORD_IS_PAIRED, "scenery in the list of func_0031D2B8");
+    LogFlag(record, CMODEL_MESH_SPECIAL, "scenery for the special pass, such as water");
+    LogFlag(record, CMODEL_MESH_FAR, "simpler scenery for what is far away");
+    if (self->bits[0] & SCENERY_TURNS) {
+        Room_LogMissing("scenery that turns by itself");
+    }
+    if (record->pulseSpeed != 0 && record->pulseSize != 0) {
+        Room_LogMissing("scenery with colours that pulse");
+    }
+    switch (record->kinds >> 4) {
+    case 0:
+    case 2:
+    case 5:
+    case 6:
+        break;
+    case 1:
+        Room_LogMissing("scenery that makes the picture stand out from its own colour");
+        break;
+    case 4:
+        Room_LogMissing("scenery that the picture is added to by its opacity");
+        break;
+    default:
+        Room_LogMissing("scenery with a way of blending that isn't known");
+    }
+    if (data->num >= 2) {
+        Room_LogMissing("scenery that bends");
+    }
+}
+
 /* Makes one object from its record. */
 void func_0031D3D0(const SceneryRecord* record, int mesh, int index, unsigned char isPacked) {
     const int flags = (isPacked ? 0x2000000 : 0) | 0x1000 | CMODEL_NODE_BACK;
@@ -155,6 +204,7 @@ void func_0031D3D0(const SceneryRecord* record, int mesh, int index, unsigned ch
     Adjust_theta_vec(&self->rot.x);
     CVCALL_FN(self, SCENERY_START, int (*)(void*))(CVCALL_THIS(self, SCENERY_START));
     cModel_calcParts((cModel*)self);
+    LogMissing(self, record, (const cMeshData*)mesh);
     if (self->bits[0] & 0x20000000) {
         cObjPtrArrayWrapper_pushBack(&D_00754C50, self);
     }
@@ -193,11 +243,6 @@ void func_00319970(objScroll* self) {
 /* Goes on with a part of the scenery. The original also turns some parts by themselves or towards the camera, lets
  * colours pulse, makes the scenery darker during some attacks, and has a special pass. */
 void func_00318B58(objScroll* self) {
-    static int isLogged;
-    if ((self->set->u.flags & (RECORD_SPINS_TEXTURE | RECORD_FACES_CAMERA | CMODEL_MESH_SPECIAL)) && !isLogged) {
-        isLogged = 1;
-        Ps2_LogWarning("Some of the scenery moves in a way that the port doesn't support yet");
-    }
     memcpy(&self->tint, &self->unk310, 3 * sizeof(float));
     func_00319970(self);
     self->alphaA = 0xFF;
@@ -406,12 +451,7 @@ void cModel_Trans(cModel* self) {
         distance = LAST_PRIORITY;
     }
     if (node->data->num >= 2) {
-        static int isLogged;
-        if (!isLogged) {
-            isLogged = 1;
-            Ps2_LogWarning("Something isn't drawn, because the port can't bend meshes yet");
-        }
-        return;
+        return; /* the port can't bend meshes yet */
     }
     CVCALL_FN(self, SCENERY_QUEUE, void (*)(void*, int, int))
     (CVCALL_THIS(self, SCENERY_QUEUE), distance, self->lodDist < distance);

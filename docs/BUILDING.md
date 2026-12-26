@@ -26,14 +26,18 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it. It plays [the first movie](movies.md#how-the-game-plays-them), which Start ends after about a second, then shows the logos, the title and [its menu](game-code.md#the-title-screen). It stops there: starting a game, loading one and the options lead back to the title or the menu. [Settings](#drawing) choose how it draws. These options help with testing:
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it. It plays [the first movie](movies.md#how-the-game-plays-them), which Start ends after about a second, then shows the logos, the title and [its menu](game-code.md#the-title-screen). A new game opens the first room. Loading one and the options lead back to the menu. [Settings](#drawing) choose how it draws. These options help with testing:
 
 | Option | Effect |
 |---|---|
-| `--headless` | Runs without a window or sound hardware, and draws on the processor |
-| `--frames COUNT` | Quits after that many frames |
+| `--headless` | Runs without a window or sound hardware, and draws on the processor. With `--renderer gpu` too, the graphics card draws, in a window that is never shown |
+| `--frames COUNT` | Quits after that many frames. With `--room`, they count from when the room is open |
 | `--save-image FILE` | Saves what the window shows as a PNG file before quitting |
 | `--movie 1-6` | Plays [another of the game's movies](movies.md#how-the-game-plays-them) in place of the first one |
+| `--room NUMBER` | [Opens a room](#looking-at-rooms) in place of the title screen |
+| `--place NUMBER` | Starts at another of that room's places. The first is 0 |
+| `--free-camera` | [Flies the camera](#looking-at-rooms) with the first pad |
+| `--camera X,Y,Z,TURN,TILT` | The same, starting from this place |
 | `--debug-text` | Shows [the text that the game prints for its developers](game-code.md#debug-text), which the original never does |
 | `--fades` | Fades a coloured screen to black and back, over and over, with [the game's own fades](game-code.md#fades) |
 | `--list-calls` | Prints the name of each of the game's functions that [isn't in the port yet](left-out.md) when it's first called. Before quitting, prints the calls to PS2 functions that [do nothing yet](stand-ins.md), with how often each was called and its last arguments |
@@ -88,6 +92,31 @@ The graphics card needs macOS so far. [The library's documentation](../libps2hos
 The PS2's memory cards are folders of plain files: `memory-cards/1` and `memory-cards/2`, next to the settings file. They're made when something is first saved. To back up your saves, or to move them to another computer, copy `memory-cards`.
 
 The game can't save yet, because its screens for that aren't in the port.
+
+### Looking at rooms
+
+`--room` opens any room of the game, at the place where the player would come in. Its number is the hexadecimal one in the name of the room's file, such as `100` for the first room. [Listing the files](#listing-and-extracting-the-games-files) shows which there are.
+
+```bash
+build/macos-arm64/chain-yanker/chain-yanker --room 100 --free-camera
+```
+
+With `--free-camera`, the first pad flies the camera in every room but the title screen:
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Move | W, A, S, D | Left stick |
+| Look around | Arrow keys, or T, F, G, H | Right stick or d-pad |
+| Down, up | Q, E | Shoulder buttons |
+| Slower, faster | 1, 3 | Triggers |
+| Back to the start | Return | Start |
+| Print where the camera is | Backspace | Back |
+
+The last one prints the options that open the room with the camera at the same place. The angles are in degrees.
+
+When a room has something that the port doesn't draw yet, the program logs what it is, once for each kind.
+
+The tools are in `chain-yanker/tools/`, and the game's code doesn't know about them.
 
 ### Listing and extracting the game's files
 

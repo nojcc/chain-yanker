@@ -81,6 +81,43 @@ static void StartTitle(void) {
     }
 }
 
+void Room_LogMissing(const char* what) {
+    enum { MOST = 32 };
+    static const char* logged[MOST];
+    static int count, room = NO_ROOM;
+    char text[0x100];
+    int i;
+    if (room != D_007474A0.room) {
+        room = D_007474A0.room;
+        count = 0;
+    }
+    for (i = 0; i < count; i++) {
+        if (logged[i] == what) {
+            return;
+        }
+    }
+    if (count < MOST) {
+        logged[count++] = what;
+    }
+    func_003A6C58(text, "Room %03x has something that the port doesn't have yet: %s", room, what);
+    Ps2_LogWarning(text);
+}
+
+/* The lists of objects and enemies in a room's file start with their name and how many there are. */
+static void LogMissingParts(const RoomRecord* record) {
+    const int* objects = SearchData(D_007474A0.pack, D_0044AD70, 0);
+    const int* enemies = SearchData(D_007474A0.pack, D_0044AD68, 0);
+    if (record->hasModule) {
+        Room_LogMissing("code of its own, which can also hide parts of the scenery");
+    }
+    if (objects != NULL && objects[1] > 0) {
+        Room_LogMissing("objects, such as doors and boxes");
+    }
+    if (enemies != NULL && enemies[1] > 0) {
+        Room_LogMissing("enemies");
+    }
+}
+
 void func_002BE708(void* modules, int room) {
     RoomRecord* record = Record();
     if (record->room == NO_ROOM) {
@@ -92,6 +129,8 @@ void func_002BE708(void* modules, int room) {
     if (room == ROOM_TITLE && !Game_AreFadesRepeating()) {
         record->start = StartTitle;
         record->move = Title_Move;
+    } else {
+        LogMissingParts(record);
     }
 }
 

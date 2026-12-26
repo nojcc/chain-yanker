@@ -88,7 +88,7 @@ def make_program():
         items[0x450CE8 + number * 8] = words(0, method)
     for address, value in ((0x42C6B0, "another"), (0x42C6B8, "_DATA.AFS"), (0x42C6C8, "GODHAND.FST"),
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
-                           (0x44AD58, "table"), (0x450EC0, "%x/%x%02x"), (0x44AD60, "NUM"), (0x450AF8, "%d"),
+                           (0x44AD58, "table"), (0x450EC0, "%x/%x%02x"), (0x44AD60, "NUM"), (0x44AD68, "EN"), (0x44AD70, "OB"), (0x450AF8, "%d"),
                            (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),
                            (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44CE28, "x"), (0x44CE30, "y"),
                            (0x44CF68, "%s"), (0x44CFB8, "NSE"), (0x44D010, "%s%d"), (0x44D018, "%s%d"), (0x44D078, "t%d"), (0x44D088, "p%d"),
@@ -232,6 +232,9 @@ class ProgramTest(unittest.TestCase):
     def test_unknown_option(self):
         self.assertEqual(self.start("--unknown")[0], 2)
         self.assertEqual(self.start("--game")[0], 2)
+        self.assertEqual(self.start("--room", "street")[0], 2)
+        self.assertEqual(self.start("--place", "-1")[0], 2)
+        self.assertEqual(self.start("--camera", "1,2,3,4")[0], 2)
         self.assertEqual(self.files()[0], 2)
         self.assertEqual(self.files("extract")[0], 2)
 

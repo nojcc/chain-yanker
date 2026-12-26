@@ -6,8 +6,8 @@ namespace Ps2Host {
 
 // How the pictures of ps2host/drawing.h are drawn.
 struct VideoSettings {
-    // Whether a graphics card draws them. If there is none that can do it, or the program runs headless, the processor
-    // does.
+    // Whether a graphics card draws them. If there is none that can do it, the processor does. RunHeadless has a
+    // say in it too.
     bool usesGraphicsCard = true;
     // How many pixels there are for each place in a picture, in both directions, from 1 to 4.
     int resolution = 1;
@@ -19,8 +19,10 @@ struct VideoSettings {
 // isn't between 4 by 3 and 4 by 1.
 bool SetVideo(const VideoSettings& settings);
 
-// Makes OpenWindow and OpenSound work without a display or sound hardware. Call it before them.
-void RunHeadless();
+// Makes OpenWindow and OpenSound work without a display or sound hardware. The processor draws, unless the graphics
+// card is asked for here and in the settings, which takes a system with windows. The one it uses is never shown. Call
+// this before them.
+void RunHeadless(bool usesGraphicsCard = false);
 
 // These belong to the thread main runs on, because some systems let no other thread use windows.
 

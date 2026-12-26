@@ -19,6 +19,7 @@ constexpr int kWindowHeight = 720; // the width comes from the shape
 
 VideoSettings settings;
 bool isHeadless;
+bool isHiding; // headless, with a window that isn't shown, because a graphics card needs one
 
 SDL_Window* window;
 SDL_Renderer* renderer;
@@ -133,10 +134,15 @@ bool SetVideo(const VideoSettings& newSettings) {
     return true;
 }
 
-void RunHeadless() {
+void RunHeadless(bool usesGraphicsCard) {
     isHeadless = true;
-    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
-    SDL_SetHint(SDL_HINT_RENDER_DRIVER, SDL_SOFTWARE_RENDERER);
+    isHiding = usesGraphicsCard;
+    if (isHiding) {
+        SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
+    } else {
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+        SDL_SetHint(SDL_HINT_RENDER_DRIVER, SDL_SOFTWARE_RENDERER);
+    }
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
 }
 
@@ -144,13 +150,14 @@ bool OpenWindow(const char* title) {
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         return LogFailure("Can't start video");
     }
-    window = SDL_CreateWindow(title, kWindowHeight * settings.aspectWidth / settings.aspectHeight, kWindowHeight,
-                              SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    window =
+        SDL_CreateWindow(title, kWindowHeight * settings.aspectWidth / settings.aspectHeight, kWindowHeight,
+                         SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (isHiding ? SDL_WINDOW_HIDDEN : 0));
     if (!window) {
         return LogFailure("Can't open a window");
     }
     const Rendering::View view = {settings.resolution, settings.aspectWidth, settings.aspectHeight};
-    if (!settings.usesGraphicsCard || isHeadless || !UseGraphicsCard(view)) {
+    if (!settings.usesGraphicsCard || (isHeadless && !isHiding) || !UseGraphicsCard(view)) {
         Rendering::SetRenderer(Rendering::MakeProcessorRenderer(view));
         renderer = SDL_CreateRenderer(window, nullptr);
     }

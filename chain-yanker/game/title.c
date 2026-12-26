@@ -109,6 +109,7 @@ extern void* D_003C2648; /* the screen to load and save */
 extern int D_00747A44;   /* the address of the table with the places where each room starts */
 
 void Set_bg_mode(int mode, unsigned char r, unsigned char g, unsigned char b);
+void* cRoomJump_getRecord(void* jump, unsigned short room, unsigned char place);
 void cRoomJump_setNextPos(void* jump, unsigned short room, unsigned char place, float* found);
 void cScenario_SetRoomExitFunc(cScenario* scenario, void (*function)(void*), void* argument);
 void cScenario_beginRoomJump_2C4548(cScenario* scenario, unsigned short room, const cVec* place, float angle,
@@ -882,20 +883,19 @@ static void MoveTitle(Title* title) {
 /* Where a new game starts. */
 enum { FIRST_ROOM = 0x100, FIRST_PLACE = 0 };
 
-/* Leaves for the first room of the game, once every file of the startup is there. */
-static void StartGame(Title* title) {
+void Title_StartGame(int room, int number) {
     static cRoomJump jump;
     static cVec place;
-    while (!(D_007474A0.flags & FLAG_FILES_READY)) {
-        cTaskWork_sleep(D_00752C00.cur, 1);
-    }
-    cCoreSave_setGameDifficulty(&D_00569B70, title->level);
+    cCoreSave_setGameDifficulty(&D_00569B70, Game_Title.level);
     cCoreSave_gameInit(&D_00569B70);
     cRoomJump_setTblAddr(&jump, D_00747A44);
-    cRoomJump_setNextPos(&jump, FIRST_ROOM, FIRST_PLACE, &place.x);
-    CHECKPOINT_PLACE = FIRST_PLACE;
-    cScenario_beginRoomJump_2C4548(D_003C2F84, FIRST_ROOM, &place, place.w, 1, 0, 1);
-    GoTo(title, TITLE_LEFT, 0, 0);
+    if (cRoomJump_getRecord(&jump, (unsigned short)room, (unsigned char)number) == NULL) {
+        Ps2_LogWarning("The game has no such place to start in this room, so it starts at 0, 0, 0");
+    }
+    cRoomJump_setNextPos(&jump, (unsigned short)room, (unsigned char)number, &place.x);
+    CHECKPOINT_PLACE = (char)number;
+    cScenario_beginRoomJump_2C4548(D_003C2F84, (unsigned short)room, &place, place.w, 1, 0, 1);
+    GoTo(&Game_Title, TITLE_LEFT, 0, 0);
 }
 
 void Title_Move(void) {
@@ -912,7 +912,10 @@ void Title_Move(void) {
         MoveTitle(title);
         break;
     case TITLE_JUMP:
-        StartGame(title);
+        while (!(D_007474A0.flags & FLAG_FILES_READY)) {
+            cTaskWork_sleep(D_00752C00.cur, 1);
+        }
+        Title_StartGame(FIRST_ROOM, FIRST_PLACE);
         break;
     default:
         break; /* the demo does nothing in the original either */
