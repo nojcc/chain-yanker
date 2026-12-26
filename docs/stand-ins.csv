@@ -199,20 +199,20 @@ sif,0x003B6240,sceSifSyncIop,int sceSifSyncIop(void),no,source files,port,no
 sif,0x003B6290,sceSifRebootIop,int sceSifRebootIop(const char* path),no,nowhere,port,no
 kernel,0x003B6610,_InitSys,void _InitSys(void),no,source files,port,no
 kernel,0x003B6820,func_003B6820,void func_003B6820(int obj),no,source files,port,no
-memcard,module+0xD260,sceMcInit,int sceMcInit(void),no,nowhere,port,yes
-memcard,module+0xD4F8,sceMcEnd,int sceMcEnd(void),no,nowhere,port,yes
-memcard,module+0xD738,sceMcOpen,"int sceMcOpen(int port, int slot, const char* name, int mode)",no,nowhere,port,yes
-memcard,module+0xD860,sceMcMkdir,"int sceMcMkdir(int port, int slot, const char* name)",no,nowhere,port,yes
-memcard,module+0xD898,sceMcClose,int sceMcClose(int fd),no,nowhere,port,yes
-memcard,module+0xD958,sceMcSeek,"int sceMcSeek(int fd, int offset, int mode)",no,nowhere,port,yes
-memcard,module+0xDAE8,sceMcRead,"int sceMcRead(int fd, void* buf, int size)",no,nowhere,port,yes
-memcard,module+0xDD78,sceMcSync,"int sceMcSync(int mode, int* cmd, int* result)",no,nowhere,port,yes
-memcard,module+0xDE98,sceMcGetInfo,"int sceMcGetInfo(int port, int slot, int* type, int* free, int* format)",no,nowhere,port,yes
-memcard,module+0xE088,sceMcGetDir,"int sceMcGetDir(int port, int slot, const char* name, unsigned int mode, int maxent, void* table)",no,nowhere,port,yes
-memcard,module+0xE268,sceMcChdir,"int sceMcChdir(int port, int slot, const char* name, char* pwd)",no,nowhere,port,yes
-memcard,module+0xE3A8,sceMcFormat,"int sceMcFormat(int port, int slot)",no,nowhere,port,yes
-memcard,module+0xE478,sceMcDelete,"int sceMcDelete(int port, int slot, const char* name)",no,nowhere,port,yes
-memcard,module+0xE828,sceMcRename,"int sceMcRename(int port, int slot, const char* from, const char* to)",no,nowhere,port,yes
-memcard,module+0xE980,sceMcUnformat,"int sceMcUnformat(int port, int slot)",no,nowhere,port,yes
-memcard,module+0xEA50,sceMcGetEntSpace,"int sceMcGetEntSpace(int port, int slot, const char* path)",no,nowhere,port,yes
-memcard,module+0xF168,sceMcWriteFast,"int sceMcWriteFast(int fd, const void* buf, int size)",no,nowhere,port,yes
+memcard,,sceMcChdir,"int sceMcChdir(int port, int slot, const char* name, char* pwd)",no,nowhere,port,yes
+memcard,,sceMcClose,int sceMcClose(int fd),no,nowhere,port,yes
+memcard,,sceMcDelete,"int sceMcDelete(int port, int slot, const char* name)",no,nowhere,port,yes
+memcard,,sceMcEnd,int sceMcEnd(void),no,nowhere,port,yes
+memcard,,sceMcFormat,"int sceMcFormat(int port, int slot)",no,nowhere,port,yes
+memcard,,sceMcGetDir,"int sceMcGetDir(int port, int slot, const char* name, unsigned int mode, int maxent, void* table)",no,nowhere,port,yes
+memcard,,sceMcGetEntSpace,"int sceMcGetEntSpace(int port, int slot, const char* path)",no,nowhere,port,yes
+memcard,,sceMcGetInfo,"int sceMcGetInfo(int port, int slot, int* type, int* free, int* format)",no,nowhere,port,yes
+memcard,,sceMcInit,int sceMcInit(void),no,nowhere,port,yes
+memcard,,sceMcMkdir,"int sceMcMkdir(int port, int slot, const char* name)",no,nowhere,port,yes
+memcard,,sceMcOpen,"int sceMcOpen(int port, int slot, const char* name, int mode)",no,nowhere,port,yes
+memcard,,sceMcRead,"int sceMcRead(int fd, void* buf, int size)",no,nowhere,port,yes
+memcard,,sceMcRename,"int sceMcRename(int port, int slot, const char* from, const char* to)",no,nowhere,port,yes
+memcard,,sceMcSeek,"int sceMcSeek(int fd, int offset, int mode)",no,nowhere,port,yes
+memcard,,sceMcSync,"int sceMcSync(int mode, int* cmd, int* result)",no,nowhere,port,yes
+memcard,,sceMcUnformat,"int sceMcUnformat(int port, int slot)",no,nowhere,port,yes
+memcard,,sceMcWriteFast,"int sceMcWriteFast(int fd, const void* buf, int size)",no,nowhere,port,yes

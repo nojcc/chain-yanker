@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """List what God Hand asks the PlayStation 2 for.
 
-Reads the boot ELF and the relocatable modules (.rel files) from the player's
-own copy of the game and counts the calls into each library. The output holds
-only addresses, function names and counts: no code or data from the game.
+Reads the boot ELF from the player's own copy of the game and counts the calls
+into each library. It also reads the relocatable modules (.rel files), but only to
+see which functions they need: their own calls and addresses are never written.
+The output holds only addresses, function names and counts: no code or data from
+the game.
 
 Function boundaries and names come from the decompilation. The game's own export
 table, which its modules link against, overrides them where it has a name.
@@ -379,23 +381,6 @@ def scan_constants(game):
     return registers, taken
 
 
-def count_module_register_accesses(folder):
-    count = 0
-
-    def visit(_, word, state):
-        nonlocal count
-        value = state.get(word >> 21 & 31)
-        if value and (word >> 26 in LOADS or word >> 26 in STORES):
-            count += hardware_block(value[0] + signed(word & 0xFFFF) & 0xFFFFFFFF) is not None
-
-    for path in sorted(folder.glob("*.rel")):
-        module = Snr2(path.read_bytes())
-        starts = sorted({a & ~3 for _, a in module.symbols if a})
-        for start, stop in zip(starts, starts[1:]):
-            trace(struct.unpack_from(f"<{(stop - start) // 4}I", module.data, start), start, visit)
-    return count
-
-
 def scan_syscalls(game):
     """Return (site, number) for each syscall instruction."""
     found = []
@@ -412,10 +397,11 @@ def scan_syscalls(game):
 
 
 def scan_modules(game, folder):
-    """Count the calls modules make into the boot ELF, and into Sony libraries
-    linked into a module. Calls made by such a library are kept apart."""
+    """Return the number of modules, the addresses of the boot ELF's functions that
+    they call, and the names of the Sony functions that they have themselves and
+    call. What those Sony functions call isn't included."""
     paths = sorted(folder.glob("*.rel"))
-    imports, library_imports, inside = collections.Counter(), collections.Counter(), {}
+    called, own_library = set(), set()
     for path in paths:
         module = Snr2(path.read_bytes())
         own = {a: n for n, a in module.symbols if a}
@@ -426,34 +412,32 @@ def scan_modules(game, folder):
             caller = lookup(starts, offset)
             return caller >= 0 and starts[caller] in library
 
-        calls = collections.Counter()
         for site, kind, index in module.relocations:
             name, address = module.symbols[index]
-            if kind == 4 and not address:
-                if in_library(site):
-                    library_imports[game.exports[name]] += 1
-                else:
-                    calls[name] += 1
-        for name, count in calls.items():
-            if name not in game.exports:
-                raise SystemExit(f"error: {path.name} calls {name}, which the boot ELF doesn't export")
-            imports[game.exports[name]] += count
-        if library:
-            uses = collections.Counter()
-            for offset in range(0, starts[-1], 4):
-                word = struct.unpack_from("<I", module.data, offset)[0]
-                target = (word & 0x3FFFFFF) << 2
-                if word >> 26 == 3 and target in library and not in_library(offset):
-                    uses[target] += 1
-            inside[path] = {own[a]: (a, uses[a]) for a in sorted(library)}
-    return len(paths), imports, library_imports, inside
+            if kind == 4 and not address and not in_library(site):
+                if name not in game.exports:
+                    raise SystemExit(f"error: {path.name} calls {name}, which the boot ELF doesn't export")
+                called.add(game.exports[name])
+        for offset in range(0, starts[-1] if library else 0, 4):
+            word = struct.unpack_from("<I", module.data, offset)[0]
+            target = (word & 0x3FFFFFF) << 2
+            if word >> 26 == 3 and target in library and not in_library(offset):
+                own_library.add(own[target])
+    return len(paths), called, own_library
+
+
+def status(calls, in_module):
+    """Whether the port needs a function: `excluded` if only excluded code calls it."""
+    if calls["game"] or in_module:
+        return "needed"
+    return "excluded" if calls["sound-test"] else "library only"
 
 
 def scan(game, folder):
     calls = collections.defaultdict(collections.Counter)
     for site, callee in direct_calls(game):
         calls[callee][game.library(site)] += 1
-    modules, imports, library_imports, inside = scan_modules(game, folder)
+    modules, called_by_modules, in_modules = scan_modules(game, folder)
     registers, taken = scan_constants(game)
     in_data = collections.Counter()
     for name in (".data", ".rodata"):
@@ -470,42 +454,28 @@ def scan(game, folder):
         rows.append({
             "group": group, "address": f"0x{address:08X}", "name": name, "identified": "yes" if known else "no",
             "name_from": origin, "original_file": game.sources.get(address, ""),
-            "game_calls": by["game"], "module_calls": imports[address], "sound_test_calls": by["sound-test"],
-            "library_calls": library_imports[address] + sum(n for lib, n in by.items() if lib not in GAME),
-            "other_library_calls": library_imports[address] + sum(n for lib, n in by.items() if lib not in GAME + (game.library(address),)),
+            "game_calls": by["game"], "sound_test_calls": by["sound-test"],
+            "library_calls": sum(n for lib, n in by.items() if lib not in GAME),
+            "other_library_calls": sum(n for lib, n in by.items() if lib not in GAME + (game.library(address),)),
             "address_taken_by_game": sum(game.library(site) in GAME for site in taken[address]),
-            "address_in_data": in_data[address],
+            "address_in_data": in_data[address], "status": status(by, address in called_by_modules),
         })
-    for functions in inside.values():
-        for name, (offset, uses) in functions.items():
-            rows.append({
-                "group": "memcard" if "Mc" in name else "sif", "address": f"module+0x{offset:X}", "name": name,
-                "identified": "yes", "name_from": "module's symbol table", "original_file": "", "game_calls": 0,
-                "module_calls": uses, "sound_test_calls": 0, "library_calls": 0, "other_library_calls": 0,
-                "address_taken_by_game": 0, "address_in_data": 0})
+    # A function in a module has no fixed address.
+    rows += [{"group": "memcard" if "Mc" in name else "sif", "address": "", "name": name, "identified": "yes",
+              "name_from": "module's symbol table", "original_file": "", "game_calls": 0, "sound_test_calls": 0,
+              "library_calls": 0, "other_library_calls": 0, "address_taken_by_game": 0, "address_in_data": 0,
+              "status": "needed"} for name in sorted(in_modules)]
     pointers = collections.Counter(
         game.library(game.base + 4 * i) for i, w in enumerate(game.words) if w >> 26 == 0 and w & 0x3F == 9)
     vu0 = {game.owner(game.base + 4 * i) for i, w in enumerate(game.words)
            if (w >> 26 == 0x12 or w >> 26 in COP2_LOADS_STORES) and game.library(game.base + 4 * i) == "game"}
-    return {"rows": rows, "calls": calls, "modules": modules, "registers": registers,
-            "module_registers": count_module_register_accesses(folder), "pointers": pointers,
+    return {"rows": rows, "calls": calls, "modules": modules, "registers": registers, "pointers": pointers,
             "syscalls": scan_syscalls(game), "vu0_functions": len(vu0)}
-
-
-def game_calls(row):
-    return row["game_calls"] + row["module_calls"] + row["sound_test_calls"]
 
 
 def table(head, rows):
     return "\n".join(["| " + " | ".join(head) + " |", "|" + "|".join("---" if i == 0 or h in ("Name", "Block", "Library", "Used by", "Status") else "---:"
                       for i, h in enumerate(head)) + "|"] + ["| " + " | ".join(map(str, r)) + " |" for r in rows])
-
-
-def status(row):
-    """Whether the port needs a function: `excluded` if only excluded code calls it."""
-    if row["game_calls"] or row["module_calls"]:
-        return "needed"
-    return "excluded" if row["sound_test_calls"] else "library only"
 
 
 def label(row):
@@ -518,30 +488,28 @@ def label(row):
 def summary_section(data):
     lines = []
     for group, title in {**PLATFORM, **OTHER}.items():
-        used = [r for r in data["rows"] if r["group"] == group and game_calls(r)]
-        needed = [r for r in used if status(r) == "needed"]
+        needed = [r for r in data["rows"] if r["group"] == group and r["status"] == "needed"]
+        excluded = [r for r in data["rows"] if r["group"] == group and r["status"] == "excluded"]
         lines.append((title, len(needed), sum(r["identified"] == "no" for r in needed),
-                      sum(r["game_calls"] for r in needed), sum(r["module_calls"] for r in needed),
-                      len(used) - len(needed)))
-    head = ("Library", "Functions the port needs", "Not identified", "Calls: boot ELF", "Calls: modules",
-            "Excluded functions")
-    total = ["**Platform total**"] + [f"**{sum(l[i] for l in lines[:len(PLATFORM)])}**" for i in range(1, 6)]
+                      sum(r["game_calls"] for r in needed), len(excluded)))
+    head = ("Library", "Functions the port needs", "Not identified", "Calls: boot ELF", "Excluded functions")
+    total = ["**Platform total**"] + [f"**{sum(l[i] for l in lines[:len(PLATFORM)])}**" for i in range(1, 5)]
     return table(head, lines[:len(PLATFORM)] + [total] + lines[len(PLATFORM):])
 
 
 def main_section(data, groups):
     parts = []
     for group, title in groups.items():
-        used = sorted((r for r in data["rows"] if r["group"] == group and game_calls(r)),
-                      key=lambda r: (status(r) == "excluded", -r["game_calls"] - r["module_calls"],
-                                     -r["sound_test_calls"], r["address"]))
+        used = sorted((r for r in data["rows"] if r["group"] == group and r["status"] != "library only"),
+                      key=lambda r: (r["status"] == "excluded", -r["game_calls"], -r["sound_test_calls"],
+                                     r["address"], r["name"]))
         parts.append(f"### {title}\n")
         if not used:
             parts.append("The game never calls these functions directly.\n")
             continue
-        parts.append(table(("Name", "Address", "Boot ELF", "Modules", "Sound test", "Status"),
-                           [(label(r), r["address"], r["game_calls"], r["module_calls"], r["sound_test_calls"],
-                             "**excluded**" if status(r) == "excluded" else "needed") for r in used]) + "\n")
+        parts.append(table(("Name", "Address", "Boot ELF", "Sound test", "Status"),
+                           [(label(r), r["address"] or "in a module", r["game_calls"], r["sound_test_calls"],
+                             "**excluded**" if r["status"] == "excluded" else "needed") for r in used]) + "\n")
     return "\n".join(parts)
 
 
@@ -563,7 +531,7 @@ def internal_section(data):
         if used:
             parts.append(f"### {title}\n\n" + table(
                 ("Name", "Address", "Calls from other libraries", "Game calls it too"),
-                [(label(r), r["address"], r["other_library_calls"], "yes" if status(r) == "needed" else "no") for r in used])
+                [(label(r), r["address"], r["other_library_calls"], "yes" if r["status"] == "needed" else "no") for r in used])
                 + "\n")
     return "\n".join(parts)
 
@@ -600,8 +568,7 @@ def register_section(game, data):
                          count(inside, "read"), count(inside, "write"), count(others, "read"), count(others, "write"),
                          ", ".join(sorted(SHORT[k] for k in libraries))))
     return table(("Block", "Address", "Register", "Game reads", "Game writes", "Library reads", "Library writes",
-                  "Used by"), rows) + ("\n\nAccesses found in the relocatable modules: "
-                                       f"{data['module_registers']}.")
+                  "Used by"), rows)
 
 
 def microprogram_section(game):
@@ -662,10 +629,10 @@ def main():
             "microprograms": microprogram_section(game), "loader": loader_section(game, data),
             "modules": module_section(data)})
         with open(docs / "platform-calls.csv", "w", encoding="utf-8", newline="") as handle:
-            writer = csv.DictWriter(handle, [*data["rows"][0], "status"], restval=0, lineterminator="\n")
+            writer = csv.DictWriter(handle, data["rows"][0], restval=0, lineterminator="\n")
             writer.writeheader()
-            writer.writerows({**r, "status": status(r)} for r in data["rows"] if r["group"] in PLATFORM and
-                             (game_calls(r) or r["library_calls"] or r["address_taken_by_game"]))
+            writer.writerows(r for r in data["rows"] if r["group"] in PLATFORM and
+                             (r["status"] != "library only" or r["library_calls"] or r["address_taken_by_game"]))
             for address in game.starts:
                 if game.library(address) == "sound-test":
                     writer.writerow({"group": "sound-test", "address": f"0x{address:08X}",

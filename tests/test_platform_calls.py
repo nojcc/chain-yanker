@@ -1,4 +1,8 @@
+import collections
+import struct
 import sys
+import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -56,6 +60,40 @@ class NameTest(unittest.TestCase):
         self.assertEqual(pc.hardware_block(0xB0001000), (0x10001000, "Timers"))
         self.assertEqual(pc.hardware_block(0x12001000)[1], "GS privileged registers")
         self.assertIsNone(pc.hardware_block(0x00100000))
+
+
+def make_module(words, symbols, relocations):
+    """An SNR2 file with code at 0x100, symbols as (name, address) and relocations as (address, symbol)."""
+    code = 0x100 + 4 * len(words)
+    names = [name.encode() + b"\0" for name, _ in symbols]
+    symbols_at = code + sum(map(len, names))
+    relocations_at = symbols_at + 12 * len(symbols)
+    data = struct.pack("<4s4I", b"SNR2", relocations_at, len(relocations), symbols_at, len(symbols)).ljust(0x100, b"\0")
+    data += struct.pack(f"<{len(words)}I", *words) + b"".join(names)
+    for i, (_, address) in enumerate(symbols):
+        data += struct.pack("<III", code + sum(map(len, names[:i])), address, 0)
+    for address, symbol in relocations:
+        data += struct.pack("<IBHxxxxx", address, 4, symbol)
+    return data
+
+
+class ModuleTest(unittest.TestCase):
+    def test_only_says_which_functions_a_module_needs(self):
+        jump = 3 << 26
+        words = [jump | 0x120 >> 2, NOP, jump | 0x120 >> 2, NOP, jump, NOP, JR_RA, NOP,  # menu
+                 jump, NOP, JR_RA, NOP, JR_RA, NOP]  # sceMcRead, sceMcSeek
+        symbols = [("menu", 0x100), ("sceMcRead", 0x120), ("sceMcSeek", 0x130), ("sceVu0Add", 0), ("WaitSema", 0)]
+        game = types.SimpleNamespace(exports={"sceVu0Add": 0x300000, "WaitSema": 0x300100})
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "a.rel").write_bytes(make_module(words, symbols, [(0x110, 3), (0x120, 4)]))
+            self.assertEqual(pc.scan_modules(game, Path(folder)), (1, {0x300000}, {"sceMcRead"}))
+
+    def test_status(self):
+        calls = collections.Counter
+        self.assertEqual(pc.status(calls({"game": 1, "sound-test": 1}), False), "needed")
+        self.assertEqual(pc.status(calls({"sound-test": 1}), True), "needed")
+        self.assertEqual(pc.status(calls({"sound-test": 1, "cri": 2}), False), "excluded")
+        self.assertEqual(pc.status(calls({"cri": 2}), False), "library only")
 
 
 if __name__ == "__main__":
