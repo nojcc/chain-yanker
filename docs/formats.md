@@ -111,7 +111,7 @@ The scenery of a room is a pack of its own. It has a pack of textures and the mo
 | 0x28 | 12 | Its place in the room |
 | 0x34 | 4 | Flags, listed below |
 | 0x3C | 4 bits | The kind of fog: 0 is none, 1 the room's, and 2 to 5 are others that the room's light has |
-| 0x3C | 4 bits | In the high half: how it mixes with what is behind it. 0 mixes by its opacity, 2 makes what is behind it brighter, 5 is added and 6 is taken away |
+| 0x3C | 4 bits | In the high half: how it mixes with what is behind it. 0 mixes by its opacity, 1 moves what is behind it away from its own colour, 2 makes that brighter, 4 is drawn as it is and adds what is behind it by its opacity, 5 is added and 6 is taken away |
 | 0x3D | 1 | How much darker it gets during some attacks |
 | 0x3E, 0x40 | 2 each | How fast its texture moves across and down |
 | 0x43 | 1 | Its layer. A room can hide a whole layer |

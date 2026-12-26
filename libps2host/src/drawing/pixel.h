@@ -20,6 +20,8 @@ struct Colour {
 #define BLEND_ADD 2u
 #define BLEND_TAKE_AWAY 3u
 #define BLEND_BRIGHTEN 4u
+#define BLEND_CONTRAST 5u
+#define BLEND_ADD_BEHIND 6u
 
 PIXEL_CODE float Limit(float part) {
     return part < 0.0f ? 0.0f : part > 1.0f ? 1.0f : part;
@@ -77,6 +79,12 @@ PIXEL_CODE float ShareOf(uint blend, Colour colour) {
 }
 
 PIXEL_CODE float BlendPart(uint blend, float share, float part, float before) {
+    if (blend == BLEND_CONTRAST) {
+        return Limit(before + (before - part) * share);
+    }
+    if (blend == BLEND_ADD_BEHIND) {
+        return Limit(part + before * share);
+    }
     const float kept = blend == BLEND_REPLACE || blend == BLEND_MIX ? 1.0f - share : 1.0f;
     return Limit(before * kept + (blend == BLEND_TAKE_AWAY ? -part : part) * share);
 }

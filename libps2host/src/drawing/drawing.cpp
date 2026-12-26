@@ -41,10 +41,12 @@ bool FindOpacity(int texture, uint* opacity) {
     return true;
 }
 
-// Whether an opacity above full makes a difference that a graphics card can't make by itself.
+// Whether a graphics card can't mix it by itself: because of the blend, or because an opacity above full makes a
+// difference.
 bool IsStrong(Blend blend, float colourOpacity, uint textureOpacity) {
-    return (blend == Blend::kMix || blend == Blend::kBrighten) &&
-           colourOpacity * static_cast<float>(textureOpacity) > 0x80 * 0x80;
+    return blend == Blend::kContrast || blend == Blend::kAddBehind ||
+           ((blend == Blend::kMix || blend == Blend::kBrighten) &&
+            colourOpacity * static_cast<float>(textureOpacity) > 0x80 * 0x80);
 }
 
 } // namespace

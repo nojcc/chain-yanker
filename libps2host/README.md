@@ -62,7 +62,7 @@ The colours of a mesh follow its surface, as its texture does. The console chang
 
 Both can draw in up to 4 times the resolution that a program asks for, and in every shape from 4 by 3 to 4 by 1. The places in a picture stay the same: a wider one has more on both sides of them.
 
-What becomes of a pixel comes from one file, `src/drawing/pixel.h`, which is compiled both as C++ and as part of the shaders. A graphics card mixes colours by itself, except where an opacity is above full, as the console's data allows. There the shader reads the pixel that is already in the picture. The tests have values worked out by hand for both, and compare the two on random shapes and meshes: colours can be a level off, and at the edge of a shape or of a texture's pixel a card can round to the other side.
+What becomes of a pixel comes from one file, `src/drawing/pixel.h`, which is compiled both as C++ and as part of the shaders. A graphics card mixes colours by itself, except for two of the blends, and where an opacity is above full, as the console's data allows. There the shader reads the pixel that is already in the picture. The tests have values worked out by hand for both, and compare the two on random shapes and meshes: colours can be a level off, and at the edge of a shape or of a texture's pixel a card can round to the other side.
 
 Reading the pixel that is already there needs Metal: SDL has no way to do that with Vulkan or Direct3D. Other systems draw on the processor. The shaders are compiled when the window opens.
 

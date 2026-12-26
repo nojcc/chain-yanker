@@ -55,6 +55,11 @@ static const Part kParts[] = {
     // Two with a pulse of a quarter of its way for each frame. The second is either on or off.
     {60, 0, 30, kPlain, 1, 0x40, 0, 0, 0, 1, 0, 0, 0xFFC0},
     {80, 0, 30, kPlain, 1, 0x40 | 0x80, 0, 0, 0, 1, 0, 0, 0x80C0},
+    // Two pairs: the one in front has half of its opacity, and is drawn after what is solid.
+    {100, 0, 30, kPlain, 0, 0, 0, 0},
+    {100, 0, 31, 0x40808080, 1, 0x80000000, 0, 1},
+    {120, 0, 30, kPlain, 0, 0, 0, 0},
+    {120, 0, 31, 0x40808080, 1, 0x80000000, 0, 4},
 };
 constexpr uint32_t kFacing = 6, kUpright = 7, kLifted = 8, kTurning = 9, kPulsing = 10, kBlinking = 11;
 constexpr uint32_t kPartCount = std::size(kParts);
@@ -253,6 +258,21 @@ static void TestPulsing() {
     }
 }
 
+static void TestBlends() {
+    cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
+    // (75, 100, 40) with (0, 32, 64) in front of it
+    const std::pair<float, uint32_t> pairs[] = {
+        {100, 0x1C8670}, // (112, 134, 28): moved away from that by half of the difference
+        {120, 0x545225}, // (37, 82, 84): that, and half of what is behind it
+    };
+    for (const auto& [x, color] : pairs) {
+        camera.eye = {x, 0, 40, 1};
+        camera.target = {x, 0, 30, 1};
+        RunFrames(2);
+        CHECK(Is(0, 0, color));
+    }
+}
+
 int main(int, char**) {
     if (!StartPs2()) {
         return 1;
@@ -292,6 +312,7 @@ int main(int, char**) {
     TestFacing();
     TestTurning();
     TestPulsing();
+    TestBlends();
 
     // The room again, after a restart.
     const unsigned left = FreeSize();

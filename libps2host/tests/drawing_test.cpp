@@ -173,19 +173,26 @@ static void TestBlend() {
         Blend blend;
         uint opacity, result;
     } cases[] = {
-        {Blend::kReplace, 0x00, 0x0032C8},  {Blend::kReplace, 0xFF, 0x0032C8},
-        {Blend::kMix, 0x00, kBack},         {Blend::kMix, 0x40, 0x646496}, // half of each: 150, 100, 100
-        {Blend::kMix, 0x80, 0x0032C8},      {Blend::kMix, 0xA0, 0x0019E1}, // 1.25 times, less a quarter: 225, 25, -50
-        {Blend::kMix, 0xC0, 0x0000FA},                                     // 1.5 times, less half: 250, 0, -100
-        {Blend::kAdd, 0x40, 0xC8AFC8},                                     // 200, 175, 200
-        {Blend::kAdd, 0x80, 0xC8C8FF},                                     // 300, 200, 200
-        {Blend::kTakeAway, 0x20, 0xC88A32},                                // 50, 137.5, 200
-        {Blend::kTakeAway, 0x80, 0xC86400},                                // -100, 100, 200
-        {Blend::kTakeAway, 0xC0, 0xC84B00},                                // -200, 75, 200
-        {Blend::kBrighten, 0x00, kBack},                                   // the shape's own colour doesn't matter
-        {Blend::kBrighten, 0x40, 0xFFE196},                                // 150, 225, 300
-        {Blend::kBrighten, 0x80, 0xFFFFC8},                                // 200, 300, 400
-        {Blend::kBrighten, 0xA0, 0xFFFFE1},                                // 225, 337.5, 450
+        {Blend::kReplace, 0x00, 0x0032C8},   {Blend::kReplace, 0xFF, 0x0032C8},
+        {Blend::kMix, 0x00, kBack},          {Blend::kMix, 0x40, 0x646496}, // half of each: 150, 100, 100
+        {Blend::kMix, 0x80, 0x0032C8},       {Blend::kMix, 0xA0, 0x0019E1}, // 1.25 times, less a quarter: 225, 25, -50
+        {Blend::kMix, 0xC0, 0x0000FA},                                      // 1.5 times, less half: 250, 0, -100
+        {Blend::kAdd, 0x40, 0xC8AFC8},                                      // 200, 175, 200
+        {Blend::kAdd, 0x80, 0xC8C8FF},                                      // 300, 200, 200
+        {Blend::kTakeAway, 0x20, 0xC88A32},                                 // 50, 137.5, 200
+        {Blend::kTakeAway, 0x80, 0xC86400},                                 // -100, 100, 200
+        {Blend::kTakeAway, 0xC0, 0xC84B00},                                 // -200, 75, 200
+        {Blend::kBrighten, 0x00, kBack},                                    // the shape's own colour doesn't matter
+        {Blend::kBrighten, 0x40, 0xFFE196},                                 // 150, 225, 300
+        {Blend::kBrighten, 0x80, 0xFFFFC8},                                 // 200, 300, 400
+        {Blend::kBrighten, 0xA0, 0xFFFFE1},                                 // 225, 337.5, 450
+        {Blend::kContrast, 0x00, kBack},                                    // it differs by -100, 100 and 200
+        {Blend::kContrast, 0x40, 0xFFC832},                                 // 50, 200, 300
+        {Blend::kContrast, 0x80, 0xFFFA00},                                 // 0, 250, 400
+        {Blend::kContrast, 0xC0, 0xFFFF00},                                 // -50, 300, 500
+        {Blend::kAddBehind, 0x00, 0x0032C8},                                // the shape's own colour
+        {Blend::kAddBehind, 0x40, 0x647DFA},                                // 250, 125, 100
+        {Blend::kAddBehind, 0x80, 0xC8C8FF},                                // 300, 200, 200
     };
     for (const auto& test : cases) {
         StartPicture(4, 4, kBack);
@@ -632,7 +639,7 @@ static void TestSame() {
             numbers.push_back(static_cast<uint>(pick(24)));
         }
         look.style = shapes[0].style;
-        look.style.blend = static_cast<Blend>(pick(5));
+        look.style.blend = static_cast<Blend>(pick(7));
         look.style.hidesFarther = pick(2) != 0;
         look.style.keepsSides = false;
         const float matrix[] = {120, 0, 0, 0, 0, 120, 0, 0, 80, 56, -0.0125f, 1, 0, 0, 0.1f, 0}; // from 0.1 to 8
@@ -642,9 +649,9 @@ static void TestSame() {
         look.fogStart = 1;
         look.fogEnd = pick(2) != 0 ? 7.0f : 1.0f;
         look.fogColour = 0x907050;
-        // A triangle that makes the picture up to three times as bright does the same to a difference of a level, and
-        // so does the next one that covers it. That's why there's only one.
-        const bool brightens = look.style.blend == Blend::kBrighten;
+        // A triangle that multiplies what is in the picture by up to three does the same to a difference of a level,
+        // and so does the next one that covers it. That's why there's only one.
+        const bool brightens = look.style.blend >= Blend::kBrighten;
         const int triangles = brightens ? 1 : static_cast<int>(numbers.size()) / 3;
 
         const View view = {1 + i % 4, i % 3 == 0 ? 16 : 4, i % 3 == 0 ? 9 : 3};

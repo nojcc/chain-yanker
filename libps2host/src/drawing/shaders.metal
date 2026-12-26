@@ -100,8 +100,8 @@ fragment float4 Brighten(Inside in [[stage_in]], constant Look& look [[buffer(0)
     return float4(ShareOf(look.blend, FindColour(in, look, texture, how)));
 }
 
-// The same as all of these where the opacity can be above full, which a card can't mix by itself. The shader gets what
-// is in the picture, once everything before this is done with the pixel.
+// The same as all of these where the opacity can be above full, and the blends that a card can't mix by itself. The
+// shader gets what is in the picture, once everything before this is done with the pixel.
 static float4 MixStrong(uint blend, Colour colour, float4 before) {
     const Colour after = DrawOver(blend, colour, Colour{before.x, before.y, before.z, before.w});
     return float4(after.red, after.green, after.blue, after.opacity);

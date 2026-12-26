@@ -70,7 +70,7 @@ After the camera has moved, `ForwardListEntries_2C5470` goes through the parts t
 
 `game/scenery.c` has the functions without matching C code, and those that make packets. This is what it leaves out:
 
-- Textures that turn, and two ways of blending.
+- Textures that turn.
 - The dark scenery during some attacks.
 - Whether a part is in front of the camera. The original's camera has three more matrices for that. The renderer leaves out the triangles that aren't in the picture, and a wide picture shows more than the original's.
 - Meshes that bend, and lights that shine from a place.

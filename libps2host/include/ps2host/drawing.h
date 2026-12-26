@@ -32,9 +32,11 @@ struct Corner {
 };
 
 // What a shape's colour does to the picture, by its opacity: it replaces what is there whatever the opacity is, mixes
-// with it, adds to it, or takes away from it. An opacity above full mixes in less than nothing of the picture. The last
-// one makes what is there brighter, up to twice as much at a full opacity, whatever the shape's colour is.
-enum class Blend { kReplace, kMix, kAdd, kTakeAway, kBrighten };
+// with it, adds to it, or takes away from it. An opacity above full mixes in less than nothing of the picture. The
+// fifth makes what is there brighter, up to twice as much at a full opacity, whatever the shape's colour is. The sixth
+// moves what is there away from the shape's colour: at a full opacity, the difference between them is twice as large.
+// The last one replaces what is there too, but then adds what was there, by the shape's opacity.
+enum class Blend { kReplace, kMix, kAdd, kTakeAway, kBrighten, kContrast, kAddBehind };
 
 // Which pixels of a shape are drawn, by how their opacity compares with a number from 0 to 0xFF.
 enum class OpacityTest { kNever, kAll, kLess, kLessOrSame, kSame, kMoreOrSame, kMore, kOther };

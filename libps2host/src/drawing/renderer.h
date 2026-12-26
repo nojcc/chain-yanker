@@ -28,7 +28,7 @@ struct Shape {
     const Corner* corners;
     int count;
     Style style;
-    bool isStrong; // its opacity can be above full, in a way that matters
+    bool isStrong; // a graphics card can't mix it by itself
 };
 
 struct MeshPart {

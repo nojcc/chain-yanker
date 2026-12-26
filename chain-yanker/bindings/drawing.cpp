@@ -239,6 +239,8 @@ void Draw_PrepareMesh(const void* mesh, const void* textures) {
 
 void Draw_Mesh(const void* place, const void* textures, const DrawMeshStyle* style) {
     static_assert(static_cast<int>(Ps2Host::Blend::kBrighten) == DRAW_BRIGHTEN);
+    static_assert(static_cast<int>(Ps2Host::Blend::kContrast) == DRAW_CONTRAST);
+    static_assert(static_cast<int>(Ps2Host::Blend::kAddBehind) == DRAW_ADD_BEHIND);
     const Mesh& mesh = FindMesh(place, textures);
     if (mesh.number == 0) {
         return;

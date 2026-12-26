@@ -15,7 +15,7 @@ typedef struct DrawCorner {
 } DrawCorner;
 
 /* How a shape's colour changes the picture. */
-enum { DRAW_REPLACE, DRAW_MIX, DRAW_ADD, DRAW_TAKE_AWAY, DRAW_BRIGHTEN };
+enum { DRAW_REPLACE, DRAW_MIX, DRAW_ADD, DRAW_TAKE_AWAY, DRAW_BRIGHTEN, DRAW_CONTRAST, DRAW_ADD_BEHIND };
 
 /* Tests of a pixel's opacity and depth have the numbers of the PS2's graphics chip. */
 enum { DRAW_ANY_OPACITY = 1, DRAW_ANY_DEPTH = 1 };

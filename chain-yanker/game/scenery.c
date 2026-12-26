@@ -147,19 +147,7 @@ static void LogMissing(const objScroll* self, const SceneryRecord* record, const
     LogFlag(record, RECORD_IS_PAIRED, "scenery in the list of func_0031D2B8");
     LogFlag(record, CMODEL_MESH_SPECIAL, "scenery for the special pass, such as water");
     LogFlag(record, CMODEL_MESH_FAR, "simpler scenery for what is far away");
-    switch (record->kinds >> 4) {
-    case 0:
-    case 2:
-    case 5:
-    case 6:
-        break;
-    case 1:
-        Room_LogMissing("scenery that makes the picture stand out from its own colour");
-        break;
-    case 4:
-        Room_LogMissing("scenery that the picture is added to by its opacity");
-        break;
-    default:
+    if (record->kinds >> 4 == 3 || record->kinds >> 4 > 6) {
         Room_LogMissing("scenery with a way of blending that isn't known");
     }
     if (data->num >= 2) {
@@ -355,8 +343,12 @@ static void SetFog(DrawMeshStyle* style, unsigned int flags) {
 /* The numbers that records have for blending. */
 static int BlendOf(int kind) {
     switch (kind) {
+    case 1:
+        return DRAW_CONTRAST;
     case 2:
         return DRAW_BRIGHTEN;
+    case 4:
+        return DRAW_ADD_BEHIND;
     case 5:
         return DRAW_ADD;
     case 6:
