@@ -334,6 +334,8 @@ inline Bytes PlayerMethods(uint32_t isHidden, uint32_t start, uint32_t move) {
 }
 
 // The changes take the place of what this program has at the same addresses.
+inline const char* const kMotionFormat = "move";
+
 inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
     std::vector<Item> items;
     uint32_t next = 0x00430000;
@@ -446,6 +448,9 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0041B820, Text("SK3")},
         {0x0041D418, Text(kFloorTag)},
         {0x0041D420, Text(kGroundTag)},
+        {0x0041EE40, Text(kMotionFormat)},
+        {0x0041EE48, Words({1, 2, 0})},                      // the axis after x, y and z
+        {0x003BD8A0, Words({0x3F800000, 0, 0, 0x3F800000})}, // the axis that a knee bends around
         // The axis of a bone's extra turn
         {0x003BD8B0, Words({0, 0x3F800000, 0, 0})},
     };

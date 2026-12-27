@@ -2,7 +2,7 @@
 
 Chain Yanker is a WIP port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
 
-The game can't be played with it. The program opens a window and runs the game's own code for the startup, the main loop, tasks, files, pads, the screen, layouts, movies, music, sound effects, and the scenery of rooms. It shows the title screen and its menu, and a new game opens the first room, where the player stands. A second program lists and extracts the game's files. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
+The game can't be played with it. The program opens a window and runs the game's own code for the startup, the main loop, tasks, files, pads, the screen, layouts, movies, music, sound effects, and the scenery of rooms. It shows the title screen and its menu, and a new game opens the first room, where the player stands and moves a little. A second program lists and extracts the game's files. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
 
 ## Supported platforms
 

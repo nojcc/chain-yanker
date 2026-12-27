@@ -214,6 +214,7 @@ A record has 0x30 bytes, and starts with 4 floats: the position in 3, and the an
 | 0x0 | 4 | The name of the format |
 | 0x4 | 2 | The number of frames |
 | 0x6 | 1 | The number of tracks |
+| 0x7 | 1 | 1 if it repeats |
 | 0x8 | 12 each | The tracks |
 
 A track changes one number of one bone:
@@ -224,6 +225,7 @@ A track changes one number of one bone:
 | 0x1 | 4 bits | What it changes: 0 to 2 for the position, 3 to 5 for the angles, 6 to 8 for the size |
 | 0x1 | 4 bits | Its kind, in the high half of the byte |
 | 0x2 | 2 | The number of points |
+| 0x4 | 1 | On the first track of a thigh: which way the leg bends. 1 to 6 are z, -z, -x, x, y and -y, and 0 is for all other bones |
 | 0x8 | 4 | A float, or where its data starts |
 
 Tracks are in the order of their bones, then of what they change. The last is a mark, 0xFFFFFF7F, which counts as a track.
@@ -237,5 +239,14 @@ Tracks are in the order of their bones, then of what they change. The last is a 
 | 5 | A curve in floats: the frame, the value and the two slopes of each point |
 
 The game's code also takes kinds 2 and 6, which are always 0. The port refuses them.
+
+In a model's file, each motion comes before its sequence. That starts with `SEQ`, and says what happens in the motion's frames. It has four lists. Each has an offset and a count, 2 bytes each, from 0x8 on, and a byte from 0x19 on that is 1 if it's used:
+
+| List | An entry |
+|---|---|
+| Speeds | The first and the last frame, 2 bytes each, and how fast the motion is between them, as a float |
+| Sounds | 12 bytes. The port doesn't read them |
+| Flags | The first and the last frame, and flags for the object, 2 bytes each, then 2 bytes that aren't used |
+| Effects | 12 bytes. The port doesn't read them |
 
 The motion of a camera has 8 tracks in a fixed order, and no mark: the position in 3, the point it looks at in 3, its roll, and its field of view.

@@ -51,12 +51,12 @@ char cEvent_nullStr00[1];                    /* what func_0 is called with, addr
 NOTHING(pl00_DiscardWeapon, (void* player))   /* makes the player drop a weapon */
 NOTHING(pl00_DiscardThrowObj, (void* player)) /* makes the player drop what can be thrown */
 ZERO(pl00_CkSubScreen, (void* player))        /* finds whether the player can open the menu */
-NOTHING(cHeatSys_Initialize, (void* gauge))   /* empties the player's gauge */
 ZERO(func_002C8EF8, (void* moves))            /* finds the table of the player's moves */
 NOTHING(cModel_setTextureExchange, (void* model, int textures, int others, int number)) /* gives him other textures */
 NOTHING(func_00100870, (void* pieces))                           /* sets up how the pieces at his waist hang */
 NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the solids for them */
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
+NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
 /* Enemies */
 NOTHING(cEmManage_reset, (void* enemies))                      /* removes every enemy when a new game starts */

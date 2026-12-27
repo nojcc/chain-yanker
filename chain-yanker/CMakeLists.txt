@@ -163,6 +163,7 @@ add_translated_library(game-port
         game/files.c
         game/floor.c
         game/model.c
+        game/motion.c
         game/player.c
         game/heap.c
         game/layout.c

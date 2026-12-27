@@ -29,12 +29,12 @@ The port has code of its own in place of all this, so nothing is missing.
 | `pl00_DiscardWeapon` | Makes the player drop a weapon |
 | `pl00_DiscardThrowObj` | Makes the player drop what can be thrown |
 | `pl00_CkSubScreen` | Finds whether the player can open the menu |
-| `cHeatSys_Initialize` | Empties the player's gauge |
 | `func_002C8EF8` | Finds the table of the player's moves |
 | `cModel_setTextureExchange` | Gives him other textures |
 | `func_00100870` | Sets up how the pieces at his waist hang |
 | `func_00107C68` | Moves the solids for them |
 | `cPartner_moveHover` | Lets them swing |
+| `KillEffect` | Ends an effect that belongs to an object |
 
 ## Enemies
 

@@ -5,7 +5,7 @@
 # Finding a file's number by its name.
 cod/001ffa68.c func_001FFA68
 cod/0014d700.c FindEntryValue_1FF9C0
-cod/0013c618.c BuildPackedAddr_1FFD98 NoOp_1FFE00
+cod/0013c618.c BuildPackedAddr_1FFD98 NoOp_1FFE00 ClearFields_4_8_C_E_159998
 
 # cDvd, the queue that reads files from the disc.
 cod/001b1860.c cDvd_init
@@ -26,7 +26,7 @@ cod/0014fe08.c FreeObjectSlot_2018F0
 # cHeap, the memory allocator that the queue takes its buffers from.
 cod/0017e058.c Arena_init
 cod/002919c0.c func_002A94F0 func_002A9620 func_002A9860 func_002C3190 func_002B2400
-cod/00153808.c cHeap_allocFirstFit
+cod/00153808.c cHeap_allocFirstFit cModel_aimIkPart
 cod/001b7300.c cHeap_free
 cod/00306200.c _MemoryAlloc CreateObj
 
@@ -50,7 +50,7 @@ cod/00124e68.c cTaskWork_sleep
 cod/system/cTaskWork.c cTaskWork_exit
 cod/0013da98.c TaskFnWork_runAndExit
 cod/0016ee10.c func_0031AF70 func_002D5890 func_002D58B8 func_002D58E8 func_002D5958 func_00139090
-cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk cSndSeVoice_Link func_002A96C0 func_001F8A88 func_002C53A8
+cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMemHeap_ResetFirstBlk cSndSeVoice_Link func_002A96C0 func_001F8A88 func_002C53A8 func_00150738 func_00150778
 cod/00160e78.c func_002D5990
 cod/00138fc8.c cScenario_sleepFrames cCamManager_update
 cod/001398d0.c InitSubBufferPool_2C3280 FreeResourceNode_2D3710 InitObjectFields364_1398D0
@@ -79,7 +79,7 @@ cod/001f6fa8.c FileNameFromObjId
 cod/00313030.c SearchData
 cod/001c25f0.c GetBuiltPackedAddr_1FFA28 cSnd_SeLoadNo
 cod/0012ead8.c cCoreSave_systemInit
-cod/001004c8.c cCoreSave_initItem irand PostInc_D_00566E10_0015B0F0_15B0F0 cCoreSave_clearKillEmNum IsTargetVisibleOrForced_1004C8
+cod/001004c8.c cCoreSave_initItem irand PostInc_D_00566E10_0015B0F0_15B0F0 cCoreSave_clearKillEmNum IsTargetVisibleOrForced_1004C8 cCoreSave_getState155
 cod/001fc138.c cCoreSave_clearPaper
 cod/system/cCoreSave.c cCoreSave_getCostumeNo cCoreSave_stageInit
 cod/001ecaf0.c cRoomSave_systemInit
@@ -166,7 +166,7 @@ cod/00147728.c MtxInitRotVec
 # Debug text.
 cod/002e0f18.c func_002E0F18
 cod/002e0c80.c func_002E0C80
-cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk func_002D42B0 cSnd_FindBgmNode cWorldLight_Get_LightData
+cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk func_002D42B0 cSnd_FindBgmNode cWorldLight_Get_LightData func_002C7F88
 cod/002e0b18.c func_002E0B18
 cod/001fd6b8.c sp_char_ck
 cod/002e13d8.c Moji_size_set
@@ -279,7 +279,7 @@ cod/0016acd0.c func_00373D90
 cod/00373f38.c func_00373F38
 cod/00373fa0.c func_00373FA0
 cod/00373ff0.c func_00373FF0
-cod/00178980.c func_003740C8
+cod/00178980.c func_003740C8 cHeatSys_GetHeatLv
 cod/00374170.c func_00374170
 cod/003741b0.c func_003741B0
 
@@ -310,7 +310,7 @@ cod/00309d40.c func_00309D40
 # A room's scenery: making objects from the room's file, their boxes and matrices, and the light.
 cod/0013c930.c MtxInitTransVec
 cod/00147a08.c MtxInitScaleVec
-cod/00134880.c MtxMulRotVec
+cod/00134880.c MtxMulRotVec func_002A8578
 cod/00147bb0.c MtxMulScaleVec
 cod/001495a0.c func_001495A0
 cod/00149eb8.c cModel_calcParts
@@ -342,7 +342,7 @@ cod/003187d8.c objScroll_init
 cod/00319520.c func_00319520
 cod/001573c8.c func_001573C8
 cod/001f83e8.c cArea_HitCheck_1F83E8
-cod/001f8488.c cArea_HitCheckQuad
+cod/001f8488.c cArea_HitCheckQuad cHeatSys_Initialize
 cod/002d8eb0.c cWorldLight_getAreaFog
 cod/00319848.c func_00319848
 cod/00319e00.c func_00319E00
@@ -425,3 +425,21 @@ cod/0015a6a0.c func_0015A6A0
 cod/002d8ff8.c cWorldLight_Get_LightNum
 cod/001503b8.c func_001503B8
 cod/00100530.c cGameObj_followTarget
+
+# The curves of a motion, and the turns of the bones that it moves.
+cod/0014b9a0.c func_001595F8
+cod/0014fa60.c func_002A84A8
+cod/001599b0.c RecDecode_readHeader
+cod/00159da0.c QuantBox_decodeBounds
+cod/0015ada0.c Quat_rotatePoint
+cod/001f7df8.c capVu0Length
+cod/001f8140.c capVu0Acos
+cod/00148160.c MtxGetScaleVec
+cod/00150710.c func_00150710
+cod/001507b8.c func_001507B8
+cod/001f8350.c capVu0ApplyMatrixXYZ
+cod/001351d8.c cObjBase_addNullSpeed cObjBase_addNullSpeed_Rotation
+cod/002a9ad0.c cHeatSys_SetHeatMode cHeatSys_SetHeatGage cHeatSys_UpdateHeatLv
+cod/002a9bf0.c cHeatSys_UpdateHeatMax
+cod/002a9c90.c func_002A9C90
+cod/002a9c98.c cHeatSys_GetHeatRatio
