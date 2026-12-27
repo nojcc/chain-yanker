@@ -10,7 +10,7 @@
 #include "bindings/system.h"
 #include "game/data.h"
 #include "game/draw.h"
-#include "game/fade.h"
+#include "godhand/classFADE.h"
 #include "game/file_table.h"
 #include "game/movie.h"
 #include "game/outside.h"
@@ -59,6 +59,7 @@ void Set_bg_mode(int mode, unsigned char r, unsigned char g, unsigned char b);
 void func_0030B298(void);
 void func_0030B698(void);
 void func_0030B728(void);
+void func_00307388(classFADE* fade);
 void __main(void);
 void func_0030E568(int initialize, int priority);
 void func_0030ECF8(int keep);
@@ -256,7 +257,6 @@ void Game_RunFrame(void) {
     irand();
     FRAME_RANDOM = fRand1_1();
     cTaskManager_runAllMatching(&D_00752C00);
-    Game_StepFades();
     func_00307388(&D_00747470);
     cDvd_step(&D_00583F20);
     cSnd_update(&D_005FEE00);

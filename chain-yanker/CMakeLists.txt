@@ -158,7 +158,6 @@ add_translated_library(game-port
         game/display.c
         game/draw.c
         game/dvd.c
-        game/fade.c
         game/file_table.c
         game/files.c
         game/floor.c

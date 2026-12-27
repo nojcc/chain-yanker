@@ -6,7 +6,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 - parts of the layouts, which are how the game shows pictures on the screen, such as the title and its menu
 - the main loop, and the loop that runs [a room](#a-room) inside it
 - the task manager, which runs the game's tasks, each in its own thread
-- the functions that draw, the setup of the screen, and the fades
+- the functions that draw, and the setup of the screen
 - the debug text, from the function that prints it to the picture
 - parts of the [music](#music) and the [sound effects](#sound-effects), among them the player that decodes a piece
 - parts of the [movies](movies.md#how-the-game-plays-them), among them the player that decodes one
@@ -128,14 +128,14 @@ The game work can also ask for a mode with half as many lines, and move the pict
 
 ## Fades
 
-`classFADE` fades the screen from one colour to another. The game has one, `D_00747470`. `classFADE_start` takes the two colours, the number of frames and how to combine them with the picture: mix, add or take away. `func_00307388` runs once per frame, and queues a rectangle in the colour of that frame in front of the rest. `func_0015C928` makes its corners. In the port it's wide enough for the [widest window](#larger-and-wider-pictures).
+`classFADE` fades the screen from one colour to another. The decompilation has no C for it yet, so there are no fades. The game has one, `D_00747470`. `classFADE_start` takes the two colours, the number of frames and how to combine them with the picture: mix, add or take away. `func_00307388` runs once per frame, and queues a rectangle in the colour of that frame in front of the rest. `func_0015C928` makes its corners.
 
 - The colours have an opacity, where 0x80 already hides everything. A fade to an opacity of 0xFF is therefore black about halfway through.
 - Like everything the game draws, a fade shows up in the next frame's picture.
 - The debug text is drawn after the fade, so it stays bright.
 - A fade can stay when it's finished, until something ends it, or end by itself.
 
-29 functions of the game's program start a fade, in the menus, the levels and the events, which the port doesn't have yet. The program's `--fades` option shows fades alone, in place of the title screen: `Game_RepeatFades` gives the screen a colour and calls `classFADE_start` to go to black and back, with the arguments that the game's own screens use.
+29 functions of the game's program start a fade, in the menus, the levels and the events.
 
 ## Screen filters
 
@@ -268,7 +268,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). Each of them can go once the decompilation has it. They follow the original's behaviour.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For [drawing](#drawing), they are `Gp_draw_poly4`, `Gp_draw_polyFT4`, `func_002D45B0` and `func_002D4340` (describe a rectangle in one colour, a shape with a texture and a movie's picture, and queue the last). For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). Each of them can go once the decompilation has it. They follow the original's behaviour.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 

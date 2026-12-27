@@ -1,5 +1,5 @@
 // Checks the pictures of a small made-up game: what is in front of what, which pixels are drawn, the kinds of texture,
-// what a wide window shows on its sides, and the fades.
+// how colours mix, and what a wide window shows on its sides.
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -13,7 +13,6 @@
 #include "bindings/system.h"
 #include "game_memory.h"
 #include "game/draw.h"
-#include "game/fade.h"
 #include "game_frame.h"
 #include "made_up_game.h"
 #include "picture.h"
@@ -21,6 +20,7 @@
 #include "ps2host/video.h"
 
 extern "C" {
+#include "godhand/cScrSpriteDraw.h"
 #include "godhand/drawPrim.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
@@ -32,16 +32,10 @@ constexpr uint32_t kPlain = 0x80808080; // leaves a texture's colours as they ar
 
 static Picture sPicture;
 
-static void RunFrame() {
-    DrawFrame();
-    Game_StepFades();
-    func_00307388(&D_00747470);
-}
-
 // A frame draws what the one before it asked for.
 static void RunFrames(int count) {
     for (int i = 0; i < count; i++) {
-        RunFrame();
+        DrawFrame();
     }
     sPicture = TakePicture();
 }
@@ -329,67 +323,45 @@ static uint32_t Mix(uint32_t before, uint32_t color) {
     return result;
 }
 
-static void TestFade() {
+// Queues a rectangle that covers the whole picture, however wide it is. This is how the game's fades are drawn.
+static void Cover(uint32_t color, unsigned long long blend) {
+    cScrTexCfg& config = *Make<cScrTexCfg>();
+    config.mode = SCR_TEX_TEST | TEX_BLEND;
+    config.test = GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTST_ALWAYS);
+    TEX_BLEND_VALUE(&config) = blend;
+    func_0015C928(static_cast<int>(color), &config, 7, 1, 0, kWidth / 2.0f, kHeight / 2.0f, 0xFFFF, 1280, 480, 0);
+}
+
+static const unsigned long long kMix = GS_SET_ALPHA(0, 1, 0, 1, 0x80), kAdd = GS_SET_ALPHA(1, 2, 2, 0, 0x80),
+                                kTakeAway = GS_SET_ALPHA(1, 0, 2, 2, 0x80);
+
+static void TestBlends() {
     constexpr uint32_t kBack = 0x6080A0;
     D_007474A0.bgColor = kBack;
-    D_007474A0.frameShift = 0;
     RunFrames(2);
-    CHECK(IsAll(kBack, 0) && classFADE_status(&D_00747470) == 0);
-
-    // To black in 5 frames. The opacity of 0, 0x33, 0x66 and so on goes past 0x80, where it's black already.
-    classFADE_start(&D_00747470, 0, 2 | 8, 0, 0, 0xFF000000, 5);
-    const uint32_t expected[] = {0x6080A0, 0x394D60, 0x131A20, 0, 0, 0, 0};
-    RunFrame();
-    for (int i = 0; i < 7; i++) {
-        CHECK(classFADE_status(&D_00747470) == (i < 5 ? 1 | 2 | 8 : 1 | 2 | 4 | 8));
+    CHECK(IsAll(kBack, 0));
+    // An opacity of 0x80 hides what's behind.
+    const std::pair<uint32_t, uint32_t> mixes[] = {
+        {0, 0x6080A0}, {0x33000000, 0x394D60}, {0x66000000, 0x131A20}, {0x80000000, 0}, {0xFF000000, 0}};
+    for (const auto& [color, expected] : mixes) {
+        Cover(color, kMix);
         RunFrames(1);
-        CHECK(IsAll(expected[i]));
-        CHECK(Mix(kBack, static_cast<uint32_t>(i < 5 ? i * 0x33 : 0xFF) << 24) == expected[i]);
+        CHECK(IsAll(expected) && Mix(kBack, color) == expected);
     }
-
-    // Back, which ends by itself. Halfway between two colours, both the colour and the opacity change.
-    classFADE_start(&D_00747470, 0, 8, 0, 0x80102030, 0x00302010, 4);
-    int left = 4;
-    RunFrame();
-    for (const uint32_t color : {0x80102030u, 0x60182028u, 0x40202020u, 0x20282018u, 0x00302010u}) {
-        CHECK(classFADE_status(&D_00747470) == (left-- > 0 ? 1 | 8 : 0));
+    for (const uint32_t color : {0x80102030u, 0x60182028u, 0x20282018u}) {
+        Cover(color, kMix);
         RunFrames(1);
         CHECK(IsAll(Mix(kBack, color)));
     }
-    CHECK(classFADE_status(&D_00747470) == 0);
+    // The other two add the colour to the picture, or take it away, whatever its opacity is.
+    Cover(0x80304050, kAdd);
+    RunFrames(1);
+    CHECK(IsAll(0x90C0F0));
+    Cover(0x2090A010, kTakeAway);
+    RunFrames(1);
+    CHECK(IsAll(0x000090));
     RunFrames(1);
     CHECK(IsAll(kBack, 0));
-
-    // The other two kinds add the colour to the picture, or take it away, whatever its opacity is.
-    classFADE_start(&D_00747470, 0, 2 | 8, 1, 0x80304050, 0x80304050, 1);
-    RunFrames(2);
-    CHECK(IsAll(0x90C0F0));
-    classFADE_start(&D_00747470, 0, 2 | 8, 2, 0x2090A010, 0x2090A010, 1);
-    RunFrames(2);
-    CHECK(IsAll(0x000090));
-
-    // One flag hides a fade without ending it.
-    D_007474A0.flags5E0 |= 0x80000000u >> 14;
-    RunFrames(2);
-    CHECK(IsAll(kBack, 0) && classFADE_status(&D_00747470) != 0);
-    D_007474A0.flags5E0 &= ~(0x80000000u >> 14);
-    RunFrames(2);
-    CHECK(IsAll(0x000090));
-    classFADE_kill(&D_00747470);
-    RunFrames(2);
-    CHECK(IsAll(kBack, 0) && classFADE_status(&D_00747470) == 0);
-
-    // At 60 frames a second, a fade takes twice as many.
-    D_007474A0.frameShift = 1;
-    classFADE_start(&D_00747470, 0, 8, 0, 0, 0x80000000, 3);
-    int frames = 0;
-    while (classFADE_status(&D_00747470) != 0 && frames < 20) {
-        RunFrame();
-        frames++;
-    }
-    RunFrames(1);
-    CHECK(frames == 7 && IsAll(0));
-    D_007474A0.frameShift = 0;
     D_007474A0.bgColor = 0;
 }
 
@@ -404,12 +376,11 @@ static void TestWide() {
     constexpr uint32_t kBack = 0x204060;
     D_007474A0.bgColor = kBack;
     const auto draw = [&](uint32_t color) {
-        classFADE_start(&D_00747470, 0, 2 | 8, 0, color, color, 1);
         RunFrames(2);
+        Cover(color, kMix);
         // This is wider than any of the pictures here.
         QueueTexture(MakeCorners(-600, 40, 1112, 400, 1000), kPlain, file);
         RunFrames(1);
-        classFADE_kill(&D_00747470);
     };
     for (const uint32_t color : {0u, 0x40000000u, 0xFF000000u}) {
         draw(color);
@@ -438,30 +409,12 @@ static void TestWide() {
     D_007474A0.bgColor = 0;
 }
 
-// The fades that the program can repeat go to black and back.
-static void TestRepeat() {
-    std::vector<uint32_t> colors;
-    // One corner of the picture is enough here.
-    D_003C1180 = 64;
-    D_003C118C = 32;
-    Game_RepeatFades(true);
-    RunFrames(2);
-    for (int i = 0; i < 100; i++) {
-        RunFrames(1);
-        const uint32_t color = sPicture.At(20, 20);
-        if (colors.empty() || colors.back() != color) {
-            colors.push_back(color);
-        }
-    }
+// The window shows the picture.
+static void TestWindow() {
     const uint32_t back = 0x905030;
-    CHECK(std::count(colors.begin(), colors.end(), 0u) == 2 && std::count(colors.begin(), colors.end(), back) >= 2);
-    Game_RepeatFades(false);
-    D_003C1180 = kWidth;
-    D_003C118C = kHeight;
+    D_007474A0.bgColor = back;
     RunFrames(3);
     CHECK(IsAll(back, 0));
-
-    // The window shows that colour too.
     CHECK(Ps2Host::UpdateWindow());
     const std::string path = (sFolder / "window.png").string();
     CHECK(Ps2Host::SaveWindowImage(path.c_str()));
@@ -491,9 +444,9 @@ int main(int, char**) {
     TestKinds();
     TestReuse();
     TestLateTest();
-    TestFade();
+    TestBlends();
     TestWide();
-    TestRepeat();
+    TestWindow();
     StopDrawing();
     Ps2Host::CloseWindow();
     return Finish();

@@ -22,7 +22,7 @@ static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [--game PATH] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
                  "       %*s [--renderer gpu|processor] [--resolution 1-4] [--aspect WIDTH:HEIGHT]\n"
-                 "       %*s [--save-image FILE] [--debug-text] [--fades]\n"
+                 "       %*s [--save-image FILE] [--debug-text]\n"
                  "       %*s [--list-calls] [--strict]\n"
                  "       %s --set-game PATH [--config FILE]\n"
                  "  --set-game PATH    save where your copy of the game is, an .iso file or a folder, then quit\n"
@@ -37,7 +37,6 @@ static int Usage(const char* program) {
                  "  --frames COUNT     quit after COUNT frames\n"
                  "  --save-image FILE  save what the window shows as a PNG file before quitting\n"
                  "  --debug-text       show the text that the game prints for its developers\n"
-                 "  --fades            fade a coloured screen to black and back, over and over\n"
                  "  --list-calls       print the functions that aren't in the port yet when the game calls them, and\n"
                  "                     the calls to PS2 functions that do nothing yet before quitting\n"
                  "  --strict           stop at the first of those calls\n",
@@ -93,7 +92,7 @@ static bool SetVideo(VideoOptions options, const std::string& config, std::strin
 }
 
 int main(int argc, char** argv) {
-    bool isHeadless = false, listCalls = false, showsDebugText = false, repeatsFades = false;
+    bool isHeadless = false, listCalls = false, showsDebugText = false;
     std::string game, newGame, config, image;
     VideoOptions video;
     long frames = 0;
@@ -104,8 +103,6 @@ int main(int argc, char** argv) {
             Ps2Host::LogInput(true);
         } else if (std::strcmp(argv[i], "--debug-text") == 0) {
             showsDebugText = true;
-        } else if (std::strcmp(argv[i], "--fades") == 0) {
-            repeatsFades = true;
         } else if (std::strcmp(argv[i], "--list-calls") == 0) {
             listCalls = true;
             SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_DEBUG); // Ps2_LogLeftOut
@@ -166,7 +163,6 @@ int main(int argc, char** argv) {
         return 1;
     }
     Game_ShowDebugText(showsDebugText);
-    Game_RepeatFades(repeatsFades);
     // Next to the settings, so that each settings file has its own saves.
     const std::string cards = config.substr(0, config.find_last_of("/\\") + 1) + "memory-cards";
     Ps2Host::SetMemoryCardFolder(cards.c_str());

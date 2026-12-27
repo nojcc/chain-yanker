@@ -71,6 +71,14 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* Fades. The decompilation has no C for these yet */
+NOTHING(func_003077B0, (void* fade)) /* sets a fade up */
+NOTHING(classFADE_start, (void* fade, unsigned int kind, unsigned int state, unsigned int type, unsigned int from,
+                          unsigned int to, unsigned int time)) /* starts one */
+NOTHING(classFADE_kill, (void* fade))                          /* ends one */
+WAITS(int, classFADE_status, (void* fade))                     /* how far one is */
+NOTHING(func_00307388, (void* fade))                           /* draws one, and goes on to the next frame */
+
 /* Pads. The decompilation has no C for this yet */
 STOPS(func_0031B560, (void* pads, void* input, int pad)) /* turns what a pad sent into buttons and sticks */
 

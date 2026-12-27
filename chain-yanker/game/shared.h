@@ -6,7 +6,7 @@
 #include "game/data.h"
 #include "game/decomp.h"
 #include "game/draw.h"
-#include "game/fade.h"
+#include "godhand/classFADE.h"
 #include "game/file_table.h"
 #include "game/files.h"
 #include "game/floor.h"
