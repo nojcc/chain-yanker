@@ -5,7 +5,6 @@
 #include "bindings/system.h"
 #include "game/data.h"
 #include "game/model.h"
-#include "game/motion.h"
 #include "game/room.h"
 #include "godhand/cCamera.h"
 #include "godhand/cCollisionSolid.h"
@@ -35,20 +34,8 @@ enum { MODEL_PLAYER = 0x8000000, NODE_TAG_PLAYER = 0x40000000, PLAYER_USUAL_TEXT
 enum { HANGING_PIECES = 0x101, HANGS_FROM_BONE = 0x11, NO_FILE = 0xFFFF };
 enum { USUAL_RANGE = 0x72, NOT_WALLS = 2 };
 
-/* Motions in his file, each before its sequence. He has two to stand with, and others while his power is full or used.
- */
-enum {
-    MOTION_STAND = 9,
-    MOTION_STAND_FULL_C = 11,
-    MOTION_STAND_FULL = 167,
-    MOTION_STAND_FULL_A = 169,
-    MOTION_STAND_FULL_B = 171,
-    MOTION_STAND_B = 173
-};
-enum { FRAMES_TO_GO_OVER = 10 };
-
-/* What the third number of his state says while he stands: which motion is next. */
-enum { STAND_ANY, STAND_USUAL, STAND_OTHER };
+/* The motion in his file that he stands with. Its sequence is after it. */
+enum { MOTION_STAND = 9 };
 
 /* Two bones that keep their place when one motion goes over into another. */
 enum { BONE_A = 0x1B, BONE_B = 0x1C, BONE_FLAG_A = 0x1000000, BONE_FLAG_B = 0x2000000 };
@@ -67,11 +54,11 @@ void cParts_setRotationOrder(void* self, int order);
 cModelNode* cModel_getMeshPtr_14B730(cModel* self, const char* name);
 void cModel_calcParts(cModel* self);
 void cModel_calcWorldParts(cModel* self);
-int irand(void);
-int cHeatSys_GetHeatLv(void* power);
 void cHeatSys_SetHeatMode(void* power, unsigned char mode);
-void cObjBase_addNullSpeed(void* self, float part);
-void cObjBase_addNullSpeed_Rotation(void* self, float part);
+int moveMotion(void* object);
+void IK_InverseKinematics(void* ik, void* object);
+void func_002A8578(void* object, int motion, int sequence, int blend, float start, int flags, int keepsEffects);
+void func_0010BE18(void* player);
 void func_001236E8(void* player); /* shows the meshes of his hands that the motion asks for */
 void MtxInitTransVec(void* to, void* place);
 void MtxMulRotVec(void* to, void* from, void* rotation, int order);
@@ -211,65 +198,6 @@ int func_00107F58(void* player) {
     self->unk600 = level >= 2 && level <= 8 ? 1.0f + 0.2f * (float)(level - 1) : 1.0f;
     Room_LogMissing("the player's shadow");
     return 1;
-}
-
-/* Chooses how he stands. Now and then it's the other motion, once. */
-static int ChooseStand(pl00* self) {
-    const int isFull = cHeatSys_GetHeatLv(&D_005CB000) != 0;
-    const int isUsed = D_005CB000.mode != 0;
-    const int isOther = self->base.stepArg == STAND_OTHER || (self->base.stepArg == STAND_ANY && (irand() & 1));
-    self->stepCount = 0;
-    if (isOther) {
-        self->base.stepArg = STAND_OTHER;
-        self->stepCount = 2;
-    }
-    if (isUsed) {
-        if (!isOther) {
-            return MOTION_STAND_FULL_A;
-        }
-        return (irand() & 1) && self->unk690 != 0 ? MOTION_STAND_FULL_B : MOTION_STAND_FULL_C;
-    }
-    if (isFull) {
-        unsigned int choice;
-        if (!isOther) {
-            return MOTION_STAND_FULL;
-        }
-        choice = (unsigned int)irand() % 3;
-        if (choice == 1 && self->unk690 != 0) {
-            return MOTION_STAND_FULL_B;
-        }
-        return choice == 2 ? MOTION_STAND_FULL_C : MOTION_STAND_FULL_A;
-    }
-    return isOther ? MOTION_STAND_B : MOTION_STAND;
-}
-
-/* What he does while he stands. In the original he also turns with the stick here, looks for enemies, holds what he
- * has picked up, and goes on to everything else that he can do. */
-void func_0010BE18(void* player) {
-    pl00* self = player;
-    if (self->base.hp <= 0) {
-        self->base.hp = 1;
-    }
-    if (self->base.step == 0) {
-        StartMotion(self, ChooseStand(self), FRAMES_TO_GO_OVER);
-        self->base.step = 1;
-    }
-    if (self->base.step == 1) {
-        if (moveMotion(self)) {
-            if (self->stepCount != 0) {
-                self->stepCount--;
-            }
-            if (self->base.stepArg == STAND_OTHER) {
-                self->base.step = 0;
-                self->base.stepArg = STAND_USUAL;
-            } else if (self->base.stepArg < STAND_OTHER && (irand() & 3) == 0 && self->stepCount <= 0) {
-                self->base.step = 0;
-                self->base.stepArg = STAND_OTHER;
-            }
-        }
-        cObjBase_addNullSpeed_Rotation(self, 1.0f);
-        cObjBase_addNullSpeed(self, 1.0f);
-    }
 }
 
 /* The original goes on with everything he does, from the pad to what he hits, and keeps him on the floor. */

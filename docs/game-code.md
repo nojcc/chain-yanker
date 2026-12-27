@@ -13,7 +13,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie, shows the logos, the title and its menu, and a new game opens the first room. That room has its scenery and the player, who only stands there, with the motion that he has for that. The [title screen's own code](#the-title-screen) is written for the port. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie, shows the logos, the title and its menu, and a new game opens the first room. That room has its scenery. The [title screen's own code](#the-title-screen) is written for the port. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
 
 ## From start to the title screen
 
@@ -348,26 +348,11 @@ This is what the port leaves out:
 - Models that are see-through in one piece, and meshes with a pass or a light of their own.
 - Fog by the distance of the whole model. The port works it out for each pixel, as for the scenery.
 
-## Motions
-
-A [motion](formats.md#motions) moves the bones of a model. `setMotionInfo` starts one, and `moveMotion` goes on with it for a frame:
-
-1. `Motion_seq_ctr` reads the motion's sequence, which can change its speed and set flags in some of its frames. In the original it also plays sounds and effects. The port logs once when a motion has some.
-2. `func_00158328` puts each bone where the motion has it. A bone without a track keeps its place and angle.
-3. The difference from the last frame is how far the whole model moves, for the object to add to its own place.
-4. After the last frame, a motion that repeats goes on from the start. The first frame has the same pose as the last, so it doesn't show twice.
-
-A new motion can take some frames to go over from the pose before. `setMotionInfo` keeps that pose, and `cModel_calcParts` shows a part of each.
-
-A motion doesn't say how a leg bends, only where its foot is. `func_00152448` finds the legs when a motion starts, and measures their bones. `IK_InverseKinematics` lifts a foot that is lower than the floor under it, and then turns the thigh and the shin so that they reach it.
-
-The port has no curves of kinds 4 and 5 for motions, and logs when it finds one.
-
 ## The player
 
 `func_0031C4E0` makes the player when a room starts. In the title's room that's an object without a model. In the others, `func_00107F58` makes his model from one of the startup's files, and chooses the meshes for his clothes. The pieces that hang at his waist are an object of their own, which follows one of his bones. `func_0031C5C0` then puts him where the room starts. It looks for the floor from a little above that place to 5 units below it, and puts the camera behind him.
 
-`func_00108AB0` goes on with him for each frame. The port's only lets him stand: it doesn't read the pad, and he can't fall, be hit or hold anything. `func_0010BE18` chooses between the two [motions](#motions) that he stands with. Now and then it's the second one, once. He has others for when his power is full or in use. `func_0010BE18` then turns and moves him as the motion does. After that come the meshes for his hands, his bones and his legs.
+`func_00108AB0` goes on with him for each frame. The port's only lets him stand: it doesn't read the pad, and he can't fall, be hit or hold anything. He doesn't move, because the decompilation has no C yet for the code of his [motions](formats.md#motions). The program ends when the game needs it, and says so.
 
 The start of a new game also plays a scene in the first room, which is in that room's own code. The port doesn't have that, so he stands at the room's starting place from the first frame.
 

@@ -33,11 +33,12 @@ struct cSndBgmNode;
     }
 
 /* Returns something that the game needs and that nothing can stand in for, so the program ends here. */
-#define OBJECT(name)                                                                                                   \
-    void* name(void) {                                                                                                 \
+#define WAITS(type, name, parameters)                                                                                  \
+    type name parameters {                                                                                             \
         Ps2_StopFor(#name);                                                                                            \
-        return NULL;                                                                                                   \
+        return (type)0;                                                                                                \
     }
+#define OBJECT(name) WAITS(void*, name, (void))
 
 /* The I/O processor and the modules that the game loads. The port has code of its own in place of all this, so
  * nothing is missing */
@@ -64,6 +65,16 @@ NOTHING(func_00100870, (void* pieces))                           /* sets up how 
 NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the solids for them */
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
+
+/* The player's motions. The decompilation has no C for these yet */
+NOTHING(func_0010BE18, (void* player)) /* lets him stand, and chooses the motion for it */
+WAITS(int, setMotionInfo,
+      (void* object, void* motion, void* sequence, unsigned int blend, float step, float start,
+       unsigned short flags))                           /* starts a motion */
+WAITS(int, moveMotion, (void* object))                  /* goes on with a motion, and says whether it's over */
+WAITS(float, func_00156508, (unsigned int half))        /* reads a number of 16 bits */
+NOTHING(func_00156550, (float* to, void* from))         /* reads three of them */
+NOTHING(IK_InverseKinematics, (void* ik, void* object)) /* bends the legs so that the feet are on the floor */
 
 /* Enemies */
 NOTHING(cEmManage_reset, (void* enemies))                      /* removes every enemy when a new game starts */

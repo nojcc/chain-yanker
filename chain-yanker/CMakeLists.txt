@@ -163,7 +163,7 @@ add_translated_library(game-port
         game/files.c
         game/floor.c
         game/model.c
-        game/motion.c
+        game/turns.c
         game/player.c
         game/layout.c
         game/lights.c
@@ -288,7 +288,6 @@ if(BUILD_TESTING)
     add_game_test(game-text-test 30)
     add_game_test(game-scenery-test 60)
     add_game_test(game-floor-test 60)
-    add_game_test(game-player-test 60)
     add_game_test(game-screen-test 120)
     add_game_test(room-tools-test 60)
     add_game_test(sound-driver-test 30)
