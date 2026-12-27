@@ -228,9 +228,6 @@ void func_002A5EC0(cGame* self) {
     func_0012E670(D_005CAE50);
     func_00307A60(D_00747B20);
     func_0031C4E0();
-    if (work->room != ROOM_TITLE) {
-        Camera_PlaceAtStart(); /* where the player would be */
-    }
     work->flags598 &= ~0x40;
     work->flags5E4 &= ~0x8000;
     func_002BF8F8(D_003C264C);

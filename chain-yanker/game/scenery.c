@@ -10,6 +10,7 @@
 #include "game/layout.h"
 #include "game/pad.h"
 #include "game/lights.h"
+#include "game/model.h"
 #include "game/room.h"
 #include "godhand/cCamera.h"
 #include "godhand/gameWork.h"
@@ -40,18 +41,19 @@ enum {
     NODE_FOG_2 = 0x2,
     NODE_FOG_3 = 0x40000,
     NODE_FOG_4 = 0x10000000,
-    NODE_NO_FOG = 0x200000,
-    NODE_NO_LIGHT = 0x800000
+    NODE_NO_FOG = 0x200000
 };
 
 enum { TEX_FADES_FAR = 0x80000000u, TEX_FADES_NEAR = 0x40000000 };
-enum { MODEL_ON_SCREEN = 0x80000, MODEL_SKIPPED = 0x8000, MODEL_NOT_YET_DRAWN = 0x200000, MODEL_ALL_LAYERS = 0x400 };
+enum { MODEL_ON_SCREEN = 0x80000, MODEL_SKIPPED = 0x8000, MODEL_NOT_YET_DRAWN = 0x200000, MODEL_SEE_THROUGH = 0x10 };
 
 /* Bits of the game work's flags. */
 enum { WORK_FAR_AWAY = 0x100000, WORK_ALL_VISIBLE = 0x20000000, WORK_NO_FOG = 0x1000 };
 
 /* An object's bits[0], from its record */
 enum { SCENERY_TURNS = 0x10000000, SCENERY_KEEPS_COLOR = 0x40000000 };
+
+enum { OBJECT_HAS_FILE = 0x2000000, PLAYER = 0x100, HANGING_PIECES = 0x101 };
 
 enum { LIST_SOLID = 1, LIST_SORTED = 2, SOLID_PRIORITY = 13, LAST_PRIORITY = 0x3FE };
 
@@ -77,6 +79,12 @@ void** cObjPtrArrayWrapper_pushBack(PtrVecRef* list, void* value);
 int func_002C3190(char* layers, unsigned char layer); /* whether a layer is shown */
 extern PtrVecRef D_00754C50;
 
+cObj* AllocAndInitSystem_312F00(void); /* allocates one for the player */
+cObj* ObjFactory_create101(void);      /* allocates one for the pieces that hang at the player's waist */
+void cObj_setId(cObj* self, int id);
+extern char D_00754220[];
+extern void* D_00752C38[LOADED_FILE_COUNT];
+
 /* A mesh that waits in one of the lists. A node has room for two of the original's packets, and this is in the one
  * for the frame. */
 typedef struct QueuedMesh {
@@ -94,19 +102,37 @@ void Adjust_theta_vec(float* angles) {
     }
 }
 
-/* Makes an object. The port only has the kind for scenery, 0. */
-void* func_0030FE68(int id, int dataId) {
-    cObj* object;
-    (void)dataId;
-    if (id != 0) {
+static cObj* Allocate(int id) {
+    switch (id) {
+    case 0:
+        return func_00312E88();
+    case PLAYER:
+        return AllocAndInitSystem_312F00();
+    case HANGING_PIECES:
+        return ObjFactory_create101();
+    default:
         Ps2_LogWarning("The game asked for an object of a kind that the port doesn't have yet");
         return NULL;
     }
-    object = func_00312E88();
-    if (object != NULL) {
-        object->unk2FC = D_003C3D18++;
-        object->actorId = 0;
-        object->createId = 0;
+}
+
+/* Makes an object, with its file. The port only has the kinds for scenery, 0, and the player. */
+void* func_0030FE68(int id, int dataId) {
+    cObj* object = Allocate(id);
+    (void)dataId;
+    if (object == NULL) {
+        return NULL;
+    }
+    object->unk2FC = D_003C3D18++;
+    cObj_setId(object, id);
+    object->createId = (unsigned short)id;
+    if (id != 0) {
+        object->pack = D_00752C38[id - PLAYER]; /* the original looks in the list of files that levels use */
+        object->arena = D_00754220;
+        object->objFlags |= OBJECT_HAS_FILE;
+        if (object->pack == NULL && id != PLAYER) { /* the game doesn't check for him */
+            return NULL;
+        }
     }
     return object;
 }
@@ -123,7 +149,7 @@ int cModelNode_setupAlloc(cModelNode* node, cMeshData* data, int b, int flags, i
     node->meshNum = (unsigned char)data->num;
     node->color[0] = node->color[1] = node->color[2] = node->alpha = 1.0f;
     node->uvScroll[0] = node->uvScroll[1] = 0.0f;
-    Draw_PrepareMesh(data, TEXTURES);
+    Draw_PrepareMesh(data, b != 0 ? (const void*)b : TEXTURES);
     func_00148F50(node, &data, box);
     return 1;
 }
@@ -271,18 +297,36 @@ void func_00318B58(objScroll* self) {
     }
 }
 
+/* The same for a mesh that bends. */
+typedef struct QueuedBendingMesh {
+    QueuedMesh mesh;
+    const ModelFrame* frame;
+    int boneCount;
+} QueuedBendingMesh;
+_Static_assert(sizeof(QueuedBendingMesh) <= sizeof(((cModelNode*)0)->packet[0]), "A mesh that bends fits too");
+
 static void DrawQueuedMesh(const Queued* item) {
     const QueuedMesh* self = (const QueuedMesh*)item;
     Draw_Mesh(self->mesh, self->textures, &self->style);
 }
 
+static void DrawQueuedBendingMesh(const Queued* item) {
+    const QueuedBendingMesh* self = (const QueuedBendingMesh*)item;
+    Draw_BendingMesh(self->mesh.mesh, self->mesh.textures, &self->mesh.style, self->frame->bones[0], self->boneCount,
+                     &self->frame->lights);
+}
+
 /* From a place in the mesh to one in the picture. The camera's matrix gives places as the PS2's graphics chip has them,
  * with the middle of the screen at 2048, and depths up to 65535. */
-static void SetMatrix(float* matrix, cModel* self) {
+static void SetMatrix(float* matrix, const float* toWorld) {
     const float left = (float)(GS_WINDOW_CENTER - D_003C1180 / 2), top = (float)D_00586B80;
     float product[16] __attribute__((aligned(16)));
     int i;
-    cMtxMulVu0(product, D_005CAFF0, self->mtx);
+    if (toWorld != NULL) {
+        cMtxMulVu0(product, D_005CAFF0, (void*)toWorld);
+    } else {
+        memcpy(product, D_005CAFF0, sizeof(product));
+    }
     for (i = 0; i < 16; i += 4) {
         matrix[i] = product[i] - left * product[i + 3];
         matrix[i + 1] = product[i + 1] - top * product[i + 3];
@@ -367,7 +411,7 @@ static void QueueNode(cModel* self, cModelNode* node, int priority) {
     item->head.draw = DrawQueuedMesh;
     item->mesh = node->data;
     item->textures = TEXTURES;
-    SetMatrix(item->style.matrix, self);
+    SetMatrix(item->style.matrix, self->mtx);
     for (i = 0; i < 3; i++) {
         item->style.tint[i] = (&self->tint.x)[i] * node->color[i] * (isLit ? D_00604700.v30[i] : 1.0f);
     }
@@ -392,6 +436,65 @@ void cModel_Tag_set_scr(cModel* self, int priority, int isFar) {
         const int isFarMesh = (node->info->flags & CMODEL_MESH_FAR) != 0;
         if (!(node->dispFlags & CMODEL_NODE_HIDE) && ((self->objFlags & MODEL_ALL_LAYERS) || isFar == isFarMesh)) {
             QueueNode(self, node, priority);
+        }
+    }
+}
+
+/* Works out where every bone of a model is for this frame, and how it's lit. */
+static ModelFrame* PrepareFrame(cModel* self) {
+    ModelFrame* frame = (ModelFrame*)self->partPacket[D_007474A0.frame & 1];
+    cParts* bone;
+    int i = 0;
+    for (bone = self->next; bone != NULL; bone = bone->next) {
+        func_001503B8(bone, frame->bones[i++]);
+    }
+    func_0014D828(self, &D_00604700, &frame->lights);
+    return frame;
+}
+
+static void QueueBendingNode(cModel* self, cModelNode* node, const ModelFrame* frame, int priority) {
+    QueuedBendingMesh* item = (QueuedBendingMesh*)node->packet[D_007474A0.frame & 1];
+    DrawMeshStyle* style = &item->mesh.style;
+    int i;
+    memset(item, 0, sizeof(*item));
+    item->mesh.head.draw = DrawQueuedBendingMesh;
+    item->mesh.mesh = node->data;
+    item->mesh.textures = (const void*)node->unk400;
+    item->frame = frame;
+    item->boneCount = self->partNum;
+    SetMatrix(style->matrix, NULL);
+    for (i = 0; i < 3; i++) {
+        style->tint[i] = (&self->tint.x)[i] * node->color[i];
+    }
+    style->tint[3] = cModel_alpha(self) * node->alpha;
+    style->move[0] = node->uvScroll[0];
+    style->move[1] = node->uvScroll[1];
+    style->blend = DRAW_MIX;
+    SetParts(style, RECORD_SOLID_HIDES, cModel_alpha(self));
+    SetFog(style, node->dispFlags);
+    if (self->drawKind != CMODEL_KIND_PER_NODE) {
+        Game_Queue(&item->mesh.head, self->drawKind, (unsigned int)self->id);
+    } else if (node->dispFlags & CMODEL_NODE_SORTED) {
+        Game_Queue(&item->mesh.head, LIST_SORTED, (unsigned int)priority);
+    } else {
+        Game_Queue(&item->mesh.head, LIST_SOLID, SOLID_PRIORITY);
+    }
+}
+
+/* Queues the meshes of a model that bends. The decompilation has no C yet for this. */
+void cModel_Tag_set_rate(cModel* self, int priority, int isFar) {
+    const ModelFrame* frame = PrepareFrame(self);
+    cModelNode* node;
+    if (self->objFlags & MODEL_SEE_THROUGH) {
+        Room_LogMissing("models that are see-through in one piece");
+    }
+    for (node = self->meshHead; node != NULL; node = node->next) {
+        const int isFarMesh = (node->info->flags & CMODEL_MESH_FAR) != 0;
+        if (!(node->dispFlags & CMODEL_NODE_HIDE) && ((self->objFlags & MODEL_ALL_LAYERS) || isFar == isFarMesh)) {
+            if (node->dispFlags & (CMODEL_NODE_SPECIAL | NODE_NO_LIGHT) || node->tag & NODE_TAG_OWN_COLOR) {
+                Room_LogMissing("models with a pass or light of their own");
+            }
+            QueueBendingNode(self, node, frame, priority);
         }
     }
 }
@@ -426,7 +529,7 @@ static int NearOpacity(const cModel* self) {
     return (int)(part * part * part * 255.0f);
 }
 
-/* Draws scenery. The original also has this for everything that moves, whose meshes bend. */
+/* Draws scenery, or a model with bones. */
 void cModel_Trans(cModel* self) {
     cModelNode* node;
     int distance, isAlways;
@@ -477,11 +580,9 @@ void cModel_Trans(cModel* self) {
     if (distance > LAST_PRIORITY) {
         distance = LAST_PRIORITY;
     }
-    if (node->data->num >= 2) {
-        return; /* the port can't bend meshes yet */
-    }
-    CVCALL_FN(self, SCENERY_QUEUE, void (*)(void*, int, int))
-    (CVCALL_THIS(self, SCENERY_QUEUE), distance, self->lodDist < distance);
+    /* These two are next to each other in every method table. */
+    CVCALL_FN(self, node->data->num >= 2 ? MODEL_QUEUE : SCENERY_QUEUE, void (*)(void*, int, int))
+    (CVCALL_THIS(self, node->data->num >= 2 ? MODEL_QUEUE : SCENERY_QUEUE), distance, self->lodDist < distance);
 }
 
 /* Draws every object. The original also removes the ones that were released, but nothing in the port releases one. */

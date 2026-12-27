@@ -54,7 +54,7 @@ cod/00150738.c func_002D5918 cCoreSave_setGameDifficulty cSndBgmNode_Link cSndMe
 cod/00160e78.c func_002D5990
 cod/00138fc8.c cScenario_sleepFrames cCamManager_update
 cod/001398d0.c InitSubBufferPool_2C3280 FreeResourceNode_2D3710 InitObjectFields364_1398D0
-cod/00126770.c cDvd_CheckWaitFrame
+cod/00126770.c cDvd_CheckWaitFrame cObjBase
 cod/002c2138.c ClearActorList_2C32C0 ResetActorState_2C3440 cScenario_runRoomExitFunc
 
 # Starting the game.
@@ -65,7 +65,7 @@ cod/0030b698.c func_0030B698
 cod/0030b728.c func_0030B728
 cod/00306d10.c func_00306D10
 cod/0031c348.c func_0031C348
-cod/00150048.c func_002BDFF8 func_00373F78 func_00373FC8 func_002D9BE0 func_00150098 cBoundingBox__dtor
+cod/00150048.c func_002BDFF8 func_00373F78 func_00373FC8 func_002D9BE0 func_00150098 cBoundingBox__dtor func_00150100
 cod/001efff8.c System_bringUp
 cod/0031ceb8.c func_0031CEB8
 cod/00140c88.c FileBuf_init
@@ -79,7 +79,7 @@ cod/001f6fa8.c FileNameFromObjId
 cod/00313030.c SearchData
 cod/001c25f0.c GetBuiltPackedAddr_1FFA28 cSnd_SeLoadNo
 cod/0012ead8.c cCoreSave_systemInit
-cod/001004c8.c cCoreSave_initItem irand PostInc_D_00566E10_0015B0F0_15B0F0 cCoreSave_clearKillEmNum
+cod/001004c8.c cCoreSave_initItem irand PostInc_D_00566E10_0015B0F0_15B0F0 cCoreSave_clearKillEmNum IsTargetVisibleOrForced_1004C8
 cod/001fc138.c cCoreSave_clearPaper
 cod/system/cCoreSave.c cCoreSave_getCostumeNo cCoreSave_stageInit
 cod/001ecaf0.c cRoomSave_systemInit
@@ -129,7 +129,7 @@ cod/002d9c10.c func_002D9C10
 cod/002d9ca8.c func_002D9CA8
 cod/002d9d48.c func_002D9D48
 cod/00201a50.c func_00201A50
-cod/000000.c cCoreSave_getVitalMax NoOp_1352F0 Obj0000_Clear_Fields_00_08_0C_0E_10_12_1F6CF8 Obj0000_Set_Short_00_1FFE08 Getplayer cCoreSave_getPrevCostumeNo cCoreSave_resetCostumeNo cCoreSave_getGameDifficulty GetField_110C_2019F8 Tramp_func_0015B0C0_0015B0A0 cModel_getMeshNum cModel_Trans_Extra cObj_Release
+cod/000000.c cCoreSave_getVitalMax NoOp_1352F0 Obj0000_Clear_Fields_00_08_0C_0E_10_12_1F6CF8 Obj0000_Set_Short_00_1FFE08 Getplayer cCoreSave_getPrevCostumeNo cCoreSave_resetCostumeNo cCoreSave_getGameDifficulty GetField_110C_2019F8 Tramp_func_0015B0C0_0015B0A0 cModel_getMeshNum cModel_Trans_Extra cObj_Release cPlBase_Initialize cCoreSave_getVital
 
 # The pads: open them, read them each frame, and turn what they send into the
 # buttons that the game asks for. Then vibration: a moment of it, and sequences.
@@ -166,7 +166,7 @@ cod/00147728.c MtxInitRotVec
 # Debug text.
 cod/002e0f18.c func_002E0F18
 cod/002e0c80.c func_002E0C80
-cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk func_002D42B0 cSnd_FindBgmNode
+cod/002c7f88.c func_002E0AE0 cSndMemHeap_FindFitBlk func_002D42B0 cSnd_FindBgmNode cWorldLight_Get_LightData
 cod/002e0b18.c func_002E0B18
 cod/001fd6b8.c sp_char_ck
 cod/002e13d8.c Moji_size_set
@@ -236,9 +236,9 @@ cod/002cfe68.c cSeData_MakeFileName
 cod/002cfd50.c cSeData_SelectHeap
 cod/00139910.c cSif_allocAndForward cDvd_stepState
 cod/002bb1f0.c cSnd_SeLoadFile ClearInputState_2C33D8
-cod/002cb778.c cSnd_SeIsLoaded cSndMemHeap_OpenSub
+cod/002cb778.c cSnd_SeIsLoaded cSndMemHeap_OpenSub AllocAndInitSystem_312F00
 cod/002cc4b8.c cSnd_GetSeData
-cod/002cd638.c cSndMemHeap_OpenMain
+cod/002cd638.c cSndMemHeap_OpenMain cWorldLight_getExtra
 cod/001b7de8.c cSndMemHeap_OpenRoot
 cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk func_002B4FE8 func_002A9648
 cod/001aad88.c cSndMemHeap_Free
@@ -324,13 +324,13 @@ cod/001ee768.c cBoundingBox
 cod/00148358.c func_00148358
 cod/00148f50.c func_00148F50
 cod/00149488.c EntPool_allocClear
-cod/002a97a0.c func_002A97A0
+cod/002a97a0.c func_002A97A0 func_002A9800
 cod/002d6f40.c func_002D6F40
-cod/002d82a0.c cWorldLight_savePreset
+cod/002d82a0.c cWorldLight_savePreset cWorldLight_getTblValue
 cod/002d6d80.c func_002D6D80
 cod/00150608.c func_002D9B70 func_00150608
 cod/003182d8.c func_003182D8
-cod/00137ae8.c ForwardGlobalIfFlagSet_149550
+cod/00137ae8.c ForwardGlobalIfFlagSet_149550 Forward1494F8_149350 cModel_isClip
 cod/0030fac8.c func_0030FAC8
 cod/0030fb20.c func_0030FB20
 cod/0030fb70.c func_0030FB70
@@ -386,7 +386,7 @@ cod/001ddf08.c cSnd_quietAll
 cod/001e3d78.c cSndBgmNode_SetFlagsFadeOut
 cod/002cb070.c func_002CB070
 cod/0013ed28.c cSnd_shutdown
-cod/00159fc8.c cSnd_releaseEmSeAll
+cod/00159fc8.c cSnd_releaseEmSeAll Quaternion_SetRotationAxis
 
 # The floor and the walls of a room. game/floor.c has the rest.
 cod/0012e670.c func_0012E670
@@ -397,3 +397,31 @@ cod/0012f600.c func_0012F600
 cod/00133948.c func_00133948
 cod/00135ec8.c func_00135EC8
 cod/001f7df8.c capVu0Length
+cod/0031c4e0.c func_0031C4E0
+cod/00107e40.c func_00107E40
+cod/00100280.c cPlBase
+cod/002a7338.c cGameObj
+cod/00312f70.c ObjFactory_create101
+cod/002ace28.c func_0030F550
+cod/001500c0.c func_001500C0
+cod/00150538.c EntPool_allocClearSmall
+cod/00149e60.c func_00149E60
+cod/0013e908.c ObjList_queueObj
+cod/00149be8.c cModel_removeMesh cModel_getPart
+cod/0012b2e0.c EntCounter_releaseEntry
+cod/0014b730.c cModel_getMeshPtr_14B730
+cod/0014e690.c cObj_setId
+cod/00100ed8.c pl01__SetParent
+cod/00100378.c func_00100378
+cod/00107f20.c func_00107F20
+cod/002a7448.c cGameObj_isClip
+cod/0014a038.c cModel_calcWorldParts
+cod/001236e8.c func_001236E8
+cod/001478a8.c MtxInitRotQuaternion
+cod/00137aa0.c MtxMulTransVec
+cod/001f7e28.c capVu0LengthSq
+cod/0015a190.c func_0015A190
+cod/0015a6a0.c func_0015A6A0
+cod/002d8ff8.c cWorldLight_Get_LightNum
+cod/001503b8.c func_001503B8
+cod/00100530.c cGameObj_followTarget

@@ -11,10 +11,6 @@ extern "C" {
 /* Works out the camera's matrices from where it is, what it looks at and how much it sees. */
 void cCamera_update(struct cCamera* self);
 
-/* Puts the camera where it is when the player has just come into a room: behind the place where the player starts.
- * It stays there, because the port doesn't have the player yet. */
-void Camera_PlaceAtStart(void);
-
 #ifdef __cplusplus
 }
 #endif

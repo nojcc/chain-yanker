@@ -143,11 +143,26 @@ The light of a room starts with 4 letters for the format. Then come eight settin
 | Offset | Size | What it is |
 |---|---:|---|
 | 0x00 | 12 | The light on the scenery: 3 floats for red, green and blue |
+| 0x10 | 12 | The light that falls on models with bones from everywhere, in 3 floats too |
 | 0x30 | 3 | The colour of the sky |
 | 0x34, 0x38, 0x3C | 3 each | The colours of the room's fog, and of two other kinds |
 | 0x40 | 8 each | Where each of these starts and where nothing else is left, in 2 floats |
 | 0x58, 0x64 | 3 each | The colours of two more kinds of fog |
 | 0x5C, 0x68 | 8 each | Their distances |
+
+And these from a light, which only shines on models with bones:
+
+| Offset | Size | What it is |
+|---|---:|---|
+| 0x00 | 2 | Its kind: 0 shines in one direction, 1 from its place, and 2 always, however far away it is |
+| 0x02 | 2 | Its number |
+| 0x10 | 16 | Its place, in 4 floats |
+| 0x20 | 12 | Its direction |
+| 0x30 | 12 | Its colour |
+| 0x40 | 12 | 3 floats. For a distance d, its strength is 1 / (the first · d² + the second · d) + the third, up to 1 |
+| 0x4C | 8 | Which models it's for: one kind, or all if the second number isn't 0 |
+| 0x54 | 4 | The one model that it's for, if its flags say so |
+| 0x58 | 4 | Flags: the groups of models that it's for, and whether it flickers, follows the model or turns with the camera |
 
 ## Floors and walls
 

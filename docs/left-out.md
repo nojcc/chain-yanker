@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 142 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 143 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -26,12 +26,15 @@ The port has code of its own in place of all this, so nothing is missing.
 
 | Function | In the game |
 |---|---|
-| `func_0031C4E0` | Makes the player |
 | `pl00_DiscardWeapon` | Makes the player drop a weapon |
 | `pl00_DiscardThrowObj` | Makes the player drop what can be thrown |
 | `pl00_CkSubScreen` | Finds whether the player can open the menu |
 | `cHeatSys_Initialize` | Empties the player's gauge |
 | `func_002C8EF8` | Finds the table of the player's moves |
+| `cModel_setTextureExchange` | Gives him other textures |
+| `func_00100870` | Sets up how the pieces at his waist hang |
+| `func_00107C68` | Moves the solids for them |
+| `cPartner_moveHover` | Lets them swing |
 
 ## Enemies
 
@@ -92,8 +95,6 @@ The port has code of its own in place of all this, so nothing is missing.
 
 | Function | In the game |
 |---|---|
-| `func_001501D0` | Works out where a bone is |
-| `func_00156D70` | Mixes two poses of a bone |
 
 ## Files for enemies and objects, which load while the game runs
 

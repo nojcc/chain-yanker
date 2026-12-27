@@ -5,6 +5,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "game_memory.h"
+#include "made_up_floor.h"
 #include "made_up_model.h"
 
 extern "C" {
@@ -14,30 +15,10 @@ extern "C" {
 #include "godhand/cGrid.h"
 }
 
-struct Face {
-    std::vector<uint32_t> corners;
-    uint32_t normal;
-    // Which corners have the lowest and the highest x, y and z.
-    std::vector<uint32_t> ends;
-    uint32_t info;
-    uint32_t flags = 0;
-};
-
-constexpr uint32_t kSquare = 1, kOff = 2;
 constexpr int kWalls = 1, kFloors = 2, kCeilings = 4, kEverything = 7;
 constexpr int kStone = 0x100, kWood = 0x200, kGlass = 0x400;
 
 static cGrid& sGrid = At<cGrid>(0x005CAE50);
-
-static Bytes Places(const std::vector<std::vector<float>>& places) {
-    std::vector<uint32_t> words;
-    for (const std::vector<float>& place : places) {
-        for (const float value : place) {
-            words.push_back(Float(value));
-        }
-    }
-    return Words(words);
-}
 
 // From the left: a flat floor, with a wall across it at x = -5 that faces right, and from x = 0 on a slope that goes
 // up by half as much as it goes to the right. The slope is one triangle, for z above 2 * x - 10. A second floor that
@@ -67,36 +48,10 @@ static Bytes MakeFloor() {
                                   {0, 3, -10}});
     const Bytes normals = Places({{0, 1, 0}, {1, 0, 0}, {-1 / root, 2 / root, 0}});
     const Bytes infos = Words({0, kStone, 0, 0, 0, kWood, 0, 0, 0, kGlass, 0, 0});
-    Bytes list;
-    for (const Face& face : faces) {
-        uint32_t ends = 0;
-        for (uint32_t i = 0; i < 6; i++) {
-            ends |= face.ends[i] << i * 2;
-        }
-        Append(&list, Words({face.corners[0] | face.corners[1] << 16, face.corners[2] | face.corners[3] << 16,
-                             face.normal | ends << 16, face.info, face.flags}));
-    }
     // Two cells beside each other. The left one has a wall, then two floors. The right one has a floor.
     const Bytes cells = Words({0, 1 | 2 << 8, 3, 1 << 8}), numbers = Words({1 | 0 << 16, 3 | 2 << 16});
 
-    Bytes data(0x70);
-    const auto add = [&data](uint32_t at, const Bytes& part) {
-        Put32(&data, at, static_cast<uint32_t>(data.size()));
-        Append(&data, part);
-    };
-    add(0x04, infos);
-    add(0x08, corners);
-    add(0x0C, normals);
-    add(0x10, list);
-    add(0x14, cells);
-    add(0x18, numbers);
-    const float sizes[] = {-10, 0, -10, 10, 5, 10, 10, 6, 21}; // the lowest place, the highest, and a cell's size
-    for (uint32_t i = 0; i < 9; i++) {
-        Put32(&data, 0x30 + i * 4, Float(sizes[i]));
-    }
-    Put32(&data, 0x60, 2 | 1 << 16);
-    Put32(&data, 0x64, 1);
-    return data;
+    return MakeFloorFile(faces, corners, normals, infos, cells, numbers, {-10, 0, -10, 10, 5, 10, 10, 6, 21}, 2);
 }
 
 static bool Near(float a, float b) {
@@ -185,9 +140,9 @@ int main(int, char**) {
     if (!StartPs2()) {
         return 1;
     }
-    std::strcpy(&At<char>(0x0041D418), "GND");
-    std::strcpy(&At<char>(0x0041D420), "GRD");
-    const Bytes file = MakeNamedPack({{"GND", MakeNamedPack({{"GRD", MakeFloor()}})}});
+    std::strcpy(&At<char>(0x0041D418), kFloorTag);
+    std::strcpy(&At<char>(0x0041D420), kGroundTag);
+    const Bytes file = MakeNamedPack({{kFloorTag, MakeNamedPack({{kGroundTag, MakeFloor()}})}});
     unsigned char* const room = Make<unsigned char>(file.size());
     std::memcpy(room, file.data(), file.size());
     CHECK(!Look({-8, 2, 1, 1}, {-8, -2, 1, 1}).found);

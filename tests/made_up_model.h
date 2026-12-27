@@ -128,9 +128,9 @@ inline Bytes MakeTexturePack(const std::vector<Bytes>& textures) {
     return pack;
 }
 
-// Eight settings, all the same: half as much red, a sky, and fog between 10 and 50. The fog in area 7 is another one,
-// and goes from 0 to 40.
-inline Bytes MakeLights() {
+// Eight settings, all the same: half as much red for scenery, a sky, and fog between 10 and 50. The fog in area 7 is
+// another one, and goes from 0 to 40. Lights have 0x70 bytes each.
+inline Bytes MakeLights(const Bytes& lights = {}, float ambient = 0) {
     Bytes setting(0x70 + 0x104 + 4);
     const std::pair<uint32_t, uint32_t> values[] = {{0x00, Float(0.5f)}, {0x04, Float(1)},   {0x08, Float(1)},
                                                     {0x30, kSky},        {0x34, 0x00C08040}, {0x40, Float(10)},
@@ -142,6 +142,11 @@ inline Bytes MakeLights() {
     for (uint32_t i = 0; i < std::size(areas); i++) {
         Put32(&setting, 0x70 + i * 4, areas[i]);
     }
+    for (uint32_t i = 0; i < 3; i++) {
+        Put32(&setting, 0x10 + i * 4, Float(ambient));
+    }
+    Put32(&setting, 0x174, static_cast<uint32_t>(lights.size() / 0x70));
+    Append(&setting, lights);
     Bytes data = Text(kLightsFormat);
     data.resize(4);
     for (int i = 0; i < 8; i++) {

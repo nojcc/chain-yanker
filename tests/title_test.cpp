@@ -183,14 +183,14 @@ static bool WriteGame(const Bytes& module, const Bytes& layout, int language) {
         {StartupFile(2), Pattern(300, 1)},
         {StartupFile(4), Bytes(400)},
         {StartupFile(1), Pattern(500, 3)},
-        {ObjectFile(0x100), Pattern(600, 4)},
+        {ObjectFile(0x100), MakeNamedPack({{"ELS", Bytes(16)}})},
         {ObjectFile(kObject), Pattern(700, 5)},
         {kFont, font},
         {"dll/debugoptimize/r020.rel", module},
         {LayoutFile(kLayout, language), layout},
         {RoomFile(kTitleRoom), MakeRoom()},
         {RoomFile(kFirstRoom), MakeStreet(3.2f, 1.56f, -20)},
-        {StartupFile(kPlacesFile), MakePlaces(kFirstRoom, 3, 0.5f, -20, 180)},
+        {StartupFile(kPlacesFile), MakePlaces(kFirstRoom, 3, 0.3f, -20, 180)}, // without a floor, he starts 0.2 higher,
     };
     std::vector<std::pair<std::string, uint32_t>> list;
     std::vector<Bytes> contents;
@@ -469,9 +469,10 @@ static bool IsColor(int x, int y, uint32_t color) {
 static void TestFirstRoom() {
     CHECK(RunUntil([] { return D_007474A0.room == kFirstRoom && D_005CAC90.state == GAME_RUN_ROOM; }, 60));
     CHECK(Game_Title.file == nullptr); // the title is freed
-    CHECK(D_007474A0.startPos[0] == 3 && D_007474A0.startPos[1] == 0.5f && D_007474A0.startPos[2] == -20);
+    CHECK(D_007474A0.startPos[0] == 3 && D_007474A0.startPos[1] == 0.3f && D_007474A0.startPos[2] == -20);
     CHECK(std::abs(D_007474A0.startAngle - 3.1415927f) < 1e-5f); // the table has degrees
-    // The camera looks at a place 0.2 beside the player and 1.06 above, from 4 away. It's 0.07 radians higher there.
+    // The player starts 0.2 above that. The camera looks at a place 0.2 beside him and 1.06 above, from 4 away. It's
+    // 0.07 radians higher there.
     const cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
     const auto isNear = [](float a, float b) { return std::abs(a - b) < 1e-4f; };
     CHECK(isNear(camera.target.x, 3.2f) && isNear(camera.target.y, 1.56f) && isNear(camera.target.z, -20));

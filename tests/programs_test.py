@@ -76,6 +76,8 @@ def make_program():
     items[0x3C11AC] = words(0x3000, 0x3000)
     items[0x3C3D50] = words(*(1 << i % 24 for i in range(64))) * 2
     items[0x41DBB0] = words(0, 0, 0, 0x139090, 0, 0x139C88)
+    for number, method in {2: 0x14A3E8, 5: 0x14AC90, 8: 0x107F58, 10: 0x108AB0}.items():
+        items[0x41D220 + number * 8] = words(0, method)
     items[0x3C26C0] = words(0xFFFF0020, 0, 0, 0, 1, 0xFFFF)
     items[0x3C2380] = words(0x800000, 0x820000, 0x840000)
     for i, address in enumerate((0x3C23A4, 0x3C2558, 0x3C2648, 0x3C264C, 0x3C2F84, 0x3C2FB0)):
@@ -96,6 +98,7 @@ def make_program():
                            (0x450EF0, "ALL"), (0x450EF8, "PIC"), (0x450F00, "OLD"), (0x450F08, "MOD"),
                            (0x44D248, "LIT"), (0x44D258, "lit1"), (0x44D260, "AR1"),
                            (0x44D268, "AR2"),
+                           *((a, "player") for a in range(0x41B808, 0x41B8A0, 8)),
                            *((a, "film/x") for a in (0x44B290, 0x44B2A8, 0x44B2B8, 0x44B2D0, 0x44B2E0, 0x44B2F0)),
                            *((a, "film") for a in (0x44D160, 0x44D170, 0x44D178, 0x44D188)),
                            *((a, "lay/%s") for a in (0x44AF80, 0x44AF90, 0x44AFA8, 0x44AFC0, 0x44AFD8, 0x44AFF0,

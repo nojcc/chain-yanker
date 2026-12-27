@@ -21,6 +21,7 @@ extern "C" {
 #include "game/lights.h"
 #include "game/room.h"
 #include "godhand/cCamera.h"
+#include "godhand/cGameObj.h"
 #include "godhand/gameWork.h"
 #include "godhand/objScroll.h"
 }
@@ -169,8 +170,17 @@ static void TestObjects() {
     }
 }
 
+// The title's room has an object in the player's place. The game looks half a unit above it for the area that he's in.
+static void PlacePlayer(float x, float y) {
+    float* place = &static_cast<cGameObj*>(static_cast<void*>(D_007474A0.playerObj))->mtx[12];
+    place[0] = x;
+    place[1] = y - 0.5f;
+    place[2] = 0;
+}
+
 static void TestPicture() {
     AimCamera();
+    PlacePlayer(50, 0); // outside of the area
     for (int i = 0; i < 400; i++) {
         cWorldLight_Move(&D_00604700); // the fog gets closer to the room's in each frame
     }
@@ -292,11 +302,9 @@ static void TestBlends() {
 }
 
 static void TestAreas() {
-    cCamera& camera = *At<Pointer<cCamera>>(0x005CAFF0);
     AimCamera();
-    const auto go = [&](float x, float y) {
-        camera.eye = {x, y, 0, 1};
-        camera.target = {x, y, -1, 1};
+    const auto go = [](float x, float y) {
+        PlacePlayer(x, y);
         for (int i = 0; i < 400; i++) {
             cWorldLight_Move(&D_00604700);
         }
@@ -304,8 +312,8 @@ static void TestAreas() {
     };
     go(0, 1);
     CHECK(D_00604700.areaId == 7 && std::abs(D_00604700.fogNear) < 0.01f && std::abs(D_00604700.fogFar - 40) < 0.01f);
-    CHECK(Is(-60, 12, 0x445235, 2)); // half of it is fog: (75, 100, 40) and (32, 64, 96)
-    go(0, 0);                        // below it
+    CHECK(Is(-60, 0, 0x445235, 2)); // half of it is fog: (75, 100, 40) and (32, 64, 96)
+    go(0, 0);                       // below it
     CHECK(D_00604700.areaId == 0 && Is(-60, 0, 0x4E6B48, 2));
     go(1.5f, 1); // beside it
     CHECK(D_00604700.areaId == 0);

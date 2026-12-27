@@ -28,14 +28,24 @@ typedef struct SceneryRecord {
 } SceneryRecord; /* 0x70 */
 
 /* The scenery's method table. Its entries say which of the functions below does what. */
-enum { SCENERY_MOVE = 10, SCENERY_DRAW = 2, SCENERY_QUEUE = 4, SCENERY_IS_HIDDEN = 6, SCENERY_START = 8 };
+enum {
+    SCENERY_MOVE = 10,
+    SCENERY_DRAW = 2,
+    SCENERY_QUEUE = 4,
+    MODEL_QUEUE = 5,
+    SCENERY_IS_HIDDEN = 6,
+    SCENERY_START = 8
+};
 extern cVtEnt D_00450CE8[];
 
-void func_00318B58(objScroll* self);                            /* its move for each frame */
-void cModel_Trans(cModel* self);                                /* draws it */
-void cModel_Tag_set_scr(cModel* self, int priority, int isFar); /* queues its meshes */
-int func_00319848(void* self);                                  /* whether it's hidden */
-void func_0031D1B0(void);                                       /* makes all of it from the room's file */
-void ObjTrans(void);                                            /* draws every object */
+void func_00318B58(objScroll* self);                             /* its move for each frame */
+void cModel_Trans(cModel* self);                                 /* draws it */
+void cModel_Tag_set_scr(cModel* self, int priority, int isFar);  /* queues its meshes */
+void cModel_Tag_set_rate(cModel* self, int priority, int isFar); /* queues those of a model that bends */
+int cModelNode_setupAlloc(cModelNode* node, cMeshData* data, int b, int flags, int n, void* box, void* arena);
+void Adjust_theta_vec(float* angles);
+int func_00319848(void* self); /* whether it's hidden */
+void func_0031D1B0(void);      /* makes all of it from the room's file */
+void ObjTrans(void);           /* draws every object */
 
 #endif

@@ -103,4 +103,12 @@ extern char D_0044D188[GAME_TEXT_SIZE];
  * isn't what the port expects. */
 int Game_LoadData(void);
 
+/* func_00107F58: what the player's model and textures are called in his file, and some of his meshes. A name has up to
+ * eight letters. */
+enum { NAME_SIZE = 8 };
+extern char D_0041B808[NAME_SIZE], D_0041B810[NAME_SIZE], D_0041B818[NAME_SIZE], D_0041B820[NAME_SIZE],
+    D_0041B828[NAME_SIZE], D_0041B830[NAME_SIZE], D_0041B838[NAME_SIZE], D_0041B840[NAME_SIZE], D_0041B848[NAME_SIZE],
+    D_0041B850[NAME_SIZE], D_0041B858[NAME_SIZE], D_0041B860[NAME_SIZE], D_0041B868[NAME_SIZE], D_0041B870[NAME_SIZE],
+    D_0041B878[NAME_SIZE], D_0041B880[NAME_SIZE], D_0041B888[NAME_SIZE], D_0041B890[NAME_SIZE], D_0041B898[NAME_SIZE];
+
 #endif

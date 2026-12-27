@@ -48,12 +48,15 @@ NOTHING(cMc_DllRelease, (void* card))        /* frees the memory card's module *
 char cEvent_nullStr00[1];                    /* what func_0 is called with, address 0 in the original */
 
 /* The player */
-NOTHING(func_0031C4E0, (void))                /* makes the player */
 NOTHING(pl00_DiscardWeapon, (void* player))   /* makes the player drop a weapon */
 NOTHING(pl00_DiscardThrowObj, (void* player)) /* makes the player drop what can be thrown */
 ZERO(pl00_CkSubScreen, (void* player))        /* finds whether the player can open the menu */
 NOTHING(cHeatSys_Initialize, (void* gauge))   /* empties the player's gauge */
 ZERO(func_002C8EF8, (void* moves))            /* finds the table of the player's moves */
+NOTHING(cModel_setTextureExchange, (void* model, int textures, int others, int number)) /* gives him other textures */
+NOTHING(func_00100870, (void* pieces))                           /* sets up how the pieces at his waist hang */
+NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the solids for them */
+NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 
 /* Enemies */
 NOTHING(cEmManage_reset, (void* enemies))                      /* removes every enemy when a new game starts */
@@ -101,8 +104,6 @@ int func_001F8AD8(void* box, void* matrix) { /* finds whether something is in fr
 }
 
 /* The bones of models */
-NOTHING(func_001501D0, (void* bone, int flags))                        /* works out where a bone is */
-NOTHING(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes two poses of a bone */
 
 /* Files for enemies and objects, which load while the game runs */
 NOTHING(ResetSlotArray_1FE6C8, (void* files, void* heap))               /* clears a list of these files */

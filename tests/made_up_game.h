@@ -241,7 +241,13 @@ constexpr const char* kTexturesTag = "PIC";
 constexpr const char* kOtherTexturesTag = "OLD";
 constexpr const char* kModelsTag = "MOD";
 constexpr const char* kLightsTag = "LIT";
-constexpr const char* kLightsFormat = "lit1"; // what the lights start with
+constexpr const char* kLightsFormat = "lit1";                 // what the lights start with
+constexpr const char *kFloorTag = "GND", *kGroundTag = "GRD"; // the floors, and the one part that they have here
+// The player's model and textures in his file, and the names of his meshes: one that some clothes don't have, the
+// first, four for each hand, and others.
+constexpr const char *kBodyTag = "BOD", *kSkinTag = "SKN";
+constexpr const char* kPlayerMeshes[] = {"cape",   "first",  "left1",  "left2",  "left3",  "left4",  "right1", "right2",
+                                         "right3", "right4", "shoes0", "shoes2", "shoes4", "shoes5", "shoes7"};
 
 constexpr const char* kBankTag = "NSE"; // what a bank of effects starts with
 
@@ -309,6 +315,17 @@ constexpr uint32_t kCodeStart = 0x003BBF00, kDataStart = 0x003BBF80, kDataEnd = 
 inline Bytes SceneryMethods() {
     const uint32_t methods[] = {0,          0,          0x0014A3E8, 0,          0x0014AAB8, 0, 0x00319848,
                                 0x0014E4C8, 0x003187D8, 0x0014E928, 0x00318B58, 0,          0, 0};
+    std::vector<uint32_t> words;
+    for (const uint32_t method : methods) {
+        words.insert(words.end(), {0, method});
+    }
+    return Words(words);
+}
+
+// The methods of the player, or of the pieces that hang at his waist. The last three are his own.
+inline Bytes PlayerMethods(uint32_t isHidden, uint32_t start, uint32_t move) {
+    const uint32_t methods[] = {0,        0,          0x0014A3E8, 0,          0x0014AAB8, 0x0014AC90,
+                                isHidden, 0x0014E4C8, start,      0x0014E928, move};
     std::vector<uint32_t> words;
     for (const uint32_t method : methods) {
         words.insert(words.end(), {0, method});
@@ -420,6 +437,22 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x0044D0D8, Text("tune/%s.afs")},
     };
     items.insert(items.end(), layouts.begin(), layouts.end());
+    const std::vector<Item> player = {
+        {0x0041D220, PlayerMethods(0x00107F20, 0x00107F58, 0x00108AB0)},
+        {0x0041B6A0, PlayerMethods(0x001004C8, 0x00100378, 0x00100530)},
+        {0x0041B808, Text(kBodyTag)},
+        {0x0041B810, Text(kSkinTag)},
+        {0x0041B818, Text("SK2")},
+        {0x0041B820, Text("SK3")},
+        {0x0041D418, Text(kFloorTag)},
+        {0x0041D420, Text(kGroundTag)},
+        // The axis of a bone's extra turn
+        {0x003BD8B0, Words({0, 0x3F800000, 0, 0})},
+    };
+    items.insert(items.end(), player.begin(), player.end());
+    for (uint32_t i = 0; i < std::size(kPlayerMeshes); i++) {
+        items.push_back({0x0041B828 + i * 8, Text(kPlayerMeshes[i])});
+    }
     std::vector<uint32_t> banks;
     for (int i = 0; i < 7; i++) {
         banks.push_back(addText("b" + std::to_string(i)));

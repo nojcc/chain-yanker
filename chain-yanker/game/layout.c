@@ -27,6 +27,11 @@ float capVu0Sin(float angle) {
     return sinf(angle);
 }
 
+/* The sine of the original's C library */
+float func_003A19F8(float angle) {
+    return sinf(angle);
+}
+
 float capVu0Cos(float angle) {
     return cosf(angle);
 }
