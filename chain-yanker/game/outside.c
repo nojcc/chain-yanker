@@ -66,8 +66,23 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* The player's model, and what he does. The decompilation has no C for these yet */
+WAITS(int, func_00107F58, (void* player)) /* makes him */
+NOTHING(func_00108AB0, (void* player))    /* goes on with him for a frame */
+NOTHING(func_0031C5C0, (void))            /* puts him at the place where the room starts */
+WAITS(int, cModel_setupModel,
+      (void* model, char* script, char* textures, void* arena, int isPacked))  /* makes a model with bones */
+WAITS(int, func_00149C20, (struct cModel * model, const void* mesh))           /* makes the bones */
+NOTHING(cModel_Tag_set_rate, (struct cModel * model, int priority, int isFar)) /* queues its meshes */
+
+/* The floor and the walls. The decompilation has no C for these yet */
+WAITS(int, ChkLine,
+      (void* from, void* to, void* hit, void* normal, int mask, int exclude, void* infos, int maxFaces, int count,
+       int ids, int idMax, int idCount, int single))        /* finds the first of them between two places */
+WAITS(int, func_001361A0, (void* corners, void* place))     /* finds whether a place is inside a square */
+NOTHING(func_0012F750, (void* grid, unsigned short number)) /* checks one of them */
+
 /* The player's motions. The decompilation has no C for these yet */
-NOTHING(func_0010BE18, (void* player)) /* lets him stand, and chooses the motion for it */
 WAITS(int, setMotionInfo,
       (void* object, void* motion, void* sequence, unsigned int blend, float step, float start,
        unsigned short flags))                           /* starts a motion */

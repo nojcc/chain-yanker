@@ -4,7 +4,6 @@
 #include "copy/files.h"
 #include "game/outside.h"
 #include "game/room.h"
-#include "game/player.h"
 #include "game/scenery.h"
 #include "ps2/libc.h"
 
@@ -101,27 +100,6 @@ static int AreSceneryMethods(void) {
            D_00450CE8[SCENERY_START].pfn == (void*)objScroll_init;
 }
 
-/* Whether the player has the methods that the port has. */
-static int ArePlayerMethods(void) {
-    const cVtEnt* methods = (const cVtEnt*)D_0041D220;
-    return methods[PLAYER_START].pfn == (void*)func_00107F58 && methods[PLAYER_MOVE].pfn == (void*)func_00108AB0 &&
-           methods[SCENERY_DRAW].pfn == (void*)cModel_Trans && methods[MODEL_QUEUE].pfn == (void*)cModel_Tag_set_rate;
-}
-
-/* Whether a table of the names of the player's meshes is where it should be. */
-static int ArePlayerNames(void) {
-    const char* const names[] = {D_0041B808, D_0041B810, D_0041B818, D_0041B820, D_0041B828, D_0041B830, D_0041B838,
-                                 D_0041B840, D_0041B848, D_0041B850, D_0041B858, D_0041B860, D_0041B868, D_0041B870,
-                                 D_0041B878, D_0041B880, D_0041B888, D_0041B890, D_0041B898};
-    unsigned int i;
-    for (i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
-        if (!IsText(names[i])) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
 /* Whether the player's camera has the methods that the port has or stands in for. */
 static int AreCameraMethods(void) {
     enum { RESET = 1, MOVE = 2 };
@@ -141,8 +119,6 @@ static int IsExpected(void) {
         /* The scenery and the light in a room's file, and the camera */
         IsText(D_00450EF0) && IsText(D_00450EF8) && IsText(D_00450F00) && IsText(D_00450F08) && AreSceneryMethods() &&
         IsText(D_0044D248) && IsText(D_0044D258) && IsText(D_0044D260) && IsText(D_0044D268) && AreCameraMethods() &&
-        /* The player */
-        ArePlayerMethods() && ArePlayerNames() &&
         /* MoveObj: the line it prints */
         IsFormat(D_00450AF8, 1) &&
         /* FileBuf_init: the two debug fonts */

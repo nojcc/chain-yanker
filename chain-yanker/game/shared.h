@@ -17,7 +17,6 @@
 #include "game/movie.h"
 #include "game/outside.h"
 #include "game/pad.h"
-#include "game/player.h"
 #include "game/room.h"
 #include "godhand/objScroll.h"
 #include "game/sound.h"

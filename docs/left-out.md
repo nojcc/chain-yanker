@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 331 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 339 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -36,13 +36,35 @@ The port has code of its own in place of all this, so nothing is missing.
 | `cPartner_moveHover` | Lets them swing |
 | `KillEffect` | Ends an effect that belongs to an object |
 
+## The player's model, and what he does
+
+The decompilation has no C for these yet.
+
+| Function | In the game |
+|---|---|
+| `func_00107F58` | Makes him |
+| `func_00108AB0` | Goes on with him for a frame |
+| `func_0031C5C0` | Puts him at the place where the room starts |
+| `cModel_setupModel` | Makes a model with bones |
+| `func_00149C20` | Makes the bones |
+| `cModel_Tag_set_rate` | Queues its meshes |
+
+## The floor and the walls
+
+The decompilation has no C for these yet.
+
+| Function | In the game |
+|---|---|
+| `ChkLine` | Finds the first of them between two places |
+| `func_001361A0` | Finds whether a place is inside a square |
+| `func_0012F750` | Checks one of them |
+
 ## The player's motions
 
 The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `func_0010BE18` | Lets him stand, and chooses the motion for it |
 | `setMotionInfo` | Starts a motion |
 | `moveMotion` | Goes on with a motion, and says whether it's over |
 | `func_00156508` | Reads a number of 16 bits |

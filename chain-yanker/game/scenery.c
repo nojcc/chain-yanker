@@ -277,23 +277,9 @@ void func_00318B58(objScroll* self) {
     }
 }
 
-/* The same for a mesh that bends. */
-typedef struct QueuedBendingMesh {
-    QueuedMesh mesh;
-    const ModelFrame* frame;
-    int boneCount;
-} QueuedBendingMesh;
-_Static_assert(sizeof(QueuedBendingMesh) <= sizeof(((cModelNode*)0)->packet[0]), "A mesh that bends fits too");
-
 static void DrawQueuedMesh(const Queued* item) {
     const QueuedMesh* self = (const QueuedMesh*)item;
     Draw_Mesh(self->mesh, self->textures, &self->style);
-}
-
-static void DrawQueuedBendingMesh(const Queued* item) {
-    const QueuedBendingMesh* self = (const QueuedBendingMesh*)item;
-    Draw_BendingMesh(self->mesh.mesh, self->mesh.textures, &self->mesh.style, self->frame->bones[0], self->boneCount,
-                     &self->frame->lights);
 }
 
 /* From a place in the mesh to one in the picture. The camera's matrix gives places as the PS2's graphics chip has them,
@@ -413,65 +399,6 @@ void func_0014B810(cModel* self, cModelNode* node, short priority) {
         Game_Queue(&item->head, LIST_SORTED, (unsigned int)priority);
     } else {
         Game_Queue(&item->head, LIST_SOLID, SOLID_PRIORITY);
-    }
-}
-
-/* Works out where every bone of a model is for this frame, and how it's lit. */
-static ModelFrame* PrepareFrame(cModel* self) {
-    ModelFrame* frame = (ModelFrame*)self->partPacket[D_007474A0.frame & 1];
-    cParts* bone;
-    int i = 0;
-    for (bone = self->next; bone != NULL; bone = bone->next) {
-        func_001503B8(bone, frame->bones[i++]);
-    }
-    func_0014D828(self, &D_00604700, &frame->lights);
-    return frame;
-}
-
-static void QueueBendingNode(cModel* self, cModelNode* node, const ModelFrame* frame, int priority) {
-    QueuedBendingMesh* item = (QueuedBendingMesh*)node->packet[D_007474A0.frame & 1];
-    DrawMeshStyle* style = &item->mesh.style;
-    int i;
-    memset(item, 0, sizeof(*item));
-    item->mesh.head.draw = DrawQueuedBendingMesh;
-    item->mesh.mesh = node->data;
-    item->mesh.textures = (const void*)node->unk400;
-    item->frame = frame;
-    item->boneCount = self->partNum;
-    SetMatrix(style->matrix, NULL);
-    for (i = 0; i < 3; i++) {
-        style->tint[i] = (&self->tint.x)[i] * node->color[i];
-    }
-    style->tint[3] = cModel_alpha(self) * node->alpha;
-    style->move[0] = node->uvScroll[0];
-    style->move[1] = node->uvScroll[1];
-    style->blend = DRAW_MIX;
-    SetParts(style, RECORD_SOLID_HIDES, cModel_alpha(self));
-    SetFog(style, node->dispFlags);
-    if (self->drawKind != CMODEL_KIND_PER_NODE) {
-        Game_Queue(&item->mesh.head, self->drawKind, (unsigned int)self->id);
-    } else if (node->dispFlags & CMODEL_NODE_SORTED) {
-        Game_Queue(&item->mesh.head, LIST_SORTED, (unsigned int)priority);
-    } else {
-        Game_Queue(&item->mesh.head, LIST_SOLID, SOLID_PRIORITY);
-    }
-}
-
-/* Queues the meshes of a model that bends. The decompilation has no C yet for this. */
-void cModel_Tag_set_rate(cModel* self, int priority, int isFar) {
-    const ModelFrame* frame = PrepareFrame(self);
-    cModelNode* node;
-    if (self->objFlags & MODEL_SEE_THROUGH) {
-        Room_LogMissing("models that are see-through in one piece");
-    }
-    for (node = self->meshHead; node != NULL; node = node->next) {
-        const int isFarMesh = (node->info->flags & CMODEL_MESH_FAR) != 0;
-        if (!(node->dispFlags & CMODEL_NODE_HIDE) && ((self->objFlags & MODEL_ALL_LAYERS) || isFar == isFarMesh)) {
-            if (node->dispFlags & (CMODEL_NODE_SPECIAL | NODE_NO_LIGHT) || node->tag & NODE_TAG_OWN_COLOR) {
-                Room_LogMissing("models with a pass or light of their own");
-            }
-            QueueBendingNode(self, node, frame, priority);
-        }
     }
 }
 

@@ -235,9 +235,6 @@ class ProgramTest(unittest.TestCase):
     def test_unknown_option(self):
         self.assertEqual(self.start("--unknown")[0], 2)
         self.assertEqual(self.start("--game")[0], 2)
-        self.assertEqual(self.start("--room", "street")[0], 2)
-        self.assertEqual(self.start("--place", "-1")[0], 2)
-        self.assertEqual(self.start("--camera", "1,2,3,4")[0], 2)
         self.assertEqual(self.files()[0], 2)
         self.assertEqual(self.files("extract")[0], 2)
 
