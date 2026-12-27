@@ -158,8 +158,9 @@ static void TestQueue() {
     }
 
     // A file that can't be opened, here because every handle is in use, is
-    // dropped, and the queue goes on.
-    int handles[16];
+    // dropped, and the queue goes on. There are 16, and the game keeps the one
+    // of its list of files.
+    int handles[15];
     for (int& each : handles) {
         each = func_00323918(0, 0);
         CHECK(each != 0);

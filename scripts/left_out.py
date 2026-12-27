@@ -19,14 +19,14 @@ DOCUMENT = ROOT / "docs/left-out.md"
 
 START = """# Functions left empty
 
-The game's code in the port calls {count} functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. The ones that return something return 0, and `cSnd_CalcListenerPanDist` says that a sound is right in front. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls {count} functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that would have to return an object. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 """
 
 # A group's comment starts a line. A function is one of the two macros, or written out.
 GROUP_RE = r"^/\*(?P<group>.*?)\*/$"
-MACRO_RE = r"^(?:NOTHING|ZERO)\((?P<macro>\w+),.*?\){2,}[ \n]*(?:/\*(?P<does>.*?)\*/)?"
+MACRO_RE = r"^(?:(?:NOTHING|ZERO)\((?P<macro>\w+),.*?\){2,}|OBJECT\((?P<object>\w+)\))[ \n]*(?:/\*(?P<does>.*?)\*/)?"
 WRITTEN_RE = r"^\w[\w* ]*?(?P<written>\w+)\([^;{}]*?\)[ \n]*\{[ \n]*(?:/\*(?P<body>.*?)\*/)?"
 ITEM_RE = re.compile(f"{GROUP_RE}|{MACRO_RE}|{WRITTEN_RE}", re.MULTILINE | re.DOTALL)
 
@@ -39,19 +39,19 @@ def clean(comment):
 def read_groups(text):
     """Returns [(what a group is for, [(function, what it does)])], and what's wrong."""
     groups, problems = [], []
-    # The macros come first.
+    # The macros' definitions come first.
     for item in ITEM_RE.finditer(text, text.rindex("#define")):
         if item["group"] is not None:
             groups.append((clean(item["group"]), []))
             continue
-        name, does = item["macro"] or item["written"], item["does"] or item["body"]
+        name, does = item["macro"] or item["object"] or item["written"], item["does"] or item["body"]
         if not groups:
             problems.append(f"{name}: isn't in a group")
         elif does is None:
             problems.append(f"{name}: no comment says what it does")
         else:
             groups[-1][1].append((name, clean(does)))
-    count = len(re.findall(r"^(?:NOTHING|ZERO)\(|^    LEFT_OUT\(", text, re.MULTILINE))
+    count = len(re.findall(r"^(?:NOTHING|ZERO|OBJECT)\(|^    LEFT_OUT\(", text, re.MULTILINE))
     found = sum(len(functions) for _, functions in groups) + len(problems)
     if count != found:
         problems.append(f"{count} functions are empty, but only {found} can be read")

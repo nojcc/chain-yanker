@@ -102,62 +102,50 @@ void Adjust_theta_vec(float* angles) {
     }
 }
 
-static cObj* Allocate(int id) {
-    switch (id) {
-    case 0:
-        return func_00312E88();
-    case PLAYER:
-        return AllocAndInitSystem_312F00();
-    case HANGING_PIECES:
-        return ObjFactory_create101();
-    default:
-        Ps2_LogWarning("The game asked for an object of a kind that the port doesn't have yet");
-        return NULL;
-    }
+/* How much memory the packets of a mesh take. The port's renderer keeps the triangles itself, but a node has to have
+ * some, and frees it. */
+int func_00155248(cModelNode* node) {
+    (void)node;
+    return 16;
 }
 
-/* Makes an object, with its file. The port only has the kinds for scenery, 0, and the player. */
-void* func_0030FE68(int id, int dataId) {
-    cObj* object = Allocate(id);
-    (void)dataId;
-    if (object == NULL) {
-        return NULL;
-    }
-    object->unk2FC = D_003C3D18++;
-    cObj_setId(object, id);
-    object->createId = (unsigned short)id;
-    if (id != 0) {
-        object->pack = D_00752C38[id - PLAYER]; /* the original looks in the list of files that levels use */
-        object->arena = D_00754220;
-        object->objFlags |= OBJECT_HAS_FILE;
-        if (object->pack == NULL && id != PLAYER) { /* the game doesn't check for him */
-            return NULL;
-        }
-    }
-    return object;
+int func_00155138(cModelNode* node) {
+    return func_00155248(node);
 }
 
-/* Sets up a node for a mesh. The original also allocates packets for its triangles here, and fills them in. */
-int cModelNode_setupAlloc(cModelNode* node, cMeshData* data, int b, int flags, int n, void* box, void* arena) {
-    (void)n;
-    (void)arena;
-    node->unk400 = b;
-    node->unk384 = 0;
-    node->dispFlags = (unsigned int)flags;
-    node->tag = 0;
-    node->data = data;
-    node->meshNum = (unsigned char)data->num;
+/* Fills in the packets of a mesh, and the node's colour and place in the texture. */
+void func_00155358(cModelNode* node, void* packets, int unused) {
+    (void)packets;
+    (void)unused;
     node->color[0] = node->color[1] = node->color[2] = node->alpha = 1.0f;
     node->uvScroll[0] = node->uvScroll[1] = 0.0f;
-    Draw_PrepareMesh(data, b != 0 ? (const void*)b : TEXTURES);
-    func_00148F50(node, &data, box);
-    return 1;
+    Draw_PrepareMesh(node->data, node->unk400 != 0 ? (const void*)node->unk400 : TEXTURES);
 }
 
-/* Which of the vector unit's programs draws an object. The port has none of them. */
-void func_00319CC0(void* self, int program) {
-    (void)self;
-    (void)program;
+/* The same for one that bends. */
+void func_00154A90(cModelNode* node, void* packets, int unused) {
+    func_00155358(node, packets, unused);
+}
+
+/* These set which of the vector unit's programs draw a mesh and a model, and the chip's registers for its textures.
+ * The port has none of them. */
+void func_00155AE8(void* node, int program, int frame) {
+}
+void func_00155BE8(void* model, int program, int frame) {
+}
+void func_00148690(cModelNode* node, int priority, int textures, int mode) {
+}
+int func_00148BD8(cModelNode* node, int priority, int pass, int mode) {
+    return 0;
+}
+int func_00148D30(cModelNode* node, int priority) {
+    return 0;
+}
+
+/* The packet for a whole model, which goes ahead of those of its meshes */
+void func_0014D0E8(cModel* self) {
+}
+void cModel_queuePacket(cModel* self, short priority) {
 }
 
 static void LogFlag(const SceneryRecord* record, int flags, const char* what) {
@@ -245,14 +233,6 @@ void func_00319970(objScroll* self) {
         node->uvScroll[1] =
             MoveTexture(node->uvScroll[1], self->uvSpeed[1] * rate, flags & RECORD_SWINGS_V, D_007474A0.frame + 180);
     }
-}
-
-/* Turns a direction by three angles, in one of the orders that MtxInitRotVec has. func_00319520 calls it for the parts
- * of the scenery that face the camera or are lifted off the surface behind them. */
-void VecRotVec(float* to, float* from, float* rotation, int order) {
-    float matrix[16] __attribute__((aligned(16)));
-    MtxInitRotVec(matrix, (const cVec*)rotation, (unsigned char)order);
-    sceVu0ApplyMatrix(to, matrix, from);
 }
 
 /* Turns a part by its speed, an angle around each axis. */
@@ -402,7 +382,8 @@ static int BlendOf(int kind) {
     }
 }
 
-static void QueueNode(cModel* self, cModelNode* node, int priority) {
+/* Sets how a mesh is drawn. */
+void func_00153B00(cModel* self, cModelNode* node) {
     const SceneryRecord* record = (const SceneryRecord*)node->info;
     QueuedMesh* item = (QueuedMesh*)node->packet[D_007474A0.frame & 1];
     const int isLit = !(node->dispFlags & NODE_NO_LIGHT);
@@ -421,22 +402,17 @@ static void QueueNode(cModel* self, cModelNode* node, int priority) {
     item->style.blend = BlendOf(record->kinds >> 4);
     SetParts(&item->style, record->flags, self->tint.w);
     SetFog(&item->style, node->dispFlags);
+}
+
+/* Queues it. */
+void func_0014B810(cModel* self, cModelNode* node, short priority) {
+    QueuedMesh* item = (QueuedMesh*)node->packet[D_007474A0.frame & 1];
     if (self->drawKind != CMODEL_KIND_PER_NODE) {
         Game_Queue(&item->head, self->drawKind, (unsigned int)self->id);
     } else if (node->dispFlags & CMODEL_NODE_SORTED) {
         Game_Queue(&item->head, LIST_SORTED, (unsigned int)priority);
     } else {
         Game_Queue(&item->head, LIST_SOLID, SOLID_PRIORITY);
-    }
-}
-
-void cModel_Tag_set_scr(cModel* self, int priority, int isFar) {
-    cModelNode* node;
-    for (node = self->meshHead; node != NULL; node = node->next) {
-        const int isFarMesh = (node->info->flags & CMODEL_MESH_FAR) != 0;
-        if (!(node->dispFlags & CMODEL_NODE_HIDE) && ((self->objFlags & MODEL_ALL_LAYERS) || isFar == isFarMesh)) {
-            QueueNode(self, node, priority);
-        }
     }
 }
 

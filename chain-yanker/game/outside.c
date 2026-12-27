@@ -32,6 +32,13 @@ struct cSndBgmNode;
         return 0;                                                                                                      \
     }
 
+/* Returns something that the game needs and that nothing can stand in for, so the program ends here. */
+#define OBJECT(name)                                                                                                   \
+    void* name(void) {                                                                                                 \
+        Ps2_StopFor(#name);                                                                                            \
+        return NULL;                                                                                                   \
+    }
+
 /* The I/O processor and the modules that the game loads. The port has code of its own in place of all this, so
  * nothing is missing */
 NOTHING(func_002BE028, (void* owner))                               /* restarts the I/O processor */
@@ -106,10 +113,7 @@ int func_001F8AD8(void* box, void* matrix) { /* finds whether something is in fr
 /* The bones of models */
 
 /* Files for enemies and objects, which load while the game runs */
-NOTHING(ResetSlotArray_1FE6C8, (void* files, void* heap))               /* clears a list of these files */
-ZERO(cDataManager_addPinnedData, (void* files, int number, void* data)) /* adds a file that stays loaded */
-NOTHING(cDataManager_clear, (void* files))                              /* frees these files when a room ends */
-NOTHING(func_001FE748, (void* files))                                   /* goes on loading these files */
+NOTHING(func_001FE748, (void* files)) /* goes on loading these files */
 
 /* Cameras and light */
 ZERO(cAreaCamManager_SetData, (void* cameras, const void* data)) /* takes the camera's places in a room's file */
@@ -200,19 +204,6 @@ NOTHING(InitSubsystemGroup_2CA518,
 ZERO(func_00308DA8,
      (void* unused, struct cVec* from, struct cVec* to))        /* finds whether something is in the way of a sound */
 ZERO(cSndSeVoice_ckHitSet, (struct cSnd * sound, float* place)) /* finds whether a place has a sound of its own */
-void cSnd_CalcListenerPanDist(void* voice, struct cVec* place, short* distance,
-                              short* angle) { /* works out how far a sound is, and from where it comes */
-    const short ahead = 90;
-    (void)voice;
-    (void)place;
-    LEFT_OUT(cSnd_CalcListenerPanDist);
-    if (distance != NULL) {
-        *distance = 0;
-    }
-    if (angle != NULL) {
-        *angle = ahead;
-    }
-}
 
 /* Sound effects that CRI's library plays, and reverb */
 ZERO(cSeData_PrepareDecode, (struct cSeData * d))              /* loads a bank's effects of this kind */
@@ -250,3 +241,193 @@ ZERO(func_003748A8, (void* node))                                       /* wheth
 NOTHING(func_003A6A20, (const char* format, ...)) /* prints to their computer */
 NOTHING(ClearWordPair_201AD0, (void* demo))       /* starts the demo for a trade show */
 NOTHING(cE3_exec, (void* demo))                   /* runs it */
+
+/* Sequences of notes, and sounds that are streamed from the disc. Nothing in the port starts one. */
+NOTHING(rexeCmdExec, (void* request))            /* follows a request for a sound that's playing */
+NOTHING(rexeCtlOpen, (void* request))            /* starts a sound from the disc */
+NOTHING(BuildSlotEntry_376200, (void* request))  /* follows a request for a sequence that's playing */
+NOTHING(SndSlot_startFromDesc, (void* request))  /* starts a sequence */
+NOTHING(ClearInvalidEntry_376400, (void* slot))  /* ends one that has nothing left */
+NOTHING(ssqCtlPodMain, (void* slot))             /* goes on with one */
+NOTHING(ssqCtlTrkControl, (void* slot))          /* goes on with its tracks */
+NOTHING(UpdateSlotState_3767B0, (void* slot))    /* works out whether it's over */
+NOTHING(UpdatePendingFlags_376820, (void* slot)) /* clears what was asked of it */
+NOTHING(func_0037C720, (void* voice))            /* goes on with an effect that CRI's library plays */
+
+/* Objects, by the kinds that have each one's code */
+OBJECT(ObjFactory_create103)                      /* 0x103 */
+OBJECT(ObjFactory_create27A)                      /* 0x27A */
+OBJECT(ObjFactory_create212)                      /* 0x212 */
+OBJECT(ObjFactory_create253)                      /* 0x253 */
+OBJECT(ObjFactory_create257)                      /* 0x257, 0x259 */
+OBJECT(AllocZeroedAndInit_3130E0)                 /* 0x200, 0x201, 0x202 and so on */
+OBJECT(ObjFactory_create27F)                      /* 0x27F */
+OBJECT(AllocAndInitObjVtable_313510)              /* 0x230 */
+OBJECT(AllocAndSetupObj_313580)                   /* 0x231, 0x232 */
+OBJECT(AllocZeroedAndInitVtable_3135F0)           /* 0x263 */
+OBJECT(AllocZeroedAndSetupObj_313660)             /* 0x266 */
+OBJECT(AllocAndInitObjVtableFull_3136D0)          /* 0x26B */
+OBJECT(ForwardInitBuffer_313740)                  /* 0x26C */
+OBJECT(ForwardInitVtable214Buffer_3137B0)         /* 0x23F */
+OBJECT(ForwardInitBuffer_313890)                  /* 0x2A5 */
+OBJECT(ForwardInitObj28B0Buffer_313900)           /* 0x2A6 */
+OBJECT(ForwardInitBuffer_313820)                  /* 0x2A2, 0x2A3, 0x2A4 and so on */
+OBJECT(ForwardSetupBuffer_28E018_313970)          /* 0x2AD */
+OBJECT(ForwardInitBuffer_313A60)                  /* 0x300 */
+OBJECT(ForwardInitBuffer_313AD0)                  /* 0x301 */
+OBJECT(ForwardInitBuffer_313B40)                  /* 0x302 */
+OBJECT(ForwardInitBuffer_313BB0)                  /* 0x303 */
+OBJECT(ForwardInitBuffer_313C20)                  /* 0x304 */
+OBJECT(ForwardInitBuffer_313C90)                  /* 0x305 */
+OBJECT(ForwardInitBuffer_313D00)                  /* 0x306 */
+OBJECT(ForwardInitBuffer_313D70)                  /* 0x307 */
+OBJECT(ForwardInitBuffer_313DE0)                  /* 0x308 */
+OBJECT(AllocZeroedBlock_313E50)                   /* 0x309 */
+OBJECT(ForwardInitBuffer_313EC0)                  /* 0x30A */
+OBJECT(ForwardInitBuffer_313F30)                  /* 0x30B */
+OBJECT(ForwardInitBuffer_313FA0)                  /* 0x30C */
+OBJECT(ForwardInitBuffer_314010)                  /* 0x30D */
+OBJECT(ForwardInitBuffer_314080)                  /* 0x30E */
+OBJECT(ForwardInitBuffer_3140F0)                  /* 0x30F */
+OBJECT(ForwardInitBuffer_314160)                  /* 0x310 */
+OBJECT(ForwardInitBuffer_3141D0)                  /* 0x311 */
+OBJECT(ForwardInitBuffer_314240)                  /* 0x312 */
+OBJECT(ForwardInitBuffer_3142B0)                  /* 0x313 */
+OBJECT(ForwardInitBuffer_314320)                  /* 0x314 */
+OBJECT(ForwardInitBuffer_314400)                  /* 0x317 */
+OBJECT(ForwardInitBuffer_314470)                  /* 0x318 */
+OBJECT(ForwardInitBuffer_3144E0)                  /* 0x319 */
+OBJECT(ForwardInitBuffer_314550)                  /* 0x31A */
+OBJECT(ForwardInitBuffer_3145C0)                  /* 0x31B */
+OBJECT(ForwardInitBuffer_314630)                  /* 0x31C */
+OBJECT(ForwardInitBuffer_3146A0)                  /* 0x31D */
+OBJECT(ForwardInitBuffer_314710)                  /* 0x31E */
+OBJECT(ForwardInitBuffer_314780)                  /* 0x31F */
+OBJECT(ForwardInitBuffer_3147F0)                  /* 0x320 */
+OBJECT(AllocZeroAndInit_9E0_314860)               /* 0x322 */
+OBJECT(ForwardInitBuffer_3148D0)                  /* 0x323 */
+OBJECT(ForwardInitBuffer_314940)                  /* 0x324 */
+OBJECT(ForwardInitBuffer_3149B0)                  /* 0x325 */
+OBJECT(ForwardInitBuffer_314A20)                  /* 0x326 */
+OBJECT(ForwardInitBuffer_314A90)                  /* 0x327 */
+OBJECT(ForwardInitBuffer_314B00)                  /* 0x328 */
+OBJECT(ForwardInitBuffer_314B70)                  /* 0x329 */
+OBJECT(ForwardInitBuffer_314BE0)                  /* 0x32A */
+OBJECT(ForwardInitBuffer_314C50)                  /* 0x32B */
+OBJECT(ForwardInitBuffer_314CC0)                  /* 0x32C */
+OBJECT(ForwardInitBuffer_314D30)                  /* 0x32D */
+OBJECT(ForwardInitBuffer_314DA0)                  /* 0x32E */
+OBJECT(ForwardInitBuffer_314E10)                  /* 0x32F */
+OBJECT(ForwardInitBuffer_314E80)                  /* 0x330 */
+OBJECT(ForwardInitBuffer_314EF0)                  /* 0x331 */
+OBJECT(ForwardInitBuffer_314F60)                  /* 0x332 */
+OBJECT(ForwardInitBuffer_314FD0)                  /* 0x333 */
+OBJECT(ForwardInitObjVtableBuffer_315040)         /* 0x334 */
+OBJECT(ForwardSetObjVtableBuffer_3150B0)          /* 0x335 */
+OBJECT(ForwardInitObjVu0Block_315120)             /* 0x336 */
+OBJECT(ForwardInitVu0ObjBlock_315190)             /* 0x337 */
+OBJECT(ForwardInitVu0ObjData_315200)              /* 0x338 */
+OBJECT(ForwardInitObjVu0Array_315270)             /* 0x339 */
+OBJECT(AllocZeroedAndInitObjSlots_3152E0)         /* 0x33A */
+OBJECT(AllocZeroedAndInitObjSlots_315350)         /* 0x33B */
+OBJECT(AllocZeroedAndInitObjSlots_3153C0)         /* 0x33C */
+OBJECT(AllocZeroedAndInitObjSlots_315430)         /* 0x33D */
+OBJECT(AllocZeroedAndInitObjSlots_3154A0)         /* 0x33E */
+OBJECT(AllocZeroedAndInitObjSlots_315510)         /* 0x33F */
+OBJECT(AllocZeroedAndSetupFields214And620_315580) /* 0x340 */
+OBJECT(AllocZeroedAndInitVu0SlotArray4_3155F0)    /* 0x341 */
+OBJECT(AllocZeroedAndInitVu0SlotArray5_315660)    /* 0x342 */
+OBJECT(AllocZeroedAndInitVu0SlotArray5B_3156D0)   /* 0x343 */
+OBJECT(AllocZeroedAndInitVu0SlotArray4B_315740)   /* 0x344 */
+OBJECT(AllocZeroedAndInitObjSlots_3157B0)         /* 0x345 */
+OBJECT(AllocZeroedAndInitObjSlotsB_315820)        /* 0x346 */
+OBJECT(AllocZeroedAndForwardInit1A25A0_315890)    /* 0x347 */
+OBJECT(ForwardInit1A3A98_315900)                  /* 0x348 */
+OBJECT(ForwardInit1A3D10_315970)                  /* 0x349 */
+OBJECT(ForwardInit1A42E8_3159E0)                  /* 0x34F */
+OBJECT(ForwardInit1A5100_315A50)                  /* 0x350 */
+OBJECT(ForwardInit1A5FD8_315AC0)                  /* 0x351 */
+OBJECT(ForwardInit1A7788_315BA0)                  /* 0x353 */
+OBJECT(ForwardInit1A8150_315C10)                  /* 0x354 */
+OBJECT(ForwardInit1A8348_315C80)                  /* 0x355 */
+OBJECT(ForwardInit1A86F8_315CF0)                  /* 0x356 */
+OBJECT(ForwardInit1A88B0_315D60)                  /* 0x357 */
+OBJECT(ForwardInit1A9688_315DD0)                  /* 0x358 */
+OBJECT(ForwardInit1A9858_315E40)                  /* 0x359 */
+OBJECT(ForwardInit1ABD40_315EB0)                  /* 0x35A */
+OBJECT(ForwardInit1ADB88_315F20)                  /* 0x35C */
+OBJECT(ForwardInit1AE798_315F90)                  /* 0x35D */
+OBJECT(ForwardInit1B0290_316000)                  /* 0x35E */
+OBJECT(ForwardInit1B0B70_316070)                  /* 0x35F */
+OBJECT(ForwardInit1B0CE8_3160E0)                  /* 0x360, 0x364 */
+OBJECT(ForwardInitObject_3161C0)                  /* 0x371 */
+OBJECT(ForwardInitObject_316230)                  /* 0x381 */
+OBJECT(ForwardInit1C9140_316150)                  /* 0x390, 0x361, 0x362 and so on */
+OBJECT(ForwardInit1A6D68_315B30)                  /* 0x352, 0x3A6, 0x3A7 */
+OBJECT(ForwardInitObject_3162A0)                  /* 0x3B0 */
+OBJECT(ForwardInitObject_316310)                  /* 0x3B2 */
+OBJECT(ForwardInitObject_316380)                  /* 0x3B3 */
+OBJECT(ForwardInitObject_3163F0)                  /* 0x3B5 */
+OBJECT(ForwardInitObject_316460)                  /* 0x3B6 */
+OBJECT(ForwardInitObject_3164D0)                  /* 0x3BB */
+OBJECT(ForwardInitObject_3165B0)                  /* 0x3BD */
+OBJECT(ForwardInitObject_316620)                  /* 0x3BE */
+OBJECT(ForwardInitObject_316690)                  /* 0x3BF */
+OBJECT(ForwardInitObject_316700)                  /* 0x3E4, 0x3E5, 0x3E6 and so on */
+OBJECT(ForwardInitObject_316770)                  /* 0x3E9 */
+OBJECT(ForwardInitObject_3167E0)                  /* 0x3EA */
+OBJECT(ForwardInitObject_316850)                  /* 0x3EB */
+OBJECT(ForwardInitObject_316540)                  /* 0x3BC, 0x3C0, 0x3C1 and so on */
+OBJECT(ForwardInitObject_3168C0)                  /* 0x400 */
+OBJECT(ForwardInitObject_316930)                  /* 0x401 */
+OBJECT(ForwardInitObject_3169A0)                  /* 0x402 */
+OBJECT(ForwardInitObject_316A10)                  /* 0x403 */
+OBJECT(AllocZeroedAndForward_316A80)              /* 0x404 */
+OBJECT(AllocZeroedAndForward_316AF0)              /* 0x405 */
+OBJECT(AllocZeroedAndForward_316B60)              /* 0x406 */
+OBJECT(AllocZeroedAndForward_316BD0)              /* 0x407 */
+OBJECT(AllocZeroedAndForward_316C40)              /* 0x408 */
+OBJECT(AllocZeroedAndForward_316CB0)              /* 0x409 */
+OBJECT(AllocZeroedAndForward_316D20)              /* 0x40A */
+OBJECT(AllocZeroedAndForward_316D90)              /* 0x40C */
+OBJECT(AllocZeroedAndForward_316E00)              /* 0x40D */
+OBJECT(AllocZeroedAndForward_316E70)              /* 0x40E */
+OBJECT(AllocZeroedAndForward_316EE0)              /* 0x410 */
+OBJECT(AllocZeroedAndForward_316F50)              /* 0x411 */
+OBJECT(AllocZeroedAndForward_316FC0)              /* 0x412 */
+OBJECT(AllocZeroedAndForward_317030)              /* 0x413 */
+OBJECT(AllocZeroedAndForward_3170A0)              /* 0x414 */
+OBJECT(AllocZeroedAndForward_317110)              /* 0x415 */
+OBJECT(AllocZeroedAndForward_317180)              /* 0x416 */
+OBJECT(AllocZeroedAndForward_3171F0)              /* 0x417 */
+OBJECT(AllocZeroedAndForward_317260)              /* 0x418 */
+OBJECT(AllocZeroedAndForward_3172D0)              /* 0x419 */
+OBJECT(AllocZeroedAndForwardInit179D58_317340)    /* 0x41A */
+OBJECT(AllocAndInit8E0_3173B0)                    /* 0x41B */
+OBJECT(AllocAndInit1DB0_317420)                   /* 0x41C */
+OBJECT(Setup_0x780_17C4A8_317490)                 /* 0x41D */
+OBJECT(AllocAndInit8A0_317500)                    /* 0x41F */
+OBJECT(AllocAndInit6B0_317570)                    /* 0x420 */
+OBJECT(AllocAndInit680_3175E0)                    /* 0x421 */
+OBJECT(AllocInitObj17E0F8_317650)                 /* 0x422 */
+OBJECT(AllocInitObj17E828_3176C0)                 /* 0x423 */
+OBJECT(AllocInitObj17EA98_317730)                 /* 0x424 */
+OBJECT(AllocInitObj17EC08_3177A0)                 /* 0x425 */
+OBJECT(AllocInitObj17EE40_317810)                 /* 0x426 */
+OBJECT(AllocInitObj17F270_317880)                 /* 0x428 */
+OBJECT(AllocInitObj17F4E0_3178F0)                 /* 0x429 */
+OBJECT(AllocInitObj17FB48_317960)                 /* 0x42B */
+OBJECT(AllocInitObj1808E8_3179D0)                 /* 0x42C */
+OBJECT(AllocInitObj181638_317A40)                 /* 0x42D */
+OBJECT(AllocInitObj181838_317AB0)                 /* 0x42E */
+OBJECT(AllocInitObj1825E0_317B20)                 /* 0x42F */
+OBJECT(AllocInitObj182888_317B90)                 /* 0x430 */
+OBJECT(AllocInitObj183348_317C00)                 /* 0x431 */
+OBJECT(AllocInitObj1835A0_317C70)                 /* 0x432 */
+OBJECT(AllocInitObj183848_317CE0)                 /* 0x440 */
+OBJECT(ForwardInitBuffer_314390)                  /* 0x315, 0x316, 0x321 and so on */
+OBJECT(ObjFactory_create600)                      /* 0x600 */
+OBJECT(CreateObjectWithVtableB)                   /* 0x1100 */
+OBJECT(AllocInitObj3184E0_317F00)                 /* 0x1200 */
+OBJECT(CreateObjectWithVtableC)                   /* 0xFF02 */
+OBJECT(CreateObjectWithVtableA)                   /* 0x500, 0xFF01 */

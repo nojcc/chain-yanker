@@ -106,7 +106,7 @@ sound-layer,0x00373A58,func_00373A58,int func_00373A58(void* a0),no,source files
 sound-layer,0x00373A78,func_00373A78,int func_00373A78(void* self),no,source files,decompilation,yes
 sound-layer,0x00373B30,func_00373B30,int func_00373B30(void* a0),no,source files,decompilation,yes
 sde,0x003749D8,StoreSoundEntry_3749D8,"int StoreSoundEntry_3749D8(short a0, void* a1)",no,source files,port,no
-sde,0x00374AE0,func_00374AE0,int func_00374AE0(int id),yes,header,port,no
+sde,0x00374AE0,func_00374AE0,int func_00374AE0(int id),yes,header,decompilation,yes
 sde,0x00374B70,func_00374B70,"void func_00374B70(short bank, void* hdr, int sysMem, int size, void* ext)",no,source files,decompilation,yes
 sde,0x00374CB8,SdeIssTblGet,"int SdeIssTblGet(short a0, short a1, void* a2)",no,source files,decompilation,yes
 sde,0x00374DF8,BuildSoundNode_374DF8,"int BuildSoundNode_374DF8(SndEntryParam* e, int id)",yes,header,decompilation,yes
@@ -117,8 +117,8 @@ sde,0x00375128,func_00375128,int func_00375128(short a0),no,source files,decompi
 sde,0x00375180,SdeIssEndCheck,int SdeIssEndCheck(void),no,source files,decompilation,yes
 sde,0x003751B8,UpdateEntryVolume_3751B8,"int UpdateEntryVolume_3751B8(SndEntryParam* e, short dist)",yes,header,decompilation,yes
 sde,0x003752A0,UpdateEntryParams_3752A0,"int UpdateEntryParams_3752A0(SndEntryParam* e, int pan)",yes,header,decompilation,yes
-sde,0x00375318,sndDrv_start,void sndDrv_start(void),no,source files,port,yes
-sde,0x00375380,func_00375380,void func_00375380(void),yes,header,port,yes
+sde,0x00375318,sndDrv_start,void sndDrv_start(void),no,source files,decompilation,yes
+sde,0x00375380,func_00375380,void func_00375380(void),yes,header,decompilation,yes
 sde,0x00375500,func_00375500,void func_00375500(void),yes,header,port,yes
 sde,0x00375630,SdeSystemVolSet,void SdeSystemVolSet(SndSystemVol* vol),yes,header,decompilation,yes
 sde,0x003756F0,SdeSystemOutModeGet,int SdeSystemOutModeGet(void),yes,header,port,yes

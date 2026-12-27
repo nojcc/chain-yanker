@@ -165,7 +165,6 @@ add_translated_library(game-port
         game/model.c
         game/motion.c
         game/player.c
-        game/heap.c
         game/layout.c
         game/lights.c
         game/libc.c

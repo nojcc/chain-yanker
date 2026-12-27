@@ -1,18 +1,14 @@
-/* The parts of cDvd, the queue that reads the game's files, that the port can't take from
- * the decompilation. */
+/* The part of cDvd, the queue that reads the game's files, that the decompilation has no matching C for. */
 #include "godhand/cDvd.h"
 
 #include <stddef.h>
-
-#include "bindings/cri.h"
 
 /* What cDvd_step does next. */
 enum { STEP_IDLE = 0, STEP_START = 1, STEP_POLL = 2 };
 
 void cDvd_startJobHeap(cDvd* self, cDvdJob* job);
 
-/* Starts the queued job with the highest arg6C, the first one if there are several. The
- * decompilation has no C for this. */
+/* Starts the queued job with the highest arg6C, the first one if there are several. */
 void func_00201290(cDvd* self) {
     cDvdJob* jobs = self->job;
     int i;
@@ -54,11 +50,4 @@ void func_00201290(cDvd* self) {
     self->cur = &jobs[0];
     cDvd_startJobHeap(self, &jobs[0]);
     self->queueNum = STEP_POLL;
-}
-
-/* The status of the running job's file, as func_003244C8 returns it. If the last job's file
- * couldn't be opened, no job is running. The PS2 then reads from address 0x84, which the port
- * can't. func_003244C8 counts no file as finished, which makes the queue go on. */
-int func_002018D0(cDvd* self) {
-    return func_003244C8(self->cur != NULL ? self->cur->heap : NULL);
 }

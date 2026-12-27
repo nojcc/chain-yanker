@@ -1,9 +1,11 @@
 // Loads made-up banks of sound effects with the game's sound manager, and plays from them. The
 // sounds are flat, so that how loud each side is shows which one plays.
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -60,9 +62,23 @@ static void OpenGame(const Files& banks) {
     CHECK(Game_Start());
 }
 
+// Stopping the sound waits until every effect has died away, so something has to play them.
+template <typename Function> static void WhilePlaying(Function function) {
+    std::atomic<bool> isOver = false;
+    std::thread speaker([&isOver] {
+        while (!isOver) {
+            short mixed[Ps2Host::kSoundBlockLength * 2] = {};
+            Ps2Host::MixSound(mixed);
+        }
+    });
+    function();
+    isOver = true;
+    speaker.join();
+}
+
 static void CloseGame() {
     Game_Stop();
-    func_002CA040(&D_005FEE00);
+    WhilePlaying([] { func_002CA040(&D_005FEE00); });
     Copy::CloseGame();
 }
 
@@ -257,7 +273,8 @@ static void TestMemory() {
 static void TestRestart() {
     CHECK(Play(BANK_FIRST, 0) != 0 && IsNear(Run(2), Loud(1)));
     D_007474A0.flags |= 0x8000;
-    CHECK(Run(3) == 0);
+    WhilePlaying(Game_RunFrame);
+    CHECK(Run(2) == 0);
     CHECK(WaitFor(BANK_FIRST) && WaitFor(BANK_ROOM));
     CHECK(Play(BANK_FIRST, 0) != 0 && IsNear(Run(2), Loud(1)));
 }

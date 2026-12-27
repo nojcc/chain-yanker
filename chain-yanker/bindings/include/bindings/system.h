@@ -13,9 +13,8 @@ extern "C" {
  * Ps2_AddTranslatedCode after this. */
 int Ps2_Start(void);
 
-/* The size of the main processor's memory. The console's development version has as much. The game's has 32 MB, and the
- * port's heaps take more room than that. */
-enum { PS2_MAIN_SIZE = 128 << 20 };
+/* The size of the main processor's memory, and with what the port needs after it. */
+enum { PS2_GAME_SIZE = 32 << 20, PS2_MAIN_SIZE = 33 << 20 };
 
 /* Write a line to the program's log. The first one takes a format with one %s. */
 void Ps2_Log(const char* format, const char* text);
@@ -25,6 +24,9 @@ void Ps2_LogError(const char* text);
 /* Logs that the game called a function that the port only has an empty version of. The program shows these lines with
  * --list-calls. */
 void Ps2_LogLeftOut(const char* name);
+
+/* Says that the game needs a function that the port doesn't have, and ends the program. */
+void Ps2_StopFor(const char* name);
 
 /* Ends every thread but the caller's, and deletes every semaphore. The caller
  * has to be the thread that first used the kernel. */

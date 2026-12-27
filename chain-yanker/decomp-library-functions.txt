@@ -13,7 +13,7 @@ cod/00375180.c SdeIssEndCheck
 cod/00375630.c SdeSystemVolSet
 cod/002cbdc0.c SdePlayVolReset func_0037C160
 cod/00306fc0.c SdeSndIdNew
-cod/00150048.c func_00386D48
+cod/00150048.c func_00386D48 sdeIssWorkClear
 cod/00377ed0.c func_00377ED0
 cod/0037c930.c func_0037C930
 cod/0037ca98.c func_0037CA98
@@ -44,8 +44,29 @@ cod/00148358.c vregInit
 cod/0037c228.c func_0037C228
 cod/0037c2a8.c func_0037C2A8
 cod/0037c2e0.c vregPchSet
-cod/002f9dc8.c func_0037C5C8
+cod/002f9dc8.c func_0037C5C8 func_003754A8
 cod/00366918.c func_0037C5F8
 cod/00343ad0.c cmdParaPch
 cod/00378020.c SdeFadeSpdSet
 cod/00375a78.c func_00375A78
+
+# The start of the driver, and its step for each frame, with that of sequences and of sounds streamed from the
+# disc. Nothing starts one of those in the port.
+cod/00308f40.c sndDrv_start SndSlot_updateAll
+cod/00377bc8.c func_00377BC8
+cod/00377cb8.c sdeEfxWorkClear
+cod/00377d80.c sdeStrWorkClear
+cod/00377e28.c func_00377E28
+cod/00378540.c func_00378540
+cod/00375380.c func_00375380
+cod/003777c0.c SdeStrReport
+cod/00376e00.c func_00376E00
+cod/00375f68.c func_00375F68
+cod/00321208.c SdeEfxOrderMake
+cod/003778d8.c SdeStrOrderMake
+cod/000000.c Obj0000_Set_D_0076B080_Field_A4_3754F0
+cod/00376e38.c ClearPendingFlagEvents_376E38
+cod/00376ea0.c SndReq_runQueued
+cod/003774a8.c SdeStrControl
+cod/00375ef8.c ClearEventFlagsPending_375FA0 ClearPendingEntries_376008
+cod/002c23f8.c func_00374AE0

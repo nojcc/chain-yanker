@@ -20,54 +20,24 @@ int StoreSoundEntry_3749D8(short a0, void* a1) {
     return -1;
 }
 
-int func_00374AE0(int id) {
-    STAND_IN(func_00374AE0, ARG(id));
-    return 0;
-}
-
 void SdeSsqHedOpen(short bank, void* hdr, int sysMem, int size) {
     STAND_IN(SdeSsqHedOpen, ARG(bank), ARG(hdr), ARG(sysMem), ARG(size));
 }
 
-/* Clears the driver's state. The start of the random numbers and the way to choose a voice are
- * the original's. */
-static void Clear(void) {
-    memset(&D_0076A790, 0, sizeof(D_0076A790));
-    D_0076A790.unk1C = 1;
-    D_0076A790.unk20 = 0xD37;
-    memset(&D_0076A880, 0, sizeof(D_0076A880));
-    memset(D_0076A9C0, 0, sizeof(D_0076A9C0));
-    memset(D_0076B1C0, 0, sizeof(D_0076B1C0));
-    memset(D_0076EA50, 0, sizeof(SndBank) * SOUND_BANK_NUM);
-    memset(D_00773250, 0, sizeof(D_00773250));
-    memset(D_0076DF10, 0, sizeof(SndBank) * SOUND_BANK_NUM);
-    func_00377ED0();
+/* Finds the driver on the second processor. */
+void SdeRpcClientInit(void) {
 }
 
-void sndDrv_start(void) {
-    Clear();
-    SoundDriver_Reset();
-}
-
+/* Sends a command to it. */
 int func_003758E8(int command) {
-    if (command == 2) {
+    if (command == 0) {
+        SoundDriver_Reset();
+    } else if (command == 2) {
         SoundDriver_Run(D_0076A9C0, D_0076B1C0);
     } else if (command == 3) {
         SoundDriver_SetBank(D_0076A880.bank, D_0076A880.sysMem, D_0076A880.size);
     }
     return 0;
-}
-
-/* Steps the driver once a frame: it reads how the voices are, follows the requests, and makes
- * the next orders. */
-void func_00375380(void) {
-    D_0076A790.frame++;
-    func_00377FA0();
-    func_0037C930();
-    func_0037CA98();
-    func_00386D48();
-    func_0037CAE0();
-    SdeVoiceOrderMake();
 }
 
 /* Sends the orders. The PS2's version also measures how long that takes. */

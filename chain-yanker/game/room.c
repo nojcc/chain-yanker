@@ -2,7 +2,7 @@
  * runs one room after another (func_002A5998), but no C for either of these.
  *
  * On the disc most rooms have a module with code of their own. The port never runs a module's code, so
- * func_002BE708 gives a room functions of the port's own instead. */
+ * func_002BE838 gives the title screen functions of the port's own instead. */
 #include "game/room.h"
 
 #include "bindings/drawing.h"
@@ -105,12 +105,9 @@ void Room_LogMissing(const char* what) {
 }
 
 /* The lists of objects and enemies in a room's file start with their name and how many there are. */
-static void LogMissingParts(const RoomRecord* record) {
+static void LogMissingParts(void) {
     const int* objects = SearchData(D_007474A0.pack, D_0044AD70, 0);
     const int* enemies = SearchData(D_007474A0.pack, D_0044AD68, 0);
-    if (record->hasModule) {
-        Room_LogMissing("code of its own, which can also hide parts of the scenery");
-    }
     if (objects != NULL && objects[1] > 0) {
         Room_LogMissing("objects, such as doors and boxes");
     }
@@ -119,19 +116,18 @@ static void LogMissingParts(const RoomRecord* record) {
     }
 }
 
-void func_002BE708(void* modules, int room) {
+/* Loads a module. On the PS2 that's code from the disc, which adds its functions to the room's record. The port has
+ * functions of its own for the title screen, and none for the other rooms. */
+void func_002BE838(void* modules, char* path, int slot) {
     RoomRecord* record = Record();
-    if (record->room == NO_ROOM) {
-        return;
-    }
-    record->prepare = NULL;
-    record->start = NULL;
-    record->move = NULL;
-    if (room == ROOM_TITLE && !Game_AreFadesRepeating()) {
+    (void)modules;
+    (void)path;
+    (void)slot;
+    if (record->room == ROOM_TITLE && !Game_AreFadesRepeating()) {
         record->start = StartTitle;
         record->move = Title_Move;
     } else {
-        LogMissingParts(record);
+        Room_LogMissing("code of its own, which can also hide parts of the scenery");
     }
 }
 
@@ -212,7 +208,13 @@ void func_002A5EC0(cGame* self) {
     if (!LoadRoom(self)) {
         return;
     }
+    Record()->prepare = NULL;
+    Record()->start = NULL;
+    Record()->move = NULL;
     func_002BE708(D_005E8640, work->room);
+    if (work->room != ROOM_TITLE) {
+        LogMissingParts();
+    }
     ClearInputState_2C33D8(D_003C2F84);
     func_002CABE8(&D_005FEE00);
     func_002B8B50(D_005E8040);

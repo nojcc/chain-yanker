@@ -50,6 +50,12 @@
       "to": "    cDoor_aimJump(D_00583EC0, a1, a2, angle, a3, a4, a5);"
     },
     {
+      "file": "cod/00150830.c",
+      "why": "The function that this calls passes its arguments on by leaving them in their registers. It only calls sceVu0ApplyMatrix.",
+      "from": "    Tramp_func_0030A2B0_001508D8(a0, buf, a1);",
+      "to": "    sceVu0ApplyMatrix(a0, buf, a1);"
+    },
+    {
       "file": "cod/0016acd0.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "int func_00373D90(void *a0, int a1, void *a2, int a3)",
@@ -96,6 +102,12 @@
       "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
       "from": "    D_00752CF0 = D_00752CF0 - *(volatile int *)CGAME_TIMER_COUNT;\n",
       "to": ""
+    },
+    {
+      "file": "cod/002018d0.c",
+      "why": "No job is running if the last file couldn't be opened. The PS2 then reads from address 0x84, where the port has nothing. No file counts as finished, which makes the queue go on.",
+      "from": "    return func_003244C8(outer->p->id);",
+      "to": "    return func_003244C8(outer->p != 0 ? outer->p->id : 0);"
     },
     {
       "file": "cod/0028b148.c",
@@ -192,6 +204,18 @@
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "func_00373D90(a0, a1, a2, a3);",
       "to": "func_00373D90(a0, a1, a2, a3, a4);"
+    },
+    {
+      "file": "cod/00375380.c",
+      "why": "This measures the time with the PS2's timer 0, which the port doesn't have.",
+      "from": "    start = *(volatile int *)0x10000800;\n",
+      "to": "    start = 0;\n"
+    },
+    {
+      "file": "cod/00375380.c",
+      "why": "This measures the time with the PS2's timer 0, which the port doesn't have.",
+      "from": "    now = *(volatile int *)0x10000800;\n",
+      "to": "    now = 0;\n"
     },
     {
       "file": "cod/0037bf10.c",

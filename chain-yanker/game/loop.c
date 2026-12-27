@@ -71,6 +71,8 @@ float fRand1_1(void);
 unsigned int func_0030F348(void);
 
 /* Constructors that take both numbers only to check them. */
+void func_001FF780(int isStart, int priority);                 /* the list of loaded files */
+void func_0028FF80(int isStart, int priority);                 /* the second one */
 void func_002D9B70(int isStart, int priority);                 /* lights */
 void func_003182D8(int isStart, int priority);                 /* the lists of objects */
 void ForwardGlobalIfFlagSet_149550(int isStart, int priority); /* where meshes come from */
@@ -81,6 +83,8 @@ void func_00139010(int isStart, int priority);                 /* the cameras */
  * the port has are here. */
 void __do_global_ctors(void) {
     InitSlotTable_1FF800((int*)&D_00580D40);
+    func_001FF780(1, 0xFFFF);
+    func_0028FF80(1, 0xFFFF);
     func_002D50C0(&D_003C2F84->task);
     func_0030E568(1, 0xFFFF);
     func_002B5028(1, 0xFFFF);
@@ -233,7 +237,6 @@ void Game_RunFrame(void) {
     GameWork* work = &D_007474A0;
     memset(&D_00747A2C, 0, 0x14);
     WaitForFrame();
-    Draw_ShowPicture();
     func_002B4A50(&D_005E79D0);
     D_00753D80 = 0;
     func_0030CAA0();

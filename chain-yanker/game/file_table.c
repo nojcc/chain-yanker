@@ -17,39 +17,19 @@ typedef struct FileList {
     unsigned int nodes; /* 0x0C */
 } FileList;
 
-/* The memory that the game gives CRI's library for the partition's own table. */
-extern char D_00580D80[0x3000];
+/* Load an archive, and read a file into a new buffer. Both wait until that's done. */
+void LoadAndWaitReady_1FFBF0(char* self, int name);
+void* AllocSlotEntry_1FFC60(int self, int name);
 
-/* Loads an archive at the top of the disc as partition 0, and waits for it. */
-static int LoadAndWaitReady(const char* name) {
-    if (func_00322AF8(0, name, NULL, D_00580D80) != 0) {
-        return 0;
-    }
-    while (func_00323000(0) != 3) {
-        sceGsSyncV(0);
-    }
-    return 1;
-}
-
-/* Reads a file at the top of the disc into a new buffer, and waits for it. */
-static void* ReadWholeFile(const char* name, unsigned int* size) {
-    void* data;
-    int sectors;
+/* The size of a file at the top of the disc, or 0 if it isn't there. */
+static unsigned int SizeOf(const char* name) {
     void* file = func_00323618(name, NULL);
-    if (file == NULL) {
-        return NULL;
+    unsigned int size = 0;
+    if (file != NULL) {
+        size = (unsigned int)func_003243C8(file) << 11;
+        ADXF_Close(file);
     }
-    sectors = func_003243C8(file);
-    *size = (unsigned int)sectors << 11;
-    data = _MemoryAlloc(*size, 0x40, &D_00754200);
-    if (data != NULL) {
-        func_00323E80(file, sectors, data);
-        while (func_003244C8(file) != 3) {
-            sceGsSyncV(0);
-        }
-    }
-    ADXF_Close(file);
-    return data;
+    return size;
 }
 
 PathNode* RelocateFileTable(void* data, unsigned int size) {
@@ -91,13 +71,15 @@ int func_001FF858(PathTable* self) {
     for (i = 0; i < sizeof(self->alias) - 1 && D_0042C6B0[i] != '\0'; i++) {
         self->alias[i] = (char)tolower((unsigned char)D_0042C6B0[i]);
     }
-    if (!LoadAndWaitReady(D_0042C6B8)) {
+    size = SizeOf(D_0042C6C8);
+    if (size == 0 || SizeOf(D_0042C6B8) == 0) {
         return 0;
     }
-    data = ReadWholeFile(D_0042C6C8, &size);
-    if (data == NULL) {
+    LoadAndWaitReady_1FFBF0((char*)self, (int)D_0042C6B8);
+    if (func_00323000(0) != 3) {
         return 0;
     }
+    data = AllocSlotEntry_1FFC60((int)self, (int)D_0042C6C8);
     self->root = RelocateFileTable(data, size);
     if (self->root == NULL) {
         Ps2_LogError("The game's file list can't be used");

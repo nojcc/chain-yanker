@@ -5,13 +5,13 @@
 # Finding a file's number by its name.
 cod/001ffa68.c func_001FFA68
 cod/0014d700.c FindEntryValue_1FF9C0
-cod/0013c618.c BuildPackedAddr_1FFD98 NoOp_1FFE00 ClearFields_4_8_C_E_159998
+cod/0013c618.c BuildPackedAddr_1FFD98 NoOp_1FFE00 ClearFields_4_8_C_E_159998 SetFields_4_And_8_1FE6B8
 
 # cDvd, the queue that reads files from the disc.
 cod/001b1860.c cDvd_init
 cod/system/cDvd.c cDvd_ReadAlloc cDvd_CheckWait
 cod/00200df8.c cDvd_ReadAllocSized cDvd_cancel cDvd_cancelAll
-cod/00122c48.c cDvd_ReadToBuffer
+cod/00122c48.c cDvd_ReadToBuffer cSnd_LoadStartupBanks
 cod/cdvd_fileexist.c cDvd_FileExist
 cod/00201098.c cDvd_Check func_002A9708
 cod/00171a08.c cDvd_step
@@ -25,7 +25,7 @@ cod/0014fe08.c FreeObjectSlot_2018F0
 
 # cHeap, the memory allocator that the queue takes its buffers from.
 cod/0017e058.c Arena_init
-cod/002919c0.c func_002A94F0 func_002A9620 func_002A9860 func_002C3190 func_002B2400
+cod/002919c0.c func_002A94F0 func_002A9620 func_002A9860 func_002C3190 func_002B2400 func_002C5028
 cod/00153808.c cHeap_allocFirstFit cModel_aimIkPart
 cod/001b7300.c cHeap_free
 cod/00306200.c _MemoryAlloc CreateObj
@@ -69,7 +69,7 @@ cod/00150048.c func_002BDFF8 func_00373F78 func_00373FC8 func_002D9BE0 func_0015
 cod/001efff8.c System_bringUp
 cod/0031ceb8.c func_0031CEB8
 cod/00140c88.c FileBuf_init
-cod/001ff540.c LoadEntryByValue_1FFD00 InitSlotTable_1FF800
+cod/001ff540.c LoadEntryByValue_1FFD00 InitSlotTable_1FF800 IsSlotArrayValid_1FF540 AllocSlotEntry_1FFC60
 cod/0030d358.c func_0030D358
 cod/00139c88.c cMc_taskBody
 cod/0030da08.c func_0030DA08
@@ -107,7 +107,7 @@ cod/002c3678.c cScenario_move
 cod/0031cc48.c func_0031CC48
 cod/0028e580.c PtrVec_create KeyStop
 cod/0030f5f0.c func_0030F5F0
-cod/00147460.c Forward149400_1492E8 Forward149378_1492C8 GetActiveState_149310
+cod/00147460.c Forward149400_1492E8 Forward149378_1492C8 GetActiveState_149310 Forward155AE8_148F00
 cod/00150078.c func_00150078
 cod/002a96d8.c func_002A96D8
 cod/002a9790.c func_002A9790
@@ -175,7 +175,7 @@ cod/0012e990.c func_00150AA8
 # cIDManager, which finds the layouts and textures in a file, and cIDBase, which moves
 # and draws the pictures of a layout.
 cod/00284a90.c cIDManager_systemInit
-cod/00150830.c func_002ACCD8 cScenario_beginRoomJump_2C4548
+cod/00150830.c func_002ACCD8 cScenario_beginRoomJump_2C4548 VecRotVec
 cod/002acd78.c func_002ACD78 func_002BDD90
 cod/002ace48.c cIDManager_allocBufRun
 cod/id/cIDManager.c cIDManager_setIDData
@@ -204,7 +204,7 @@ cod/001365b8.c KeyRec_findSegment HitProbe_probeHitPoint
 cod/002ac5b0.c func_002AC5B0
 cod/00150418.c Curve_sample func_001504B0 List_destroyChildren
 cod/001fb7d8.c ESLib_ESHermite
-cod/001a4430.c ESLib_ESCatMullRom ResHolder_release
+cod/001a4430.c ESLib_ESCatMullRom ResHolder_release System_sendBootRequests
 
 # The sound manager (cSnd).
 cod/sound/cSnd.c cSnd_BgmEventSet cSnd_BgmEventStart cSnd_BgmEventFade cSnd_BgmEventStop cSnd_SeCall_2CB8A0 cSnd_SeFadeOut
@@ -240,7 +240,7 @@ cod/002cb778.c cSnd_SeIsLoaded cSndMemHeap_OpenSub AllocAndInitSystem_312F00
 cod/002cc4b8.c cSnd_GetSeData
 cod/002cd638.c cSndMemHeap_OpenMain cWorldLight_getExtra
 cod/001b7de8.c cSndMemHeap_OpenRoot
-cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk func_002B4FE8 func_002A9648
+cod/001fe1e0.c cSndMemHeap_FindBlk cSndMemHeap_FindUnusedBlk func_002B4FE8 func_002A9648 func_003078E0
 cod/001aad88.c cSndMemHeap_Free
 cod/002cb6e0.c cSndMemHeap_Close cSnd_SeFadeVoicesByKey cSndSeVoice_CheckEnd
 
@@ -323,14 +323,14 @@ cod/cParts.c cParts_setRotationOrder
 cod/001ee768.c cBoundingBox
 cod/00148358.c func_00148358
 cod/00148f50.c func_00148F50
-cod/00149488.c EntPool_allocClear
+cod/00149488.c EntPool_allocClear InitRec_start
 cod/002a97a0.c func_002A97A0 func_002A9800
 cod/002d6f40.c func_002D6F40
 cod/002d82a0.c cWorldLight_savePreset cWorldLight_getTblValue
 cod/002d6d80.c func_002D6D80
-cod/00150608.c func_002D9B70 func_00150608
+cod/00150608.c func_002D9B70 func_00150608 func_0028FF80
 cod/003182d8.c func_003182D8
-cod/00137ae8.c ForwardGlobalIfFlagSet_149550 Forward1494F8_149350 cModel_isClip
+cod/00137ae8.c ForwardGlobalIfFlagSet_149550 Forward1494F8_149350 cModel_isClip ForwardAttackByMode_14B5D8
 cod/0030fac8.c func_0030FAC8
 cod/0030fb20.c func_0030FB20
 cod/0030fb70.c func_0030FB70
@@ -376,7 +376,7 @@ cod/002006b8.c func_002006B8
 cod/ui/cMessage.c cMessage_closeAll
 cod/cRoomJump.c cRoomJump_setNextPos
 cod/002beaa8.c cRoomJump_findRecord
-cod/00193050.c cRoomJump_getRecord
+cod/00193050.c cRoomJump_getRecord cDataSlot_resetSeHandles
 cod/002c3858.c cScenario_release
 cod/002c4de0.c ForwardListEntries_2C5470 cScenario_runExitFunc
 cod/001a80f8.c cScenario_SetRoomExitFunc
@@ -432,7 +432,6 @@ cod/0014fa60.c func_002A84A8
 cod/001599b0.c RecDecode_readHeader
 cod/00159da0.c QuantBox_decodeBounds
 cod/0015ada0.c Quat_rotatePoint
-cod/001f7df8.c capVu0Length
 cod/001f8140.c capVu0Acos
 cod/00148160.c MtxGetScaleVec
 cod/00150710.c func_00150710
@@ -443,3 +442,48 @@ cod/002a9ad0.c cHeatSys_SetHeatMode cHeatSys_SetHeatGage cHeatSys_UpdateHeatLv
 cod/002a9bf0.c cHeatSys_UpdateHeatMax
 cod/002a9c90.c func_002A9C90
 cod/002a9c98.c cHeatSys_GetHeatRatio
+
+# The files that a room's objects take from a list, by the object's kind.
+cod/001fe530.c cDataManager_addPinnedData cDataManager_freeKind UpdateStateReady_1FF238 ResetSlotArray_1FE6C8
+cod/001fea48.c cDataManager_findKind cDataManager_findFreeSlot cDataManager_useDataAddress
+cod/system/cDataManager.c cDataManager_loadWait cDataManager_clear
+cod/001ff448.c func_001FF448
+cod/001ff0d8.c func_001FF0D8
+cod/00148f28.c func_001FF090 func_001490B0
+cod/001ff028.c cDataHolder_systemInit
+cod/0017b010.c FileLoadRec_start
+
+# Making objects, and queueing the meshes of scenery.
+cod/0030fe68.c func_0030FE68
+cod/delobj.c delObj
+cod/00148420.c cModelNode_setupAlloc
+cod/0014aab8.c cModel_Tag_set_scr
+cod/0014b4d0.c cModel_nodeLayer cModel_setNodeMaterial
+cod/00319cc0.c func_00319CC0
+cod/0030caa0.c func_0030CAA0
+
+# A room's module: its name.
+cod/002be708.c func_002BE708
+
+# Starting and stepping the sound.
+cod/0013e4f0.c func_002CA220
+cod/002c9d20.c func_002C9D20
+cod/002ca040.c func_002CA040
+cod/00126918.c cSnd_update
+
+# Where the heaps are, and waiting for a file.
+cod/0030ecf8.c func_0030ECF8
+cod/002018d0.c func_002018D0
+cod/001ffbf0.c LoadAndWaitReady_1FFBF0
+
+# Whether an effect is over.
+cod/00134458.c cSnd_CheckSeEnd
+
+# The place for the list of loaded files.
+cod/001e6780.c func_001FF780
+
+# How far a sound is, and from where it comes.
+cod/002cf058.c cSnd_CalcListenerPanDist
+
+# The distance between two places.
+cod/001f7e48.c capVu0LengthAB

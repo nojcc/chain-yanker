@@ -56,6 +56,11 @@ int BankTable_isKeyFree(void* queue, int id) {
     return 1;
 }
 
+/* Goes on with the copies. The original has a queue of them. */
+void Ring_stepToAccepted(void* queue) {
+    (void)queue;
+}
+
 /* Leaves out the room's own places for sounds, its reverb and its music, which are in the
  * room's data. */
 void func_002CABE8(cSnd* self) {
