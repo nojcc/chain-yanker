@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 360 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 368 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -35,6 +35,28 @@ The port has code of its own in place of all this, so nothing is missing.
 | `func_00107C68` | Moves the solids for them |
 | `cPartner_moveHover` | Lets them swing |
 | `KillEffect` | Ends an effect that belongs to an object |
+
+## The layouts, which show pictures such as the title's
+
+The decompilation has no C for these yet.
+
+| Function | In the game |
+|---|---|
+| `cIDBase_getIDWork` | Finds an entry by its number |
+| `func_002ACF30` | Gives entries back |
+| `cIDBase_transTex` | Draws an entry's picture |
+| `func_002ABDC0` | Goes through the parts of an entry's texture |
+| `func_002AC6E0` | Follows a curved path |
+| `func_002AC878` | Follows a straight one |
+
+## Angles
+
+The decompilation has no C for these yet.
+
+| Function | In the game |
+|---|---|
+| `capVu0Sin` | The sine of an angle |
+| `capVu0Cos` | Its cosine |
 
 ## Going from room to room
 

@@ -12,7 +12,6 @@ void cIDBase_setDispFamily(cIDBaseObj* self, int id, int show);
 void cIDBase_trans(cIDBaseObj* self);
 int cIDBase_release(cIDBaseObj* self);
 
-/* These are the angles' sine and cosine. */
 float capVu0Sin(float angle);
 float capVu0Cos(float angle);
 

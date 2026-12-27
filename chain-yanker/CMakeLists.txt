@@ -163,7 +163,6 @@ add_translated_library(game-port
         game/files.c
         game/floor.c
         game/turns.c
-        game/layout.c
         game/libc.c
         game/loop.c
         game/movie.c
@@ -174,7 +173,6 @@ add_translated_library(game-port
         game/sound_banks.c
         game/sound_effects.c
         game/text.c
-        game/title.c
     BRIDGE game-bridge
     # Most files need only some of the functions that a header defines.
     ${GAME_OPTIONS} -Wall -Wextra -Wno-unused-function -Wno-unused-parameter)

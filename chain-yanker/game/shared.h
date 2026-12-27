@@ -19,7 +19,6 @@
 #include "godhand/objScroll.h"
 #include "game/sound.h"
 #include "game/text.h"
-#include "game/title.h"
 #include "game/vibration.h"
 #include "godhand/PadRec.h"
 #include "godhand/SndEntry.h"

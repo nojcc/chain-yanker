@@ -71,6 +71,18 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* The layouts, which show pictures such as the title's. The decompilation has no C for these yet */
+WAITS(void*, cIDBase_getIDWork, (void* layout, int id))                        /* finds an entry by its number */
+WAITS(int, func_002ACF30, (void* layouts, void* entries, int tag, int number)) /* gives entries back */
+NOTHING(cIDBase_transTex, (void* layout, void* draw, void* entry))             /* draws an entry's picture */
+NOTHING(func_002ABDC0, (void* layout, void* entry)) /* goes through the parts of an entry's texture */
+WAITS(int, func_002AC6E0, (void* layout, float part, float* x, float* y, void* entry)) /* follows a curved path */
+WAITS(int, func_002AC878, (void* layout, float part, float* x, float* y, void* entry)) /* follows a straight one */
+
+/* Angles. The decompilation has no C for these yet */
+WAITS(float, capVu0Sin, (float angle)) /* the sine of an angle */
+WAITS(float, capVu0Cos, (float angle)) /* its cosine */
+
 /* Going from room to room. The decompilation has no C for these yet */
 STOPS(func_002A5EC0, (struct cGame * game)) /* starts a room */
 STOPS(func_002A67D0, (struct cGame * game)) /* leaves one */

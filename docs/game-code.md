@@ -3,7 +3,7 @@
 The port builds the game's own code from the decompilation where it can. So far that's:
 
 - the code that starts the game
-- the layouts, which are how the game shows pictures on the screen, such as the title and its menu
+- parts of the layouts, which are how the game shows pictures on the screen, such as the title and its menu
 - the main loop, and the loop that runs [a room](#a-room) inside it
 - the task manager, which runs the game's tasks, each in its own thread
 - the functions that draw, the setup of the screen, and the fades
@@ -13,7 +13,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie. Then the program ends, with the name of a function that it waits for, because [no room starts](#a-room). That includes the [title screen](#the-title-screen). [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie. Then the program ends, with the name of a function that it waits for, because [no room starts](#a-room). That includes the title screen. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
 
 ## From start to the title screen
 
@@ -135,7 +135,7 @@ The game work can also ask for a mode with half as many lines, and move the pict
 - The debug text is drawn after the fade, so it stays bright.
 - A fade can stay when it's finished, until something ends it, or end by itself.
 
-29 functions of the game's program start a fade, in the menus, the levels and the events, which the port doesn't have yet. The title screen does too. The program's `--fades` option shows fades alone, in place of the title screen: `Game_RepeatFades` gives the screen a colour and calls `classFADE_start` to go to black and back, with the arguments that the game's own screens use.
+29 functions of the game's program start a fade, in the menus, the levels and the events, which the port doesn't have yet. The program's `--fades` option shows fades alone, in place of the title screen: `Game_RepeatFades` gives the screen a colour and calls `classFADE_start` to go to black and back, with the arguments that the game's own screens use.
 
 ## Screen filters
 
@@ -160,25 +160,6 @@ All but one of them read the picture that was drawn before, in another format th
 
 `cFILTER_drawOverlayStrips` only draws a texture over the picture. Nine of the passes in the table have no matching C code: `func_0029BAB8`, `func_0029DA70`, `func_0029E2C0`, `func_0029E8E0`, `func_002A0C60`, `func_002A10E8`, `func_002A1640`, `func_002A1BF8` and `func_002A39A8`. What is said of them comes from the formats in their instructions. Outside the filters, `func_002F1758` copies depth back to the processor.
 
-## The title screen
-
-The title screen is [a room](#a-room). Its code is in a module that the game loads from the disc, `dll/debugoptimize/r020.rel`, and the decompilation doesn't have it. `game/title.c` is written for the port and follows what the module does:
-
-1. The logos fade in and out. A button cuts one short.
-2. The title waits for a button. Pictures glow by changing their opacity with the sine of an angle.
-3. The menu has three items, which slide when another one is selected. The choice of a level works the same way. Its last item is locked until the game unlocks it.
-4. After a level is chosen, the title fades to black.
-
-What it reads from the player's copy of the module are the name of the layout and two tables, with the place and the size of each item for each selection. If the module or the layout can't be used, the program logs it and goes on without a title screen. The title screen has nothing from its room's file, but it starts after that has loaded, as in the original.
-
-Three things lead out of the title screen. The port doesn't have the code behind the last two:
-
-| Choice | What happens |
-|---|---|
-| A new game, once a level is chosen | The game leaves for the first room |
-| Loading a game | The screen fades to black, and the menu comes back, as when the player leaves the original's screen without loading |
-| The options | The same. In the original the options' own code fades the menu back in, so the port adds that |
-
 ## Music
 
 The sound manager, `cSnd`, plays both music and [sound effects](#sound-effects). `docs/sound.md` describes [the files](sound.md#adx) and [the table](sound.md#the-table-of-music) that lists them.
@@ -187,8 +168,6 @@ The sound manager, `cSnd`, plays both music and [sound effects](#sound-effects).
 2. A piece of music that plays has a node, one of 16. `cSnd_BgmEventSet` makes one that's ready but waits, `cSnd_BgmEventStart` starts it, or makes one that plays at once, and `cSnd_BgmEventFade` fades it. Starting another piece stops the last one.
 3. `cSnd_update` steps every node once per frame: it starts the player, moves the volume along a fade, and frees the node when the music has ended. Then it lets the player [read and decode more](stand-ins.md#playing-music).
 4. Under the nodes is a layer that knows the player and the volumes, from `func_00372CB0` to `func_003741B0`. It's the first few fields of a node, which it reads by their offsets.
-
-The title screen gets its music ready during the logos, starts it with the title, and fades it over 60 frames when the player chooses a menu item.
 
 Music gets quieter while there's a menu over the game. A restart stops it and loads the table again. If the player's copy has no table, or one that can't be used, the port goes on without music. The original waits for it forever.
 
@@ -203,7 +182,7 @@ Not in the port are music with several tracks that play together, music that's p
 3. `cSndSeVoice_Setup` decides whether it plays, and which one. An effect can have others that take its place at random, not one that was played a short while ago, and a pause before it plays again. Some numbers of the first bank are the player's, in the other bank.
 4. `cSnd_flushPendingSe` steps the effects once per frame: it starts them, and frees their places when they've ended. Then `func_00375380` steps the driver and `func_00375500` sends its orders.
 
-The title screen plays effects when a logo appears, when an item is selected, confirmed or cancelled, when the screen to load a game opens, and when a level starts.
+Nothing in the port asks for an effect yet.
 
 A restart stops every effect and loads the banks again. If a bank is missing or can't be used, the port goes on without it.
 
@@ -213,13 +192,13 @@ Not in the port are effects that CRI's library plays, sequences, and a place in 
 
 A layout is a set of pictures, up to four levels in front of or behind the middle. `cIDManager` finds layouts and textures in a [layout file](images.md#layouts), and `cIDBase` shows one:
 
-- `cIDBase_initialize` makes an entry for each picture, which holds its place, size, angle and colour. An entry can follow another one, its parent. `cIDBase_getIDWork` finds an entry by its number, and code such as the title screen's then changes it.
+- `cIDBase_initialize` makes an entry for each picture, which holds its place, size, angle and colour. An entry can follow another one, its parent. `cIDBase_getIDWork` finds an entry by its number, and code such as the title screen's then changes it. The decompilation has no C for that one yet.
 - `cIDBase_move` works out where everything is in this frame, and steps the animations: along a path, in size, in angle, between two colours, and through the parts of a texture.
-- `cIDBase_trans` goes through the levels and draws each entry. It starts at the front, because what is added last to a place in a [list](#drawing) is drawn first. A picture is drawn by `func_002C5EA8`, which turns it, and `Gp_draw_polyFT4`, which queues it.
+- `cIDBase_trans` goes through the levels and draws each entry. It starts at the front, because what is added last to a place in a [list](#drawing) is drawn first. A picture is drawn by `cIDBase_transTex`, which has no C yet, `func_002C5EA8`, which turns it, and `Gp_draw_polyFT4`, which queues it.
 
 The original moves everything it draws this way by one pixel to the right and down, so the first column and row of a picture as large as the screen stay black.
 
-An entry can also be text, an icon, a window or a set of sprites. The title screen has none of them, so the port leaves those out.
+An entry can also be text, an icon, a window or a set of sprites. The port leaves those out. Nothing shows a layout yet, because the title screen's own code isn't in the decompilation.
 
 ## Debug text
 
@@ -287,9 +266,9 @@ An update of the decompilation that renames or moves one of these functions, or 
 | Written for the port: C library | 11 |
 | Written for the port: a switch in place of a fixed answer | 1 |
 
-A function counts as edited when an edit changes its own lines, not only a declaration above it. The title screen's own code isn't in this table, because the decompilation has none of it. The [vector math](stand-ins.md#vu0-math) isn't either.
+A function counts as edited when an edit changes its own lines, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 

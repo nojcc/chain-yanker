@@ -71,3 +71,8 @@ char* func_003A9470(char* text, const char* delimiters) {
     }
     return start;
 }
+
+/* sinf */
+float func_003A19F8(float angle) {
+    return sinf(angle);
+}
