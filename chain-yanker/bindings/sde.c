@@ -54,12 +54,3 @@ void SdeSystemOutModeSet(int mode) {
     ADXT_SetOutputMono(mode == 0);
     D_0076A790.unk14 = mode;
 }
-
-int func_00377FA0(void) {
-    const unsigned short seed = (unsigned short)D_0076A790.unk20;
-    const unsigned int high = (((unsigned int)seed * 3) >> 8) & 0xFF;
-    const unsigned int low = (seed + high) & 0xFF;
-    const unsigned short next = (unsigned short)(high << 8 | low);
-    D_0076A790.unk20 = (short)(next == seed ? seed + 1 : next);
-    return (int)low;
-}

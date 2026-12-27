@@ -1,29 +1,27 @@
 # Game code
 
-The port builds the game's own code from the decompilation where it can. So far that's:
+All of the game's own code in the port comes from functions that the decompilation has matching C for. The game doesn't start with them yet, because some that it needs have none. [What the port waits for](waiting.md) lists those, for each part of the game.
 
-- the code that starts the game
-- parts of the layouts, which are how the game shows pictures on the screen, such as the title and its menu
-- the main loop, and the loop that runs [a room](#a-room) inside it
+The port has these parts of the game:
+
+- most of the code that starts it, and what the main loop calls
 - the task manager, which runs the game's tasks, each in its own thread
-- the functions that draw, and the setup of the screen
+- what's left of the setup of the [screen](#the-screen), and the functions that draw
 - the debug text, from the function that prints it to the picture
-- parts of the [music](#music) and the [sound effects](#sound-effects), among them the player that decodes a piece
-- parts of the [movies](movies.md#how-the-game-plays-them), among them the player that decodes one
-- parts of the pads, among them the vibration
-- the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
+- parts of the [rooms](#a-room), the [layouts](#layouts), the [music](#music), the [sound effects](#sound-effects), the [movies](movies.md#how-the-game-plays-them) and the pads, among them the vibration
+- the code that finds a file by its name, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. The program ends with the name of the first function that it waits for, which is one that the startup needs. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
+`game/game.h` in `chain-yanker` is how the program runs it. `Game_CanStart` loads [the game's data](#the-games-data), logs the names of the functions that the game can't start without, and returns 0. So the program ends there, before it opens a window. `Game_Run` would call the game's main loop. If the game's code gets to any other function that the port doesn't have and that has to give it an answer, the program ends with that function's name. [Functions left empty](left-out.md) lists them all.
+
+The rest of this page describes how the original works as well, and says where the port has no code for it.
 
 ## From start to the title screen
 
-1. `func_0030B298` sets up the heaps, the random numbers and the game work, loads the file table, and registers the handler for the vertical blank. `func_0030B698` sets up two task managers, one for the game and one for its scripts.
+1. `func_0030B298` sets up the heaps, the random numbers and the game work, loads the list of files with `func_001FF858`, and registers the handler for the vertical blank. `func_0030B698` sets up two task managers, one for the game and one for its scripts.
 2. `func_0030B728` clears the player's progress and starts the task `func_0030D358` in slot 3.
 3. That task loads the system's file and the language's, then starts `cMc_taskBody` in slot 2, for the memory card.
 4. That one turns into `func_0030DA08`, which plays [the first movie](movies.md#how-the-game-plays-them). Then it starts `func_002A5998`, the task that runs the title screen and the rest of the game, in slot 0, and `func_0030D5C8` in slot 3.
 5. `func_0030D5C8` loads a file of effects, the objects that are always in memory and the player's files, then ends.
-
-The game's code uses the files for the effects, the system and the language without looking whether they're there. So the port's `Game_Start` looks first, and the program quits with a message if one is missing.
 
 ## A room
 
@@ -38,7 +36,7 @@ Everything that the player sees after the first movie is a room, from the title 
 | 4 | `cGame_gameLoop` | Runs a frame of it |
 | 5 | `func_002A67D0` | Leaves it |
 
-The decompilation has no C yet for states 3 and 5, so no room starts in the port. The program ends at `func_002A5EC0`, and says so.
+The decompilation has no C yet for states 3 and 5, so no room starts in the port.
 
 It does have C for much of what a room starts with: `func_002C32F0` finds the room's record in a table of the executable, `func_0031CC48` loads the room's file, a [pack](formats.md) with its textures, scenery, lights and enemies, and `System_initPools` makes the lists and the heaps for its objects.
 
@@ -54,11 +52,11 @@ Then it checks the names, the formats and the list of objects that the port's co
 
 ## A frame
 
-`func_0030AC40` is the main loop on the PS2, where it never returns. The port splits it into `Game_Start` and `Game_RunFrame`, so that the program can handle its window between frames. Each frame:
+`func_0030AC40` is the main loop, which never returns. The decompilation has no C for it yet, so the port doesn't have it. Each frame, it:
 
 1. waits until 2 vertical blanks have passed since the last frame, so the game runs at 29.97 frames a second. The game can ask for 1, which gives 59.94.
 2. shows the last picture, takes the next one of a [movie](movies.md#how-the-game-plays-them), [starts a new picture](#the-screen), [draws](#drawing) everything that the last frame put in the lists, and empties them for this frame.
-3. restarts the game if that was asked for. Holding L1, L2, R1, R2, Start and Select asks for it, but only when a flag allows it. The loop clears that flag at the start of every frame, so nothing the port has can ask.
+3. restarts the game if that was asked for. Holding L1, L2, R1, R2, Start and Select asks for it, but only when a flag allows it.
 4. prints figures about the textures, as [debug text](#debug-text), and goes on with the [fade](#fades).
 5. reads the pads.
 6. runs each task that isn't asleep, in the order of their slots.
@@ -97,7 +95,7 @@ Nothing starts any vibration in the port yet, because it doesn't have the player
 On the PS2, everything that the game draws is a packet for the graphics chip. A packet copies a texture to video memory, then says how to draw with it. The port has neither the chip nor its packets. The functions that would make one describe a shape instead, and [libps2host](../libps2host/README.md#drawing) draws it:
 
 1. `Gp_draw_polyFT4` (a shape with a texture), `Gp_draw_poly4` (one in a single colour) and `func_0015DB30` (a character of the debug text) fill in a `Shape`, from `game/draw.h`. It goes in the memory that the game keeps for the packets of a frame, so a frame can draw as much as on the PS2.
-2. `Game_QueueShape` puts it in one of 10 lists, which it shares with the meshes of the [scenery](#scenery). Each list has a number of places, and a shape's priority chooses one. Within a place, what was added last is drawn first.
+2. `Game_QueueShape` puts it in one of 10 lists. Each list has a number of places, and a shape's priority chooses one. Within a place, what was added last is drawn first.
 3. In the next frame, `func_0031A538` goes through the lists and draws each shape with `Draw_Shape` and each mesh with `Draw_Mesh`, from `bindings/drawing.h`. It leaves out the last list unless the game is in PAL mode, and three others while a flag in the game work asks for that.
 
 The game's code says how to draw with values for the chip's registers: which pixels count, by their opacity and their depth, how colours mix with the picture, and whether a texture repeats. The port's functions take the same values. If they ask for a way to mix colours that nothing in the port uses yet, that's logged once. The game also changes one of the values after a shape was queued, which works because a `Shape` has it at the same place as the packet.
@@ -217,13 +215,11 @@ The text is five lines about the textures from the main loop, whose figures don'
 
 ## What's left out
 
-The code in the port calls functions that the port doesn't have. `game/outside.c` has an empty version of each, and [Functions left empty](left-out.md) says what they're for. The `--list-calls` option prints each one the first time the game calls it.
-
-The restart also skips what stops the parts that the port doesn't have: modules, events, collisions, hits and lights. The main loop skips functions for debugging and screenshots.
+The code in the port calls functions that the port doesn't have. `game/outside.c` has an empty version of each, and [Functions left empty](left-out.md) says what they're for. One that has to return something ends the program instead of making up an answer, except for `func_002BE240`, which starts a module of the second processor: the port's own code does what those modules do, so it says that it worked.
 
 ## How a file is loaded
 
-1. `func_001FF858` loads `_DATA.AFS` as partition 0 and reads `GODHAND.FST`, the list of the files in it.
+1. `func_001FF858` loads `_DATA.AFS` as partition 0 and reads `GODHAND.FST`, the list of the files in it. The decompilation has no C for it yet, nor for `func_00201290`, which puts the waiting jobs in order. So the port can find and read a file, but not through the queue.
 2. `cDvd_ReadAlloc` finds the file's number by its path (`func_001FFA68`), takes a buffer from a heap and adds a job to the queue.
 3. `cDvd_step` starts the waiting job with the highest priority. It opens the file with `func_00323918`, the CRI function the port has a [stand-in](stand-ins.md) for, and reads it.
 4. The next call finds the read finished, closes the file, shrinks the buffer to the file's size and starts the next job.
@@ -260,15 +256,15 @@ An update of the decompilation that renames or moves one of these functions, or 
 |---|---:|
 | The decompilation's code, unchanged | 690 |
 | The decompilation's code, with edits | 26 |
-| Written for the port: no matching C code | 94 |
+| Written for the port: drawing, in place of functions without matching C | 9 |
 | Written for the port: the matching code is C++, which the [translator](translated-code.md) can't read | 3 |
-| Written for the port: the matching code depends on something that only the PS2 has | 18 |
+| Written for the port: the matching code depends on something that only the PS2 has | 17 |
 | Written for the port: C library | 11 |
 | Written for the port: a switch in place of a fixed answer | 1 |
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For [drawing](#drawing), they are `Gp_draw_poly4`, `Gp_draw_polyFT4`, `func_002D45B0` and `func_002D4340` (describe a rectangle in one colour, a shape with a texture and a movie's picture, and queue the last). For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). Each of them can go once the decompilation has it. They follow the original's behaviour.
+**Drawing:** `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258` set up the [screen](#the-screen), `Gp_draw_poly4`, `Gp_draw_polyFT4` and `func_0015DB30` [draw](#drawing) a rectangle in one colour, a shape with a texture and a character of the debug text, and `func_002D45B0` and `func_002D4340` describe and queue a movie's picture. The decompilation has no matching C for them. On the PS2 they write to its graphics chip or make packets for it, so the port would have its own even if it did. These, the C library, `sceVu0TransMatrix` and the [stand-ins](stand-ins.md) for the PS2's libraries are the only functions that the port has code for and the decompilation doesn't. `scripts/waiting.py` checks that.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 
@@ -277,9 +273,8 @@ A function counts as edited when an edit changes its own lines, not only a decla
 | Function | Why |
 |---|---|
 | `__do_global_ctors` | Calls the functions in a table that the PS2's linker made. The port's calls the constructors of the objects it has |
-| `func_002BE838` | Loads a module, which is code for the PS2, and links it |
 | `func_0031A0E8`, `func_0031A338`, `func_0031A538`, `func_0030B148` | Make the lists of [packets](#drawing), send them, and show the picture that the graphics chip draws |
-| `func_00155248`, `func_00155138`, `func_00155AE8`, `func_00155BE8`, `func_00148BD8`, `cModel_queuePacket` | Make the packets for a mesh, queue them, and choose the program of the vector unit that draws them. The port queues the [mesh itself](#scenery) |
+| `func_00155248`, `func_00155138`, `func_00155AE8`, `func_00155BE8`, `func_00148BD8`, `cModel_queuePacket` | Make the packets for a mesh, queue them, and choose the program of the vector unit that draws them. The port has its own way to queue a mesh |
 | `sceGsResetGraph` | Writes to the registers of the graphics chip. The port's only chooses between the NTSC and the PAL rate |
 | `Forward2D2F78_2D3020`, `func_002D30E0`, `BankTable_isKeyFree`, `Ring_stepToAccepted` | Queue copies to the second processor and wait for them. The port's sound driver takes them at once |
 | `func_003758E8`, `func_00375500` | Send orders to the sound module on the second processor |
@@ -289,4 +284,4 @@ A function counts as edited when an edit changes its own lines, not only a decla
 
 ## Tests
 
-`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the vibration with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
+`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check these parts on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the vibration with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).

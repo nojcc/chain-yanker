@@ -26,13 +26,13 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and starts the game. Then it ends with the name of a function that the port [waits for](left-out.md), because the decompilation has no C yet for the function that sets up the movies. [Settings](#drawing) choose how it draws. These options help with testing:
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It reads your copy of the game, then ends with the names of the functions that the game can't start without, because the decompilation has no C for them yet. [What the port waits for](waiting.md) lists these and the ones for the rest of the game.
+
+It also has the options below. All but the settings for [your copy](#your-copy-of-the-game) only matter once the game starts, which it doesn't yet. [Settings](#drawing) choose how it draws.
 
 | Option | Effect |
 |---|---|
 | `--headless` | Runs without a window or sound hardware, and draws on the processor. With `--renderer gpu` too, the graphics card draws, in a window that is never shown |
-| `--frames COUNT` | Quits after that many frames |
-| `--save-image FILE` | Saves what the window shows as a PNG file before quitting |
 | `--debug-text` | Shows [the text that the game prints for its developers](game-code.md#debug-text), which the original never does |
 | `--list-calls` | Prints the name of each of the game's functions that [isn't in the port yet](left-out.md) when it's first called. Before quitting, prints the calls to PS2 functions that [do nothing yet](stand-ins.md), with how often each was called and its last arguments |
 | `--strict` | Stops the program at the first of those calls, for a debugger |
@@ -119,7 +119,7 @@ The keyboard and the first gamepad both control the first pad. A second gamepad 
 | L3, R3 | 2, 4 | Stick clicks |
 | Start, select | Return, Backspace | Start, back |
 
-To see what the keyboard and gamepads do, run:
+With `--log-input`, the program prints what the keyboard and gamepads do while the game runs, which it doesn't yet:
 
 ```bash
 build/macos-arm64/chain-yanker/chain-yanker --log-input

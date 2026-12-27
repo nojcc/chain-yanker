@@ -4,8 +4,16 @@
 
 #include "bindings/system.h"
 
+struct cCollisionSolidManage;
+struct cCoreSave;
+struct cDvd;
+struct cGame;
 struct cModel;
+struct cScenario;
+struct cSeData;
+struct cSnd;
 struct cSndBgmNode;
+struct cVec;
 
 /* scripts/left_out.py makes docs/left-out.md from the comments below: the one above a group says what the
  * group is for, and the one after a function says what the game's own version does. */
@@ -25,7 +33,7 @@ struct cSndBgmNode;
         LEFT_OUT(name);                                                                                                \
     }
 
-/* Returns 0: idle, done or none. */
+/* Returns 0: it worked. */
 #define ZERO(name, parameters)                                                                                         \
     int name parameters {                                                                                              \
         LEFT_OUT(name);                                                                                                \
@@ -63,13 +71,20 @@ char cEvent_nullStr00[1];                    /* what func_0 is called with, addr
 /* The player */
 NOTHING(pl00_DiscardWeapon, (void* player))   /* makes the player drop a weapon */
 NOTHING(pl00_DiscardThrowObj, (void* player)) /* makes the player drop what can be thrown */
-ZERO(pl00_CkSubScreen, (void* player))        /* finds whether the player can open the menu */
-ZERO(func_002C8EF8, (void* moves))            /* finds the table of the player's moves */
+WAITS(int, pl00_CkSubScreen, (void* player))  /* finds whether the player can open the menu */
+WAITS(int, func_002C8EF8, (void* moves))      /* finds the table of the player's moves */
 NOTHING(cModel_setTextureExchange, (void* model, int textures, int others, int number)) /* gives him other textures */
 NOTHING(func_00100870, (void* pieces))                           /* sets up how the pieces at his waist hang */
 NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the solids for them */
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
+
+/* The startup and the main loop. The decompilation has no C for these yet */
+STOPS(func_0030AC40, (void))                /* the main loop, and what comes before its first frame */
+WAITS(int, func_001FF858, (void* table))    /* loads the list of files */
+STOPS(func_00201290, (struct cDvd * queue)) /* starts the next file in the queue */
+WAITS(float, func_0030F518, (void))         /* a random number from 0 to 1 */
+WAITS(int, func_00377FA0, (void))           /* the sound driver's random number */
 
 /* Fades. The decompilation has no C for these yet */
 NOTHING(func_003077B0, (void* fade)) /* sets a fade up */
@@ -187,7 +202,7 @@ NOTHING(InitPools_1FDFA8, (void* damage)) /* clears the lists of hits when a roo
 NOTHING(func_002B8B50, (void* collisions))        /* sets up which kinds of objects can touch */
 NOTHING(func_002B9D58, (void* collisions))        /* finds the objects that touch */
 NOTHING(RecPool_dispatchUsed, (void* collisions)) /* empties the list of objects that can touch when a room ends */
-ZERO(arrayFree, (void* collisions))               /* frees that list */
+WAITS(int, arrayFree, (void* collisions))         /* frees that list */
 NOTHING(func_00134690, (struct cCollisionSolidManage * solids)) /* clears the list of what can't be walked through */
 NOTHING(func_00130700,
         (void* room, int* ids, unsigned int idMax, unsigned int* idCount)) /* finds the solid objects on a line */
@@ -211,38 +226,36 @@ NOTHING(func_0031D2F8, (char* object, int number))    /* gets a part in the back
 NOTHING(cModel_Trans_screen, (struct cModel * model)) /* draws an object at a place on the screen */
 WAITS(int, func_001F8AD8, (void* box, void* matrix))  /* finds whether something is in front of the camera */
 
-/* The bones of models */
-
 /* Files for enemies and objects, which load while the game runs */
 NOTHING(func_001FE748, (void* files)) /* goes on loading these files */
 
 /* Cameras and light */
-ZERO(cAreaCamManager_SetData, (void* cameras, const void* data)) /* takes the camera's places in a room's file */
+WAITS(int, cAreaCamManager_SetData, (void* cameras, const void* data)) /* takes the camera's places in a room's file */
 NOTHING(cAreaCamManager_easeCamera,
         (void* cameras, void* camera))     /* moves the camera nearer or further by where the player is */
 NOTHING(cCamera_stepState, (void* camera)) /* moves the camera with the player */
 
 /* Effects such as dust and sparks */
-ZERO(func_00150C10, (void* textures, void* data, int mode)) /* takes a file of textures */
-NOTHING(func_001509A0, (void* packets))                     /* makes packets for the graphics chip */
-NOTHING(InitEspWork, (void))                                /* clears the list of effects */
-NOTHING(InitEmitterWork, (void))                            /* clears the list of what makes effects */
-NOTHING(func_00305A68, (void* effects))                     /* clears both lists and takes the data for a room */
-NOTHING(func_00305B90, (void* effects))                     /* removes the effects when a room ends */
-NOTHING(MoveEffect, (void))                                 /* moves the effects */
-NOTHING(TransEsp, (void))                                   /* draws the effects */
+WAITS(int, func_00150C10, (void* textures, void* data, int mode)) /* takes a file of textures */
+NOTHING(func_001509A0, (void* packets))                           /* makes packets for the graphics chip */
+NOTHING(InitEspWork, (void))                                      /* clears the list of effects */
+NOTHING(InitEmitterWork, (void))                                  /* clears the list of what makes effects */
+NOTHING(func_00305A68, (void* effects))                           /* clears both lists and takes the data for a room */
+NOTHING(func_00305B90, (void* effects))                           /* removes the effects when a room ends */
+NOTHING(MoveEffect, (void))                                       /* moves the effects */
+NOTHING(TransEsp, (void))                                         /* draws the effects */
 
 /* Events, doors and what a place in a room does */
 NOTHING(ResetObjectState_2962B0, (void* event))             /* clears the event */
 NOTHING(func_00296530, (void* event))                       /* goes on with the event */
 NOTHING(func_00296350, (void* event))                       /* ends the event when a room ends */
 NOTHING(cScenario_moveFrame, (struct cScenario * scenario)) /* calls what an event does before the rest of the frame */
-ZERO(cScenario_checkEnd, (struct cScenario * scenario))     /* ends the level when that was asked for */
-NOTHING(cScenario_endMess, (struct cScenario * scenario))   /* ends the messages when the player dies */
-NOTHING(func_002C0F90, (void* places))                      /* takes the list of these places in a room's file */
-NOTHING(func_002C1618, (void* places))                      /* finds the place that the player is at */
-NOTHING(SlotOwner_freeSlots, (void* places))                /* frees what these places had */
-NOTHING(cActionButton_resetEntries, (void* button))         /* forgets what the action button could do */
+WAITS(int, cScenario_checkEnd, (struct cScenario * scenario)) /* ends the level when that was asked for */
+NOTHING(cScenario_endMess, (struct cScenario * scenario))     /* ends the messages when the player dies */
+NOTHING(func_002C0F90, (void* places))                        /* takes the list of these places in a room's file */
+NOTHING(func_002C1618, (void* places))                        /* finds the place that the player is at */
+NOTHING(SlotOwner_freeSlots, (void* places))                  /* frees what these places had */
+NOTHING(cActionButton_resetEntries, (void* button))           /* forgets what the action button could do */
 
 /* What's on the screen during a level: the gauges and counters */
 NOTHING(DispMgr_reset, (void* screen))            /* clears all of it when a new game starts */
@@ -281,7 +294,7 @@ NOTHING(func_00299348, (void* texts))                                           
 NOTHING(func_002993A0, (void* texts))                                               /* finds a room's texts */
 NOTHING(func_00299860, (void))                                                      /* does nothing either */
 NOTHING(cMessage_initWinList, (void* messages))                                     /* clears the messages */
-ZERO(cMessage_create, (void* messages, int id, int a, int b, int c))                /* opens a message */
+WAITS(int, cMessage_create, (void* messages, int id, int a, int b, int c))          /* opens a message */
 NOTHING(cMessage_updateAll, (void* messages))                                       /* goes on with the messages */
 NOTHING(func_002AF028, (void* messages))                                            /* draws the messages */
 NOTHING(cMessDrawFont_setEnvInit, (void* environment))                              /* sets how a text is drawn */
@@ -302,12 +315,12 @@ NOTHING(func_002A6DA8, (struct cGame * game)) /* shows a message while no pad is
 /* Sounds at a place in a room */
 NOTHING(InitSubsystemGroup_2CA518,
         (struct cSnd * sound)) /* moves the listener with the camera, and goes on with the places that have sounds */
-ZERO(func_00308DA8,
-     (void* unused, struct cVec* from, struct cVec* to))        /* finds whether something is in the way of a sound */
-ZERO(cSndSeVoice_ckHitSet, (struct cSnd * sound, float* place)) /* finds whether a place has a sound of its own */
+WAITS(int, func_00308DA8,
+      (void* unused, struct cVec* from, struct cVec* to)) /* finds whether something is in the way of a sound */
+WAITS(int, cSndSeVoice_ckHitSet, (struct cSnd * sound, float* place)) /* finds whether a place has a sound of its own */
 
 /* Sound effects that CRI's library plays, and reverb */
-ZERO(cSeData_PrepareDecode, (struct cSeData * d))              /* loads a bank's effects of this kind */
+WAITS(int, cSeData_PrepareDecode, (struct cSeData * d))        /* loads a bank's effects of this kind */
 NOTHING(cSnd_loadSoundGroup, (struct cSnd * sound, int group)) /* sets the reverb of a room */
 
 /* Music that's in memory, or that depends on the place or the fight */
@@ -315,28 +328,22 @@ NOTHING(cSnd_BgmStageChange, (struct cSnd * sound))    /* fades out the last roo
 NOTHING(func_002D0EA0, (struct cSnd * sound))          /* changes the music with the place and the fight */
 NOTHING(cSndBgmNode_Fade, (struct cSndBgmNode * node)) /* goes on with such a change */
 NOTHING(func_002CCD80, (struct cSndBgmNode * node))    /* sets the volume of each track by the fight */
-int* cSnd_GetBgmLinkPtr(struct cSnd* sound,
-                        int index) { /* finds an entry in one of the lists behind the table of music */
-    LEFT_OUT(cSnd_GetBgmLinkPtr);
-    return NULL;
-}
-int* cSnd_GetBgmEntryPtr(struct cSnd* sound, int index) { /* finds an entry in another of those lists */
-    LEFT_OUT(cSnd_GetBgmEntryPtr);
-    return NULL;
-}
-NOTHING(func_0032BDC0, (int player, int memory, int file)) /* plays music from memory */
+WAITS(int*, cSnd_GetBgmLinkPtr,
+      (struct cSnd * sound, int index)) /* finds an entry in one of the lists behind the table of music */
+WAITS(int*, cSnd_GetBgmEntryPtr, (struct cSnd * sound, int index)) /* finds an entry in another of those lists */
+NOTHING(func_0032BDC0, (int player, int memory, int file))         /* plays music from memory */
 
 /* Music with several tracks that play together: CRI's AIX. The first two would start it, so no node ever has one,
  * and the others are never called with one */
-ZERO(func_00374360, (void* node, int partition, void* entry))           /* plays it from a file */
-ZERO(func_00374508, (void* node, int partition, void* entry))           /* plays it from memory */
+WAITS(int, func_00374360, (void* node, int partition, void* entry))     /* plays it from a file */
+WAITS(int, func_00374508, (void* node, int partition, void* entry))     /* plays it from memory */
 NOTHING(ClearSequenceNode_374318, (void* node))                         /* clears it */
 NOTHING(func_00374548, (void* node))                                    /* stops it */
 NOTHING(func_00374570, (void* node))                                    /* pauses it */
 NOTHING(func_00374598, (void* node))                                    /* goes on */
 NOTHING(func_003745C0, (void* node, int kind, float volume, int track)) /* sets a track's volume */
 NOTHING(func_00374720, (void* node, float to, float time, int track))   /* fades a track */
-ZERO(func_003748A8, (void* node))                                       /* whether it's over */
+WAITS(int, func_003748A8, (void* node))                                 /* whether it's over */
 
 /* For the game's developers */
 NOTHING(func_003A6A20, (const char* format, ...)) /* prints to their computer */

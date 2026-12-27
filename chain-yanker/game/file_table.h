@@ -26,13 +26,6 @@ extern PathTable D_00580D40;
 /* Clears the table. */
 int* InitSlotTable_1FF800(int* self);
 
-/* Loads _DATA.AFS as partition 0, then the table. Returns 0 if it can't. */
-int func_001FF858(PathTable* self);
-
-/* Turns the offsets in the contents of GODHAND.FST into addresses, as the PS2 does. Returns
- * the first node, or NULL if one of them isn't inside the contents. */
-PathNode* RelocateFileTable(void* data, unsigned int size);
-
 /* Finds a file by its path, in any case, with / or \ between folders. */
 PathNode* func_001FFA68(PathTable* self, const char* path);
 

@@ -8,7 +8,6 @@
 #include "game/draw.h"
 #include "godhand/classFADE.h"
 #include "game/file_table.h"
-#include "game/files.h"
 #include "game/floor.h"
 #include "game/game.h"
 #include "game/layout.h"

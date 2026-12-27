@@ -6,13 +6,12 @@
 extern "C" {
 #endif
 
-/* Starts the game as the PS2 does, up to its first frame. Copy::OpenGame has to
- * open the player's copy first. Returns 0, after logging why, if it can't. */
-int Game_Start(void);
+/* Loads the game's data, and finds whether the port has every function that the game needs to start. Copy::OpenGame
+ * has to open the player's copy first. Returns 0, after logging why, if the game can't start. */
+int Game_CanStart(void);
 
-/* Runs one pass of the game's main loop. It waits for as many vertical blanks as
- * the game asks for, which is 2 (30 frames a second) unless the game changes it. */
-void Game_RunFrame(void);
+/* Runs the game's main loop, which never returns. */
+void Game_Run(void);
 
 /* Shows the debug text that the game prints, which the original never does. */
 void Game_ShowDebugText(int isShown);

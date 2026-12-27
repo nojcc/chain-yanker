@@ -1,11 +1,9 @@
-// Loads files from a small made-up game with the game's own code: the file
-// table, the read queue and the heaps.
+// Finds and reads files of a small made-up game with the game's own code, and uses its heaps.
 #include <cstdint>
 #include <string>
 
 #include <SDL3/SDL_main.h>
 
-#include "game/files.h"
 #include "bindings/cri.h"
 #include "game_memory.h"
 #include "made_up_game.h"
@@ -18,7 +16,10 @@ extern "C" {
 #include "godhand/heapArena.h"
 
 Ps2Host::Address<char> func_002A9648(Pointer<void> heap, Pointer<char> data, unsigned int size);
-void cDvd_cancelAll(Pointer<cDvd> self);
+void cDvd_init(Pointer<cDvd> self);
+void func_0030ECF8(int keep);
+void LoadAndWaitReady_1FFBF0(Pointer<PathTable> table, int name);
+Ps2Host::Address<void> AllocSlotEntry_1FFC60(int unused, int name);
 }
 
 static unsigned int& D_00747A34 = At<unsigned int>(0x00747A34);
@@ -42,14 +43,6 @@ static Bytes GameList() {
                             {3, 0, 0}});
 }
 
-static bool Holds(const void* data, const Bytes& file) {
-    return data != nullptr && std::memcmp(data, file.data(), file.size()) == 0;
-}
-
-static int Queue(const char* name, Pointer<void>* data, unsigned int priority = 0, unsigned int firstSector = 0) {
-    return cDvd_ReadAlloc(sQueue, MakeText(name), data, &D_00754210, 0, 0, firstSector, priority);
-}
-
 static int Blocks(const cHeap& heap) {
     int count = 0;
     for (const cHeapBlk* block = heap.head; block != nullptr; block = block->next) {
@@ -62,7 +55,26 @@ static int Find(const char* path, int* size) {
     return FindEntryValue_1FF9C0(&D_00580D40, MakeText(path), size);
 }
 
+// The table as it is once it's loaded: the places in the file are addresses.
+static void MakeTable() {
+    const Bytes list = GameList();
+    unsigned char* const data = Make<unsigned char>(list.size());
+    std::copy(list.begin(), list.end(), data);
+    const unsigned int* const head = reinterpret_cast<unsigned int*>(data);
+    const unsigned int names = AddressOf(data) + head[2], nodes = AddressOf(data) + head[3];
+    for (unsigned int node = nodes; node < AddressOf(data) + list.size(); node += sizeof(PathNode)) {
+        unsigned int* const words = static_cast<unsigned int*>(PointerTo(node));
+        words[1] += names;
+        if (reinterpret_cast<const unsigned char*>(words)[0] == 1) {
+            words[2] += nodes;
+        }
+    }
+    D_00580D40.root = static_cast<PathNode*>(PointerTo(nodes));
+    std::strcpy(D_00580D40.alias, "another");
+}
+
 static void TestNames() {
+    MakeTable();
     Local<int> size;
     CHECK(Find("abc/one.dat", size.Get()) == 0);
     CHECK(*size == 5008); // in units of 16 bytes
@@ -78,117 +90,14 @@ static void TestNames() {
     CHECK(cDvd_FileExist(sQueue, MakeText("nowhere/three.dat")) == 0);
 }
 
-static void TestLoad() {
-    Local<Pointer<void>> local;
-    Pointer<void>& data = *local;
-    Local<int> size;
-    const int id = Game_LoadFile(MakeText("abc/one.dat"), &data, size.Get());
-    CHECK(id != 0 && *size == 5008);
-    CHECK(Game_IsLoading(id));
-    CHECK(data.address % 0x80 == 0);
-    for (int frame = 0; frame < 10 && Game_IsLoading(id); frame++) {
-        Game_UpdateFiles();
-    }
-    CHECK(!Game_IsLoading(id));
-    CHECK(Holds(data, sFiles[0]));
-    // The buffer is shrunk from whole sectors to the file's size.
-    const cHeapBlk* block = static_cast<cHeapBlk*>(PointerTo(data.address)) - 1;
-    CHECK(cHeap_ownerOf(data) == D_003C3CF0);
-    CHECK(block->usedSize == 5008 + sizeof(cHeapBlk));
-    Game_FreeFile(data);
-
-    CHECK(Game_LoadFile(MakeText("missing"), &data, size.Get()) == 0);
-    CHECK(data == nullptr && *size == 0);
-
-    // Into a buffer that isn't aligned.
-    unsigned char* const buffer = Make<unsigned char>(4096 + 64);
-    std::memset(buffer, 0xAA, 4096 + 64);
-    const int other = cDvd_ReadToBuffer(sQueue, MakeText("objects/three.dat"), AddressOf(buffer + 1), 0, 0, 0, 0);
-    cDvd_CheckWait(sQueue, other);
-    CHECK(Holds(buffer + 64, sFiles[2]));
-    CHECK(buffer[63] == 0xAA && buffer[64 + 2048] == 0xAA);
-
-    // From the second sector.
-    CHECK(Queue("abc/one.dat", &data, 0, 1) != 0);
-    cDvd_CheckWait(sQueue, sQueue->idCounter);
-    CHECK(data.address != 0 && std::memcmp(data, &sFiles[0][2048], 5000 - 2048) == 0);
-    cHeap_free(&D_00754210, data);
-}
-
-static void TestQueue() {
-    Pointer<void>* const data = Make<Pointer<void>>(5);
-    // The first starts at once. The rest wait, and the highest arg6C goes first.
-    const int first = Queue("top.bin", &data[0]);
-    const int low = Queue("abc/one.dat", &data[1], 1);
-    const int high = Queue("abc/two.dat", &data[2], 0x80000000);
-    const int middle = Queue("objects/three.dat", &data[3], 5);
-    const int gone = Queue("top.bin", &data[4], 9);
-    CHECK(cDvd_Check(sQueue, first) == 2);
-    CHECK(cDvd_Check(sQueue, low) == 1);
-    CHECK(cDvd_Check(sQueue, 0) == 0);
-    CHECK(cDvd_cancel(sQueue, gone) == 1);
-    CHECK(cDvd_cancel(sQueue, gone) == 0);
-    CHECK(cDvd_Check(sQueue, gone) == 0);
-    for (const int next : {high, middle, low}) {
-        cDvd_step(sQueue);
-        CHECK(cDvd_Check(sQueue, next) == 2);
-    }
-    cDvd_step(sQueue);
-    CHECK(sQueue->cur == nullptr);
-    CHECK(Holds(data[0], sFiles[3]) && Holds(data[1], sFiles[0]));
-    CHECK(Holds(data[2], sFiles[1]) && Holds(data[3], sFiles[2]));
-    // Cancelling a job leaves its buffer to the caller.
-    for (int i = 0; i < 5; i++) {
-        cHeap_free(&D_00754210, data[i]);
-    }
-
-    // The queue has 32 places. When they're all taken, the next file makes it
-    // read everything that's waiting first.
-    Pointer<void>* const many = Make<Pointer<void>>(33);
-    for (int i = 0; i < 33; i++) {
-        CHECK(Queue("top.bin", &many[i]) != 0);
-    }
-    for (int i = 0; i < 32; i++) {
-        CHECK(Holds(many[i], sFiles[3]));
-    }
-    cDvd_CheckWait(sQueue, sQueue->idCounter);
-    for (int i = 0; i < 33; i++) {
-        CHECK(Holds(many[i], sFiles[3]));
-        cHeap_free(&D_00754210, many[i]);
-    }
-
-    // A file that can't be opened, here because every handle is in use, is
-    // dropped, and the queue goes on. There are 16, and the game keeps the one
-    // of its list of files.
-    int handles[15];
-    for (int& each : handles) {
-        each = func_00323918(0, 0);
-        CHECK(each != 0);
-    }
-    Local<Pointer<void>> dropped;
-    CHECK(Queue("top.bin", dropped.Get()) == 0);
-    CHECK(sQueue->cur == nullptr);
-    for (const int each : handles) {
-        ADXF_Close(PTR(void*, each));
-    }
-    const int next = Queue("top.bin", &data[0]);
-    CHECK(next != 0);
-    cDvd_CheckWait(sQueue, next);
-    CHECK(Holds(data[0], sFiles[3]));
-    cHeap_free(&D_00754210, *dropped);
-    cHeap_free(&D_00754210, data[0]);
-    CHECK(Queue("none", &data[0]) == 0);
-
-    const int running = Queue("top.bin", &data[0]);
-    Queue("top.bin", &data[1]);
-    cDvd_cancelAll(sQueue);
-    CHECK(cDvd_Check(sQueue, running) == 0);
-    for (int i = 0; i < 4; i++) {
-        cDvd_step(sQueue);
-    }
-    CHECK(sQueue->cur == nullptr);
-    cHeap_free(&D_00754210, data[0]);
-    cHeap_free(&D_00754210, data[1]);
+// The game's own functions for its two files at the top of the disc.
+static void TestReading() {
+    LoadAndWaitReady_1FFBF0(&D_00580D40, AddressOf(MakeText("_DATA.AFS")));
+    CHECK(func_00323000(0) == 3);
+    const unsigned address = AllocSlotEntry_1FFC60(0, AddressOf(MakeText("GODHAND.FST"))).address;
+    const Bytes list = GameList();
+    CHECK(address != 0 && std::memcmp(PointerTo(address), list.data(), list.size()) == 0);
+    cHeap_free(&D_00754200, PTR(void*, address));
 }
 
 static char* Allocate(unsigned int size, unsigned int alignment, cHeap* heap) {
@@ -225,28 +134,6 @@ static void TestHeap() {
         cHeap_free(heap, each);
     }
     CHECK(Blocks(*heap) == before);
-}
-
-static bool TableIsFine(Bytes list, size_t offset = 0, uint32_t value = 0x00545346) { // "FST"
-    Put32(&list, offset, value);
-    unsigned char* const data = Make<unsigned char>(list.size());
-    std::copy(list.begin(), list.end(), data);
-    return RelocateFileTable(data, static_cast<unsigned int>(list.size())) != nullptr;
-}
-
-static void TestDamagedTable() {
-    const Bytes list = GameList();
-    const size_t entries = 16 + 52;
-    CHECK(TableIsFine(list));
-    CHECK(!TableIsFine(Bytes(15)));
-    CHECK(!TableIsFine(list, 8, 0xFFFFFF));      // the names' offset
-    CHECK(!TableIsFine(list, 12, 0xFFFFFF));     // the entries' offset
-    CHECK(!TableIsFine(list, 12, entries - 1));  // entries that don't start on a word
-    CHECK(!TableIsFine(list, entries + 4, 52));  // a name after the names
-    CHECK(!TableIsFine(list, entries + 8, 61));  // a folder between two entries
-    CHECK(!TableIsFine(list, entries + 8, 120)); // a folder after the last entry
-    Copy::CloseGame();
-    CHECK(!Game_StartFiles());
 }
 
 static bool DataLoads(const std::vector<Item>& changes) {
@@ -291,12 +178,13 @@ int main(int, char**) {
     Save("SLUS_215.03", MakeGameProgram());
     std::string error;
     CHECK(Copy::OpenGame(sFolder.string(), &error));
-    CHECK(Game_StartFiles());
+    CHECK(Game_LoadData());
+    func_0030ECF8(0);
+    cDvd_init(sQueue);
     TestNames();
-    TestLoad();
-    TestQueue();
+    TestReading();
     TestHeap();
-    TestDamagedTable();
+    Copy::CloseGame();
     TestDamagedData();
     return Finish();
 }

@@ -157,9 +157,6 @@ add_translated_library(game-port
         game/data.c
         game/display.c
         game/draw.c
-        game/dvd.c
-        game/file_table.c
-        game/files.c
         game/floor.c
         game/turns.c
         game/libc.c
