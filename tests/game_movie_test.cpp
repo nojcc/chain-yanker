@@ -14,7 +14,7 @@
 #include "copy/copy.h"
 #include "drawing/graphics_card.h"
 #include "game_memory.h"
-#include "game/game.h"
+#include "game_frame.h"
 #include "game/pad.h"
 #include "made_up_movie.h"
 #include "picture.h"
@@ -117,7 +117,7 @@ static int DrawnPicture() {
 static void RunFrame(std::vector<short>* samples = nullptr) {
     static int count;
     CHECK(Ps2Host::UpdateWindow());
-    Game_RunFrame();
+    RunFrameWithoutRoom();
     for (int block = count * 25 / 4; block < (count + 1) * 25 / 4; block++) {
         short mixed[Ps2Host::kSoundBlockLength * 2] = {};
         Ps2Host::MixSound(mixed);

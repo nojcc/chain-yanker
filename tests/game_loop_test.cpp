@@ -5,7 +5,7 @@
 
 #include <SDL3/SDL_main.h>
 
-#include "game/game.h"
+#include "game_frame.h"
 #include "bindings/kernel.h"
 #include "bindings/system.h"
 #include "game_memory.h"
@@ -305,7 +305,7 @@ static bool Holds(const void* data, const Bytes& file) {
 
 static void RunFrames(int count) {
     for (int i = 0; i < count; i++) {
-        Game_RunFrame();
+        RunFrameWithoutRoom();
     }
 }
 
@@ -399,7 +399,7 @@ static void TestInput() {
         // Held in frames 15 to 19 and 30 to 34.
         SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_START, frame % 15 < 5 && frame >= 15);
         CHECK(Ps2Host::UpdateWindow());
-        Game_RunFrame();
+        RunFrameWithoutRoom();
     }
     CHECK(sStartPresses == 2);
     Game_Stop();
@@ -409,7 +409,7 @@ static void TestInput() {
 }
 
 static double SecondsFor(int frames) {
-    Game_RunFrame();
+    RunFrameWithoutRoom();
     const Uint64 start = SDL_GetTicksNS();
     RunFrames(frames);
     return static_cast<double>(SDL_GetTicksNS() - start) / SDL_NS_PER_SECOND;

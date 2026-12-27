@@ -71,6 +71,14 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* Going from room to room. The decompilation has no C for these yet */
+STOPS(func_002A5EC0, (struct cGame * game)) /* starts a room */
+STOPS(func_002A67D0, (struct cGame * game)) /* leaves one */
+STOPS(func_002000F8, (void* door))          /* waits for the dark, and then leaves the room */
+
+/* The rooms' own code. It's in modules on the disc, and the port never runs the code in them */
+STOPS(func_002BE838, (void* modules, char* path, int slot)) /* loads a module, which adds its functions to the room */
+
 /* The scenery. The decompilation has no C for these yet */
 NOTHING(func_0031D3D0, (const void* record, int mesh, int index, unsigned char isPacked)) /* makes one part */
 NOTHING(ObjTrans, (void))                                                                 /* draws every object */

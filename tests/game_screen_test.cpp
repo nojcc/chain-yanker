@@ -15,7 +15,7 @@
 #include "game_memory.h"
 #include "game/draw.h"
 #include "game/fade.h"
-#include "game/game.h"
+#include "game_frame.h"
 #include "made_up_game.h"
 #include "picture.h"
 #include "ps2host/time.h"
@@ -36,7 +36,7 @@ static Picture sPicture;
 // A frame draws what the one before it asked for.
 static void RunFrames(int count) {
     for (int i = 0; i < count; i++) {
-        Game_RunFrame();
+        RunFrameWithoutRoom();
     }
     sPicture = TakePicture();
 }
@@ -334,7 +334,7 @@ static void TestFade() {
     // To black in 5 frames. The opacity of 0, 0x33, 0x66 and so on goes past 0x80, where it's black already.
     classFADE_start(&D_00747470, 0, 2 | 8, 0, 0, 0xFF000000, 5);
     const uint32_t expected[] = {0x6080A0, 0x394D60, 0x131A20, 0, 0, 0, 0};
-    Game_RunFrame();
+    RunFrameWithoutRoom();
     for (int i = 0; i < 7; i++) {
         CHECK(classFADE_status(&D_00747470) == (i < 5 ? 1 | 2 | 8 : 1 | 2 | 4 | 8));
         RunFrames(1);
@@ -345,7 +345,7 @@ static void TestFade() {
     // Back, which ends by itself. Halfway between two colours, both the colour and the opacity change.
     classFADE_start(&D_00747470, 0, 8, 0, 0x80102030, 0x00302010, 4);
     int left = 4;
-    Game_RunFrame();
+    RunFrameWithoutRoom();
     for (const uint32_t color : {0x80102030u, 0x60182028u, 0x40202020u, 0x20282018u, 0x00302010u}) {
         CHECK(classFADE_status(&D_00747470) == (left-- > 0 ? 1 | 8 : 0));
         RunFrames(1);
@@ -379,7 +379,7 @@ static void TestFade() {
     classFADE_start(&D_00747470, 0, 8, 0, 0, 0x80000000, 3);
     int frames = 0;
     while (classFADE_status(&D_00747470) != 0 && frames < 20) {
-        Game_RunFrame();
+        RunFrameWithoutRoom();
         frames++;
     }
     RunFrames(1);

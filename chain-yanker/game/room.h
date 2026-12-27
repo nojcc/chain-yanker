@@ -9,7 +9,7 @@ extern "C" {
 #include "godhand/cGame.h"
 
 /* A row of the game's table of rooms. In the original the three functions are in the room's module, which sets them
- * when it's loaded. Here they're the port's own, and func_002BE708 sets them. */
+ * when it's loaded. The port has none of them. */
 typedef struct RoomRecord {
     unsigned short room;     /* 0x00 0xFFFF after the last one */
     unsigned short savePage; /* 0x02 where it's remembered what happened in it, or 0xFFFF */
@@ -26,19 +26,11 @@ extern RoomRecord D_003C26C0[ROOM_COUNT];
 /* The number of the title screen */
 enum { ROOM_TITLE = 0x20 };
 
-/* What the game does in a frame, cGame's state. Every state but the last is the original's. */
-enum { GAME_NEW, GAME_LOAD, GAME_CLEAR_STAGE, GAME_ENTER_ROOM, GAME_RUN_ROOM, GAME_LEAVE_ROOM, GAME_STOPPED };
-
-/* Sets up the room in the game work. If the player's copy doesn't have the room's file, it logs that and leaves
- * the game in the state GAME_STOPPED. */
-void func_002A5EC0(cGame* self);
+/* What the game does in a frame, cGame's state. */
+enum { GAME_NEW, GAME_LOAD, GAME_CLEAR_STAGE, GAME_ENTER_ROOM, GAME_RUN_ROOM, GAME_LEAVE_ROOM };
 
 /* Gives a room its functions. */
 void func_002BE708(void* modules, int room);
-
-/* Logs that the current room uses something that the port doesn't have yet: once for each room and each text, which
- * has to be a string literal. */
-void Room_LogMissing(const char* what);
 
 #ifdef __cplusplus
 }

@@ -7,7 +7,7 @@
 #include "copy/copy.h"
 #include "game_memory.h"
 #include "game/draw.h"
-#include "game/game.h"
+#include "game_frame.h"
 #include "game/text.h"
 #include "made_up_game.h"
 #include "picture.h"
@@ -52,7 +52,7 @@ static Picture sPicture;
 
 // A frame draws what was printed before it.
 static void RunFrame() {
-    Game_RunFrame();
+    RunFrameWithoutRoom();
     sPicture = TakePicture();
 }
 
@@ -178,7 +178,7 @@ static void TestLimit() {
 }
 
 static void TestWindow() {
-    Game_RunFrame(); // the picture before this one is shown while it's drawn
+    RunFrameWithoutRoom(); // the picture before this one is shown while it's drawn
     CHECK(Ps2Host::UpdateWindow());
     const std::string path = (sFolder / "window.png").string();
     CHECK(Ps2Host::SaveWindowImage(path.c_str()));

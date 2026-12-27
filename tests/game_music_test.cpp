@@ -13,7 +13,7 @@
 #include "audio/mixer.h"
 #include "copy/copy.h"
 #include "game_memory.h"
-#include "game/game.h"
+#include "game_frame.h"
 #include "made_up_sound.h"
 #include "ps2host/audio.h"
 #include "ps2host/time.h"
@@ -100,7 +100,7 @@ static std::vector<short> Run(int frames) {
     static int count;
     std::vector<short> samples;
     for (int i = 0; i < frames; i++, count++) {
-        Game_RunFrame();
+        RunFrameWithoutRoom();
         for (int block = count * 25 / 4; block < (count + 1) * 25 / 4; block++) {
             short mixed[Ps2Host::kSoundBlockLength * 2] = {};
             Ps2Host::MixSound(mixed);

@@ -169,9 +169,7 @@ add_translated_library(game-port
         game/movie.c
         game/outside.c
         game/pad.c
-        game/room.c
         game/scenery.c
-        game/room_change.c
         game/sound.c
         game/sound_banks.c
         game/sound_effects.c
@@ -278,7 +276,6 @@ if(BUILD_TESTING)
     add_game_test(game-pad-test 30)
     add_game_test(game-music-test 60)
     add_game_test(game-movie-test 120)
-    add_game_test(game-room-test 30)
     add_game_test(game-text-test 30)
     add_game_test(game-screen-test 120)
     add_game_test(sound-driver-test 30)
