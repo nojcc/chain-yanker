@@ -7,19 +7,17 @@
 
 #include "bindings/drawing.h"
 #include "bindings/system.h"
-#include "game/camera.h"
 #include "game/data.h"
 #include "game/fade.h"
 #include "game/floor.h"
-#include "game/lights.h"
 #include "game/outside.h"
-#include "game/scenery.h"
 #include "game/sound.h"
 #include "game/title.h"
 #include "godhand/cCoreSave.h"
 #include "godhand/cMovie.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
+#include "godhand/cWorldLight.h"
 #include "godhand/gameWork.h"
 #include "godhand/heapArena.h"
 #include "ps2/libc.h"
@@ -52,6 +50,10 @@ extern char D_00462FC0[], D_00463050[], D_004664A0[], D_00568288[], D_00574380[]
     D_005864F0[], D_00586AB0[], D_00586C00[], D_005CAE50[], D_005E8040[], D_005E8640[], D_005FEA60[], D_0061A990[],
     D_007419A0[], D_00747B20[];
 extern void *Cockpit, *D_003BD930, *D_003C2380, *D_003C23A4, *D_003C2558, *D_003C2648, *D_003C264C;
+extern cWorldLight D_00604700;
+void func_002D6F40(cWorldLight* self);
+void cWorldLight_Light_curent_set(cWorldLight* self, int number);
+void func_0031D1B0(void); /* makes the scenery */
 extern struct cCamera* D_005CAFF0;
 
 void* SearchData(const void* pack, const char* name, int number);

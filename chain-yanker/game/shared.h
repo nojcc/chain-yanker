@@ -12,8 +12,6 @@
 #include "game/floor.h"
 #include "game/game.h"
 #include "game/layout.h"
-#include "game/lights.h"
-#include "game/model.h"
 #include "game/movie.h"
 #include "game/outside.h"
 #include "game/pad.h"

@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 339 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 356 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -35,6 +35,37 @@ The port has code of its own in place of all this, so nothing is missing.
 | `func_00107C68` | Moves the solids for them |
 | `cPartner_moveHover` | Lets them swing |
 | `KillEffect` | Ends an effect that belongs to an object |
+
+## The scenery
+
+The decompilation has no C for these yet.
+
+| Function | In the game |
+|---|---|
+| `func_0031D3D0` | Makes one part |
+| `ObjTrans` | Draws every object |
+| `func_001501D0` | Works out where a part of a model is |
+| `func_00156D70` | Mixes two matrices |
+| `MtxInverse` | Turns a matrix around |
+| `Adjust_theta_vec` | Brings three angles into a half turn either way |
+| `func_00155358` | Fills in the packets of a mesh |
+| `func_00154A90` | The same for one that bends |
+| `func_00153B00` | Sets how a mesh is drawn |
+| `func_0014B810` | Queues it |
+| `func_0014D0E8` | Makes the packet that goes ahead of a model's meshes |
+| `func_00148690` | Chooses a mesh's textures |
+| `func_00148D30` | Does that for a mesh that shines |
+
+## The camera and the light
+
+The decompilation has no C for these yet.
+
+| Function | In the game |
+|---|---|
+| `cCamera_update` | Makes the camera's matrices |
+| `LightData_Load` | Reads a room's light from its file |
+| `cWorldLight_Light_curent_set` | Chooses one of the room's settings |
+| `cWorldLight_Move` | Goes on with the light and the fog |
 
 ## The player's model, and what he does
 
@@ -124,7 +155,7 @@ The decompilation has no C for these yet.
 | `func_0031A018` | Removes a part of the scenery |
 | `func_0031D2F8` | Gets a part in the background ready for its own program |
 | `cModel_Trans_screen` | Draws an object at a place on the screen |
-| `func_001F8AD8` | Finds whether something is in front of the camera. The answer is always yes, because a wide picture shows more than the original's |
+| `func_001F8AD8` | Finds whether something is in front of the camera |
 
 ## The bones of models
 

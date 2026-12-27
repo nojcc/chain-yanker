@@ -4,7 +4,7 @@
 #include "copy/files.h"
 #include "game/outside.h"
 #include "game/room.h"
-#include "game/scenery.h"
+#include "godhand/cModel.h"
 #include "ps2/libc.h"
 
 extern cVtEnt D_0041DBB0[]; /* the methods of the player's camera */
@@ -91,15 +91,6 @@ static int AreRooms(const RoomRecord* record) {
     return i < ROOM_COUNT && hasTitle;
 }
 
-/* Whether the methods of scenery are the ones that the port has. */
-static int AreSceneryMethods(void) {
-    return D_00450CE8[SCENERY_MOVE].pfn == (void*)func_00318B58 &&
-           D_00450CE8[SCENERY_DRAW].pfn == (void*)cModel_Trans &&
-           D_00450CE8[SCENERY_QUEUE].pfn == (void*)cModel_Tag_set_scr &&
-           D_00450CE8[SCENERY_IS_HIDDEN].pfn == (void*)func_00319848 &&
-           D_00450CE8[SCENERY_START].pfn == (void*)objScroll_init;
-}
-
 /* Whether the player's camera has the methods that the port has or stands in for. */
 static int AreCameraMethods(void) {
     enum { RESET = 1, MOVE = 2 };
@@ -117,8 +108,8 @@ static int IsExpected(void) {
         AreRooms(D_003C26C0) && IsFormat(D_00450EC0, 3) && IsText(D_0044AD60) && IsText(D_0044AD68) &&
         IsText(D_0044AD70) &&
         /* The scenery and the light in a room's file, and the camera */
-        IsText(D_00450EF0) && IsText(D_00450EF8) && IsText(D_00450F00) && IsText(D_00450F08) && AreSceneryMethods() &&
-        IsText(D_0044D248) && IsText(D_0044D258) && IsText(D_0044D260) && IsText(D_0044D268) && AreCameraMethods() &&
+        IsText(D_00450EF0) && IsText(D_00450EF8) && IsText(D_00450F00) && IsText(D_00450F08) && IsText(D_0044D248) &&
+        IsText(D_0044D258) && IsText(D_0044D260) && IsText(D_0044D268) && AreCameraMethods() &&
         /* MoveObj: the line it prints */
         IsFormat(D_00450AF8, 1) &&
         /* FileBuf_init: the two debug fonts */

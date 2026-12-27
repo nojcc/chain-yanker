@@ -38,6 +38,11 @@ struct cSndBgmNode;
         Ps2_StopFor(#name);                                                                                            \
         return (type)0;                                                                                                \
     }
+/* The same for one that writes its answer somewhere */
+#define STOPS(name, parameters)                                                                                        \
+    void name parameters {                                                                                             \
+        Ps2_StopFor(#name);                                                                                            \
+    }
 #define OBJECT(name) WAITS(void*, name, (void))
 
 /* The I/O processor and the modules that the game loads. The port has code of its own in place of all this, so
@@ -66,6 +71,27 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* The scenery. The decompilation has no C for these yet */
+NOTHING(func_0031D3D0, (const void* record, int mesh, int index, unsigned char isPacked)) /* makes one part */
+NOTHING(ObjTrans, (void))                                                                 /* draws every object */
+STOPS(func_001501D0, (void* bone, int flags))                        /* works out where a part of a model is */
+STOPS(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes two matrices */
+STOPS(MtxInverse, (float* to, float* from))                          /* turns a matrix around */
+STOPS(Adjust_theta_vec, (float* angles))                          /* brings three angles into a half turn either way */
+NOTHING(func_00155358, (void* node, void* packets, int unused))   /* fills in the packets of a mesh */
+NOTHING(func_00154A90, (void* node, void* packets, int unused))   /* the same for one that bends */
+NOTHING(func_00153B00, (void* model, void* node))                 /* sets how a mesh is drawn */
+NOTHING(func_0014B810, (void* model, void* node, short priority)) /* queues it */
+NOTHING(func_0014D0E8, (void* model)) /* makes the packet that goes ahead of a model's meshes */
+NOTHING(func_00148690, (void* node, int priority, int textures, int mode)) /* chooses a mesh's textures */
+WAITS(int, func_00148D30, (void* node, int priority))                      /* does that for a mesh that shines */
+
+/* The camera and the light. The decompilation has no C for these yet */
+NOTHING(cCamera_update, (void* camera))                          /* makes the camera's matrices */
+WAITS(int, LightData_Load, (void* header))                       /* reads a room's light from its file */
+NOTHING(cWorldLight_Light_curent_set, (void* light, int number)) /* chooses one of the room's settings */
+NOTHING(cWorldLight_Move, (void* light))                         /* goes on with the light and the fog */
+
 /* The player's model, and what he does. The decompilation has no C for these yet */
 WAITS(int, func_00107F58, (void* player)) /* makes him */
 NOTHING(func_00108AB0, (void* player))    /* goes on with him for a frame */
@@ -88,7 +114,7 @@ WAITS(int, setMotionInfo,
        unsigned short flags))                           /* starts a motion */
 WAITS(int, moveMotion, (void* object))                  /* goes on with a motion, and says whether it's over */
 WAITS(float, func_00156508, (unsigned int half))        /* reads a number of 16 bits */
-NOTHING(func_00156550, (float* to, void* from))         /* reads three of them */
+STOPS(func_00156550, (float* to, void* from))           /* reads three of them */
 NOTHING(IK_InverseKinematics, (void* ik, void* object)) /* bends the legs so that the feet are on the floor */
 
 /* Enemies */
@@ -130,11 +156,7 @@ NOTHING(Trans_Clipmatrix_set, (void))                 /* works out what the came
 NOTHING(func_0031A018, (void* object, int mode))      /* removes a part of the scenery */
 NOTHING(func_0031D2F8, (char* object, int number))    /* gets a part in the background ready for its own program */
 NOTHING(cModel_Trans_screen, (struct cModel * model)) /* draws an object at a place on the screen */
-int func_001F8AD8(void* box, void* matrix) { /* finds whether something is in front of the camera. The answer is always
-                                                yes, because a wide picture shows more than the original's */
-    LEFT_OUT(func_001F8AD8);
-    return 1;
-}
+WAITS(int, func_001F8AD8, (void* box, void* matrix))  /* finds whether something is in front of the camera */
 
 /* The bones of models */
 

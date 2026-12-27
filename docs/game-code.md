@@ -13,7 +13,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie, shows the logos, the title and its menu, and a new game opens the first room. That room has its scenery. The [title screen's own code](#the-title-screen) is written for the port. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie. Then the program ends, with the name of a function that it waits for, because [no room starts](#a-room). That includes the [title screen](#the-title-screen). [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
 
 ## From start to the title screen
 
@@ -45,40 +45,12 @@ A room starts in these steps:
 3. `System_initPools` reads from that file how many objects the room needs, and makes the lists and the heaps for them.
 4. Each part of the game takes what it needs from the file.
 
-`cGame_gameLoop` then calls `Move` and `Trans` for each frame. `Move` steps every part of the game in turn, the objects and the room's own function among them. `Trans` draws. Most of what they call is empty in the port, so a room only has its [scenery](#scenery) and what its own function shows. When a room's file asks for something that the port doesn't have, `Room_LogMissing` logs it, once for each kind.
+`cGame_gameLoop` then calls `Move` and `Trans` for each frame. `Move` steps every part of the game in turn, the objects and the room's own function among them. `Trans` draws. Most of what they call is empty in the port, so a room only has what its own function shows. No room starts, because the decompilation has no C yet for `LightData_Load`, which reads the room's light from its file. It has none either for the functions that make the scenery and draw it, or for the camera's matrices.
 
 `func_002A5EC0` is in `game/room.c`, with two things that the original doesn't have:
 
 - **The room's own code.** On the disc most rooms have a module with code for that room. `func_002BE708` works out its name, and `func_002BE838` loads it and puts its functions in the record. The port never runs a module's code. Its `func_002BE838` puts functions of the port in the record instead. Only the [title screen](#the-title-screen) has any.
 - **A room that can't start.** If its file is missing or has no numbers for `System_initPools`, the program logs that and goes on with an empty screen. The original doesn't look.
-
-## Scenery
-
-A room's file has a pack with the models of its scenery and their textures. [Formats](formats.md#scenery) describes them. `func_0031D1B0` makes an object from each mesh:
-
-1. `CreateObj` takes the memory for it from the room's heap, and adds it to the lists of objects.
-2. `cModelNode_setupAlloc` gives it the mesh. The original also makes packets with all of its triangles here. The port gives the mesh to libps2host, with `Draw_PrepareMesh`.
-3. `objScroll_init` reads from the mesh's description how it's drawn, moves and fades.
-
-Each frame, `MoveObj` calls each object's method for moving, which is `func_00318B58` for scenery. `ObjTrans` calls the one for drawing, `cModel_Trans`. It leaves out what is hidden or too far away, makes what is almost too far away see-through, and queues the rest in the same [lists](#drawing) as the shapes. Meshes that hide what is behind them come first, and those that mix with it are drawn from the farthest to the nearest.
-
-`func_00318B58` moves the textures of water and clouds, turns parts such as a windmill's sails, and lets the colours of others pulse or blink.
-
-After the camera has moved, `ForwardListEntries_2C5470` goes through the parts that depend on it. Some turn to face the camera, either all the way or only around the vertical, such as a moon or the glow of a lamp. Others lie on a surface, such as a poster on a wall. They're lifted off it by a hundredth of the distance to the camera, so that they don't flicker into it.
-
-`D_00450CE8` in the executable says which function is which method. `Game_LoadData` checks that the ones that the port calls are what it expects.
-
-`game/scenery.c` has the functions without matching C code, and those that make packets. This is what it leaves out:
-
-- Textures that turn.
-- The dark scenery during some attacks.
-- Whether a part is in front of the camera. The original's camera has three more matrices for that. The renderer leaves out the triangles that aren't in the picture, and a wide picture shows more than the original's.
-
-`game/lights.c` reads the room's light, which multiplies the colours of the whole scenery, and its fog and sky. A room has eight settings, and the port uses the first. The original can fade from one to another. Some rooms have areas with their own fog. The fog changes by 4% a frame towards the one of the area that the player is in.
-
-### The camera
-
-`D_00463050` holds the game's cameras, and `D_005CAFF0` points to the one in use, which is the player's. Each frame `cCamera_move` calls its method for moving, shakes it, and makes its matrices with `cCamera_update`. The method, `cCamera_stepState`, follows the player. The port leaves it empty, so the camera stays where `cPlCamera_SetNormalZoomOutMode` puts it: behind the player, 4 units from a place that is a little above and to the right of the player.
 
 ### From one room to another
 
@@ -336,7 +308,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The title screen's own code isn't in this table, because the decompilation has none of it. The [vector math](stand-ins.md#vu0-math) isn't either.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [rooms](#a-room), they are `func_002A5EC0` (start one), `func_002A67D0` (leave one), `func_002000F8` (go through a door) and `cCamera_update` (make the camera's matrices). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [rooms](#a-room), they are `func_002A5EC0` (start one), `func_002A67D0` (leave one) and `func_002000F8` (go through a door). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the layouts, they are `cIDBase_getIDWork` (find an entry), `func_002ACF30` (give back entries), `cIDBase_transTex` and `Gp_draw_polyFT4` (draw a picture), `func_002ABDC0` (go through the parts of a texture), `func_002AC6E0` and `func_002AC878` (follow a curved or a straight path), and `capVu0Sin` and `capVu0Cos`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 
@@ -357,4 +329,4 @@ A function counts as edited when an edit changes its own lines, not only a decla
 
 ## Tests
 
-`tests/game_effects_test.cpp`, `tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_movie_test.cpp`, `tests/game_music_test.cpp`, `tests/game_room_test.cpp`, `tests/game_screen_test.cpp`, `tests/game_text_test.cpp` and `tests/title_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
+`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_movie_test.cpp`, `tests/game_music_test.cpp`, `tests/game_room_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).

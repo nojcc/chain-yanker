@@ -26,7 +26,7 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it or it gets to a function that the port waits for. It plays [the first movie](movies.md#how-the-game-plays-them), which Start ends after about a second, then shows the logos, the title and [its menu](game-code.md#the-title-screen). A new game ends the program, because the port waits for [functions of the player](left-out.md). Loading one and the options lead back to the menu. [Settings](#drawing) choose how it draws. These options help with testing:
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it or it gets to a function that the port waits for. It plays [the first movie](movies.md#how-the-game-plays-them), which Start ends after about a second. Then the program ends with the name of a function that the port [waits for](left-out.md): the next thing would be the title screen, which is a room, and [no room starts](game-code.md#a-room). [Settings](#drawing) choose how it draws. These options help with testing:
 
 | Option | Effect |
 |---|---|

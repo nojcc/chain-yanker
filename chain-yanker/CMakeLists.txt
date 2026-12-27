@@ -162,10 +162,8 @@ add_translated_library(game-port
         game/file_table.c
         game/files.c
         game/floor.c
-        game/model.c
         game/turns.c
         game/layout.c
-        game/lights.c
         game/libc.c
         game/loop.c
         game/movie.c
@@ -173,7 +171,6 @@ add_translated_library(game-port
         game/pad.c
         game/room.c
         game/scenery.c
-        game/camera.c
         game/room_change.c
         game/sound.c
         game/sound_banks.c
@@ -280,19 +277,14 @@ if(BUILD_TESTING)
     add_game_test(game-loop-test 60)
     add_game_test(game-pad-test 30)
     add_game_test(game-music-test 60)
-    add_game_test(game-effects-test 60)
     add_game_test(game-movie-test 120)
     add_game_test(game-room-test 30)
     add_game_test(game-text-test 30)
-    add_game_test(game-scenery-test 60)
     add_game_test(game-screen-test 120)
     add_game_test(sound-driver-test 30)
-    add_game_test(title-test 120)
     # Skipped without a graphics card that can do it.
-    foreach(name game-movie-test title-test)
-        add_test(NAME ${name}.card COMMAND ${name} same)
-        set_tests_properties(${name}.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
-    endforeach()
+    add_test(NAME game-movie-test.card COMMAND game-movie-test same)
+    set_tests_properties(game-movie-test.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
     target_link_libraries(vu0-math-test PRIVATE bindings libps2host)

@@ -1,5 +1,4 @@
-// Runs the game's own loop on a small made-up room: how it's set up, what happens in a frame, a restart, and
-// files that are missing or damaged. There's nothing in the room, and no window.
+// Runs the game's own loop without a room that it can use, and without the files that it starts with.
 #include <string>
 #include <utility>
 #include <vector>
@@ -67,72 +66,6 @@ static std::vector<int> RunUntil(int state) {
     return states;
 }
 
-// The heap that the room's file and lists come from: how much is left in it.
-// One of the game's lists of objects, by the addresses of its places. There's none until the room makes it.
-struct List {
-    unsigned allocator, begin, end, limit;
-};
-static Pointer<List>&sAll = At<Pointer<List>>(0x00754C30), &sScenery = At<Pointer<List>>(0x00754C38),
-       &sOthers = At<Pointer<List>>(0x00754C58);
-
-static bool IsEmpty(const Pointer<List>& list, unsigned places) {
-    return list != nullptr && list->begin != 0 && list->end == list->begin && list->limit == list->begin + places * 4;
-}
-
-static void CheckLists() {
-    CHECK(IsEmpty(sAll, kSceneryCount + kObjectCount));
-    CHECK(IsEmpty(sScenery, kSceneryCount) && IsEmpty(sOthers, kObjectCount));
-    CHECK(D_00754C20.size == kSceneryCount * 0x380 + 0x20 && D_00754240.size == 0x4000 && D_00754C10.size == 0x2000);
-}
-
-static int sMoves;
-
-static void CountMove() {
-    sMoves++;
-}
-
-// Every frame calls the room's function, unless the game is held.
-static void TestFrames() {
-    RoomRecord& record = D_003C26C0[0];
-    CHECK(record.prepare.address == 0 && record.start.address != 0);
-    CHECK(record.move.address == 0); // this game has no files for a title screen
-    record.move = Share(CountMove);
-    for (int i = 0; i < 5; i++) {
-        Game_RunFrame();
-    }
-    CHECK(sMoves == 5);
-    D_007474A0.flags5D8 |= 0x10000;
-    Game_RunFrame();
-    CHECK(sMoves == 5);
-    D_007474A0.flags5D8 &= ~0x10000u;
-    Game_RunFrame();
-    CHECK(sMoves == 6);
-}
-
-static void TestRoom() {
-    CHECK(OpenGame(kFiles));
-    CHECK((RunUntil(GAME_RUN_ROOM) ==
-           std::vector<int>{GAME_NEW, GAME_LOAD, GAME_CLEAR_STAGE, GAME_ENTER_ROOM, GAME_RUN_ROOM}));
-    CHECK(D_007474A0.room == kTitleRoom && D_003C2F84->script.address == AddressOf(&D_003C26C0[0]));
-    const Bytes room = MakeRoom();
-    CHECK(D_007474A0.pack != nullptr && std::memcmp(D_007474A0.pack, room.data(), room.size()) == 0);
-    CheckLists();
-    TestFrames();
-
-    // A restart goes through all of it again. It leaves nothing behind in the heap.
-    const unsigned left = FreeSize();
-    for (int i = 0; i < 3; i++) {
-        D_007474A0.flags |= 0x8000;
-        Game_RunFrame();
-        CHECK(Ps2_ThreadCount() == 0 && sAll == nullptr);
-        CHECK(RunUntil(GAME_RUN_ROOM).back() == GAME_RUN_ROOM);
-        CheckLists();
-        CHECK(FreeSize() == left);
-    }
-    CHECK(D_003C26C0[0].move.address == 0);
-    CloseGame();
-}
-
 // Without a room that it can use, the game goes on with an empty screen.
 static void TestBadRooms() {
     const Files games[] = {Without(RoomFile(kTitleRoom)), [] {
@@ -166,7 +99,6 @@ int main(int, char**) {
     }
     Ps2Host::SkipWaits(true);
     MakeFolder();
-    TestRoom();
     TestBadRooms();
     TestMissingStartupFiles();
     return Finish();
