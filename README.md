@@ -2,7 +2,7 @@
 
 Chain Yanker is a WIP port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
 
-The game can't be played with it. The program opens a window and runs the game's own code for the startup, the main loop, tasks, files, pads, the screen, layouts, movies, music, sound effects, and the scenery of rooms. It shows the title screen and its menu, and a new game opens the first room, where the player stands and moves a little. A second program lists and extracts the game's files. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
+The game can't be played with it. The port only has code of the game that the decompilation has matching C for, and some functions that the game needs to start have none yet. So the program reads your copy of the game, names [those functions](docs/waiting.md), and ends. What is there of the game's code is built and tested, and so are the port's own replacements for the PlayStation 2's drawing, sound, video, pads, files, memory cards and threads. A second program lists and extracts the game's files. The repository also holds stand-ins for the PlayStation 2 library functions the game calls, portable versions of the PlayStation 2's vector instructions and vector math library, a measurement of how much of the decompiled code compiles on a modern system, and a list of everything the game asks the PlayStation 2 for.
 
 ## Supported platforms
 
@@ -34,6 +34,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - [Matched code that compiles](docs/compile-report.md): how much of the decompilation compiles with 4-byte pointers, and why the rest doesn't.
 - [VU0 and FPU instructions](docs/vu0.md): how the port replaces the decompilation's PS2 vector code, and where results can differ.
 - [Game code](docs/game-code.md): how the port runs the game's code, how it builds it, and which functions come from the decompilation.
+- [What the port waits for](docs/waiting.md): the functions that the decompilation has no matching C for yet, by the part of the game that needs them.
 - [Functions left empty](docs/left-out.md): what the game's code calls and the port doesn't have yet, by what it's for.
 - [Translated code](docs/translated-code.md): how the game's code keeps the PS2's 4-byte pointers on a 64-bit system.
 - [File formats](docs/formats.md): the game's packs, models and motions.
