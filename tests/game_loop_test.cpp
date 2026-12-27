@@ -1,33 +1,26 @@
-// Runs the PS2 kernel's threads, the game's task manager, and the game's main
-// loop on a small made-up game, without a window.
+// Runs the PS2 kernel's threads and the game's task manager.
 #include <string>
 #include <vector>
 
 #include <SDL3/SDL_main.h>
 
-#include "game_frame.h"
 #include "bindings/kernel.h"
 #include "bindings/system.h"
 #include "game_memory.h"
 #include "made_up_game.h"
-#include "ps2host/input.h"
 #include "ps2host/time.h"
-#include "ps2host/video.h"
 #include "copy/copy.h"
-#include "virtual_gamepad.h"
 
 extern "C" {
 #include "game/data.h"
-#include "game/file_table.h"
-#include "game/pad.h"
 #include "godhand/cScenario.h"
 #include "godhand/cTaskManager.h"
 #include "godhand/cTaskWork.h"
 #include "godhand/gameWork.h"
-#include "godhand/gsPacket.h"
 #include "godhand/heapArena.h"
 
 void func_0030ECF8(int keep);
+void InitSubBufferPool_2C3280(Pointer<void> scenario);
 void EntTable_init(Pointer<void> manager, int count, int stackSize, int firstPriority);
 void TaskPool_runAll(Pointer<void> manager);
 Ps2Host::Address<void> func_002D50C0(Pointer<void> manager);
@@ -38,11 +31,9 @@ void cTaskPool_killAll(Pointer<void> manager);
 void cTaskWork_kill(Pointer<cTaskWork> task);
 unsigned int func_0030F348(void);
 void func_0031CEB8(void);
-void func_0030B090(void);
 void cScenario_sleepFrames(unsigned short frames);
 }
 
-static Pointer<void>* const D_00752C38 = &At<Pointer<void>>(0x00752C38);
 static const unsigned int& D_00754250 = At<unsigned int>(0x00754250);
 
 using Log = std::vector<int>;
@@ -284,154 +275,21 @@ static void Script() {
     sLog.push_back(D_007474A0.frame);
 }
 
-// The whole loop.
-
-// The second is a table of data, which starts with how many entries it has: 0.
-static const Bytes sFiles[] = {Pattern(300, 1), Bytes(400), Pattern(500, 3), Pattern(600, 4), Pattern(700, 5)};
-
-static Bytes GameList(const Bytes& font) {
-    const auto size = [](const Bytes& file) { return static_cast<uint32_t>(file.size()); };
-    return MakeListOf({{StartupFile(2), size(sFiles[0])},
-                       {StartupFile(4), size(sFiles[1])},
-                       {StartupFile(1), size(sFiles[2])},
-                       {ObjectFile(0x100), size(sFiles[3])},
-                       {ObjectFile(kObject), size(sFiles[4])},
-                       {kFont, size(font)}});
-}
-
-static bool Holds(const void* data, const Bytes& file) {
-    return data != nullptr && std::memcmp(data, file.data(), file.size()) == 0;
-}
-
-static void RunFrames(int count) {
-    for (int i = 0; i < count; i++) {
-        RunFrameWithoutRoom();
-    }
-}
-
-constexpr int kRestart = HELD_L1 | HELD_L2 | HELD_R1 | HELD_R2 | HELD_SELECT | HELD_START;
-
-static void TestLoop() {
-    CHECK(Game_Start());
-    CHECK(D_007474A0.frame == 0 && D_007474A0.unk569 == 2);
-    CHECK(Task(&D_00752C00, 3)->running != 0); // the startup's task
-
-    // It loads its files, then starts the next tasks: one that runs the game, and
-    // one that loads more files and ends.
-    RunFrames(5);
-    CHECK(D_007474A0.frame == 5);
-    RunFrames(95);
-    CHECK(D_007474A0.frame == 100);
-    CHECK(Holds(D_007474A0.sysData, sFiles[0]));
-    CHECK(Holds(D_007474A0.langData, sFiles[1]));
-    CHECK(Holds(D_007474A0.effData, sFiles[2]));
-    CHECK(Holds(D_00752C38[0], sFiles[3]));
-    CHECK(Holds(D_00752C38[kObjectPlace], sFiles[4]));
-    CHECK((D_007474A0.flags & 0x90400) == 0x90400); // each part of the startup is done
-    CHECK((D_007474A0.flags & 0x4000) == 0);
-    const cTaskWork* game = Task(&D_00752C00, 0);
-    CHECK(game->running == 0x7F || game->running == 1);
-    CHECK(Ps2_ThreadCount() == 1);
-    for (int i = 1; i < 4; i++) {
-        CHECK(Task(&D_00752C00, i)->running == 0);
-    }
-
+static void TestScripts() {
+    func_002D50C0(&D_00752C00);
+    func_002D50C0(&D_003C2F84->task);
+    EntTable_init(&D_00752C00, SLOTS, 0x3000, 0x20);
+    TaskPool_runAll(&D_00752C00);
+    InitSubBufferPool_2C3280(D_003C2F84);
     sLog.clear();
     CHECK(Execute(&D_00752C00, RunScripts, 1) == 1);
     CHECK(Execute(&D_003C2F84->task, Script, -1) == 0);
-    RunFrames(10);
-    CHECK((sLog == Log{101, 106}));
-
-    // Holding the buttons for 15 frames asks for a restart once.
-    int* held = reinterpret_cast<int*>(&D_007474A0);
-    *held = kRestart;
-    func_0030B090();
-    CHECK((D_007474A0.flags & 0x8000) == 0); // not allowed
-    D_007474A0.flags59C |= 0x100000;
-    for (int i = 0; i < 14; i++) {
-        func_0030B090();
+    for (int i = 0; i < 10; i++) {
+        D_007474A0.frame++;
+        cTaskManager_runAllMatching(&D_00752C00);
     }
-    CHECK((D_007474A0.flags & 0x8000) == 0);
-    func_0030B090();
-    CHECK((D_007474A0.flags & 0x8000) != 0);
-
-    // The next frame ends every task and starts new ones. The files stay.
-    RunFrames(1);
-    CHECK((D_007474A0.flags & 0x8000) == 0);
-    CHECK(Ps2_ThreadCount() == 0);
-    CHECK(game->running == 2 && Task(&D_00752C00, 3)->running == 2);
-    RunFrames(20);
-    CHECK(Ps2_ThreadCount() == 1 && game->running != 0);
-    CHECK(Holds(D_007474A0.sysData, sFiles[0]));
-    *held = kRestart; // the frames read the pads, which aren't there
-    D_007474A0.flags59C |= 0x100000;
-    for (int i = 0; i < 20; i++) {
-        func_0030B090();
-    }
-    CHECK((D_007474A0.flags & 0x8000) == 0); // the buttons are still held
-    *held = 0;
-
-    Game_Stop();
-    CHECK(Ps2_ThreadCount() == 0);
-}
-
-// A frame reads the pads before it runs the tasks, so a task sees each press once.
-static int sStartPresses;
-
-static void CountStart() {
-    for (;;) {
-        sStartPresses += (D_007474A0.trg & PadBits(HELD_START)) != 0;
-        cScenario_sleepFrames(1);
-    }
-}
-
-static void TestInput() {
-    IgnoreRealGamepads();
-    Ps2Host::RunHeadless();
-    CHECK(Ps2Host::OpenWindow("Test") && Ps2Host::OpenInput());
-    SDL_Joystick* joystick = AttachGamepad();
-    ReleaseTriggers(joystick);
-    CHECK(Game_Start());
-    RunFrames(40); // the startup clears the script tasks
-    CHECK(Execute(&D_00752C00, RunScripts, 1) == 1);
-    CHECK(Execute(&D_003C2F84->task, CountStart, -1) == 0);
-    for (int frame = 0; frame < 40; frame++) {
-        // Held in frames 15 to 19 and 30 to 34.
-        SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_START, frame % 15 < 5 && frame >= 15);
-        CHECK(Ps2Host::UpdateWindow());
-        RunFrameWithoutRoom();
-    }
-    CHECK(sStartPresses == 2);
-    Game_Stop();
-    Detach(joystick);
-    Ps2Host::CloseInput();
-    Ps2Host::CloseWindow();
-}
-
-static double SecondsFor(int frames) {
-    RunFrameWithoutRoom();
-    const Uint64 start = SDL_GetTicksNS();
-    RunFrames(frames);
-    return static_cast<double>(SDL_GetTicksNS() - start) / SDL_NS_PER_SECOND;
-}
-
-// Frames are 2 vertical blanks apart, or 1 if the game asks for it.
-static void TestFrameRate() {
-    Ps2Host::SkipWaits(false);
-    CHECK(Game_Start());
-    for (const int vblanks : {2, 1}) {
-        D_007474A0.unk569 = static_cast<unsigned char>(vblanks);
-        const double least = (30 * vblanks - 1.5) * 1001 / 60000;
-        double seconds = SecondsFor(30);
-        // If the computer is busy just before the clock starts, the frames that make up
-        // for it are short. That doesn't happen every time.
-        for (int i = 0; i < 4 && seconds <= least; i++) {
-            seconds = SecondsFor(30);
-        }
-        CHECK(seconds > least);
-        CHECK(seconds < 5);
-    }
-    Game_Stop();
+    CHECK((sLog == Log{1, 6}));
+    Ps2_StopThreads();
 }
 
 // The game's random numbers are a Mersenne Twister's.
@@ -451,20 +309,15 @@ int main(int, char**) {
     TestKernel();
 
     MakeFolder();
-    const Bytes font = Pattern(100, 6); // not an image, so there is no text
-    Save("_DATA.AFS", MakeAfs({sFiles[0], sFiles[1], sFiles[2], sFiles[3], sFiles[4], font}));
-    Save("GODHAND.FST", GameList(font));
-    // The size of the screen makes no difference here, and a small one is drawn quickly even with every memory access
-    // checked.
-    Save("SLUS_215.03", MakeGameProgram({ScreenSize(64, 32)}));
+    Save("_DATA.AFS", MakeAfs({}));
+    Save("GODHAND.FST", MakeListOf({}));
+    Save("SLUS_215.03", MakeGameProgram());
     std::string error;
     CHECK(Copy::OpenGame(sFolder.string(), &error) && Game_LoadData());
+    func_0030ECF8(0);
     TestTasks();
+    TestScripts();
     TestRandom();
-    TestLoop();
-    TestInput();
-    TestFrameRate();
     Copy::CloseGame();
-    CHECK(!Game_Start()); // no files
     return Finish();
 }

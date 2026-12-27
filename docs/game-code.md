@@ -8,12 +8,12 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the task manager, which runs the game's tasks, each in its own thread
 - the functions that draw, the setup of the screen, and the fades
 - the debug text, from the function that prints it to the picture
-- the music, from the function that asks for a piece to the player that decodes it
-- the [movies](movies.md#how-the-game-plays-them), from the function that starts one to the one that draws its picture
+- parts of the [music](#music) and the [sound effects](#sound-effects), among them the player that decodes a piece
+- parts of the [movies](movies.md#how-the-game-plays-them), among them the player that decodes one
 - the pads, from what the hardware sends to the buttons and directions that the game asks for
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
-`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. It plays the first movie. Then the program ends, with the name of a function that it waits for, because [no room starts](#a-room). That includes the title screen. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
+`game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. The program ends with the name of the first function that it waits for, which is one that the startup needs. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
 
 ## From start to the title screen
 
@@ -166,10 +166,10 @@ The sound manager, `cSnd`, plays both music and [sound effects](#sound-effects).
 
 1. `func_002C9D20` sets up the manager when the game starts. `func_0030DA08` calls `cSnd_LoadStartupBanks`, which loads the first table of music.
 2. A piece of music that plays has a node, one of 16. `cSnd_BgmEventSet` makes one that's ready but waits, `cSnd_BgmEventStart` starts it, or makes one that plays at once, and `cSnd_BgmEventFade` fades it. Starting another piece stops the last one.
-3. `cSnd_update` steps every node once per frame: it starts the player, moves the volume along a fade, and frees the node when the music has ended. Then it lets the player [read and decode more](stand-ins.md#playing-music).
+3. `cSnd_update` steps every node once per frame. `cSnd_BgmControl` does that, and the decompilation has no C for it yet, so no music plays. A step starts the player, moves the volume along a fade, and frees the node when the music has ended. Then it lets the player [read and decode more](stand-ins.md#playing-music).
 4. Under the nodes is a layer that knows the player and the volumes, from `func_00372CB0` to `func_003741B0`. It's the first few fields of a node, which it reads by their offsets.
 
-Music gets quieter while there's a menu over the game. A restart stops it and loads the table again. If the player's copy has no table, or one that can't be used, the port goes on without music. The original waits for it forever.
+Music gets quieter while there's a menu over the game, which waits for `func_002CAF28`. A restart stops it and loads the table again. If the player's copy has no table, or one that can't be used, the port goes on without music. The original waits for it forever.
 
 Not in the port are music with several tracks that play together, music that's played from memory, and the music that a level picks by the place and the fight.
 
@@ -268,7 +268,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 
@@ -289,4 +289,4 @@ A function counts as edited when an edit changes its own lines, not only a decla
 
 ## Tests
 
-`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_movie_test.cpp`, `tests/game_music_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
+`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).

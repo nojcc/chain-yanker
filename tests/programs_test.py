@@ -149,6 +149,12 @@ class ProgramTest(unittest.TestCase):
     def start(self, *arguments):
         return self.run_program(PROGRAM, "--config", self.config, "--headless", "--frames", "5", *arguments)
 
+    def assert_starts(self, *arguments):
+        """It gets as far as the first function of the game that isn't in the port yet, and says so."""
+        code, _, error = self.start(*arguments)
+        self.assertEqual(code, 1)
+        self.assertRegex(error, r"func_[0-9A-F]{8}\b.*isn't in the port yet")
+
     def files(self, *arguments):
         return self.run_program(FILES, "--config", self.config, *arguments)
 
@@ -166,7 +172,7 @@ class ProgramTest(unittest.TestCase):
         self.assertEqual(self.files("list")[0], 1)
 
     def test_game_for_one_run(self):
-        self.assertEqual(self.start("--game", self.game)[0], 0)
+        self.assert_starts("--game", self.game)
         self.assertFalse(self.config.exists())
 
     def test_saved_game(self):
@@ -174,7 +180,7 @@ class ProgramTest(unittest.TestCase):
         # A path from the current folder is saved in full.
         self.assertEqual(self.run_program(PROGRAM, "--config", self.config, "--set-game", self.game.name)[0], 0)
         self.assertEqual(self.config.read_text(encoding="utf-8"), f"# kept\nother = 1\ngame = {self.game}\n")
-        self.assertEqual(self.start()[0], 0)
+        self.assert_starts()
         self.assertEqual(self.files("list")[0], 0)
         # The command line wins.
         code, _, error = self.start("--game", self.folder / "gone")
@@ -195,30 +201,17 @@ class ProgramTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("SLUS-21503", error)
 
-    def test_calls(self):
-        code, _, error = self.start("--game", self.game, "--list-calls")
-        self.assertEqual(code, 0)
-        self.assertRegex(error, r"(?m)^ *1  0x00397128  graphics +sceDmaReset \(0x1\)")
-        self.assertNotEqual(self.start("--game", self.game, "--strict")[0], 0)
-
-    def test_save_image(self):
-        image = self.folder / "window.png"
-        self.assertEqual(self.start("--game", self.game, "--save-image", image)[0], 0)
-        self.assertEqual(image.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
-
     def test_video_settings(self):
         self.config.write_text(f"game = {self.game}\nresolution = 2\naspect = 16:9\nrenderer = gpu\n", encoding="utf-8")
-        image = self.folder / "window.png"
-        self.assertEqual(self.start("--save-image", image)[0], 0)
-        self.assertEqual(struct.unpack(">II", image.read_bytes()[16:24]), (1280, 720))
-        # The command line wins.
-        self.assertEqual(self.start("--save-image", image, "--aspect", "4:3")[0], 0)
-        self.assertEqual(struct.unpack(">II", image.read_bytes()[16:24]), (960, 720))
+        self.assert_starts()
+        self.config.write_text(f"game = {self.game}\naspect = wide\n", encoding="utf-8")
+        self.assertEqual(self.start()[0], 1)
+        self.assert_starts("--aspect", "4:3")  # the command line wins
         for wrong in (("--resolution", "5"), ("--resolution", "2x"), ("--aspect", "1:1"), ("--aspect", "wide"),
                       ("--renderer", "other")):
             code, _, error = self.start(*wrong)
             self.assertEqual(code, 1)
-            self.assertIn(wrong[1], error)
+            self.assertIn(f"not {wrong[1]}.", error)
 
     def test_disc_image(self):
         image = self.folder / "game.iso"
@@ -229,7 +222,7 @@ class ProgramTest(unittest.TestCase):
         image.write_bytes(make_disc({path.name: path.read_bytes() for path in sorted(self.game.iterdir())}))
         self.assertEqual(self.run_program(PROGRAM, "--config", self.config, "--set-game", image.name)[0], 0)
         self.assertEqual(self.config.read_text(encoding="utf-8"), f"game = {image}\n")
-        self.assertEqual(self.start()[0], 0)
+        self.assert_starts()
         self.assertEqual(self.listed("list"), self.listed("--game", self.game, "list"))
 
     def test_unknown_option(self):

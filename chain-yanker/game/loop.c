@@ -193,7 +193,6 @@ int Game_Start(void) {
         return 0;
     }
     __main();
-    Game_PlaceChosenMovie();
     func_0030B298();
     if (D_00580D40.root == NULL || !HasStartupFiles()) {
         return 0;

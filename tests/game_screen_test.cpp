@@ -11,7 +11,6 @@
 #include <SDL3/SDL_main.h>
 
 #include "bindings/system.h"
-#include "copy/copy.h"
 #include "game_memory.h"
 #include "game/draw.h"
 #include "game/fade.h"
@@ -33,10 +32,16 @@ constexpr uint32_t kPlain = 0x80808080; // leaves a texture's colours as they ar
 
 static Picture sPicture;
 
+static void RunFrame() {
+    DrawFrame();
+    Game_StepFades();
+    func_00307388(&D_00747470);
+}
+
 // A frame draws what the one before it asked for.
 static void RunFrames(int count) {
     for (int i = 0; i < count; i++) {
-        RunFrameWithoutRoom();
+        RunFrame();
     }
     sPicture = TakePicture();
 }
@@ -334,7 +339,7 @@ static void TestFade() {
     // To black in 5 frames. The opacity of 0, 0x33, 0x66 and so on goes past 0x80, where it's black already.
     classFADE_start(&D_00747470, 0, 2 | 8, 0, 0, 0xFF000000, 5);
     const uint32_t expected[] = {0x6080A0, 0x394D60, 0x131A20, 0, 0, 0, 0};
-    RunFrameWithoutRoom();
+    RunFrame();
     for (int i = 0; i < 7; i++) {
         CHECK(classFADE_status(&D_00747470) == (i < 5 ? 1 | 2 | 8 : 1 | 2 | 4 | 8));
         RunFrames(1);
@@ -345,7 +350,7 @@ static void TestFade() {
     // Back, which ends by itself. Halfway between two colours, both the colour and the opacity change.
     classFADE_start(&D_00747470, 0, 8, 0, 0x80102030, 0x00302010, 4);
     int left = 4;
-    RunFrameWithoutRoom();
+    RunFrame();
     for (const uint32_t color : {0x80102030u, 0x60182028u, 0x40202020u, 0x20282018u, 0x00302010u}) {
         CHECK(classFADE_status(&D_00747470) == (left-- > 0 ? 1 | 8 : 0));
         RunFrames(1);
@@ -379,7 +384,7 @@ static void TestFade() {
     classFADE_start(&D_00747470, 0, 8, 0, 0, 0x80000000, 3);
     int frames = 0;
     while (classFADE_status(&D_00747470) != 0 && frames < 20) {
-        RunFrameWithoutRoom();
+        RunFrame();
         frames++;
     }
     RunFrames(1);
@@ -476,22 +481,8 @@ int main(int, char**) {
     }
     Ps2Host::SkipWaits(true);
     Ps2Host::RunHeadless();
-    MakeFolder();
-    const Bytes font = MakeImage(4, 256, 24, Bytes(256 * 24 / 2), Bytes(64));
-    const Bytes files[] = {Pattern(300, 1), Bytes(400), Pattern(500, 3), Pattern(600, 4), Pattern(700, 5), font};
-    const std::string names[] = {StartupFile(2),    StartupFile(4),      StartupFile(1),
-                                 ObjectFile(0x100), ObjectFile(kObject), kFont};
-    std::vector<std::pair<std::string, uint32_t>> list;
-    for (size_t i = 0; i < 6; i++) {
-        list.push_back({names[i], static_cast<uint32_t>(files[i].size())});
-    }
-    Save("_DATA.AFS", MakeAfs({std::begin(files), std::end(files)}));
-    Save("GODHAND.FST", MakeListOf(list));
-    Save("SLUS_215.03", MakeGameProgram());
-    std::string error;
-    CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(Ps2Host::OpenWindow("Test"));
-    CHECK(Game_Start());
+    StartDrawing();
     RunFrames(2);
     CHECK(sPicture.width == kWidth && sPicture.height == kHeight && IsAll(0, 0));
     TestOrder();
@@ -503,8 +494,7 @@ int main(int, char**) {
     TestFade();
     TestWide();
     TestRepeat();
-    Game_Stop();
+    StopDrawing();
     Ps2Host::CloseWindow();
-    Copy::CloseGame();
     return Finish();
 }

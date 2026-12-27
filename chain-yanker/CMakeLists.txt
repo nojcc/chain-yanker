@@ -169,7 +169,6 @@ add_translated_library(game-port
         game/outside.c
         game/pad.c
         game/scenery.c
-        game/sound.c
         game/sound_banks.c
         game/text.c
     BRIDGE game-bridge
@@ -271,15 +270,9 @@ if(BUILD_TESTING)
     add_game_test(game-files-test 30)
     add_game_test(game-loop-test 60)
     add_game_test(game-pad-test 30)
-    add_game_test(game-music-test 60)
-    add_game_test(game-movie-test 120)
     add_game_test(game-text-test 30)
     add_game_test(game-screen-test 120)
     add_game_test(sound-driver-test 30)
-    # Skipped without a graphics card that can do it.
-    add_test(NAME game-movie-test.card COMMAND game-movie-test same)
-    set_tests_properties(game-movie-test.card PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
-
     add_executable(vu0-math-test ../tests/vu0_math_test.cpp)
     target_link_libraries(vu0-math-test PRIVATE bindings libps2host)
     add_test(NAME vu0-math-test COMMAND vu0-math-test)

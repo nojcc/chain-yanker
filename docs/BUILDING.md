@@ -26,14 +26,13 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and runs the game's main loop, at 30 frames a second, until you close it or it gets to a function that the port waits for. It plays [the first movie](movies.md#how-the-game-plays-them), which Start ends after about a second. Then the program ends with the name of a function that the port [waits for](left-out.md): the next thing would be the title screen, which is a room, and [no room starts](game-code.md#a-room). [Settings](#drawing) choose how it draws. These options help with testing:
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It opens a window and starts the game. Then it ends with the name of a function that the port [waits for](left-out.md), because the decompilation has no C yet for the function that sets up the movies. [Settings](#drawing) choose how it draws. These options help with testing:
 
 | Option | Effect |
 |---|---|
 | `--headless` | Runs without a window or sound hardware, and draws on the processor. With `--renderer gpu` too, the graphics card draws, in a window that is never shown |
 | `--frames COUNT` | Quits after that many frames |
 | `--save-image FILE` | Saves what the window shows as a PNG file before quitting |
-| `--movie 1-6` | Plays [another of the game's movies](movies.md#how-the-game-plays-them) in place of the first one |
 | `--debug-text` | Shows [the text that the game prints for its developers](game-code.md#debug-text), which the original never does |
 | `--fades` | Fades a coloured screen to black and back, over and over, with [the game's own fades](game-code.md#fades) |
 | `--list-calls` | Prints the name of each of the game's functions that [isn't in the port yet](left-out.md) when it's first called. Before quitting, prints the calls to PS2 functions that [do nothing yet](stand-ins.md), with how often each was called and its last arguments |

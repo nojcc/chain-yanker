@@ -1,4 +1,5 @@
 // Checks the debug text of a small made-up game, from the function that prints it to the picture.
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -52,7 +53,7 @@ static Picture sPicture;
 
 // A frame draws what was printed before it.
 static void RunFrame() {
-    RunFrameWithoutRoom();
+    DrawFrame();
     sPicture = TakePicture();
 }
 
@@ -178,7 +179,7 @@ static void TestLimit() {
 }
 
 static void TestWindow() {
-    RunFrameWithoutRoom(); // the picture before this one is shown while it's drawn
+    DrawFrame(); // the picture before this one is shown while it's drawn
     CHECK(Ps2Host::UpdateWindow());
     const std::string path = (sFolder / "window.png").string();
     CHECK(Ps2Host::SaveWindowImage(path.c_str()));
@@ -228,31 +229,21 @@ int main(int, char**) {
     }
     Ps2Host::SkipWaits(true);
     Ps2Host::RunHeadless();
-    MakeFolder();
-    const Bytes font = MakeFont();
-    const Bytes files[] = {Pattern(300, 1), Bytes(400), Pattern(500, 3), Pattern(600, 4), Pattern(700, 5), font};
-    const std::string names[] = {StartupFile(2),    StartupFile(4),      StartupFile(1),
-                                 ObjectFile(0x100), ObjectFile(kObject), kFont};
-    std::vector<std::pair<std::string, uint32_t>> list;
-    for (size_t i = 0; i < 6; i++) {
-        list.push_back({names[i], static_cast<uint32_t>(files[i].size())});
-    }
-    Save("_DATA.AFS", MakeAfs({std::begin(files), std::end(files)}));
-    Save("GODHAND.FST", MakeListOf(list));
-    Save("SLUS_215.03", MakeGameProgram());
-    std::string error;
-    CHECK(Copy::OpenGame(sFolder.string(), &error));
     CHECK(Ps2Host::OpenWindow("Test"));
-    CHECK(Game_Start());
+    StartDrawing();
+    const Bytes font = MakeFont();
+    unsigned char* const place = Make<unsigned char>(font.size());
+    std::copy(font.begin(), font.end(), place);
+    D_0061B280.buf = place;
+    Moji_size_set(0, 0);
     TestHidden();
     TestShown();
     TestEdges();
     TestLimit();
     TestWindow();
     TestDamaged();
-    Game_Stop();
+    StopDrawing();
     Ps2Host::CloseWindow();
-    Copy::CloseGame();
     TestFormats();
     return Finish();
 }

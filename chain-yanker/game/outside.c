@@ -71,6 +71,15 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* Movies. The decompilation has no C for these yet */
+STOPS(func_002B5028, (int initialize, int priority))        /* fills the lists of movies */
+WAITS(int, func_002D3C78, (void* track, const char** clip)) /* starts a movie */
+NOTHING(func_002B4A50, (void* movies))                      /* goes on with every movie */
+
+/* Music. The decompilation has no C for these yet */
+NOTHING(func_002CAF28, (struct cSnd * sound))   /* makes sounds quieter under a menu */
+NOTHING(cSnd_BgmControl, (struct cSnd * sound)) /* goes on with every piece of music */
+
 /* Sound effects. The decompilation has no C for these yet */
 WAITS(int, cSndMemHeap_Alloc, (void* heap, int size)) /* takes a part of the sound processor's memory */
 STOPS(func_002CABE8, (struct cSnd * sound))           /* loads the room's bank */

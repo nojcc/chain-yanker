@@ -22,7 +22,7 @@ static int Usage(const char* program) {
     std::fprintf(stderr,
                  "Usage: %s [--game PATH] [--config FILE] [--headless] [--log-input] [--frames COUNT]\n"
                  "       %*s [--renderer gpu|processor] [--resolution 1-4] [--aspect WIDTH:HEIGHT]\n"
-                 "       %*s [--save-image FILE] [--movie 1-6] [--debug-text] [--fades]\n"
+                 "       %*s [--save-image FILE] [--debug-text] [--fades]\n"
                  "       %*s [--list-calls] [--strict]\n"
                  "       %s --set-game PATH [--config FILE]\n"
                  "  --set-game PATH    save where your copy of the game is, an .iso file or a folder, then quit\n"
@@ -36,7 +36,6 @@ static int Usage(const char* program) {
                  "  --log-input        print what the keyboard and gamepads do\n"
                  "  --frames COUNT     quit after COUNT frames\n"
                  "  --save-image FILE  save what the window shows as a PNG file before quitting\n"
-                 "  --movie 1-6        play this one of the game's movies at the start\n"
                  "  --debug-text       show the text that the game prints for its developers\n"
                  "  --fades            fade a coloured screen to black and back, over and over\n"
                  "  --list-calls       print the functions that aren't in the port yet when the game calls them, and\n"
@@ -95,7 +94,6 @@ static bool SetVideo(VideoOptions options, const std::string& config, std::strin
 
 int main(int argc, char** argv) {
     bool isHeadless = false, listCalls = false, showsDebugText = false, repeatsFades = false;
-    int movie = 1;
     std::string game, newGame, config, image;
     VideoOptions video;
     long frames = 0;
@@ -127,12 +125,6 @@ int main(int argc, char** argv) {
             newGame = argv[++i];
         } else if (std::strcmp(argv[i], "--config") == 0 && i + 1 < argc) {
             config = argv[++i];
-        } else if (std::strcmp(argv[i], "--movie") == 0 && i + 1 < argc) {
-            const std::string number = argv[++i];
-            if (number.size() != 1 || number[0] < '1' || number[0] > '0' + GAME_MOVIE_COUNT) {
-                return Usage(argv[0]);
-            }
-            movie = number[0] - '0';
         } else if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             char* end;
             frames = std::strtol(argv[++i], &end, 10);
@@ -173,7 +165,6 @@ int main(int argc, char** argv) {
     if (!Ps2_Start() || !Ps2_AddTranslatedCode()) {
         return 1;
     }
-    Game_ChooseMovie(movie);
     Game_ShowDebugText(showsDebugText);
     Game_RepeatFades(repeatsFades);
     // Next to the settings, so that each settings file has its own saves.

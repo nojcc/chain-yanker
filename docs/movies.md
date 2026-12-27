@@ -4,7 +4,7 @@ The game's movies are in Sofdec, a format by CRI: MPEG-2 video and [ADX](sound.m
 
 ## How the game plays them
 
-`cMovie` can play three movies at once, each on a track of its own. It has two lists of movies, `D_005E7BF0` for Japanese and `D_005E7D10` for the other languages. An entry says which file a movie is in, how large its pictures are, where they go on the screen, how loud it is, and whether Start ends it. The names of the files come from the player's copy.
+`cMovie` can play three movies at once, each on a track of its own. The decompilation has no C yet for what fills the lists, sets a track up (`func_002D3C78`) and goes on with one, so the port plays none. The rest is in the port. It has two lists of movies, `D_005E7BF0` for Japanese and `D_005E7D10` for the other languages. An entry says which file a movie is in, how large its pictures are, where they go on the screen, how loud it is, and whether Start ends it. The names of the files come from the player's copy.
 
 1. `cMovie_Start` takes a free track. `cMovieTrack_start` makes a player, gets memory from the game's heaps for three pictures and for what draws them, and starts the file.
 2. `func_002B4A50` goes on with every track once per frame. If the player has a new picture, it takes it and gives the last one back. Otherwise it draws the last one again.
@@ -13,16 +13,7 @@ The game's movies are in Sofdec, a format by CRI: MPEG-2 video and [ADX](sound.m
 
 Start ends a movie from its 32nd picture on, which is about a second after it starts. The credits at the end of the game can't be ended.
 
-`func_0030DA08` plays the first movie, and the title screen starts when it's over. The credits play when the game ends, and a menu has them and three more. The port has neither the ending nor the menu yet. The program's `--movie` option plays any of them in place of the first one, as loud as in the menu, which is quieter than the first:
-
-| Number | Movie |
-|---|---|
-| 1 | The first one |
-| 2 | The credits for all languages but Japanese |
-| 3, 4 and 5 | The menu's other three |
-| 6 | The credits for Japanese |
-
-The original also has ways to play a movie that none of these uses, such as one with half as many lines, and the port leaves them out.
+`func_0030DA08` plays the first movie, and the title screen starts when it's over. The credits play when the game ends, and a menu has them and three more.
 
 ## The file
 
