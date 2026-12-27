@@ -71,6 +71,9 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* Pads. The decompilation has no C for this yet */
+STOPS(func_0031B560, (void* pads, void* input, int pad)) /* turns what a pad sent into buttons and sticks */
+
 /* Movies. The decompilation has no C for these yet */
 STOPS(func_002B5028, (int initialize, int priority))        /* fills the lists of movies */
 WAITS(int, func_002D3C78, (void* track, const char** clip)) /* starts a movie */
@@ -100,8 +103,10 @@ WAITS(int, func_002AC6E0, (void* layout, float part, float* x, float* y, void* e
 WAITS(int, func_002AC878, (void* layout, float part, float* x, float* y, void* entry)) /* follows a straight one */
 
 /* Angles. The decompilation has no C for these yet */
-WAITS(float, capVu0Sin, (float angle)) /* the sine of an angle */
-WAITS(float, capVu0Cos, (float angle)) /* its cosine */
+WAITS(float, capVu0Sin, (float angle))        /* the sine of an angle */
+WAITS(float, capVu0Cos, (float angle))        /* its cosine */
+WAITS(float, capVu0Atan2, (float y, float x)) /* the angle of a direction */
+WAITS(float, Adjust_theta, (float angle))     /* brings an angle into a half turn either way */
 
 /* Going from room to room. The decompilation has no C for these yet */
 STOPS(func_002A5EC0, (struct cGame * game)) /* starts a room */

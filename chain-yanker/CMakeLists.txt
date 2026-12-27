@@ -167,7 +167,6 @@ add_translated_library(game-port
         game/loop.c
         game/movie.c
         game/outside.c
-        game/pad.c
         game/scenery.c
         game/sound_banks.c
         game/text.c

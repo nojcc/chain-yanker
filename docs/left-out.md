@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 379 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 382 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -35,6 +35,14 @@ The port has code of its own in place of all this, so nothing is missing.
 | `func_00107C68` | Moves the solids for them |
 | `cPartner_moveHover` | Lets them swing |
 | `KillEffect` | Ends an effect that belongs to an object |
+
+## Pads
+
+The decompilation has no C for this yet.
+
+| Function | In the game |
+|---|---|
+| `func_0031B560` | Turns what a pad sent into buttons and sticks |
 
 ## Movies
 
@@ -89,6 +97,8 @@ The decompilation has no C for these yet.
 |---|---|
 | `capVu0Sin` | The sine of an angle |
 | `capVu0Cos` | Its cosine |
+| `capVu0Atan2` | The angle of a direction |
+| `Adjust_theta` | Brings an angle into a half turn either way |
 
 ## Going from room to room
 

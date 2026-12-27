@@ -10,7 +10,7 @@ The port builds the game's own code from the decompilation where it can. So far 
 - the debug text, from the function that prints it to the picture
 - parts of the [music](#music) and the [sound effects](#sound-effects), among them the player that decodes a piece
 - parts of the [movies](movies.md#how-the-game-plays-them), among them the player that decodes one
-- the pads, from what the hardware sends to the buttons and directions that the game asks for
+- parts of the pads, among them the vibration
 - the code that finds a file by its name and loads it: the file table, the read queue `cDvd`, and the heaps `cHeap` that its buffers come from
 
 `game/game.h` in `chain-yanker` is how the program runs it: `Game_Start` once, then `Game_RunFrame` until the player quits. The program ends with the name of the first function that it waits for, which is one that the startup needs. [Functions left empty](left-out.md) lists what the game's code in the port calls and the port doesn't have.
@@ -78,10 +78,10 @@ The threads are real ones, but the port's [kernel stand-ins](stand-ins.md#thread
 
 1. `func_0031A808` first sets a pad up: analog mode, vibration, then pressure. That takes 10 frames, during which nothing counts as held. It happens again when the pad's mode changes or it's unplugged.
 2. After that it reads the pad with `scePadRead`, one of the [stand-ins](stand-ins.md#pad).
-3. `func_0031B560` turns the 32 bytes into a `PadInput`, which `game/pad.h` describes: the held buttons, the ones that were just pressed or released, repeats while a button is held, the pressures, and the sticks as positions and angles.
+3. `func_0031B560` turns the 32 bytes into a `PadInput`, which `game/pad.h` describes. The decompilation has no C for it yet, so the game gets no input. It fills in the held buttons, the ones that were just pressed or released, repeats while a button is held, the pressures, and the sticks as positions and angles.
 4. `PadRec_update` turns the first pad's into the `PadRec` that the game uses, at 0x178 in the game work. It has a bit for each button and others for what a button is for, such as confirming, which depends on the language.
 
-A stick counts from halfway out, and it's a direction button from about two thirds. Its angle in the world depends on the camera. The port's [camera](#the-camera) stays still, so that angle does too.
+A stick counts from halfway out, and it's a direction button from about two thirds. Its angle in the world depends on the camera.
 
 The game reads the second pad but converts it as one with nothing held, so it does nothing. That's how the original works.
 
@@ -268,7 +268,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). Each of them can go once the decompilation has it. They follow the original's behaviour.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 
@@ -289,4 +289,4 @@ A function counts as edited when an edit changes its own lines, not only a decla
 
 ## Tests
 
-`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the pads with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
+`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check all of this on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the vibration with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
