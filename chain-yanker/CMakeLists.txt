@@ -171,7 +171,6 @@ add_translated_library(game-port
         game/scenery.c
         game/sound.c
         game/sound_banks.c
-        game/sound_effects.c
         game/text.c
     BRIDGE game-bridge
     # Most files need only some of the functions that a header defines.

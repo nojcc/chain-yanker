@@ -71,6 +71,17 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
+/* Sound effects. The decompilation has no C for these yet */
+WAITS(int, cSndMemHeap_Alloc, (void* heap, int size)) /* takes a part of the sound processor's memory */
+STOPS(func_002CABE8, (struct cSnd * sound))           /* loads the room's bank */
+WAITS(int, cSndSeVoice_Setup,
+      (void* voice, short bank, short number, int flags, int delay)) /* chooses the effect that plays */
+WAITS(char*, SdeVmngOpenForIss, (void* effect))                      /* finds a voice for an effect */
+WAITS(int, func_003781F8,
+      (short distance, const void* effect, unsigned short* volume)) /* finds how loud an effect is from there */
+WAITS(int, func_00378398,
+      (short distance, const void* effect, unsigned short* value)) /* finds its other value for a distance */
+
 /* The layouts, which show pictures such as the title's. The decompilation has no C for these yet */
 WAITS(void*, cIDBase_getIDWork, (void* layout, int id))                        /* finds an entry by its number */
 WAITS(int, func_002ACF30, (void* layouts, void* entries, int tag, int number)) /* gives entries back */

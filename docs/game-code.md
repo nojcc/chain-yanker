@@ -177,16 +177,16 @@ Not in the port are music with several tracks that play together, music that's p
 
 `docs/sound.md` describes [the banks](sound.md#banks-of-effects) and [the driver](sound.md#the-sound-driver).
 
-1. `cSnd_LoadStartupBanks` loads the two banks that are always there, and `func_002CABE8` the one for the room when it starts. A room without a bank gets the one for any room. `cSnd_update` steps the loading of each bank once per frame.
+1. `cSnd_LoadStartupBanks` loads the two banks that are always there, and `func_002CABE8` the one for the room when it starts. `cSnd_update` steps the loading of each bank once per frame.
 2. `cSnd_SeCall_2CB8A0` plays an effect: a bank, a number, a volume and a pan, which are the effect's own if they're -1, and how many frames to wait. It takes one of 64 places, and returns an ID that `cSnd_SeFadeOut` stops the effect with. An effect whose bank isn't there is left out.
-3. `cSndSeVoice_Setup` decides whether it plays, and which one. An effect can have others that take its place at random, not one that was played a short while ago, and a pause before it plays again. Some numbers of the first bank are the player's, in the other bank.
+3. `cSndSeVoice_Setup` decides whether it plays, and which one.
 4. `cSnd_flushPendingSe` steps the effects once per frame: it starts them, and frees their places when they've ended. Then `func_00375380` steps the driver and `func_00375500` sends its orders.
 
-Nothing in the port asks for an effect yet.
+The decompilation has no C yet for `func_002CABE8`, for `cSndSeVoice_Setup` and for what finds a voice and a place in the sound processor's memory. So no effect plays, and nothing in the port asks for one.
 
 A restart stops every effect and loads the banks again. If a bank is missing or can't be used, the port goes on without it.
 
-Not in the port are effects that CRI's library plays, sequences, and a place in the world, which needs the player: every effect sounds as if it's at the listener.
+Not in the port are effects that CRI's library plays, and sequences.
 
 ## Layouts
 
@@ -268,7 +268,7 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 A function counts as edited when an edit changes its own lines, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the effects, they are `cSndMemHeap_Alloc` (take a part of the sound processor's memory), `func_002CABE8` (load the room's bank), `cSndSeVoice_Setup` (choose the effect that plays), `func_00377FA0` (a random number), `SdeVmngOpenForIss` (find a voice for an effect), and `func_003781F8` and `func_00378398` (the volume and the pitch for a distance). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Sin` and `capVu0Cos` use the C library instead of the original's polynomials. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
+**No matching C code:** `func_0030AC40` (the main loop), `func_0030B090` (ask for a restart), `func_0030B420` (stop everything for a restart), `func_0030F518` (a random number from 0 to 1), `func_001FF858` (load the file table), `func_00201290` (start the next job), `func_0031B560` (convert a pad's data), `capVu0Atan2` (the angle of a vector), `Adjust_theta` (bring an angle into a half turn either way) and `func_0015DB30` (draw a character of the debug text). For the [screen](#the-screen), they are `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258`. For the fades, they are all of `classFADE` (`func_003077B0`, `func_003077E8`, `func_00307878`, `func_00307388` and the four with names) and `Gp_draw_poly4`. For the music, they are `func_002CAF28` (the volumes under a menu) and `cSnd_BgmControl` (step every node). For the sound driver, it's `func_00377FA0` (a random number, which it takes in each frame). For the movies, they are `func_002B5028` (fill the lists), `func_002D3C78` (set up a track), `func_002B4A50` and `func_002D3750` (go on with all movies, and with one), and `func_002D45B0` and `func_002D4340` (describe the picture's rectangle, and queue it). Each of them can go once the decompilation has it. They follow the original's behaviour. `capVu0Atan2` uses the C library instead of the original's polynomial, and the results differ by less than 0.000001.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 

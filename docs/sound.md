@@ -115,7 +115,7 @@ On the PS2 the table of samples goes to the I/O processor's memory and the sampl
 
 ## The sound driver
 
-Sound effects go through Capcom's sound driver (`Sde*`). On the PS2 one half runs on the main processor and the other on the I/O processor, which is next to the sound processor. The port builds the first half from the decompilation, with the rest of it in `bindings/sde.c`, and `bindings/sound_driver.cpp` replaces the second. That gives [libps2host](../libps2host/README.md#sound) the sound that each voice plays, its rate, its envelope and how loud it is on each side.
+Sound effects go through Capcom's sound driver (`Sde*`). On the PS2 one half runs on the main processor and the other on the I/O processor, which is next to the sound processor. The port builds the first half from the decompilation, as far as that has it, and `bindings/sound_driver.cpp` replaces the second. The decompilation has no C yet for what finds a voice for an effect and how loud it is at a distance. That gives [libps2host](../libps2host/README.md#sound) the sound that each voice plays, its rate, its envelope and how loud it is on each side.
 
 **A request** starts, stops or changes a sound. Each frame the first half follows the requests that wait:
 
