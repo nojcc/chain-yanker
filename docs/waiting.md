@@ -1,12 +1,12 @@
 # What the port waits for
 
-All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for 93 functions, 79,908 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
+All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for 90 functions, 79,100 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
 
 [Functions left empty](left-out.md) lists what the port's code calls and doesn't have, for whatever reason. `python3 scripts/waiting.py --update-docs` makes this list from `chain-yanker/waiting.txt`. A test checks it, and fails once the decompilation has one of these functions.
 
 ## Starting
 
-10 functions, 7,640 bytes.
+9 functions, 7,552 bytes.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -14,7 +14,6 @@ All of the game's code in the port comes from functions that the [decompilation]
 | `func_001FF858` | 348 | Loads the list of files |
 | `func_00201290` | 1,156 | Starts the next file in the queue |
 | `func_0030F518` | 52 | A random number from 0 to 1 |
-| `func_00377FA0` | 88 | The sound driver's random number, which it takes in each frame |
 | `cSndMemHeap_Alloc` | 180 | A part of the sound processor's memory, for the effects that are always loaded |
 | `func_002B5028` | 2,748 | Fills the lists of movies |
 | `func_0031B560` | 1,444 | Turns what a pad sent into buttons and sticks |
@@ -77,13 +76,12 @@ All of the game's code in the port comes from functions that the [decompilation]
 
 ## Sound effects
 
-5 functions, 2,708 bytes. It also needs: Rooms.
+4 functions, 2,356 bytes. It also needs: Rooms.
 
 | Function | Bytes | What it does |
 |---|---:|---|
 | `func_002CABE8` | 552 | Loads a room's bank |
 | `cSndSeVoice_Setup` | 972 | Chooses the effect that plays |
-| `SdeVmngOpenForIss` | 352 | Finds a voice for it |
 | `func_003781F8` | 416 | How loud it is at a distance |
 | `func_00378398` | 416 | Its other value for a distance |
 
@@ -134,14 +132,13 @@ All of the game's code in the port comes from functions that the [decompilation]
 
 ## A room's floor and walls
 
-5 functions, 3,600 bytes. It also needs: A room's scenery.
+4 functions, 3,232 bytes. It also needs: A room's scenery.
 
 | Function | Bytes | What it does |
 |---|---:|---|
 | `ChkLine` | 964 | The first one between two places |
 | `func_0012F750` | 1,228 | Checks one of them |
 | `func_00136458` | 348 | Where a line goes through a triangle |
-| `func_00136030` | 368 | Whether a place is inside a triangle |
 | `func_001361A0` | 692 | Whether it's inside a square |
 
 ## Gene standing in a room

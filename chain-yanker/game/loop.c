@@ -63,7 +63,6 @@ static const char kMissing[] =
     "\n  func_001FF858"
     "\n  func_00201290"
     "\n  func_0030F518"
-    "\n  func_00377FA0"
     "\n  cSndMemHeap_Alloc"
     "\n  func_002B5028"
     "\n  func_0031B560"

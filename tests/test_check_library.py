@@ -44,4 +44,5 @@ class LibraryTest(unittest.TestCase):
         self.assertIn("MoveObj", names)
         self.assertIn("cHeap", names)
         self.assertNotIn("StartThread", names)
+        self.assertNotIn("speed", names)  # a struct inside another
         self.assertIn(0x00100000, addresses)

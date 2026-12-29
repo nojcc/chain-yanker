@@ -24,6 +24,16 @@ void SdeSsqHedOpen(short bank, void* hdr, int sysMem, int size) {
     STAND_IN(SdeSsqHedOpen, ARG(bank), ARG(hdr), ARG(sysMem), ARG(size));
 }
 
+_Static_assert(sizeof(SoundVoiceOrder) == sizeof(SndVoiceOut) &&
+                   offsetof(SoundVoiceOrder, kind) == offsetof(SndVoiceOut, b3) &&
+                   offsetof(SoundVoiceOrder, owner) == offsetof(SndVoiceOut, w4) &&
+                   offsetof(SoundVoiceOrder, bank) == offsetof(SndVoiceOut, hC) &&
+                   offsetof(SoundVoiceOrder, sample) == offsetof(SndVoiceOut, h10) &&
+                   offsetof(SoundVoiceOrder, pitch) == offsetof(SndVoiceOut, h18) &&
+                   offsetof(SoundVoiceOrder, left) == offsetof(SndVoiceOut, h1A) &&
+                   offsetof(SoundVoiceOrder, right) == offsetof(SndVoiceOut, h1C),
+               "The driver reads the game's orders as they are");
+
 /* Finds the driver on the second processor. */
 void SdeRpcClientInit(void) {
 }
@@ -33,7 +43,7 @@ int func_003758E8(int command) {
     if (command == 0) {
         SoundDriver_Reset();
     } else if (command == 2) {
-        SoundDriver_Run(D_0076A9C0, D_0076B1C0);
+        SoundDriver_Run((const SoundVoiceOrder*)D_0076A9C0, D_0076B1C0);
     } else if (command == 3) {
         SoundDriver_SetBank(D_0076A880.bank, D_0076A880.sysMem, D_0076A880.size);
     }

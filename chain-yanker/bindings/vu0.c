@@ -16,7 +16,7 @@
 
 enum { ROW = 16, MATRIX = 4 * ROW };
 
-static void* row(void* matrix, int i) {
+static void* row(const void* matrix, int i) {
     return (char*)matrix + i * ROW;
 }
 
@@ -39,7 +39,7 @@ static void apply(int target, int first, int source) {
 }
 
 /* dst = a * b: b happens first, then a. */
-void sceVu0MulMatrix(void* dst, void* a, void* b) {
+void sceVu0MulMatrix(void* dst, const void* a, const void* b) {
     int i;
     for (i = 0; i < 4; i++) {
         ps2_vu0_load(4 + i, row(a, i));

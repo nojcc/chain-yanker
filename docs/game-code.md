@@ -254,8 +254,8 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 690 |
-| The decompilation's code, with edits | 26 |
+| The decompilation's code, unchanged | 693 |
+| The decompilation's code, with edits | 25 |
 | Written for the port: drawing, in place of functions without matching C | 9 |
 | Written for the port: the matching code is C++, which the [translator](translated-code.md) can't read | 3 |
 | Written for the port: the matching code depends on something that only the PS2 has | 17 |

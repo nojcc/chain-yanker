@@ -11,6 +11,9 @@
 /* abs.s, in place. */
 #define FPU_ABS_S(x) ((void)((x) = ps2_float_from_bits(ps2_float_bits(x) & ~PS2_FLOAT_SIGN)))
 
+/* abs.s, to another variable. */
+#define FPU_ABS_S_TO(dst, src) ((void)((dst) = ps2_float_from_bits(ps2_float_bits(src) & ~PS2_FLOAT_SIGN)))
+
 static __inline__ float fpu_absInPlace(float x) {
     FPU_ABS_S(x);
     return x;

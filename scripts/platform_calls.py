@@ -176,8 +176,9 @@ class Game:
 
     @staticmethod
     def read_comments(decomp):
-        """Declarations such as `extern void func_003B1F28(...);  /* scePrintf */`."""
-        pattern = re.compile(r"\b(\w+)\s*\([^;{}]*\)\s*;\s*/\*\s*([A-Za-z_]\w*)\s*\*/")
+        """Declarations such as `extern void func_003B1F28(...);  /* scePrintf */`. A comment of only
+        capitals, such as `/* WAV */`, isn't a name."""
+        pattern = re.compile(r"\b(\w+)\s*\([^;{}]*\)\s*;\s*/\*\s*(?![A-Z]+\s*\*/)([A-Za-z_]\w*)\s*\*/")
         found = collections.defaultdict(set)
         for top in ("src", "include"):
             for path in (decomp / top).rglob("*"):

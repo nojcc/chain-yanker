@@ -68,18 +68,6 @@
       "to": "*(unsigned char *)(c + 0xF), flag, a4) == 0)"
     },
     {
-      "file": "cod/001b5160.c",
-      "why": "The function that this calls takes three arguments, which the original leaves in their registers.",
-      "from": "extern void sceVu0MulMatrix(void);",
-      "to": "extern void sceVu0MulMatrix(void *out, void *a, void *b);"
-    },
-    {
-      "file": "cod/001b5160.c",
-      "why": "The function that this calls takes three arguments, which the original leaves in their registers.",
-      "from": "void MtxMultiply(void) { sceVu0MulMatrix(); }",
-      "to": "void MtxMultiply(void *out, void *a, void *b) { sceVu0MulMatrix(out, a, b); }"
-    },
-    {
       "file": "cod/001c25f0.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "int GetBuiltPackedAddr_1FFA28(int a0) {\n    int v = func_001FFA68(a0);\n",
@@ -220,7 +208,7 @@
     {
       "file": "cod/0037bf10.c",
       "why": "The port doesn't play effects through CRI's library.",
-      "from": "        for (j = 0; j < 3 && &D_0076CEC0[j] != a; j++)\n            i++;\n        if (i >= 3) {\n            SdeVmngClose(b);\n            SdeVregClose(b);\n            return -1;\n        }\n        a->id = i;\n        b->id = i;\n        idx = h->req;\n        ent = &D_00773250[idx];\n        if (*ent == 0)\n            return 0;\n        seq = &D_0076A600[(short)i];\n        if (func_00373118(seq, idx + 0x82, *ent, func_0037C630(h)) == 0 ||\n            UpdateSequenceEntry_373298(&D_0076A600[b->id], h->seqArg) == 0) {\n            SdeVmngClose(b);\n            SdeVregClose(b);\n            return -1;\n        }\n        func_003738A0(&D_0076A600[b->id], -1, (short)b->weight >> 8);\n        UpdateSequenceNodeWeighted_373560(&D_0076A600[b->id], -1, (short)b->weight >> 8);\n        func_003735E0(&D_0076A600[b->id], -1, 1.0f, 0.0f);\n        func_0037C720(b);\n        return 0;\n",
+      "from": "        for (j = 0; j < 3 && &D_0076CEC0[j] != a; j++)\n            i++;\n        if (i >= 3) {\n            SdeVmngClose(b);\n            SdeVregClose(b);\n            return -1;\n        }\n        a->id = i;\n        b->id = i;\n        idx = h->tbl.bank;\n        ent = &D_00773250[idx];\n        if (*ent == 0)\n            return 0;\n        seq = &D_0076A600[(short)i];\n        if (func_00373118(seq, idx + 0x82, *ent, func_0037C630(h)) == 0 ||\n            UpdateSequenceEntry_373298(&D_0076A600[b->id], h->tbl.bankEnt) == 0) {\n            SdeVmngClose(b);\n            SdeVregClose(b);\n            return -1;\n        }\n        func_003738A0(&D_0076A600[b->id], -1, (short)b->weight >> 8);\n        UpdateSequenceNodeWeighted_373560(&D_0076A600[b->id], -1, (short)b->weight >> 8);\n        func_003735E0(&D_0076A600[b->id], -1, 1.0f, 0.0f);\n        func_0037C720(b);\n        return 0;\n",
       "to": "        SdeVmngClose(b);\n        SdeVregClose(b);\n        return -1;\n"
     },
     {

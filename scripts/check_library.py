@@ -32,7 +32,8 @@ WORDS = re.compile(r"god[ _-]?hand|chain[ _-]?yanker|capcom|clover|decomp|_DATA\
 LABEL = re.compile(r"(?:^|_|[a-z])(?:00)?[1-7][0-9A-F]{5}(?:_|$)")
 IDENTIFIER = re.compile(r"\b[A-Za-z_]\w*")
 NUMBER = re.compile(r"\b0x([0-9A-Fa-f]+)\b")
-TYPE = re.compile(r"\b(?:struct|class|union|enum)\s+([A-Za-z_]\w*)\s*\{|\}\s*([A-Za-z_]\w*)\s*;")
+# A name after a brace further in is a member of a struct.
+TYPE = re.compile(r"\b(?:struct|class|union|enum)\s+([A-Za-z_]\w*)\s*\{|^\}\s*([A-Za-z_]\w*)\s*;", re.MULTILINE)
 INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.MULTILINE)
 
 # Folders of headers that come with SDL, the compiler and POSIX systems.

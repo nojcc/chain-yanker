@@ -558,7 +558,7 @@ The driver sends commands to its other half on the IOP. The functions between AD
 | `BuildSoundEvent_375BF0` (not identified) | 0x00375BF0 | 0 | 1 | **excluded** |
 | `BuildSoundEventCd0_375CD0` (not identified) | 0x00375CD0 | 0 | 1 | **excluded** |
 | `SdeSsqFadeSet` | 0x00375D98 | 0 | 1 | **excluded** |
-| `func_00386DE0` (not identified, from sde_str0.cpp) | 0x00386DE0 | 0 | 1 | **excluded** |
+| `SdeStrTblGet` | 0x00386DE0 | 0 | 1 | **excluded** |
 | `SdeStrOpen` | 0x00386FA0 | 0 | 1 | **excluded** |
 | `SdeStrPlay` | 0x003870E0 | 0 | 1 | **excluded** |
 | `BuildObjEntry_387160` (not identified, from sde_str0.cpp) | 0x00387160 | 0 | 1 | **excluded** |

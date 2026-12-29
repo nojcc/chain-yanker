@@ -14,7 +14,6 @@
 #include "ps2host/audio.h"
 
 extern "C" {
-#include "godhand/seqNode.h"
 }
 
 using namespace MadeUpBank;
@@ -26,7 +25,7 @@ enum { kUsed = 1, kStarted = 2, kStopped = 0x10, kCutOff = 0x20, kEnded = 0x80 }
 enum { kBankSample = 1 };
 constexpr int kFull = 0x3F80; // the loudest that the game uses, of 0x4000
 
-static SndVoiceOut sOrders[64];
+static SoundVoiceOrder sOrders[64];
 static SoundVoiceStatus sStatus[SOUND_VOICE_NUM];
 
 struct Sides {
@@ -68,7 +67,7 @@ static int CopyBank(const Bytes& table, const Bytes& samples, int address) {
 
 static void Open(const std::vector<Sound>& sounds) {
     SoundDriver_Reset();
-    std::fill(std::begin(sOrders), std::end(sOrders), SndVoiceOut{});
+    std::fill(std::begin(sOrders), std::end(sOrders), SoundVoiceOrder{});
     Bytes table, samples;
     MakeSounds(sounds, &table, &samples);
     const int number = CopyBank(table, samples, kSamples);
@@ -80,17 +79,17 @@ static void Open(const std::vector<Sound>& sounds) {
 }
 
 // Orders a voice to play one of the bank's sounds. Each order belongs to an effect with a number of its own.
-static SndVoiceOut& Play(int voice, int sound, int left = kFull, int right = kFull, int pitch = 0) {
+static SoundVoiceOrder& Play(int voice, int sound, int left = kFull, int right = kFull, int pitch = 0) {
     static int sLast;
-    SndVoiceOut& order = sOrders[voice];
+    SoundVoiceOrder& order = sOrders[voice];
     order = {};
     order.flags = kUsed | kStarted;
-    order.b3 = kBankSample;
-    order.w4 = ++sLast;
-    order.h10 = static_cast<unsigned short>(sound);
-    order.h18 = static_cast<unsigned short>(pitch);
-    order.h1A = static_cast<unsigned short>(left & 0x7FFF);
-    order.h1C = static_cast<unsigned short>(right & 0x7FFF);
+    order.kind = kBankSample;
+    order.owner = ++sLast;
+    order.sample = static_cast<unsigned short>(sound);
+    order.pitch = static_cast<unsigned short>(pitch);
+    order.left = static_cast<unsigned short>(left & 0x7FFF);
+    order.right = static_cast<unsigned short>(right & 0x7FFF);
     return order;
 }
 
@@ -149,7 +148,7 @@ static void TestBanks() {
 // A sound plays until it ends, and the driver says so.
 static void TestEnd() {
     Open({{4, 120}, {-3, 60, false, 24000}});
-    const int owner = Play(0, 0).w4;
+    const int owner = Play(0, 0).owner;
     // 120 blocks of 28 samples last 2.2 frames of 1,536.
     CHECK(IsNear(RunFrame(), 0x4000, 0x4000));
     CHECK(sStatus[0].owner == owner && (sStatus[0].flags & (kUsed | kStarted | kEnded)) == (kUsed | kStarted));
@@ -166,10 +165,10 @@ static void TestEnd() {
 
 static void TestVolume() {
     Open({{4, 1, true}});
-    SndVoiceOut& order = Play(0, 0, kFull / 2, kFull / 4);
+    SoundVoiceOrder& order = Play(0, 0, kFull / 2, kFull / 4);
     CHECK(IsNear(RunFrame(), 0x2000, 0x1000));
-    order.h1A = 0;                                                // a change while it plays
-    order.h1C = static_cast<unsigned short>(-kFull / 2 & 0x7FFF); // turned around
+    order.left = 0;                                                // a change while it plays
+    order.right = static_cast<unsigned short>(-kFull / 2 & 0x7FFF); // turned around
     CHECK(IsNear(RunFrame(), 0, -0x2000));
     Play(1, 0, kFull, kFull); // both at once
     CHECK(IsNear(RunFrame(), 0x4000, 0x2000));
@@ -177,7 +176,7 @@ static void TestVolume() {
 
 static void TestStop() {
     Open({{4, 1, true}});
-    SndVoiceOut& order = Play(0, 0);
+    SoundVoiceOrder& order = Play(0, 0);
     CHECK(IsNear(RunFrame(), 0x4000, 0x4000));
     order.flags |= kStopped; // as its envelope says, which is at once
     CHECK(IsNear(RunFrame(), 0, 0));

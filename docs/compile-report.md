@@ -7,14 +7,14 @@ Matched C and C++ that compiles with 4-byte pointers:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 1,925,500 / 1,982,392 (97.13%) | 8,774 / 9,521 (92.15%) | 3,933 / 4,113 (95.62%) |
-| - of which C++, which the port can't build yet | 62,576 / 1,982,392 (3.16%) | 50 / 9,521 (0.53%) | 46 / 4,113 (1.12%) |
-| - of which calls a function that isn't declared | 455,540 / 1,982,392 (22.98%) | 2,868 / 9,521 (30.12%) | 628 / 4,113 (15.27%) |
-| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,350,668 / 1,982,392 (68.13%) | 7,332 / 9,521 (77.01%) | 3,259 / 4,113 (79.24%) |
+| **Compiles** | 1,936,720 / 2,002,312 (96.72%) | 8,800 / 9,548 (92.17%) | 3,957 / 4,138 (95.63%) |
+| - of which C++, which the port can't build yet | 64,624 / 2,002,312 (3.23%) | 51 / 9,548 (0.53%) | 47 / 4,138 (1.14%) |
+| - of which calls a function that isn't declared | 454,560 / 2,002,312 (22.70%) | 2,858 / 9,548 (29.93%) | 625 / 4,138 (15.10%) |
+| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,355,216 / 2,002,312 (67.68%) | 7,346 / 9,548 (76.94%) | 3,272 / 4,138 (79.07%) |
 
 Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
 
-Decompilation commit `91ec87584cb1`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
+Decompilation commit `193716ae1b80`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
 <!-- end result -->
 
 ## What the numbers mean
@@ -47,15 +47,15 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 ## Why files fail
 
 <!-- begin causes -->
-180 files don't compile. They hold 747 matched functions (56,892 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+181 files don't compile. They hold 748 matched functions (65,592 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
-| **Old GCC 2.95/SN dialect (C and C++)** | 41 | 594 | 31,344 | 39 | 31,104 |
+| **Old GCC 2.95/SN dialect (C and C++)** | 42 | 595 | 40,044 | 40 | 39,804 |
 | Compiler built-ins that no longer exist | 28 | 158 | 11,800 | 26 | 11,560 |
 | Conflicting declarations of the same name | 8 | 424 | 17,884 | 7 | 11,064 |
 | Arrays of a struct that isn't defined yet | 3 | 10 | 1,340 | 3 | 1,340 |
-| Type names redefined through macros | 3 | 352 | 7,140 | 2 | 320 |
+| Type names redefined through macros | 4 | 353 | 15,840 | 3 | 9,020 |
 | **MIPS-only code** | 10 | 24 | 7,248 | 10 | 7,248 |
 | Inline assembly: VU0 macro mode | 0 | 0 | 0 | 0 | 0 |
 | Inline assembly: FPU instructions and `f` constraints | 0 | 0 | 0 | 0 | 0 |
@@ -106,7 +106,7 @@ Compiler built-ins that no longer exist:
 
 Conflicting declarations of the same name:
 
-- `src/cod/000000.c:2007: conflicting types for 'func_003A52F0'`
+- `src/cod/000000.c:2005: conflicting types for 'func_003A52F0'`
 - `src/cod/00241eb0.c:34: redefinition of 'self' with a different type: 'char *' vs 'cEm00 *' (aka 'struct cEm00 *')`
 - `src/cod/003984d8.c:110: redeclaration of 'D_003F8674' with a different type: 'volatile int' vs 'int'`
 
@@ -116,5 +116,5 @@ Arrays of a struct that isn't defined yet:
 
 Type names redefined through macros:
 
-- `src/cod/000000.c:599: cannot combine with previous 'char' declaration specifier`
+- `src/cod/000000.c:603: cannot combine with previous 'char' declaration specifier`
 <!-- end examples -->

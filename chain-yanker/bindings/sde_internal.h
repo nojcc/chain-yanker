@@ -10,14 +10,6 @@
 
 extern SoundVoiceStatus D_0076B1C0[SOUND_VOICE_NUM];
 
-/* A random number from 0 to 255. */
-int func_00377FA0(void);
-
-/* Finds a place for an effect among the voices that it may use, where req is the effect's
- * entry. It takes a free one, or else ends the oldest of those with the lowest priority.
- * Returns NULL if they're all more important. */
-char* SdeVmngOpenForIss(void* req);
-
 /* How loud an effect is at a distance, and its other value that depends on it. ref is the
  * effect's entry. Returns 0, 1 if the effect has no such curve, or -1 if it can't tell. */
 int func_003781F8(short distance, const void* ref, unsigned short* out);

@@ -84,7 +84,6 @@ STOPS(func_0030AC40, (void))                /* the main loop, and what comes bef
 WAITS(int, func_001FF858, (void* table))    /* loads the list of files */
 STOPS(func_00201290, (struct cDvd * queue)) /* starts the next file in the queue */
 WAITS(float, func_0030F518, (void))         /* a random number from 0 to 1 */
-WAITS(int, func_00377FA0, (void))           /* the sound driver's random number */
 
 /* Fades. The decompilation has no C for these yet */
 NOTHING(func_003077B0, (void* fade)) /* sets a fade up */
@@ -111,7 +110,6 @@ WAITS(int, cSndMemHeap_Alloc, (void* heap, int size)) /* takes a part of the sou
 STOPS(func_002CABE8, (struct cSnd * sound))           /* loads the room's bank */
 WAITS(int, cSndSeVoice_Setup,
       (void* voice, short bank, short number, int flags, int delay)) /* chooses the effect that plays */
-WAITS(char*, SdeVmngOpenForIss, (void* effect))                      /* finds a voice for an effect */
 WAITS(int, func_003781F8,
       (short distance, const void* effect, unsigned short* volume)) /* finds how loud an effect is from there */
 WAITS(int, func_00378398,

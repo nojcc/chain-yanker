@@ -2174,7 +2174,7 @@ sde,0x00377D58,sdeIssWorkClear,yes,decompilation symbol,sde_sub0.cpp,0,0,1,0,0,0
 sde,0x00377D80,sdeStrWorkClear,yes,decompilation symbol,sde_sub0.cpp,0,0,1,0,0,0,library only
 sde,0x00377E28,func_00377E28,no,,,0,0,1,0,0,0,library only
 sde,0x00377ED0,func_00377ED0,no,,,0,0,1,0,0,0,library only
-sde,0x00377FA0,func_00377FA0,no,,sde_sub0.cpp,0,0,5,0,0,0,library only
+sde,0x00377FA0,SdeRndGet,yes,decompilation symbol,sde_sub0.cpp,0,0,5,0,0,0,library only
 sde,0x00377FF8,SdeSndIdNew,yes,decompilation symbol,sde_sub0.cpp,1,0,5,0,0,0,needed
 sde,0x00378020,SdeFadeSpdSet,yes,decompilation symbol,sde_sub0.cpp,0,0,3,0,0,0,library only
 sde,0x00378070,func_00378070,no,,sde_sub0.cpp,0,0,3,0,0,0,library only
@@ -2228,7 +2228,7 @@ sde,0x0037D8B8,func_0037D8B8,no,,,0,0,5,0,0,0,library only
 sde,0x0037D9B0,SeqNode_setSubByKind,no,,,0,0,6,0,0,0,library only
 sde,0x00386D48,func_00386D48,no,,,0,0,1,0,0,0,library only
 sde,0x00386D70,sdeIssLumpProcess,yes,decompilation symbol,sde_iss1.cpp,0,0,1,0,0,0,library only
-sde,0x00386DE0,func_00386DE0,no,,sde_str0.cpp,0,1,0,0,0,0,excluded
+sde,0x00386DE0,SdeStrTblGet,yes,decompilation symbol,sde_str0.cpp,0,1,0,0,0,0,excluded
 sde,0x00386F38,strTblSetError,yes,decompilation symbol,sde_str0.cpp,0,0,1,0,0,0,library only
 sde,0x00386FA0,SdeStrOpen,yes,decompilation symbol,,0,1,0,0,0,0,excluded
 sde,0x003870E0,SdeStrPlay,yes,decompilation symbol,sde_str0.cpp,0,1,0,0,0,0,excluded

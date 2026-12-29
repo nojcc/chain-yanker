@@ -6,7 +6,7 @@
 PS2_BEGIN_DECLS
 
 void sceVu0ApplyMatrix(void* v0, void* m0, void* v1);
-PS2_UNCONFIRMED void sceVu0MulMatrix(void* dst, void* a, void* b);
+void sceVu0MulMatrix(void* dst, const void* a, const void* b);
 void sceVu0OuterProduct(void* a0, void* a1, void* a2);
 PS2_UNCONFIRMED float sceVu0InnerProduct(void* a0, void* a1);
 void sceVu0Normalize(void* a0, void* a1);

@@ -16,7 +16,6 @@
 
 #include <SDL3/SDL_log.h>
 
-#include "godhand/seqNode.h"
 #include "ps2host/audio.h"
 
 namespace {
@@ -147,34 +146,34 @@ static float GetVolume(unsigned short volume) {
     return static_cast<float>(value >= 0x4000 ? value - 0x8000 : value) / 0x4000;
 }
 
-static const Sample* FindSample(const SndVoiceOut& order) {
-    const short number = static_cast<short>(order.h10);
-    if (order.b3 != kEffect || order.hC >= SOUND_BANK_NUM || number < 0) {
+static const Sample* FindSample(const SoundVoiceOrder& order) {
+    const short number = static_cast<short>(order.sample);
+    if (order.kind != kEffect || order.bank >= SOUND_BANK_NUM || number < 0) {
         return nullptr;
     }
-    const std::vector<Sample>& samples = banks[order.hC].samples;
+    const std::vector<Sample>& samples = banks[order.bank].samples;
     const size_t index = static_cast<size_t>(number);
     return index < samples.size() && samples[index].sound ? &samples[index] : nullptr;
 }
 
-static void SetVolumes(int number, const SndVoiceOut& order) {
-    voices[number].left = order.h1A;
-    voices[number].right = order.h1C;
-    Ps2Host::SetVoiceVolume(number, GetVolume(order.h1A), GetVolume(order.h1C));
+static void SetVolumes(int number, const SoundVoiceOrder& order) {
+    voices[number].left = order.left;
+    voices[number].right = order.right;
+    Ps2Host::SetVoiceVolume(number, GetVolume(order.left), GetVolume(order.right));
 }
 
-static void SetPitch(int number, const SndVoiceOut& order) {
-    voices[number].pitch = order.h18;
-    Ps2Host::SetVoiceRate(number, GetRate(voices[number].rate, order.h18));
+static void SetPitch(int number, const SoundVoiceOrder& order) {
+    voices[number].pitch = order.pitch;
+    Ps2Host::SetVoiceRate(number, GetRate(voices[number].rate, order.pitch));
 }
 
-static void Start(int number, const SndVoiceOut& order) {
+static void Start(int number, const SoundVoiceOrder& order) {
     Voice& voice = voices[number];
     const Sample* sample = FindSample(order);
-    voice.owner = order.w4;
+    voice.owner = order.owner;
     voice.flags = kUsed;
     if (!sample) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_AUDIO, "Bank %d has no sample %d", order.hC, order.h10);
+        SDL_LogWarn(SDL_LOG_CATEGORY_AUDIO, "Bank %d has no sample %d", order.bank, order.sample);
         voice.flags |= kStopped; // so that the game takes it as ended
         return;
     }
@@ -186,25 +185,25 @@ static void Start(int number, const SndVoiceOut& order) {
     voice.flags |= kStarted;
 }
 
-static void Follow(int number, const SndVoiceOut& order) {
+static void Follow(int number, const SoundVoiceOrder& order) {
     Voice& voice = voices[number];
     if (order.flags == 0) {
         voice = {};
         return;
     }
-    if (order.w4 != voice.owner || voice.flags == 0) {
+    if (order.owner != voice.owner || voice.flags == 0) {
         voice = {};
-        voice.owner = order.w4;
+        voice.owner = order.owner;
         voice.flags = kUsed;
     }
     if ((order.flags & kStarted) && !(voice.flags & (kStarted | kStopped))) {
         Start(number, order);
     }
     if (voice.flags & kStarted) {
-        if (order.h1A != voice.left || order.h1C != voice.right) {
+        if (order.left != voice.left || order.right != voice.right) {
             SetVolumes(number, order);
         }
-        if (order.h18 != voice.pitch) {
+        if (order.pitch != voice.pitch) {
             SetPitch(number, order);
         }
         if ((order.flags & kCutOff) && !(voice.flags & kCutOff)) {
@@ -226,7 +225,7 @@ void SoundDriver_Reset() {
     std::fill(std::begin(banks), std::end(banks), Bank{});
 }
 
-void SoundDriver_Run(const SndVoiceOut* orders, SoundVoiceStatus* status) {
+void SoundDriver_Run(const SoundVoiceOrder* orders, SoundVoiceStatus* status) {
     for (int i = 0; i < SOUND_VOICE_NUM; i++) {
         Follow(i, orders[i]);
         const Voice& voice = voices[i];

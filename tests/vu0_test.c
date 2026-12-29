@@ -147,6 +147,11 @@ static void test_fpu(void) {
     FPU_ABS_S(f);
     CHECK(ps2_float_bits(f), 0);
 
+    FPU_ABS_S_TO(f, -3.0f);
+    CHECK(ps2_float_bits(f), 0x40400000u);
+    FPU_ABS_S_TO(f, ps2_float_from_bits(NEG_ZERO));
+    CHECK(ps2_float_bits(f), 0);
+
     FPU_NOP_DIV_S(f, 1.0f, 3.0f);
     CHECK(ps2_float_bits(f), 0x3EAAAAAAu); /* rounded to nearest it would end in B */
     FPU_NOP_DIV_S(f, -7.0f, 2.0f);
