@@ -158,11 +158,11 @@ pad,0x00398378,scePadInfoPressMode,"int scePadInfoPressMode(int port, int slot)"
 pad,0x003983F8,scePadEnterPressMode,"int scePadEnterPressMode(int port, int slot)",yes,header,port,yes
 files,0x00398B90,sceCdSearchFile,"int sceCdSearchFile(sceCdlFILE* fp, const char* name)",yes,header,port,no
 files,0x00398DA0,sceCdSync,int sceCdSync(int mode),no,source files,port,no
-files,0x00399008,sceCdInit,int sceCdInit(int a0),no,nowhere,port,no
+files,0x00399008,sceCdInit,int sceCdInit(int a0),yes,header,port,no
 files,0x00399508,sceCdDiskReady,int sceCdDiskReady(int mode),no,source files,port,no
 files,0x00399728,sceCdRead,"int sceCdRead(unsigned int lbn, unsigned int sectors, void* buf, sceCdRMode* mode)",yes,header,port,no
 files,0x003999A8,func_003999A8,int func_003999A8(void),no,source files,port,no
-files,0x00399BD8,sceCdMmode,int sceCdMmode(int media),no,source files,port,no
+files,0x00399BD8,sceCdMmode,int sceCdMmode(int media),yes,header,port,no
 files,0x00399CB0,sceCdReadClock,int sceCdReadClock(void* rtc),no,source files,port,no
 sif,0x003A11F8,func_003A11F8,int func_003A11F8(void),no,source files,port,no
 sif,0x003A12B8,sceSdRemote,"int sceSdRemote(int arg, ...)",no,source files,port,no
@@ -186,17 +186,17 @@ kernel,0x003B0BA8,StartThread,"int StartThread(int tid, void* arg)",yes,header,p
 kernel,0x003B1F28,scePrintf,"void scePrintf(const char* fmt, ...)",yes,header,port,no
 sif,0x003B2148,func_003B2148,"int func_003B2148(void* a, int b)",no,source files,port,no
 sif,0x003B2900,sceSifInitRpc,void sceSifInitRpc(int mode),yes,header,port,no
-files,0x003B41E8,sceFsReset,int sceFsReset(void),no,source files,port,no
+files,0x003B41E8,sceFsReset,int sceFsReset(void),yes,header,port,no
 files,0x003B4220,sceOpen,"int sceOpen(const char* name, int flags, ...)",yes,header,port,no
 files,0x003B4AD8,sceWrite,"int sceWrite(int fd, const void* buf, int size)",no,nowhere,port,no
-sif,0x003B58E0,sceSifInitIopHeap,int sceSifInitIopHeap(void),no,source files,port,yes
+sif,0x003B58E0,sceSifInitIopHeap,int sceSifInitIopHeap(void),yes,header,port,yes
 sif,0x003B5968,sceSifAllocIopHeap,void* sceSifAllocIopHeap(int size),no,source files,port,yes
 sif,0x003B5A50,Tramp_sceSifFreeSysMemory_3B5A50,int Tramp_sceSifFreeSysMemory_3B5A50(void* a0),no,source files,port,yes
-sif,0x003B5C10,sceSifLoadFileReset,int sceSifLoadFileReset(void),no,source files,port,no
+sif,0x003B5C10,sceSifLoadFileReset,int sceSifLoadFileReset(void),yes,header,port,no
 sif,0x003B5E50,func_003B5E50,"int func_003B5E50(void* a0, int a1, const void* a2)",no,source files,port,no
 sif,0x003B60A0,sceSifLoadModule,"int sceSifLoadModule(const char* a0, int a1, const void* a2)",no,source files,port,no
-sif,0x003B6240,sceSifSyncIop,int sceSifSyncIop(void),no,source files,port,no
-sif,0x003B6290,sceSifRebootIop,int sceSifRebootIop(const char* path),no,nowhere,port,no
+sif,0x003B6240,sceSifSyncIop,int sceSifSyncIop(void),yes,header,port,no
+sif,0x003B6290,sceSifRebootIop,int sceSifRebootIop(const char* path),yes,header,port,no
 kernel,0x003B6610,_InitSys,void _InitSys(void),no,source files,port,no
 kernel,0x003B6820,Exit,void Exit(int obj),no,source files,port,no
 memcard,,sceMcChdir,"int sceMcChdir(int port, int slot, const char* name, char* pwd)",no,nowhere,port,yes

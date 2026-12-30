@@ -59,7 +59,6 @@ MtxInverse the inverse of a matrix
 cWorldLight_Light_curent_set chooses the lights
 cWorldLight_Move moves them
 Adjust_theta_vec brings three angles into a half turn
-func_0031D3D0 makes a model
 func_00318B58 moves one
 func_001F8AD8 whether something is in front of the camera
 func_0014D0E8 the packet ahead of a model's meshes
@@ -94,7 +93,6 @@ func_00156508 reads a number of 16 bits
 func_00156550 reads three of them
 func_00152448 finds the legs
 IK_InverseKinematics places them on the floor
-func_00147C88 the angles of a matrix
 func_0010BE18 lets him stand
 
 [Replaced: drawing]

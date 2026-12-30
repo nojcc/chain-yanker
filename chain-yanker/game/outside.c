@@ -14,6 +14,8 @@ struct cSeData;
 struct cSnd;
 struct cSndBgmNode;
 struct cVec;
+struct cMeshInfo;
+struct cScrHeader;
 
 /* scripts/left_out.py makes docs/left-out.md from the comments below: the one above a group says what the
  * group is for, and the one after a function says what the game's own version does. */
@@ -125,7 +127,6 @@ STOPS(func_002000F8, (void* door)) /* waits for the dark, and then leaves the ro
 STOPS(func_002BE838, (void* modules, char* path, int slot)) /* loads a module, which adds its functions to the room */
 
 /* The scenery. The decompilation has no C for these yet */
-NOTHING(func_0031D3D0, (const void* record, int mesh, int index, unsigned char isPacked)) /* makes one part */
 STOPS(func_001501D0, (void* bone, int flags))                        /* works out where a part of a model is */
 STOPS(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes two matrices */
 STOPS(MtxInverse, (float* to, float* from))                          /* turns a matrix around */
@@ -136,6 +137,11 @@ NOTHING(func_00153B00, (void* model, void* node))               /* sets how a me
 NOTHING(func_0014D0E8, (void* model)) /* makes the packet that goes ahead of a model's meshes */
 NOTHING(func_00148690, (void* node, int priority, int textures, int mode)) /* chooses a mesh's textures */
 WAITS(int, func_00148D30, (void* node, int priority))                      /* does that for a mesh that shines */
+
+/* Making scenery. The decompilation has C for this, but it finds out an object's type with the original compiler's C++
+ * library, which the port doesn't have */
+NOTHING(func_0031D3D0,
+        (struct cMeshInfo * set, struct cScrHeader* mesh, int index, unsigned char hide)) /* makes one part */
 
 /* The graphics chip's packets. The port draws without them, so nothing is missing */
 NOTHING(func_0014B810, (void* model, void* node, short priority)) /* queues the packet of a mesh */

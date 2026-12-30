@@ -29,7 +29,7 @@
       "file": "cod/00149738.cc",
       "why": "Whether a mesh bends comes from a function that takes a C++ reference. This is what it does",
       "from": "!cMeshData_isMulti(d)",
-      "to": "d->num < 2"
+      "to": "d->partNum < 2"
     },
     {
       "file": "cod/00149738.cc",
@@ -106,8 +106,8 @@
     {
       "file": "cod/002018d0.c",
       "why": "No job is running if the last file couldn't be opened. The PS2 then reads from address 0x84, where the port has nothing. No file counts as finished, which makes the queue go on.",
-      "from": "    return func_003244C8(outer->p->id);",
-      "to": "    return func_003244C8(outer->p != 0 ? outer->p->id : 0);"
+      "from": "    return func_003244C8(self->cur->adxf);",
+      "to": "    return func_003244C8(self->cur != 0 ? self->cur->adxf : 0);"
     },
     {
       "file": "cod/0028b148.c",

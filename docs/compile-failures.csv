@@ -14,11 +14,13 @@ src/cod/001faa18.c,10,520,builtin
 src/cod/001fb1c0.c,1,276,mips-fpu
 src/cod/001fb330.c,1,424,mips-fpu
 src/cod/00241eb0.c,1,1236,redeclared
+src/cod/0024bf20.c,1,464,mips-vu0
 src/cod/00271410.c,1,160,builtin
 src/cod/00283c70.cc,1,488,other
 src/cod/0028b148.c,10,476,builtin
 src/cod/0028cdd0.c,1,160,builtin
 src/cod/002a4fd8.c,1,784,layout
+src/cod/002dcad8.c,1,504,mips-vu0
 src/cod/002df950.cc,1,4452,other
 src/cod/002e0d60.c,1,60,builtin
 src/cod/002e0de8.c,1,304,builtin
@@ -48,17 +50,15 @@ src/cod/00320e18.c,1,476,other
 src/cod/00320ff8.c,1,484,other
 src/cod/00321240.cc,4,484,other
 src/cod/00321500.cc,3,692,other
-src/cod/00323780.c,11,2016,redeclared
 src/cod/00325468.c,9,1208,builtin
 src/cod/003260.c,35,1480,builtin
 src/cod/00326050.c,1,120,builtin
 src/cod/00326b98.c,3,824,incomplete-array
-src/cod/00332ba8.c,6,320,incomplete-array
 src/cod/0033b6e8.c,1,168,builtin
 src/cod/00348be0.c,1,148,builtin
 src/cod/00376e38.c,5,692,redeclared
 src/cod/003874c0.cc,1,228,long-overload
-src/cod/003875a8.cc,1,104,long-overload
+src/cod/003875a8.cc,1,104,long-overload typedef-keyword
 src/cod/00387610.cc,1,192,long-overload
 src/cod/003876d0.cc,1,184,long-overload
 src/cod/00387788.cc,1,260,long-overload
@@ -68,7 +68,7 @@ src/cod/003879c0.cc,1,80,long-overload
 src/cod/00387a10.cc,1,80,long-overload
 src/cod/00387a60.cc,1,88,long-overload
 src/cod/00387ab8.cc,1,188,long-overload
-src/cod/00387b78.cc,1,352,long-overload
+src/cod/00387b78.cc,1,352,long-overload typedef-keyword
 src/cod/00387cd8.cc,1,668,long-overload
 src/cod/00387f78.cc,1,92,long-overload
 src/cod/00387fd8.cc,1,92,long-overload
@@ -92,7 +92,7 @@ src/cod/00388ba8.cc,1,112,long-overload
 src/cod/00388c18.cc,1,144,long-overload
 src/cod/00388ca8.cc,1,112,long-overload
 src/cod/00388d18.cc,1,280,long-overload
-src/cod/00388e30.cc,1,384,long-overload
+src/cod/00388e30.cc,1,384,long-overload typedef-keyword
 src/cod/00388fb0.cc,1,224,long-overload
 src/cod/00389090.cc,1,224,long-overload
 src/cod/00389170.cc,1,80,long-overload
@@ -160,11 +160,11 @@ src/cod/0038f140.cc,1,96,long-overload
 src/cod/0038f1a0.cc,1,96,long-overload
 src/cod/00393540.cc,1,144,long-overload
 src/cod/003935d0.cc,1,84,long-overload
-src/cod/00393628.cc,1,152,long-overload
+src/cod/00393628.cc,1,152,long-overload typedef-keyword
 src/cod/003936c0.cc,1,96,long-overload
 src/cod/00393740.cc,1,44,long-overload
-src/cod/00393770.cc,1,96,long-overload
-src/cod/003937d0.cc,1,76,long-overload
+src/cod/00393770.cc,1,96,long-overload typedef-keyword
+src/cod/003937d0.cc,1,76,long-overload typedef-keyword
 src/cod/00393820.cc,1,88,long-overload
 src/cod/00393878.cc,1,100,long-overload
 src/cod/00393920.cc,1,404,long-overload

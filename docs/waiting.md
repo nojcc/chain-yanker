@@ -1,6 +1,6 @@
 # What the port waits for
 
-All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for 68 functions, 61,188 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
+All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for 66 functions, 59,304 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
 
 [Functions left empty](left-out.md) lists what the port's code calls and doesn't have, for whatever reason. `python3 scripts/waiting.py --update-docs` makes this list from `chain-yanker/waiting.txt`. A test checks it, and fails once the decompilation has one of these functions.
 
@@ -89,7 +89,7 @@ Nothing of its own. It needs: Rooms.
 
 ## A room's scenery
 
-18 functions, 17,480 bytes. It also needs: Rooms.
+17 functions, 16,836 bytes. It also needs: Rooms.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -100,7 +100,6 @@ Nothing of its own. It needs: Rooms.
 | `cWorldLight_Light_curent_set` | 1,032 | Chooses the lights |
 | `cWorldLight_Move` | 2,288 | Moves them |
 | `Adjust_theta_vec` | 84 | Brings three angles into a half turn |
-| `func_0031D3D0` | 644 | Makes a model |
 | `func_00318B58` | 2,500 | Moves one |
 | `func_001F8AD8` | 788 | Whether something is in front of the camera |
 | `func_0014D0E8` | 1,556 | The packet ahead of a model's meshes |
@@ -124,7 +123,7 @@ Nothing of its own. It needs: Rooms.
 
 ## Gene standing in a room
 
-19 functions, 25,852 bytes. It also needs: A room's floor and walls.
+18 functions, 24,612 bytes. It also needs: A room's floor and walls.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -145,7 +144,6 @@ Nothing of its own. It needs: Rooms.
 | `func_00156550` | 80 | Reads three of them |
 | `func_00152448` | 1,496 | Finds the legs |
 | `IK_InverseKinematics` | 1,848 | Places them on the floor |
-| `func_00147C88` | 1,240 | The angles of a matrix |
 | `func_0010BE18` | 1,256 | Lets him stand |
 
 ## Replaced: drawing

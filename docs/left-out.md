@@ -129,7 +129,6 @@ The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `func_0031D3D0` | Makes one part |
 | `func_001501D0` | Works out where a part of a model is |
 | `func_00156D70` | Mixes two matrices |
 | `MtxInverse` | Turns a matrix around |
@@ -140,6 +139,14 @@ The decompilation has no C for these yet.
 | `func_0014D0E8` | Makes the packet that goes ahead of a model's meshes |
 | `func_00148690` | Chooses a mesh's textures |
 | `func_00148D30` | Does that for a mesh that shines |
+
+## Making scenery
+
+The decompilation has C for this, but it finds out an object's type with the original compiler's C++ library, which the port doesn't have.
+
+| Function | In the game |
+|---|---|
+| `func_0031D3D0` | Makes one part |
 
 ## The graphics chip's packets
 

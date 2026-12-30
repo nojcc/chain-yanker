@@ -857,7 +857,7 @@ cri,0x0033E5C0,ADXB_ExecOneWav,yes,decompilation symbol,adx_bwav.c,0,0,1,0,0,0,l
 cri,0x0033E618,ADXCRS_Init,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033E648,ADXCRS_Finish,yes,decompilation symbol,,0,0,1,0,0,0,library only
 cri,0x0033E678,Forward33B658_33E678,no,,,0,0,23,0,0,0,library only
-cri,0x0033E690,ADXCRS_Unlock,yes,decompilation comment,,0,0,26,0,0,0,library only
+cri,0x0033E690,Forward33B670_33E690,no,,,0,0,26,0,0,0,library only
 cri,0x0033E6A8,NoOp_33E6A8,no,,,0,0,45,0,0,0,library only
 cri,0x0033E6B0,NoOp_33E6B0,no,,,0,0,45,0,0,0,library only
 cri,0x0033E6B8,ADX_GetCoefficient,yes,decompilation symbol,adx_dcd.c,0,0,2,0,0,0,library only
@@ -871,7 +871,7 @@ cri,0x0033EE30,ADX_DecodeInfoAinf,yes,decompilation symbol,adx_dcd.c,0,0,1,0,0,0
 cri,0x0033F050,ADX_DecodeFooter,yes,decompilation symbol,adx_dcd.c,0,0,2,0,0,0,library only
 cri,0x0033F0B8,func_0033F0B8,no,,adx_errs.c,0,0,1,0,0,0,library only
 cri,0x0033F0F0,func_0033F0F0,no,,adx_errs.c,0,0,1,0,0,0,library only
-cri,0x0033F130,ADXERR_CallErrFunc1,yes,decompilation comment,,0,0,65,0,0,0,library only
+cri,0x0033F130,func_0033F130,no,,,0,0,65,0,0,0,library only
 cri,0x0033F1A8,func_0033F1A8,no,,,0,0,8,1,0,0,library only
 cri,0x0033F240,ADXERR_ItoA,yes,decompilation symbol,adx_errs.c,0,0,2,0,0,0,library only
 cri,0x0033F348,ADXERR_ItoA2,yes,decompilation symbol,adx_errs.c,0,0,2,0,0,0,library only

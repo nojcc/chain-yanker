@@ -7,16 +7,16 @@ Matched C and C++ that compiles with 4-byte pointers:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 2,119,796 / 2,198,596 (96.42%) | 9,048 / 9,797 (92.35%) | 4,163 / 4,361 (95.46%) |
-| - of which C++, which the port can't build yet | 107,576 / 2,198,596 (4.89%) | 78 / 9,797 (0.80%) | 77 / 4,361 (1.77%) |
-| - of which calls a function that isn't declared | 394,952 / 2,198,596 (17.96%) | 2,727 / 9,797 (27.84%) | 542 / 4,361 (12.43%) |
-| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,450,948 / 2,198,596 (65.99%) | 7,525 / 9,797 (76.81%) | 3,412 / 4,361 (78.24%) |
+| **Compiles** | 2,143,864 / 2,221,296 (96.51%) | 9,087 / 9,821 (92.53%) | 4,187 / 4,385 (95.48%) |
+| - of which C++, which the port can't build yet | 112,768 / 2,221,296 (5.08%) | 83 / 9,821 (0.85%) | 82 / 4,385 (1.87%) |
+| - of which calls a function that isn't declared | 372,780 / 2,221,296 (16.78%) | 2,678 / 9,821 (27.27%) | 508 / 4,385 (11.58%) |
+| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,462,200 / 2,221,296 (65.83%) | 7,556 / 9,821 (76.94%) | 3,428 / 4,385 (78.18%) |
 
 Left out of the port, and of these numbers: 168 matched functions (49,212 bytes) of the sound test menu.
 
 Macros without a replacement: `FPU_CVT_S_W`, `FPU_INC_IF_NE_S`, `FPU_TO_INT`, `VU0_RESET`, `VU0_VADD_XYZ_IP_TO`.
 
-Decompilation commit `a971489d771d`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
+Decompilation commit `77c96f8b8db3`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
 <!-- end result -->
 
 ## What the numbers mean
@@ -49,25 +49,25 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 ## Why files fail
 
 <!-- begin causes -->
-198 files don't compile. They hold 749 matched functions (78,800 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+198 files don't compile. They hold 734 matched functions (77,432 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
-| **Old GCC 2.95/SN dialect (C and C++)** | 45 | 577 | 41,264 | 40 | 38,556 |
+| **Old GCC 2.95/SN dialect (C and C++)** | 49 | 566 | 40,092 | 38 | 36,220 |
 | Compiler built-ins that no longer exist | 31 | 163 | 12,956 | 29 | 12,716 |
-| Conflicting declarations of the same name | 6 | 60 | 9,308 | 6 | 9,308 |
-| Arrays of a struct that isn't defined yet | 2 | 9 | 1,144 | 2 | 1,144 |
-| Type names redefined through macros | 6 | 345 | 17,856 | 3 | 15,388 |
-| **MIPS-only code** | 17 | 31 | 10,256 | 17 | 10,256 |
-| Inline assembly: VU0 macro mode | 3 | 3 | 900 | 3 | 900 |
+| Conflicting declarations of the same name | 5 | 49 | 7,292 | 5 | 7,292 |
+| Arrays of a struct that isn't defined yet | 1 | 3 | 824 | 1 | 824 |
+| Type names redefined through macros | 12 | 351 | 19,020 | 3 | 15,388 |
+| **MIPS-only code** | 19 | 33 | 11,224 | 19 | 11,224 |
+| Inline assembly: VU0 macro mode | 5 | 5 | 1,868 | 5 | 1,868 |
 | Inline assembly: FPU instructions and `f` constraints | 3 | 3 | 1,416 | 3 | 1,416 |
 | Inline assembly: MMI (128-bit integer) | 0 | 0 | 0 | 0 | 0 |
 | Inline assembly: EE kernel system calls | 3 | 16 | 684 | 3 | 684 |
 | Inline assembly: other MIPS instructions and registers | 8 | 9 | 7,256 | 8 | 7,256 |
 | 128-bit vector types | 0 | 0 | 0 | 0 | 0 |
-| **Assumptions about the size of types** | 134 | 134 | 21,688 | 129 | 18,980 |
+| **Assumptions about the size of types** | 134 | 134 | 21,688 | 123 | 17,816 |
 | Structs with another layout than the original's | 1 | 1 | 784 | 1 | 784 |
-| Functions for both `long` and `long long`, which are the same type in the port | 114 | 114 | 17,656 | 111 | 17,312 |
+| Functions for both `long` and `long long`, which are the same type in the port | 114 | 114 | 17,656 | 105 | 16,148 |
 | `size_t` assumed to be `unsigned int` | 19 | 19 | 3,248 | 17 | 884 |
 | **PS2 SDK and middleware headers** | 0 | 0 | 0 | 0 | 0 |
 | **Anything else** | 7 | 12 | 8,300 | 7 | 8,300 |
@@ -115,23 +115,23 @@ Functions for both `long` and `long long`, which are the same type in the port:
 
 Compiler built-ins that no longer exist:
 
-- `src/cod/001004c8.c:533: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
+- `src/cod/001004c8.c:534: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
 - `src/cod/00320440.c:60: __builtin_setjmp is not supported for the current target`
 - `src/cod/0038adc8.cc:1218: use of undeclared identifier '__builtin_next_arg'; did you mean '__builtin_carg'?`
 
 Conflicting declarations of the same name:
 
-- `src/cod/00241eb0.c:31: redefinition of 'self' with a different type: 'char *' vs 'cEm00 *' (aka 'struct cEm00 *')`
-- `src/cod/00323780.c:10: conflicting types for 'MWSFSVM_Error'`
-- `src/cod/003984d8.c:108: redeclaration of 'D_003F8674' with a different type: 'volatile int' vs 'int'`
+- `src/cod/00241eb0.c:29: redefinition of 'self' with a different type: 'char *' vs 'cEm00 *' (aka 'struct cEm00 *')`
+- `src/cod/00376e38.c:56: conflicting types for 'UpdateChannelState_3775F0'`
+- `src/cod/003984d8.c:105: redeclaration of 'D_003F8674' with a different type: 'volatile int' vs 'int'`
 
 Arrays of a struct that isn't defined yet:
 
-- `src/cod/00326b98.c:4: array has incomplete element type 'struct SJXE'`
+- `src/cod/00326b98.c:5: array has incomplete element type 'struct SJXE'`
 
 Type names redefined through macros:
 
-- `src/cod/000000.c:613: cannot combine with previous 'char' declaration specifier`
+- `src/cod/000000.c:619: cannot combine with previous 'char' declaration specifier`
 
 Not classified:
 

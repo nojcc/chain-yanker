@@ -17,11 +17,11 @@ The VU0 math functions do the real calculations, the pad, memory card, thread an
 | sde | 22 | 19 | 3 | 0 |
 | graphics | 18 | 9 | 9 | 0 |
 | pad | 11 | 11 | 0 | 0 |
-| files | 11 | 3 | 6 | 2 |
-| sif | 13 | 1 | 11 | 1 |
+| files | 11 | 6 | 4 | 1 |
+| sif | 13 | 5 | 8 | 0 |
 | kernel | 19 | 11 | 8 | 0 |
 | memcard | 17 | 0 | 0 | 17 |
-| **Total** | **217** | **90** | **107** | **20** |
+| **Total** | **217** | **97** | **102** | **18** |
 <!-- end summary -->
 
 - **Confirmed**: a header in the decompilation declares the function, and the stand-in's signature is the same.
