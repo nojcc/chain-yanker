@@ -42,6 +42,9 @@ OUTSIDE = ("SDL3/", "sanitizer/", "sys/")
 # Libraries whose names only mean something in this game. Sony's are the console's.
 OWN = {"game", "sound-test", "cri", *CAPCOM}
 
+# Words that the decompilation also uses as a name. `Vector` is its template for the standard library's std::vector.
+ORDINARY = {"Vector"}
+
 
 def game_names(decomp):
     """Return the names and the addresses of the game's own functions and types."""
@@ -53,7 +56,7 @@ def game_names(decomp):
         for match in TYPE.finditer(path.read_text(errors="replace")):
             names.add(match[1] or match[2])
     # Shorter ones are also ordinary words and letters.
-    names = {name for name in names if len(name) >= 4}
+    names = {name for name in names if len(name) >= 4} - ORDINARY
     symbols = (decomp / "config/symbol_addrs.txt").read_text()
     addresses = {int(a, 16) for a in re.findall(r"=\s*0x([0-9A-Fa-f]+)\s*;", symbols)} | set(views["addr"])
     return names, addresses

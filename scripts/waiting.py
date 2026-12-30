@@ -97,6 +97,9 @@ def make_document(parts, functions):
     for title, also, needed in parts:
         size = sum(functions[name][0] for name, _ in needed)
         lines.append(f"## {title}\n")
+        if not needed:
+            lines.append(f"Nothing of its own. It needs: {'; '.join(also)}.\n")
+            continue
         line = f"{len(needed)} function{'s' * (len(needed) != 1)}, {size:,} bytes."
         if also:
             line += f" It also needs: {'; '.join(also)}."

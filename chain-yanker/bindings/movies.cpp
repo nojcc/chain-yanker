@@ -430,7 +430,7 @@ int func_00345B88(void* a0) {
     return movie && movie->isPaused;
 }
 
-int mwPlyGetStat(MwsfHn* a0) {
+int mwPlyGetStat(MwsfdHn* a0) {
     const Movie* movie = Find(a0);
     return movie ? movie->status : kStopped;
 }

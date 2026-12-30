@@ -80,10 +80,9 @@ NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them sw
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
 /* The startup and the main loop. The decompilation has no C for these yet */
-STOPS(func_0030AC40, (void))                /* the main loop, and what comes before its first frame */
-WAITS(int, func_001FF858, (void* table))    /* loads the list of files */
-STOPS(func_00201290, (struct cDvd * queue)) /* starts the next file in the queue */
-WAITS(float, func_0030F518, (void))         /* a random number from 0 to 1 */
+STOPS(func_0030AC40, (void))             /* the main loop, and what comes before its first frame */
+WAITS(int, func_001FF858, (void* table)) /* loads the list of files */
+WAITS(float, func_0030F518, (void))      /* a random number from 0 to 1 */
 
 /* Fades. The decompilation has no C for these yet */
 NOTHING(func_003077B0, (void* fade)) /* sets a fade up */
@@ -101,24 +100,14 @@ STOPS(func_002B5028, (int initialize, int priority))        /* fills the lists o
 WAITS(int, func_002D3C78, (void* track, const char** clip)) /* starts a movie */
 NOTHING(func_002B4A50, (void* movies))                      /* goes on with every movie */
 
-/* Music. The decompilation has no C for these yet */
-NOTHING(func_002CAF28, (struct cSnd * sound))   /* makes sounds quieter under a menu */
-NOTHING(cSnd_BgmControl, (struct cSnd * sound)) /* goes on with every piece of music */
-
 /* Sound effects. The decompilation has no C for these yet */
-WAITS(int, cSndMemHeap_Alloc, (void* heap, int size)) /* takes a part of the sound processor's memory */
-STOPS(func_002CABE8, (struct cSnd * sound))           /* loads the room's bank */
-WAITS(int, cSndSeVoice_Setup,
-      (void* voice, short bank, short number, int flags, int delay)) /* chooses the effect that plays */
+STOPS(func_002CABE8, (struct cSnd * sound)) /* loads the room's bank */
 WAITS(int, func_003781F8,
       (short distance, const void* effect, unsigned short* volume)) /* finds how loud an effect is from there */
 WAITS(int, func_00378398,
       (short distance, const void* effect, unsigned short* value)) /* finds its other value for a distance */
 
 /* The layouts, which show pictures such as the title's. The decompilation has no C for these yet */
-WAITS(void*, cIDBase_getIDWork, (void* layout, int id))                        /* finds an entry by its number */
-WAITS(int, func_002ACF30, (void* layouts, void* entries, int tag, int number)) /* gives entries back */
-NOTHING(cIDBase_transTex, (void* layout, void* draw, void* entry))             /* draws an entry's picture */
 NOTHING(func_002ABDC0, (void* layout, void* entry)) /* goes through the parts of an entry's texture */
 WAITS(int, func_002AC6E0, (void* layout, float part, float* x, float* y, void* entry)) /* follows a curved path */
 WAITS(int, func_002AC878, (void* layout, float part, float* x, float* y, void* entry)) /* follows a straight one */
@@ -130,27 +119,26 @@ WAITS(float, capVu0Atan2, (float y, float x)) /* the angle of a direction */
 WAITS(float, Adjust_theta, (float angle))     /* brings an angle into a half turn either way */
 
 /* Going from room to room. The decompilation has no C for these yet */
-STOPS(func_002A5EC0, (struct cGame * game)) /* starts a room */
-STOPS(func_002A67D0, (struct cGame * game)) /* leaves one */
-STOPS(func_002000F8, (void* door))          /* waits for the dark, and then leaves the room */
+STOPS(func_002000F8, (void* door)) /* waits for the dark, and then leaves the room */
 
 /* The rooms' own code. It's in modules on the disc, and the port never runs the code in them */
 STOPS(func_002BE838, (void* modules, char* path, int slot)) /* loads a module, which adds its functions to the room */
 
 /* The scenery. The decompilation has no C for these yet */
 NOTHING(func_0031D3D0, (const void* record, int mesh, int index, unsigned char isPacked)) /* makes one part */
-NOTHING(ObjTrans, (void))                                                                 /* draws every object */
 STOPS(func_001501D0, (void* bone, int flags))                        /* works out where a part of a model is */
 STOPS(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes two matrices */
 STOPS(MtxInverse, (float* to, float* from))                          /* turns a matrix around */
-STOPS(Adjust_theta_vec, (float* angles))                          /* brings three angles into a half turn either way */
-NOTHING(func_00155358, (void* node, void* packets, int unused))   /* fills in the packets of a mesh */
-NOTHING(func_00154A90, (void* node, void* packets, int unused))   /* the same for one that bends */
-NOTHING(func_00153B00, (void* model, void* node))                 /* sets how a mesh is drawn */
-NOTHING(func_0014B810, (void* model, void* node, short priority)) /* queues it */
+STOPS(Adjust_theta_vec, (float* angles))                        /* brings three angles into a half turn either way */
+NOTHING(func_00155358, (void* node, void* packets, int unused)) /* fills in the packets of a mesh */
+NOTHING(func_00154A90, (void* node, void* packets, int unused)) /* the same for one that bends */
+NOTHING(func_00153B00, (void* model, void* node))               /* sets how a mesh is drawn */
 NOTHING(func_0014D0E8, (void* model)) /* makes the packet that goes ahead of a model's meshes */
 NOTHING(func_00148690, (void* node, int priority, int textures, int mode)) /* chooses a mesh's textures */
 WAITS(int, func_00148D30, (void* node, int priority))                      /* does that for a mesh that shines */
+
+/* The graphics chip's packets. The port draws without them, so nothing is missing */
+NOTHING(func_0014B810, (void* model, void* node, short priority)) /* queues the packet of a mesh */
 
 /* The camera and the light. The decompilation has no C for these yet */
 NOTHING(cCamera_update, (void* camera))                          /* makes the camera's matrices */
@@ -159,13 +147,14 @@ NOTHING(cWorldLight_Light_curent_set, (void* light, int number)) /* chooses one 
 NOTHING(cWorldLight_Move, (void* light))                         /* goes on with the light and the fog */
 
 /* The player's model, and what he does. The decompilation has no C for these yet */
-WAITS(int, func_00107F58, (void* player)) /* makes him */
-NOTHING(func_00108AB0, (void* player))    /* goes on with him for a frame */
-NOTHING(func_0031C5C0, (void))            /* puts him at the place where the room starts */
-WAITS(int, cModel_setupModel,
-      (void* model, char* script, char* textures, void* arena, int isPacked))  /* makes a model with bones */
-WAITS(int, func_00149C20, (struct cModel * model, const void* mesh))           /* makes the bones */
+WAITS(int, func_00107F58, (void* player))                            /* makes him */
+WAITS(int, func_00149C20, (struct cModel * model, const void* mesh)) /* makes the bones */
+WAITS(int, func_0014C328, (struct cModel * model))                   /* lists the bones of each mesh */
+WAITS(int, func_0014BFE0, (struct cModel * model))                   /* the same for a model whose meshes bend */
 NOTHING(cModel_Tag_set_rate, (struct cModel * model, int priority, int isFar)) /* queues its meshes */
+
+/* What the player does in a frame. The decompilation has C for it, which needs his moves, attacks and damage */
+NOTHING(func_00108AB0, (void* player)) /* goes on with him for a frame */
 
 /* The floor and the walls. The decompilation has no C for these yet */
 WAITS(int, ChkLine,

@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 390 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 379 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -44,7 +44,6 @@ The decompilation has no C for these yet.
 |---|---|
 | `func_0030AC40` | The main loop, and what comes before its first frame |
 | `func_001FF858` | Loads the list of files |
-| `func_00201290` | Starts the next file in the queue |
 | `func_0030F518` | A random number from 0 to 1 |
 
 ## Fades
@@ -77,24 +76,13 @@ The decompilation has no C for these yet.
 | `func_002D3C78` | Starts a movie |
 | `func_002B4A50` | Goes on with every movie |
 
-## Music
-
-The decompilation has no C for these yet.
-
-| Function | In the game |
-|---|---|
-| `func_002CAF28` | Makes sounds quieter under a menu |
-| `cSnd_BgmControl` | Goes on with every piece of music |
-
 ## Sound effects
 
 The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `cSndMemHeap_Alloc` | Takes a part of the sound processor's memory |
 | `func_002CABE8` | Loads the room's bank |
-| `cSndSeVoice_Setup` | Chooses the effect that plays |
 | `func_003781F8` | Finds how loud an effect is from there |
 | `func_00378398` | Finds its other value for a distance |
 
@@ -104,9 +92,6 @@ The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `cIDBase_getIDWork` | Finds an entry by its number |
-| `func_002ACF30` | Gives entries back |
-| `cIDBase_transTex` | Draws an entry's picture |
 | `func_002ABDC0` | Goes through the parts of an entry's texture |
 | `func_002AC6E0` | Follows a curved path |
 | `func_002AC878` | Follows a straight one |
@@ -128,8 +113,6 @@ The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `func_002A5EC0` | Starts a room |
-| `func_002A67D0` | Leaves one |
 | `func_002000F8` | Waits for the dark, and then leaves the room |
 
 ## The rooms' own code
@@ -147,7 +130,6 @@ The decompilation has no C for these yet.
 | Function | In the game |
 |---|---|
 | `func_0031D3D0` | Makes one part |
-| `ObjTrans` | Draws every object |
 | `func_001501D0` | Works out where a part of a model is |
 | `func_00156D70` | Mixes two matrices |
 | `MtxInverse` | Turns a matrix around |
@@ -155,10 +137,17 @@ The decompilation has no C for these yet.
 | `func_00155358` | Fills in the packets of a mesh |
 | `func_00154A90` | The same for one that bends |
 | `func_00153B00` | Sets how a mesh is drawn |
-| `func_0014B810` | Queues it |
 | `func_0014D0E8` | Makes the packet that goes ahead of a model's meshes |
 | `func_00148690` | Chooses a mesh's textures |
 | `func_00148D30` | Does that for a mesh that shines |
+
+## The graphics chip's packets
+
+The port draws without them, so nothing is missing.
+
+| Function | In the game |
+|---|---|
+| `func_0014B810` | Queues the packet of a mesh |
 
 ## The camera and the light
 
@@ -178,11 +167,18 @@ The decompilation has no C for these yet.
 | Function | In the game |
 |---|---|
 | `func_00107F58` | Makes him |
-| `func_00108AB0` | Goes on with him for a frame |
-| `func_0031C5C0` | Puts him at the place where the room starts |
-| `cModel_setupModel` | Makes a model with bones |
 | `func_00149C20` | Makes the bones |
+| `func_0014C328` | Lists the bones of each mesh |
+| `func_0014BFE0` | The same for a model whose meshes bend |
 | `cModel_Tag_set_rate` | Queues its meshes |
+
+## What the player does in a frame
+
+The decompilation has C for it, which needs his moves, attacks and damage.
+
+| Function | In the game |
+|---|---|
+| `func_00108AB0` | Goes on with him for a frame |
 
 ## The floor and the walls
 

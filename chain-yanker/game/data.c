@@ -83,7 +83,7 @@ static int AreObjects(const int* object) {
 }
 
 /* Whether it's a table of rooms that has the title screen's. */
-static int AreRooms(const RoomRecord* record) {
+static int AreRooms(const cRoomSaveRow* record) {
     int i, hasTitle = 0;
     for (i = 0; i < ROOM_COUNT && record[i].room != NO_ROOM; i++) {
         hasTitle = hasTitle || record[i].room == ROOM_TITLE;

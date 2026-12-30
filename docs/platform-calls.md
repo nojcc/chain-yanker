@@ -474,7 +474,7 @@ ADX functions play and stream sound and read files from AFS archives. The `mwPly
 | `mwPlyStartAfsLp` | 0x00347BC0 | 1 | 0 | needed |
 | `func_003481D8` (not identified, from mwsfdsst.c) | 0x003481D8 | 1 | 0 | needed |
 | `Forward349988_349960` (not identified) | 0x00349960 | 1 | 0 | needed |
-| `func_0032A6D0` (not identified) | 0x0032A6D0 | 0 | 23 | **excluded** |
+| `ADXT_SetOutPan` | 0x0032A6D0 | 0 | 23 | **excluded** |
 | `AIXP_SetTrackVol` | 0x0032EC78 | 0 | 18 | **excluded** |
 | `GuardedCall_00329FD0_329F98` (not identified) | 0x00329F98 | 0 | 11 | **excluded** |
 | `func_0032DCD0` (not identified) | 0x0032DCD0 | 0 | 10 | **excluded** |
@@ -484,7 +484,7 @@ ADX functions play and stream sound and read files from AFS archives. The `mwPly
 | `func_0032B300` (not identified) | 0x0032B300 | 0 | 6 | **excluded** |
 | `func_0032A160` (not identified) | 0x0032A160 | 0 | 5 | **excluded** |
 | `func_0032A4A8` (not identified) | 0x0032A4A8 | 0 | 4 | **excluded** |
-| `func_0032A5B8` (not identified) | 0x0032A5B8 | 0 | 4 | **excluded** |
+| `ADXT_GetNumChan` | 0x0032A5B8 | 0 | 4 | **excluded** |
 | `func_0032A648` (not identified) | 0x0032A648 | 0 | 4 | **excluded** |
 | `func_0032B0B0` (not identified) | 0x0032B0B0 | 0 | 4 | **excluded** |
 | `func_0032DC58` (not identified) | 0x0032DC58 | 0 | 4 | **excluded** |
@@ -621,7 +621,7 @@ Calls to a platform function from a different library in the boot ELF, including
 |---|---:|---:|---:|
 | `sceCdSync` | 0x00398DA0 | 12 | yes |
 | `sceCdRead` | 0x00399728 | 2 | yes |
-| `func_003999D0` (not identified) | 0x003999D0 | 2 | no |
+| `sceCdGetError` | 0x003999D0 | 2 | no |
 | `sceOpen` | 0x003B4220 | 2 | yes |
 | `sceClose` | 0x003B44B0 | 2 | no |
 | `sceRead` | 0x003B4868 | 2 | no |
@@ -630,7 +630,7 @@ Calls to a platform function from a different library in the boot ELF, including
 | `sceCdBreak` | 0x00399B20 | 1 | no |
 | `sceLseek` | 0x003B4628 | 1 | no |
 | `sceIoctl` | 0x003B4D98 | 1 | no |
-| `func_003B56A0` (not identified) | 0x003B56A0 | 1 | no |
+| `sceLseek64` | 0x003B56A0 | 1 | no |
 
 ### IOP RPC (SIF) and IOP modules
 
@@ -729,7 +729,7 @@ Calls to a platform function from a different library in the boot ELF, including
 | Name | Address | Calls from other libraries | Game calls it too |
 |---|---:|---:|---:|
 | `ADXT_Stop` | 0x00329EA8 | 2 | no |
-| `func_0032A6D0` (not identified) | 0x0032A6D0 | 2 | no |
+| `ADXT_SetOutPan` | 0x0032A6D0 | 2 | no |
 | `ADXT_SetReloadTime` | 0x0032ABE8 | 2 | no |
 | `func_0032B300` (not identified) | 0x0032B300 | 2 | no |
 | `ADXT_SetOutputMono` | 0x0032BA30 | 2 | yes |

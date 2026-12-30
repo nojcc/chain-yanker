@@ -5,8 +5,9 @@
 
 PS2_BEGIN_DECLS
 
+typedef struct AdxDvdCfg AdxDvdCfg;
 typedef struct AdxmInitArg AdxmInitArg;
-typedef struct MwsfHn MwsfHn;
+typedef struct MwsfdHn MwsfdHn;
 
 PS2_UNCONFIRMED int func_00322A68(int a0, int a1, int a2, void* a3);
 PS2_UNCONFIRMED int func_00322AF8(int a0, const char* a1, void* a2, void* a3);
@@ -30,7 +31,7 @@ PS2_UNCONFIRMED void func_00326020(int v);
 PS2_UNCONFIRMED void Obj3260_Tramp_00336E88_D148(int a0, int a1);
 PS2_UNCONFIRMED void Obj3260_Tramp_00337C00_D1F0(void);
 PS2_UNCONFIRMED void Obj3260_Tramp_00337C88_D208(void);
-PS2_UNCONFIRMED void ADXPS2_SetupDvdFs(void* p);
+void ADXPS2_SetupDvdFs(AdxDvdCfg* cfg);
 PS2_UNCONFIRMED int ADXPS2_LoadFcacheDvd(void* p);
 PS2_UNCONFIRMED void Obj3290_SetGlobal_D003D1400(int a0);
 PS2_UNCONFIRMED void Obj3290_Tramp_003313F0_9278(int a0);
@@ -55,12 +56,12 @@ PS2_UNCONFIRMED int Forward345EE0_345EC8(void* a0, int a1, int a2, int a3);
 PS2_UNCONFIRMED void func_00345F48(void* mw, int sw);
 PS2_UNCONFIRMED void mwPlyStartAfs(void* a0, int a1, int a2);
 PS2_UNCONFIRMED int Forward325F20_3466A8(void* a0, int a1, int a2, int a3);
-int mwPlyGetStat(MwsfHn* mw);
+int mwPlyGetStat(MwsfdHn* mw);
 PS2_UNCONFIRMED void mwPlySetOutVol(void* a0, int a1);
 PS2_UNCONFIRMED void mwPlySetTimerCh(int condition);
 PS2_UNCONFIRMED int Forward347218_3471F0(void* a0, int a1, int a2);
 PS2_UNCONFIRMED int mwPlyFxSetLumiPrm(void* h, int a, int b, int c);
-void mwPlyStartAfsLp(MwsfHn* mw, int a1, int a2);
+void mwPlyStartAfsLp(MwsfdHn* mw, int a1, int a2);
 PS2_UNCONFIRMED int func_003481D8(void);
 PS2_UNCONFIRMED void func_003498E8(void* h, void* a1, void* a2);
 PS2_UNCONFIRMED int Forward349988_349960(void* a0, void* a1, void* a2, int a3);

@@ -2,8 +2,8 @@
 
 #include <stddef.h>
 
-int sceCdSearchFile(void* a0, const char* a1) {
-    STAND_IN(sceCdSearchFile, ARG(a0), ARG(a1));
+int sceCdSearchFile(sceCdlFILE* fp, const char* name) {
+    STAND_IN(sceCdSearchFile, ARG(fp), ARG(name));
     return 0;
 }
 
@@ -22,7 +22,7 @@ int sceCdDiskReady(int mode) {
     return 2;
 }
 
-int sceCdRead(unsigned int lbn, unsigned int sectors, void* buf, void* mode) {
+int sceCdRead(unsigned int lbn, unsigned int sectors, void* buf, sceCdRMode* mode) {
     STAND_IN(sceCdRead, ARG(lbn), ARG(sectors), ARG(buf), ARG(mode));
     return 0;
 }

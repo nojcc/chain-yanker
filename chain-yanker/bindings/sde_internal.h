@@ -6,6 +6,7 @@
 #include "bindings/sde.h"
 #include "bindings/sound_driver.h"
 #include "bindings/system.h"
+#include "godhand/SndEntry.h"
 #include "godhand/seqNode.h"
 
 extern SoundVoiceStatus D_0076B1C0[SOUND_VOICE_NUM];
@@ -18,20 +19,12 @@ int func_00378398(short distance, const void* ref, unsigned short* out);
 /* Gives the I/O processor a command: 2 for the orders, and 3 for a bank. */
 int func_003758E8(int command);
 
-struct SeqCmd* SeqCmd_findStartByMask(unsigned char mask, int owner);
-short SdeVregRndPchGet(SeqRange* range);
 int func_00378180(short angle, void* out);
-void InitSoundBlock_374D98(short a0, short a1, short* a2);
 void func_00386D48(void);
 void func_00377ED0(void);
 void func_0037C930(void);
 void func_0037CA98(void);
 void func_0037CAE0(void);
 void SdeVoiceOrderMake(void);
-char* func_0037D170(void);
-char* func_0037D220(unsigned char mask, short id);
-void* func_0037D060(int id);
-void* func_0037D100(unsigned short number);
-char* SdeVmngOpenNml(void* req);
 
 #endif

@@ -24,7 +24,7 @@ def run(header, source, decomp_headers=(), decomp_sources=(), names=("f",), symb
     def collect(texts):
         found = {}
         for d in (d for text in texts for d in si.declarations(text)):
-            found.setdefault(d.name, []).append(d.signature)
+            found.setdefault(d.name, []).append(d)
         return found
 
     return si.check(needed, symbols or {}, [HEADER.format(header)], [source],
@@ -67,6 +67,12 @@ class CheckTest(unittest.TestCase):
     def test_header_mismatch(self):
         problems, _, _ = run("int f(short a);", "int f(short a) {", ["int f(int x);"])
         self.assertEqual(len(problems), 1)
+
+    def test_declared_only_by_the_decompilation(self):
+        problems, _, rows = run("", "int f(int a) {", ["int f(int x);"])
+        self.assertEqual(problems, [])
+        self.assertEqual((rows[0]["confirmed"], rows[0]["signature"]), ("yes", "int f(int x)"))
+        self.assertTrue(run("", "int f(int a) {", [], ["int f(int a) {"])[0])
 
     def test_missing_and_duplicate(self):
         self.assertTrue(run("int f(void);", "", ["int f(void);"])[0])

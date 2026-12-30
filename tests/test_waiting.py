@@ -60,6 +60,8 @@ class WaitingTest(unittest.TestCase):
         self.assertIn("for 3 functions, 1,032 bytes,", document)
         self.assertIn("2 functions, 1,024 bytes.\n", document)
         self.assertIn("It also needs: Boats.", document)
+        self.assertIn("## Oars\n\nNothing of its own. It needs: Boats.\n",
+                      wt.make_document(wt.read_parts(LIST + "\n[Oars] also Boats\n"), FUNCTIONS))
         self.assertIn("| `Boat_Row` | 1,000 | Rows a boat |", document)
 
 

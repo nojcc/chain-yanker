@@ -240,8 +240,8 @@ void Obj3260_Tramp_00337C88_D208(void) {
     STAND_IN(Obj3260_Tramp_00337C88_D208);
 }
 
-void ADXPS2_SetupDvdFs(void* p) {
-    STAND_IN(ADXPS2_SetupDvdFs, ARG(p));
+void ADXPS2_SetupDvdFs(AdxDvdCfg* cfg) {
+    STAND_IN(ADXPS2_SetupDvdFs, ARG(cfg));
 }
 
 int ADXPS2_LoadFcacheDvd(void* p) {
@@ -298,7 +298,7 @@ int mwPlyFxSetLumiPrm(void* h, int a, int b, int c) {
     return 0;
 }
 
-void mwPlyStartAfsLp(MwsfHn* mw, int a1, int a2) {
+void mwPlyStartAfsLp(MwsfdHn* mw, int a1, int a2) {
     STAND_IN(mwPlyStartAfsLp, ARG(mw), ARG(a1), ARG(a2));
 }
 

@@ -49,7 +49,7 @@ static int NewThread(void (*entry)(Pointer<int>), int priority, int* arg) {
     param.stackSize = 0x1000;
     param.stack = AddressOf(Make<char>(0x1000));
     param.initPriority = priority;
-    const int tid = CreateThread(&param);
+    const int tid = CreateThread(reinterpret_cast<ThreadParam*>(&param));
     StartThread(tid, arg);
     return tid;
 }
@@ -77,8 +77,9 @@ static void TestKernel() {
     }
     Ps2SemaParam param = {};
     param.maxCount = 1;
-    sSema = CreateSema(&param);
-    const int gate = CreateSema(&param);
+    auto* const wanted = reinterpret_cast<SemaParam*>(&param);
+    sSema = CreateSema(wanted);
+    const int gate = CreateSema(wanted);
     CHECK(sSema >= 0 && gate >= 0 && gate != sSema);
 
     // The main thread has the highest priority, so the others only run when it

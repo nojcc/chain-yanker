@@ -1,21 +1,30 @@
 file,functions,bytes,causes
-src/cod/000000.c,350,6820,redeclared typedef-keyword
+src/cod/000000.c,340,6524,typedef-keyword
 src/cod/001004c8.c,45,2248,builtin
 src/cod/00104010.cc,1,8700,typedef-keyword
-src/cod/00124ec0.c,1,156,typedef-keyword
 src/cod/0012bfb8.c,6,452,builtin
 src/cod/001337e0.c,1,48,builtin
 src/cod/001339c0.c,1,48,builtin
+src/cod/00137670.c,1,372,mips-vu0
 src/cod/00139c58.c,5,240,builtin
 src/cod/0013cfb0.c,6,272,builtin
+src/cod/00159ad0.c,1,716,mips-fpu
 src/cod/001e3d78.c,6,488,builtin
 src/cod/001faa18.c,10,520,builtin
+src/cod/001fb1c0.c,1,276,mips-fpu
+src/cod/001fb330.c,1,424,mips-fpu
 src/cod/00241eb0.c,1,1236,redeclared
 src/cod/00271410.c,1,160,builtin
+src/cod/00283c70.cc,1,488,other
 src/cod/0028b148.c,10,476,builtin
 src/cod/0028cdd0.c,1,160,builtin
+src/cod/002a4fd8.c,1,784,layout
+src/cod/002df950.cc,1,4452,other
 src/cod/002e0d60.c,1,60,builtin
+src/cod/002e0de8.c,1,304,builtin
+src/cod/0030abd8.c,1,96,mips-vu0
 src/cod/0031de10.c,1,96,mips-asm
+src/cod/0031f508.cc,1,1224,other
 src/cod/0031fb98.cc,1,52,size-type
 src/cod/0031fbd0.cc,1,52,size-type
 src/cod/0031fc08.cc,1,52,size-type
@@ -33,16 +42,20 @@ src/cod/0031fe70.cc,1,52,size-type
 src/cod/0031fea8.cc,1,52,size-type
 src/cod/0031fee0.cc,1,52,size-type
 src/cod/0031ff18.cc,1,52,size-type
+src/cod/00320440.c,3,728,builtin
+src/cod/003209d0.c,1,124,builtin
+src/cod/00320e18.c,1,476,other
+src/cod/00320ff8.c,1,484,other
+src/cod/00321240.cc,4,484,other
+src/cod/00321500.cc,3,692,other
+src/cod/00323780.c,11,2016,redeclared
 src/cod/00325468.c,9,1208,builtin
 src/cod/003260.c,35,1480,builtin
 src/cod/00326050.c,1,120,builtin
 src/cod/00326b98.c,3,824,incomplete-array
 src/cod/00332ba8.c,6,320,incomplete-array
 src/cod/0033b6e8.c,1,168,builtin
-src/cod/0033bc48.c,1,196,incomplete-array
 src/cod/00348be0.c,1,148,builtin
-src/cod/003749d8.c,13,2236,redeclared
-src/cod/00375ef8.c,12,1536,redeclared
 src/cod/00376e38.c,5,692,redeclared
 src/cod/003874c0.cc,1,228,long-overload
 src/cod/003875a8.cc,1,104,long-overload
@@ -90,7 +103,7 @@ src/cod/003892e0.cc,1,180,long-overload
 src/cod/00389400.cc,1,52,long-overload
 src/cod/00389438.cc,1,56,long-overload
 src/cod/00389490.cc,1,184,long-overload
-src/cod/00389548.cc,1,104,long-overload
+src/cod/00389548.cc,1,104,long-overload typedef-keyword
 src/cod/003895b0.cc,1,352,long-overload
 src/cod/00389710.cc,1,96,long-overload
 src/cod/00389880.cc,1,220,long-overload
@@ -174,9 +187,13 @@ src/cod/003b1fa8.c,1,128,builtin
 src/cod/003b3f08.c,1,68,mips-asm
 src/cod/003b4220.c,1,656,builtin
 src/cod/003b66c0.c,8,128,mips-syscall
+src/cod/003b6e78.c,1,692,mips-asm
 src/cod/003b7fe0.c,1,1772,mips-asm
 src/cod/003b8820.c,1,1640,mips-asm
 src/cod/003b8e88.c,1,1488,mips-asm
 src/cod/003b9458.c,1,1344,mips-asm
+src/cod/003bb4f0.cc,1,1164,size-type typedef-keyword
+src/cod/003bba10.cc,1,1200,size-type typedef-keyword
 src/cod/enemy/cEmWrap.c,19,1520,redeclared
+src/cod/physics/Cloth.c,1,432,mips-vu0
 src/cod/sound/cSnd.c,18,2908,redeclared

@@ -7,14 +7,16 @@ Matched C and C++ that compiles with 4-byte pointers:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 1,936,720 / 2,002,312 (96.72%) | 8,800 / 9,548 (92.17%) | 3,957 / 4,138 (95.63%) |
-| - of which C++, which the port can't build yet | 64,624 / 2,002,312 (3.23%) | 51 / 9,548 (0.53%) | 47 / 4,138 (1.14%) |
-| - of which calls a function that isn't declared | 454,560 / 2,002,312 (22.70%) | 2,858 / 9,548 (29.93%) | 625 / 4,138 (15.10%) |
-| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,355,216 / 2,002,312 (67.68%) | 7,346 / 9,548 (76.94%) | 3,272 / 4,138 (79.07%) |
+| **Compiles** | 2,119,796 / 2,198,596 (96.42%) | 9,048 / 9,797 (92.35%) | 4,163 / 4,361 (95.46%) |
+| - of which C++, which the port can't build yet | 107,576 / 2,198,596 (4.89%) | 78 / 9,797 (0.80%) | 77 / 4,361 (1.77%) |
+| - of which calls a function that isn't declared | 394,952 / 2,198,596 (17.96%) | 2,727 / 9,797 (27.84%) | 542 / 4,361 (12.43%) |
+| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,450,948 / 2,198,596 (65.99%) | 7,525 / 9,797 (76.81%) | 3,412 / 4,361 (78.24%) |
 
-Left out of the port, and of these numbers: 164 matched functions (45,092 bytes) of the sound test menu.
+Left out of the port, and of these numbers: 168 matched functions (49,212 bytes) of the sound test menu.
 
-Decompilation commit `193716ae1b80`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
+Macros without a replacement: `FPU_CVT_S_W`, `FPU_INC_IF_NE_S`, `FPU_TO_INT`, `VU0_RESET`, `VU0_VADD_XYZ_IP_TO`.
+
+Decompilation commit `a971489d771d`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
 <!-- end result -->
 
 ## What the numbers mean
@@ -47,28 +49,28 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 ## Why files fail
 
 <!-- begin causes -->
-181 files don't compile. They hold 748 matched functions (65,592 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+198 files don't compile. They hold 749 matched functions (78,800 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
-| **Old GCC 2.95/SN dialect (C and C++)** | 42 | 595 | 40,044 | 40 | 39,804 |
-| Compiler built-ins that no longer exist | 28 | 158 | 11,800 | 26 | 11,560 |
-| Conflicting declarations of the same name | 8 | 424 | 17,884 | 7 | 11,064 |
-| Arrays of a struct that isn't defined yet | 3 | 10 | 1,340 | 3 | 1,340 |
-| Type names redefined through macros | 4 | 353 | 15,840 | 3 | 9,020 |
-| **MIPS-only code** | 10 | 24 | 7,248 | 10 | 7,248 |
-| Inline assembly: VU0 macro mode | 0 | 0 | 0 | 0 | 0 |
-| Inline assembly: FPU instructions and `f` constraints | 0 | 0 | 0 | 0 | 0 |
+| **Old GCC 2.95/SN dialect (C and C++)** | 45 | 577 | 41,264 | 40 | 38,556 |
+| Compiler built-ins that no longer exist | 31 | 163 | 12,956 | 29 | 12,716 |
+| Conflicting declarations of the same name | 6 | 60 | 9,308 | 6 | 9,308 |
+| Arrays of a struct that isn't defined yet | 2 | 9 | 1,144 | 2 | 1,144 |
+| Type names redefined through macros | 6 | 345 | 17,856 | 3 | 15,388 |
+| **MIPS-only code** | 17 | 31 | 10,256 | 17 | 10,256 |
+| Inline assembly: VU0 macro mode | 3 | 3 | 900 | 3 | 900 |
+| Inline assembly: FPU instructions and `f` constraints | 3 | 3 | 1,416 | 3 | 1,416 |
 | Inline assembly: MMI (128-bit integer) | 0 | 0 | 0 | 0 | 0 |
 | Inline assembly: EE kernel system calls | 3 | 16 | 684 | 3 | 684 |
-| Inline assembly: other MIPS instructions and registers | 7 | 8 | 6,564 | 7 | 6,564 |
+| Inline assembly: other MIPS instructions and registers | 8 | 9 | 7,256 | 8 | 7,256 |
 | 128-bit vector types | 0 | 0 | 0 | 0 | 0 |
-| **Assumptions about the size of types** | 131 | 131 | 18,540 | 129 | 18,300 |
-| Structs with another layout than the original's | 0 | 0 | 0 | 0 | 0 |
-| Functions for both `long` and `long long`, which are the same type in the port | 114 | 114 | 17,656 | 112 | 17,416 |
-| `size_t` assumed to be `unsigned int` | 17 | 17 | 884 | 17 | 884 |
+| **Assumptions about the size of types** | 134 | 134 | 21,688 | 129 | 18,980 |
+| Structs with another layout than the original's | 1 | 1 | 784 | 1 | 784 |
+| Functions for both `long` and `long long`, which are the same type in the port | 114 | 114 | 17,656 | 111 | 17,312 |
+| `size_t` assumed to be `unsigned int` | 19 | 19 | 3,248 | 17 | 884 |
 | **PS2 SDK and middleware headers** | 0 | 0 | 0 | 0 | 0 |
-| **Anything else** | 0 | 0 | 0 | 0 | 0 |
+| **Anything else** | 7 | 12 | 8,300 | 7 | 8,300 |
 <!-- end causes -->
 
 [compile-failures.csv](compile-failures.csv) lists every file that fails, with its causes. An error can hide another, so a file may have causes that aren't listed.
@@ -82,6 +84,14 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 ### Examples
 
 <!-- begin examples -->
+Inline assembly: VU0 macro mode:
+
+- `src/cod/00137670.c:42: implicit declaration of function 'VU0_VADD_XYZ_IP_TO' [-Wimplicit-function-declaration]`
+
+Inline assembly: FPU instructions and `f` constraints:
+
+- `src/cod/00159ad0.c:25: implicit declaration of function 'FPU_CVT_S_W' [-Wimplicit-function-declaration]`
+
 Inline assembly: EE kernel system calls:
 
 - `src/cod/00396560.c:7: unknown register name '$2' in asm`
@@ -89,7 +99,11 @@ Inline assembly: EE kernel system calls:
 Inline assembly: other MIPS instructions and registers:
 
 - `src/cod/0031de10.c:27: invalid output constraint '=l' in asm`
-- `src/cod/00397780.c:18: unknown register name '$28' in asm`
+- `src/cod/00397780.c:17: unknown register name '$28' in asm`
+
+Structs with another layout than the original's:
+
+- `include/godhand/cFontPkt.h:34: 'FontUploadPkt_size_check' declared as an array with a negative size`
 
 Functions for both `long` and `long long`, which are the same type in the port:
 
@@ -97,24 +111,31 @@ Functions for both `long` and `long long`, which are the same type in the port:
 
 `size_t` assumed to be `unsigned int`:
 
-- `src/cod/0031fb98.cc:31: 'operator new' takes type size_t ('unsigned long') as first parameter`
+- `src/cod/0031fb98.cc:12: 'operator new' takes type size_t ('unsigned long') as first parameter`
 
 Compiler built-ins that no longer exist:
 
-- `src/cod/001004c8.c:540: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
+- `src/cod/001004c8.c:533: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
+- `src/cod/00320440.c:60: __builtin_setjmp is not supported for the current target`
 - `src/cod/0038adc8.cc:1218: use of undeclared identifier '__builtin_next_arg'; did you mean '__builtin_carg'?`
 
 Conflicting declarations of the same name:
 
-- `src/cod/000000.c:2005: conflicting types for 'func_003A52F0'`
-- `src/cod/00241eb0.c:34: redefinition of 'self' with a different type: 'char *' vs 'cEm00 *' (aka 'struct cEm00 *')`
-- `src/cod/003984d8.c:110: redeclaration of 'D_003F8674' with a different type: 'volatile int' vs 'int'`
+- `src/cod/00241eb0.c:31: redefinition of 'self' with a different type: 'char *' vs 'cEm00 *' (aka 'struct cEm00 *')`
+- `src/cod/00323780.c:10: conflicting types for 'MWSFSVM_Error'`
+- `src/cod/003984d8.c:108: redeclaration of 'D_003F8674' with a different type: 'volatile int' vs 'int'`
 
 Arrays of a struct that isn't defined yet:
 
-- `src/cod/00326b98.c:3: array has incomplete element type 'struct SJXE'`
+- `src/cod/00326b98.c:4: array has incomplete element type 'struct SJXE'`
 
 Type names redefined through macros:
 
-- `src/cod/000000.c:603: cannot combine with previous 'char' declaration specifier`
+- `src/cod/000000.c:613: cannot combine with previous 'char' declaration specifier`
+
+Not classified:
+
+- `src/cod/00283c70.cc:22: array type 'ClothSphereInit[4]' is not assignable`
+- `src/cod/0031f508.cc:100: you need to include <typeinfo> before using the 'typeid' operator`
+- `src/cod/00320e18.c:73: too many arguments to function call, expected 2, have 3`
 <!-- end examples -->

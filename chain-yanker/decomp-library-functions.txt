@@ -44,6 +44,7 @@ cod/00378180.c func_00378180
 cod/0012cc70.c func_0037C4C0
 cod/00148358.c vregInit
 cod/0037c228.c func_0037C228
+cod/001f6af8.c func_0037C6A0
 cod/0037c2a8.c func_0037C2A8
 cod/0037c2e0.c vregPchSet
 cod/002f9dc8.c func_0037C5C8 func_003754A8

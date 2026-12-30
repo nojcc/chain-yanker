@@ -85,7 +85,7 @@ cod/system/cCoreSave.c cCoreSave_getCostumeNo cCoreSave_stageInit
 cod/001ecaf0.c cRoomSave_systemInit
 
 # The main loop.
-cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30 MtxMultiply func_00200638
+cod/001b5160.c func_002CA690 cSndBgmNode_FadeTo func_0031C8E0 func_002B4A30 MtxMultiply Tramp_func_0030A2B0_001508D8 func_00200638
 cod/00133330.c func_0030F2B0
 cod/0030f348.c func_0030F348
 cod/00292f50.c fRand1_1
@@ -111,7 +111,7 @@ cod/00147460.c Forward149400_1492E8 Forward149378_1492C8 GetActiveState_149310 F
 cod/00150078.c func_00150078
 cod/002a96d8.c func_002A96D8
 cod/002a9790.c func_002A9790
-cod/00297fb8.c func_002A9528
+cod/00297fb8.c func_002A9528 func_002A7308
 cod/00129ba0.c BufHolder_deletingDtor
 cod/001b6f38.c __builtin_delete
 cod/system/cSaveManager.c cSaveManager_stageClear
@@ -129,7 +129,7 @@ cod/002d9c10.c func_002D9C10
 cod/002d9ca8.c func_002D9CA8
 cod/002d9d48.c func_002D9D48
 cod/00201a50.c func_00201A50
-cod/000000.c cCoreSave_getVitalMax NoOp_1352F0 Obj0000_Clear_Fields_00_08_0C_0E_10_12_1F6CF8 Obj0000_Set_Short_00_1FFE08 Getplayer cCoreSave_getPrevCostumeNo cCoreSave_resetCostumeNo cCoreSave_getGameDifficulty GetField_110C_2019F8 Tramp_func_0015B0C0_0015B0A0 cModel_getMeshNum cModel_Trans_Extra cObj_Release cPlBase_Initialize cCoreSave_getVital
+cod/000000.c cCoreSave_getVitalMax NoOp_1352F0 NoOp_141620 Obj0000_Clear_Fields_00_08_0C_0E_10_12_1F6CF8 Obj0000_Set_Short_00_1FFE08 Getplayer cCoreSave_getPrevCostumeNo cCoreSave_resetCostumeNo cCoreSave_getGameDifficulty GetField_110C_2019F8 cModel_getMeshNum cModel_Trans_Extra cObj_Release cPlBase_Initialize cCoreSave_getVital
 
 # The pads: open them, read them each frame, and turn what they send into the
 # buttons that the game asks for. Then vibration: a moment of it, and sequences.
@@ -157,7 +157,7 @@ cod/002bdde0.c func_002BDEE8 func_002BDDE0
 cod/002bdf30.c func_002BDF30
 
 # The memory that what's drawn in a frame is described in.
-cod/0015b0c0.c func_0015B0C0 func_0031A088
+cod/0015b0c0.c func_0015B0C0 func_0031A088 Tramp_func_0015B0C0_0015B0A0
 
 # The rectangle that a fade draws.
 cod/0015c928.c func_0015C928
@@ -487,3 +487,27 @@ cod/002cf058.c cSnd_CalcListenerPanDist
 
 # The distance between two places.
 cod/001f7e48.c capVu0LengthAB
+
+# Starting the next file in the queue, and a part of the sound processor's memory.
+cod/00201290.cc func_00201290
+cod/002cd7c8.c cSndMemHeap_Alloc
+
+# Starting a room, leaving it, and drawing the objects in it.
+cod/002a5ec0.c func_002A5EC0
+cod/002a67d0.c func_002A67D0
+cod/0030f650.c ObjTrans
+cod/00312db8.c func_00312DB8
+
+# The music in each frame, how loud each kind of sound is, and choosing an effect.
+cod/002d0938.c cSnd_BgmControl
+cod/002caf28.c func_002CAF28
+cod/002cdff0.c cSndSeVoice_Setup
+
+# An entry of a layout, its picture, and giving entries back.
+cod/002aa410.c cIDBase_getIDWork
+cod/002aaef0.cc cIDBase_transTex
+cod/002acf30.c func_002ACF30
+
+# The player: his model, and where he starts.
+cod/00149738.cc cModel_setupModel
+cod/0031c5c0.c func_0031C5C0

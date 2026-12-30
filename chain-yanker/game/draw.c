@@ -202,10 +202,9 @@ void* Gp_draw_poly4(void* v, int color, int isScreen, void* ctx, int list, int p
 }
 
 /* The original also takes the places in video memory that it copies the texture and its palette to. */
-void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, int image, int palette, void* ctx, int list,
-                      int priority) {
+void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, unsigned int image, int palette,
+                      struct cScrTexCfg* cfg, int list, int priority) {
     const float (*corners)[4] = v;
-    const cScrTexCfg* cfg = ctx;
     const int mode = cfg != NULL ? cfg->mode : 0;
     float uv[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}};
     char* packet;
@@ -222,15 +221,15 @@ void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, int 
         uv[1][0] = uv[3][0] = cfg->u1;
         uv[2][1] = uv[3][1] = cfg->v1;
     }
-    if (mode & TEX_CORNERS) {
+    if (mode & SCR_TEX_CORNERS) {
         memcpy(uv, (const char*)cfg + offsetof(cScrTexCfg, u0), sizeof(uv));
     }
     shape = ShapeIn(packet, POLY_FT4_TEST * 8,
                     mode & SCR_TEX_TEST ? cfg->test : GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTST_GEQUAL), tex);
     shape->isSmooth = 1;
     /* CLAMP has 2 bits for each direction, which are 0 if the texture repeats. */
-    shape->repeatsAcross = !(mode & TEX_CLAMP) || (TEX_CLAMP_VALUE(cfg) & 3) == 0;
-    shape->repeatsDown = !(mode & TEX_CLAMP) || (TEX_CLAMP_VALUE(cfg) >> 2 & 3) == 0;
+    shape->repeatsAcross = !(mode & SCR_TEX_CLAMP) || (cfg->clamp & 3) == 0;
+    shape->repeatsDown = !(mode & SCR_TEX_CLAMP) || (cfg->clamp >> 2 & 3) == 0;
     for (i = 0; i < 4; i++) {
         Game_SetCorner(&shape->corners[i], corners[i], uv[i][0], uv[i][1], color);
     }

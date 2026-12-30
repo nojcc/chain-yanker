@@ -6,13 +6,10 @@
 #include "godhand/cIDBase.h"
 #include "godhand/cIDManager.h"
 #include "godhand/cScrSpriteDraw.h"
+#include "godhand/capVu0.h"
 
 cIDBaseObj* cIDBase(cIDBaseObj* self); /* the constructor */
 void cIDBase_setDispFamily(cIDBaseObj* self, int id, int show);
-void cIDBase_trans(cIDBaseObj* self);
 int cIDBase_release(cIDBaseObj* self);
-
-float capVu0Sin(float angle);
-float capVu0Cos(float angle);
 
 #endif

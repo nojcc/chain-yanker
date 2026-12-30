@@ -16,7 +16,7 @@ int First(Node* n) {      int First(u32 n) {
 - **Variables are in the block.** Those that the PS2 has at a known address are there. The file's own ones get a place after the PS2's memory. A local variable is an ordinary one unless something takes its address. Then it's on a stack in the block.
 - **Functions have numbers.** A pointer to a function is its address on the PS2, or a number made from its name. A call through a pointer looks up which function that is.
 - **Other code needs a bridge.** Translated code can't call a function that takes the host's pointers, such as C's `memcpy`. The script reads the header that declares it and writes a function that converts them. That one also [changes how floats are rounded](#floats).
-- **C++ code sees the same data.** For the port's C++ code and tests, the script writes copies of the shared headers with `Ps2Host::Pointer` in place of pointers. An array whose length is a calculation that C++ doesn't allow gets the length as a number.
+- **C++ code sees the same data.** For the port's C++ code and tests, the script writes copies of the shared headers with `Ps2Host::Pointer` in place of pointers. An array whose length is a calculation that C++ doesn't allow gets the length as a number. What a header has only for C++ is left out.
 - **Small parameters are cut off.** The PS2's compiler passes a `char` or a `short` as a whole register, and a caller that doesn't know the type can leave more in it. A translated function drops what doesn't fit, as the original does.
 
 The comments at the top of the script say how to run it. [`cmake/Translate.cmake`](../cmake/Translate.cmake) does that as a part of the build, which needs clang even if another compiler builds the program.

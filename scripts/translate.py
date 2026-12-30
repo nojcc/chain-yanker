@@ -63,6 +63,8 @@ BRIDGE = "Host_"
 # What makes clang print the syntax tree.
 DUMP = ["-x", "c", "-fsyntax-only", "-fno-diagnostics-show-line-numbers", "-Xclang", "-ast-dump=json"]
 
+# What a header has only for C++, in an #ifdef without other directives in it
+CPP_ONLY = re.compile(r"^#ifdef __cplusplus\b[^\n]*\n((?:(?!#)[^\n]*\n)*)#endif[^\n]*\n", re.M)
 LINE_MARKER = re.compile(r'^#(?:line)? (\d+) "((?:[^"\\]|\\.)*)".*$', re.M)
 UNNAMED = re.compile(r"\((?:unnamed|anonymous)(?: \w+)? at (.*?):(\d+):(\d+)\)")
 QUALIFIER = re.compile(r"\b(?:const|volatile)\b ?")
@@ -843,13 +845,21 @@ class View(Translator):
             f"inline {self.declare(kind, array.format('&' + name))} = " \
             f"*reinterpret_cast<{self.declare(kind, array.format('*'))}>(PS2HOST_MEMORY + {where});\n#endif\n"
 
+    @staticmethod
+    def leave_out(text):
+        """The headers are read as C, so what they have only for C++ isn't translated. Only the linkage stays."""
+        def choose(block):
+            code = re.sub(r"/\*.*?\*/|//[^\n]*", "", block[1], flags=re.S).strip()
+            return block[0] if code in ('extern "C" {', "}") else "\n" * block[0].count("\n")
+        return CPP_ONLY.sub(choose, text)
+
     def translate(self):
         """The new text of each file."""
         nodes = {}
         for node in self.tree["inner"]:
             if self.span(node)[0] is not None:
                 nodes.setdefault(self.where(self.span(node)[0])[0], []).append(node)
-        return {file: self.apply(start, start + len(text), self.declarations(nodes.get(file, [])))
+        return {file: self.leave_out(self.apply(start, start + len(text), self.declarations(nodes.get(file, []))))
                 for start, (file, text) in zip(self.starts, self.files.items())}
 
 

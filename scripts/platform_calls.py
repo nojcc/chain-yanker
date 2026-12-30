@@ -177,8 +177,10 @@ class Game:
     @staticmethod
     def read_comments(decomp):
         """Declarations such as `extern void func_003B1F28(...);  /* scePrintf */`. A comment of only
-        capitals, such as `/* WAV */`, isn't a name."""
-        pattern = re.compile(r"\b(\w+)\s*\([^;{}]*\)\s*;\s*/\*\s*(?![A-Z]+\s*\*/)([A-Za-z_]\w*)\s*\*/")
+        capitals, such as `/* WAV */`, isn't a name. An explanation can follow the name of one of
+        Sony's functions, after a colon."""
+        pattern = re.compile(r"\b(\w+)\s*\([^;{}]*\)\s*;\s*/\*\s*(?![A-Z]+\s*\*/)"
+                             r"(sce[A-Z]\w*(?=\s*:)|[A-Za-z_]\w*(?=\s*\*/))(?:\s*:[^*]*|\s*)\*/")
         found = collections.defaultdict(set)
         for top in ("src", "include"):
             for path in (decomp / top).rglob("*"):
@@ -203,7 +205,8 @@ class Game:
             return self.export_names[address], "game's export table", True
         if MADE_UP.search(symbol):
             comment = self.comments.get(symbol)
-            if comment and not MADE_UP.search(comment):
+            fits = library not in LIBRARY_NAME or LIBRARY_NAME[library].match(comment or "")
+            if comment and fits and not MADE_UP.search(comment):
                 return comment, "decompilation comment", True
             return symbol, "", False
         if library in LIBRARY_NAME and not LIBRARY_NAME[library].match(symbol):

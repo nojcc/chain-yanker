@@ -29,6 +29,19 @@ def accesses(words):
     return sorted(found)
 
 
+class CommentTest(unittest.TestCase):
+    def test_names_after_declarations(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "src").mkdir()
+            (Path(folder) / "include").mkdir()
+            (Path(folder) / "include" / "a.h").write_text(
+                "int func_00100000(int a);  /* sceBoatRow */\nint func_00100010(void); /* sceBoatStop: at once */\n"
+                "int func_00100020(void);   /* BOAT */\nint func_00100030(void); /* stops: at once */\n"
+                "int func_00100040(void);   /* stops the boat */\n")
+            self.assertEqual(pc.Game.read_comments(Path(folder)),
+                             {"func_00100000": "sceBoatRow", "func_00100010": "sceBoatStop"})
+
+
 class TraceTest(unittest.TestCase):
     def test_follows_a_register_address(self):
         words = [i_type(LUI, 0, 2, 0x1000), i_type(ORI, 2, 2, 0x9000), i_type(SW, 2, 0, 0x20), JR_RA, NOP]

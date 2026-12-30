@@ -4,6 +4,9 @@
 #ifndef GAME_PAD_H
 #define GAME_PAD_H
 
+#include "godhand/cCamera.h"
+#include "godhand/capVu0.h"
+
 /* Bits of PadInput.held, and of the words made from it. */
 enum {
     HELD_L2 = 0x1,
@@ -73,10 +76,5 @@ void func_002BE200(void* pads);
 /* Reads the pad work into input. Pad 1 is the first and 2 the second. 0 is a pad
  * with nothing held, which is what the game uses for its second one. */
 void func_0031B560(void* pads, PadInput* input, int pad);
-
-/* The angle of (y, x), from -pi to pi. */
-float capVu0Atan2(float y, float x);
-/* An angle brought into the range from -pi to pi. */
-float Adjust_theta(float angle);
 
 #endif

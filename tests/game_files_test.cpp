@@ -1,6 +1,7 @@
-// Finds and reads files of a small made-up game with the game's own code, and uses its heaps.
+// Finds and reads files of a small made-up game with the game's own code, and uses its heaps and its queue.
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include <SDL3/SDL_main.h>
 
@@ -13,11 +14,14 @@ extern "C" {
 #include "game/data.h"
 #include "game/file_table.h"
 #include "godhand/cDvd.h"
+#include "godhand/cSnd.h"
 #include "godhand/heapArena.h"
 
 Ps2Host::Address<char> func_002A9648(Pointer<void> heap, Pointer<char> data, unsigned int size);
 void cDvd_init(Pointer<cDvd> self);
 void func_0030ECF8(int keep);
+void cSndMemHeap_OpenRoot(Pointer<cSndMemHeap> heap, int start, int size);
+void cSndMemHeap_Free(Pointer<cSndMemHeap> heap, int address);
 void LoadAndWaitReady_1FFBF0(Pointer<PathTable> table, int name);
 Ps2Host::Address<void> AllocSlotEntry_1FFC60(int unused, int name);
 }
@@ -41,6 +45,14 @@ static Bytes GameList() {
                             {3, 0, 0},
                             {2, 28, 2, 33},
                             {3, 0, 0}});
+}
+
+static bool Holds(const void* data, const Bytes& file) {
+    return data != nullptr && std::memcmp(data, file.data(), file.size()) == 0;
+}
+
+static int Queue(const char* name, Pointer<void>* data, unsigned int priority = 0, unsigned int firstSector = 0) {
+    return cDvd_ReadAlloc(sQueue, MakeText(name), data, &D_00754210, 0, 0, firstSector, priority);
 }
 
 static int Blocks(const cHeap& heap) {
@@ -98,6 +110,94 @@ static void TestReading() {
     const Bytes list = GameList();
     CHECK(address != 0 && std::memcmp(PointerTo(address), list.data(), list.size()) == 0);
     cHeap_free(&D_00754200, PTR(void*, address));
+}
+
+static void TestQueue() {
+    Pointer<void>* const data = Make<Pointer<void>>(5);
+    // The first starts at once. The rest wait, and the highest arg6C goes first.
+    const int first = Queue("top.bin", &data[0]);
+    const int low = Queue("abc/one.dat", &data[1], 1);
+    const int high = Queue("abc/two.dat", &data[2], 0x80000000);
+    const int middle = Queue("objects/three.dat", &data[3], 5);
+    const int gone = Queue("top.bin", &data[4], 9);
+    CHECK(cDvd_Check(sQueue, first) == 2);
+    CHECK(cDvd_Check(sQueue, low) == 1);
+    CHECK(cDvd_Check(sQueue, 0) == 0);
+    CHECK(cDvd_cancel(sQueue, gone) == 1);
+    CHECK(cDvd_cancel(sQueue, gone) == 0);
+    CHECK(cDvd_Check(sQueue, gone) == 0);
+    for (const int next : {high, middle, low}) {
+        cDvd_step(sQueue);
+        CHECK(cDvd_Check(sQueue, next) == 2);
+    }
+    cDvd_step(sQueue);
+    CHECK(sQueue->cur == nullptr);
+    CHECK(Holds(data[0], sFiles[3]) && Holds(data[1], sFiles[0]));
+    CHECK(Holds(data[2], sFiles[1]) && Holds(data[3], sFiles[2]));
+    // Cancelling a job leaves its buffer to the caller.
+    for (int i = 0; i < 5; i++) {
+        cHeap_free(&D_00754210, data[i]);
+    }
+
+    // The queue has 32 places. When they're all taken, the next file makes it
+    // read everything that's waiting first.
+    Pointer<void>* const many = Make<Pointer<void>>(33);
+    for (int i = 0; i < 33; i++) {
+        CHECK(Queue("top.bin", &many[i]) != 0);
+    }
+    for (int i = 0; i < 32; i++) {
+        CHECK(Holds(many[i], sFiles[3]));
+    }
+    cDvd_CheckWait(sQueue, sQueue->idCounter);
+    for (int i = 0; i < 33; i++) {
+        CHECK(Holds(many[i], sFiles[3]));
+        cHeap_free(&D_00754210, many[i]);
+    }
+
+    // A file that can't be opened, here because every handle is in use, is
+    // dropped, and the queue goes on. The game keeps its list of files open.
+    std::vector<int> handles;
+    while (const int handle = func_00323918(0, 0)) {
+        handles.push_back(handle);
+    }
+    CHECK(handles.size() == 15);
+    Local<Pointer<void>> dropped;
+    CHECK(Queue("top.bin", dropped.Get()) == 0);
+    CHECK(sQueue->cur == nullptr);
+    for (const int each : handles) {
+        ADXF_Close(PTR(void*, each));
+    }
+    const int next = Queue("top.bin", &data[0]);
+    CHECK(next != 0);
+    cDvd_CheckWait(sQueue, next);
+    CHECK(Holds(data[0], sFiles[3]));
+    cHeap_free(&D_00754210, *dropped);
+    cHeap_free(&D_00754210, data[0]);
+    CHECK(Queue("none", &data[0]) == 0);
+
+    const int running = Queue("top.bin", &data[0]);
+    Queue("top.bin", &data[1]);
+    cDvd_cancelAll(sQueue);
+    CHECK(cDvd_Check(sQueue, running) == 0);
+    for (int i = 0; i < 4; i++) {
+        cDvd_step(sQueue);
+    }
+    CHECK(sQueue->cur == nullptr);
+    cHeap_free(&D_00754210, data[0]);
+    cHeap_free(&D_00754210, data[1]);
+}
+
+// The sound processor's memory, whose addresses are only numbers here.
+static void TestSoundMemory() {
+    cSndMemHeap* const heap = Make<cSndMemHeap>();
+    cSndMemHeap_OpenRoot(heap, 0x5010, 0x100);
+    CHECK(cSndMemHeap_Alloc(heap, 1) == 0x5010); // takes 16 bytes
+    CHECK(cSndMemHeap_Alloc(heap, 0x20) == 0x5020);
+    CHECK(cSndMemHeap_Alloc(heap, 0xC0) == 0x5040);
+    CHECK(cSndMemHeap_Alloc(heap, 0x11) == 0);
+    cSndMemHeap_Free(heap, 0x5020);
+    CHECK(cSndMemHeap_Alloc(heap, 0x20) == 0x5020);
+    CHECK(cSndMemHeap_Alloc(heap, 0x10) == 0x5100);
 }
 
 static char* Allocate(unsigned int size, unsigned int alignment, cHeap* heap) {
@@ -183,6 +283,8 @@ int main(int, char**) {
     cDvd_init(sQueue);
     TestNames();
     TestReading();
+    TestQueue();
+    TestSoundMemory();
     TestHeap();
     Copy::CloseGame();
     TestDamagedData();

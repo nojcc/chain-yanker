@@ -6,13 +6,11 @@
 extern "C" {
 #endif
 
+#include "godhand/debugPrint.h"
+
 /* Lets the next frame print, which has a limit on how many characters it draws. The
  * original never does this. */
 void Game_ResetText(void);
-
-/* Prints at x and y on the screen, in one of 8 colours. The group chooses which text
- * is shown. */
-void printf_2E0DA8(int x, int y, int color, int group, const char* format, ...);
 
 /* Shows figures about the textures, and clears them for the next frame. */
 void func_00150AA8(char* textures);

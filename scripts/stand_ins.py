@@ -5,6 +5,8 @@ Every function that docs/platform-calls.csv marks as needed must be defined
 exactly once, in chain-yanker/bindings or in what the port builds from the
 decompilation (the files in chain-yanker/decomp-sources.txt, and the functions in
 decomp-functions.txt and decomp-library-functions.txt), and declared in one of the bindings' headers.
+Only the headers that nothing but translated code includes leave a declaration to the decompilation's
+header, which they include.
 
 - If a header in the decompilation declares the function, the stand-in must have
   the same signature.
@@ -64,6 +66,8 @@ BASE_TYPES = {"void", "char", "short", "int", "long", "float", "double", "signed
 # long is 8 bytes on the PS2, but only 4 on 64-bit Windows, so stand-ins use long long.
 SAME_TYPE = {
     "unsigned": "unsigned int", "u_int": "unsigned int", "u_long": "unsigned long long", "Sint32": "int",
+    # Microsoft's compiler has no type of 128 bits, so a pointer to one is only a pointer.
+    "u_long128 *": "void *",
     "long": "long long", "long int": "long long", "unsigned long": "unsigned long long",
 }
 DECLARATION = re.compile(
@@ -200,14 +204,17 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
     for row in needed:
         name, symbol = row["name"], symbols.get(row["address"], row["name"])
         from_decomp = bool(built_names & {name, symbol})
+        names = {name, symbol, aliases.get(name, name)}
+        theirs = [d for n in sorted(names) for d in decomp_headers.get(n, [])]
+        in_headers = [d.signature for d in theirs]
+        if not declared[name]:
+            declared[name] = theirs[:1]
         for count, what in ((len(declared[name]), "declarations"), (defined[name] + from_decomp, "definitions")):
             if count != 1:
                 problems.append(f"{name}: expected 1, found {count} {what}")
         if len(declared[name]) != 1:
             continue
-        names = {name, symbol, aliases.get(name, name)}
-        in_headers = [s for n in sorted(names) for s in decomp_headers.get(n, [])]
-        in_sources = [s for n in sorted(names) for s in decomp_sources.get(n, [])]
+        in_sources = [d.signature for n in sorted(names) for d in decomp_sources.get(n, [])]
         standin = declared[name][0]
         found, origin = check_function(name, standin, in_headers, in_sources, traced.pop(name, {}))
         problems += found
@@ -229,7 +236,7 @@ def check(needed, symbols, headers, sources, decomp_headers, decomp_sources, poi
     return problems, notes, rows
 
 
-def signatures(paths, wanted):
+def find_declarations(paths, wanted):
     found = collections.defaultdict(list)
     for path in paths:
         text = path.read_text(errors="replace")
@@ -237,7 +244,7 @@ def signatures(paths, wanted):
             continue
         for d in declarations(text):
             if d.name in wanted:
-                found[d.name].append(d.signature)
+                found[d.name].append(d)
     return found
 
 
@@ -302,7 +309,7 @@ def main():
         needed, symbols,
         [p.read_text() for p in sorted((BINDINGS / "include").rglob("*.h"))],
         [p.read_text() for p in sorted(BINDINGS.glob("*.c*"))],
-        signatures(sorted((DECOMP / "include").rglob("*.h")), wanted), signatures(source_paths, wanted),
+        find_declarations(sorted((DECOMP / "include").rglob("*.h")), wanted), find_declarations(source_paths, wanted),
         pointers,
         [(DECOMP / "src" / path).read_text(errors="replace") for path in built]
         + [decomp_functions.select((DECOMP / "src" / path).read_text(errors="replace"), functions)

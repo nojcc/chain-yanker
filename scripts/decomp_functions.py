@@ -13,6 +13,8 @@ that must be in the copy exactly once, so one that no longer applies stops the
 build. A file in both lists has two copies, and an edit has to be in at least one of
 them.
 
+A C++ file (.cc) that the edits turn into plain C has a copy that ends in .c.
+
 The PS2's long has 64 bits, so it becomes a long long in the copies and in the
 headers. The decompilation itself is never modified.
 
@@ -127,7 +129,7 @@ def main():
         except ValueError as error:
             raise SystemExit(f"error: {name}: {error}")
         for folder, copy in zip(folders, copies):
-            path = output / folder / name
+            path = (output / folder / name).with_suffix(".c")
             write(path, transform(copy))
             print(path.as_posix())
 

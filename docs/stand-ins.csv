@@ -1,5 +1,5 @@
 group,address,name,signature,confirmed,declared_in,code,works
-vu0,0x0030A2B0,sceVu0ApplyMatrix,"void sceVu0ApplyMatrix(void* v0, void* m0, void* v1)",yes,header,decompilation,yes
+vu0,0x0030A2B0,sceVu0ApplyMatrix,"void sceVu0ApplyMatrix(void* v0, const void* m0, const void* v1)",yes,header,decompilation,yes
 vu0,0x0030A2E0,sceVu0MulMatrix,"void sceVu0MulMatrix(void* dst, const void* a, const void* b)",yes,header,port,yes
 vu0,0x0030A328,sceVu0OuterProduct,"void sceVu0OuterProduct(void* a0, void* a1, void* a2)",yes,header,decompilation,yes
 vu0,0x0030A348,sceVu0InnerProduct,"float sceVu0InnerProduct(void* a0, void* a1)",yes,header,decompilation,yes
@@ -12,17 +12,17 @@ vu0,0x0030A4B8,sceVu0SubVector,"void sceVu0SubVector(void* a0, void* a1, void* a
 vu0,0x0030A4D0,sceVu0MulVector,"void sceVu0MulVector(void* a0, void* a1, void* a2)",no,source files,decompilation,yes
 vu0,0x0030A4E8,sceVu0ScaleVector,"void sceVu0ScaleVector(void* a0, void* a1, float s)",yes,header,decompilation,yes
 vu0,0x0030A538,sceVu0CopyVector,"void sceVu0CopyVector(void* v0, void* v1)",yes,header,port,yes
-vu0,0x0030A548,func_0030A548,"void func_0030A548(void* dst, void* src)",yes,header,port,yes
-vu0,0x0030A570,sceVu0FTOI4Vector,"void sceVu0FTOI4Vector(void* a0, void* a1)",no,source files,decompilation,yes
+vu0,0x0030A548,func_0030A548,"void func_0030A548(void* dst, const void* src)",yes,header,port,yes
+vu0,0x0030A570,sceVu0FTOI4Vector,"void sceVu0FTOI4Vector(void* a0, void* a1)",yes,header,decompilation,yes
 vu0,0x0030A5A0,sceVu0UnitMatrix,void sceVu0UnitMatrix(void* m),yes,header,decompilation,yes
 vu0,0x0030A650,func_0030A650,"void func_0030A650(void* a0, void* a1, float a2)",no,source files,port,yes
 vu0,0x0030A700,func_0030A700,"void func_0030A700(void* m0, void* m1, float rx)",yes,header,port,yes
 vu0,0x0030A7B8,sceVu0RotMatrixY,"void sceVu0RotMatrixY(void* m0, void* m1, float ry)",yes,header,port,yes
-vu0,0x0030A870,sceVu0RotMatrix,"void sceVu0RotMatrix(void* dst, void* src, void* ang)",no,source files,decompilation,yes
+vu0,0x0030A870,sceVu0RotMatrix,"void sceVu0RotMatrix(void* dst, void* src, const float* ang)",yes,header,decompilation,yes
 vu0,0x0030A8C8,sceVu0CameraMatrix,"void sceVu0CameraMatrix(void* out, void* p, void* zd, void* yd)",yes,header,decompilation,yes
 vu0,0x0030A978,sceVu0NormalLightMatrix,"void sceVu0NormalLightMatrix(void* dst, void* v1, void* v2, void* v3)",no,source files,decompilation,yes
 vu0,0x0030AA40,func_0030AA40,"void func_0030AA40(void* arg, float p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9)",no,source files,decompilation,yes
-vu0,0x0030AB48,sceVu0RotTransPers,"void sceVu0RotTransPers(void* a0, void* a1, void* a2, int a3)",no,source files,decompilation,yes
+vu0,0x0030AB48,sceVu0RotTransPers,"void sceVu0RotTransPers(void* a0, void* a1, void* a2, int a3)",yes,header,decompilation,yes
 vu0,0x0030ABA0,sceVu0ScaleVectorXYZ,"void sceVu0ScaleVectorXYZ(void* out, void* in, float s)",yes,header,decompilation,yes
 vu0,0x0030ABD8,func_0030ABD8,void func_0030ABD8(void),no,source files,port,yes
 cri,0x00322A68,func_00322A68,"int func_00322A68(int a0, int a1, int a2, void* a3)",no,source files,port,yes
@@ -47,7 +47,7 @@ cri,0x00326020,func_00326020,void func_00326020(int v),no,source files,port,no
 cri,0x00326148,Obj3260_Tramp_00336E88_D148,"void Obj3260_Tramp_00336E88_D148(int a0, int a1)",no,source files,port,no
 cri,0x003261F0,Obj3260_Tramp_00337C00_D1F0,void Obj3260_Tramp_00337C00_D1F0(void),no,source files,port,no
 cri,0x00326208,Obj3260_Tramp_00337C88_D208,void Obj3260_Tramp_00337C88_D208(void),no,source files,port,no
-cri,0x003290B8,ADXPS2_SetupDvdFs,void ADXPS2_SetupDvdFs(void* p),no,source files,port,no
+cri,0x003290B8,ADXPS2_SetupDvdFs,void ADXPS2_SetupDvdFs(AdxDvdCfg* cfg),yes,header,port,no
 cri,0x003291B8,ADXPS2_LoadFcacheDvd,int ADXPS2_LoadFcacheDvd(void* p),no,source files,port,no
 cri,0x00329260,Obj3290_SetGlobal_D003D1400,void Obj3290_SetGlobal_D003D1400(int a0),no,source files,port,no
 cri,0x00329278,Obj3290_Tramp_003313F0_9278,void Obj3290_Tramp_003313F0_9278(int a0),no,source files,port,no
@@ -72,12 +72,12 @@ cri,0x00345EC8,Forward345EE0_345EC8,"int Forward345EE0_345EC8(void* a0, int a1, 
 cri,0x00345F48,func_00345F48,"void func_00345F48(void* mw, int sw)",no,source files,port,yes
 cri,0x00346078,mwPlyStartAfs,"void mwPlyStartAfs(void* a0, int a1, int a2)",no,source files,port,yes
 cri,0x003466A8,Forward325F20_3466A8,"int Forward325F20_3466A8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
-cri,0x00346848,mwPlyGetStat,int mwPlyGetStat(MwsfHn* mw),yes,header,port,yes
+cri,0x00346848,mwPlyGetStat,int mwPlyGetStat(MwsfdHn* mw),yes,header,port,yes
 cri,0x00346A48,mwPlySetOutVol,"void mwPlySetOutVol(void* a0, int a1)",no,source files,port,yes
 cri,0x00346B78,mwPlySetTimerCh,void mwPlySetTimerCh(int condition),no,source files,port,yes
 cri,0x003471F0,Forward347218_3471F0,"int Forward347218_3471F0(void* a0, int a1, int a2)",no,source files,port,no
 cri,0x00347700,mwPlyFxSetLumiPrm,"int mwPlyFxSetLumiPrm(void* h, int a, int b, int c)",no,source files,port,no
-cri,0x00347BC0,mwPlyStartAfsLp,"void mwPlyStartAfsLp(MwsfHn* mw, int a1, int a2)",yes,header,port,no
+cri,0x00347BC0,mwPlyStartAfsLp,"void mwPlyStartAfsLp(MwsfdHn* mw, int a1, int a2)",yes,header,port,no
 cri,0x003481D8,func_003481D8,int func_003481D8(void),no,source files,port,no
 cri,0x003498E8,func_003498E8,"void func_003498E8(void* h, void* a1, void* a2)",no,source files,port,no
 cri,0x00349960,Forward349988_349960,"int Forward349988_349960(void* a0, void* a1, void* a2, int a3)",no,source files,port,no
@@ -91,57 +91,57 @@ sound-layer,0x003733C8,ResetNodeData_3733C8,void ResetNodeData_3733C8(void* a0),
 sound-layer,0x00373430,UpdateSequenceNode_373430,void UpdateSequenceNode_373430(void* a0),no,source files,decompilation,yes
 sound-layer,0x00373488,UpdateSequenceNodeSetFlag_373488,void UpdateSequenceNodeSetFlag_373488(void* a0),no,source files,decompilation,yes
 sound-layer,0x003734F0,UpdateStateAndClearFlag_3734F0,void UpdateStateAndClearFlag_3734F0(void* a0),no,source files,decompilation,yes
-sound-layer,0x00373560,UpdateSequenceNodeWeighted_373560,"void UpdateSequenceNodeWeighted_373560(void* a0, int a1, float f)",no,source files,decompilation,yes
+sound-layer,0x00373560,UpdateSequenceNodeWeighted_373560,"void UpdateSequenceNodeWeighted_373560(void *node, int track, float weight)",yes,header,decompilation,yes
 sound-layer,0x003735E0,func_003735E0,"void func_003735E0(void* self, int a1, float f, float g)",no,source files,decompilation,yes
 sound-layer,0x00373770,GetSequenceResult_373770,int GetSequenceResult_373770(void* a0),no,source files,decompilation,yes
 sound-layer,0x003737C8,IsSequenceFlagSet_3737C8,"int IsSequenceFlagSet_3737C8(void* a0, int a1)",no,source files,decompilation,yes
-sound-layer,0x00373810,SetSequenceFlags_373810,"void SetSequenceFlags_373810(void* a0, int a1)",no,source files,decompilation,yes
-sound-layer,0x00373858,ClearFlagBits_373858,"void ClearFlagBits_373858(void* a0, unsigned int a1)",no,source files,decompilation,yes
-sound-layer,0x003738A0,func_003738A0,"void func_003738A0(void* p, int idx, float val)",no,source files,decompilation,yes
-sound-layer,0x00373938,GetSequenceBlendWeight_373938,"float GetSequenceBlendWeight_373938(void* a0, int a1)",no,source files,decompilation,yes
+sound-layer,0x00373810,SetSequenceFlags_373810,"void SetSequenceFlags_373810(void *node, int bits)",yes,header,decompilation,yes
+sound-layer,0x00373858,ClearFlagBits_373858,"void ClearFlagBits_373858(void *node, unsigned int bits)",yes,header,decompilation,yes
+sound-layer,0x003738A0,func_003738A0,"void func_003738A0(void *node, int idx, float weight)",yes,header,decompilation,yes
+sound-layer,0x00373938,GetSequenceBlendWeight_373938,"float GetSequenceBlendWeight_373938(void *node, int track)",yes,header,decompilation,yes
 sound-layer,0x003739A0,SetSequenceBlendWeight_3739A0,"void SetSequenceBlendWeight_3739A0(void* a0, int a1, float f)",no,source files,decompilation,yes
-sound-layer,0x00373A18,SetSequenceParam_373A18,"void SetSequenceParam_373A18(void* a0, int a1)",no,source files,decompilation,yes
-sound-layer,0x00373A50,func_00373A50,int func_00373A50(void* node),yes,header,decompilation,yes
-sound-layer,0x00373A58,func_00373A58,int func_00373A58(void* a0),no,source files,decompilation,yes
-sound-layer,0x00373A78,func_00373A78,int func_00373A78(void* self),no,source files,decompilation,yes
-sound-layer,0x00373B30,func_00373B30,int func_00373B30(void* a0),no,source files,decompilation,yes
-sde,0x003749D8,StoreSoundEntry_3749D8,"int StoreSoundEntry_3749D8(short a0, void* a1)",no,source files,port,no
+sound-layer,0x00373A18,SetSequenceParam_373A18,"void SetSequenceParam_373A18(void *node, int param)",yes,header,decompilation,yes
+sound-layer,0x00373A50,func_00373A50,int func_00373A50(void *node),yes,header,decompilation,yes
+sound-layer,0x00373A58,func_00373A58,int func_00373A58(void *node),yes,header,decompilation,yes
+sound-layer,0x00373A78,func_00373A78,int func_00373A78(cSndBgmNode *node),yes,header,decompilation,yes
+sound-layer,0x00373B30,func_00373B30,int func_00373B30(void *node),yes,header,decompilation,yes
+sde,0x003749D8,StoreSoundEntry_3749D8,"int StoreSoundEntry_3749D8(short core, SndCore *src)",yes,header,port,no
 sde,0x00374AE0,func_00374AE0,int func_00374AE0(int id),yes,header,decompilation,yes
-sde,0x00374B70,func_00374B70,"void func_00374B70(short bank, void* hdr, int sysMem, int size, void* ext)",no,source files,decompilation,yes
+sde,0x00374B70,func_00374B70,"void func_00374B70(short bank, SndBankHdr *hdr, int sysMem, int size, SndBankExt *ext)",yes,header,decompilation,yes
 sde,0x00374CB8,SdeIssTblGet,"int SdeIssTblGet(short a0, short a1, void* a2)",no,source files,decompilation,yes
-sde,0x00374DF8,BuildSoundNode_374DF8,"int BuildSoundNode_374DF8(SndEntryParam* e, int id)",yes,header,decompilation,yes
-sde,0x00374F30,AddSoundEntry_374F30,"int AddSoundEntry_374F30(int id, SndEntryParam* e)",yes,header,decompilation,yes
-sde,0x00375050,func_00375050,"int func_00375050(int arg0, short arg1)",no,source files,decompilation,yes
-sde,0x003750E0,SdeIssStatusGetBySndId,int SdeIssStatusGetBySndId(int a0),no,source files,decompilation,yes
-sde,0x00375128,func_00375128,int func_00375128(short a0),no,source files,decompilation,yes
+sde,0x00374DF8,BuildSoundNode_374DF8,"int BuildSoundNode_374DF8(SndSeParam *e, int id)",yes,header,decompilation,yes
+sde,0x00374F30,AddSoundEntry_374F30,"int AddSoundEntry_374F30(int id, SndSeParam *e)",yes,header,decompilation,yes
+sde,0x00375050,func_00375050,"int func_00375050(int handle, short fade)",yes,header,decompilation,yes
+sde,0x003750E0,SdeIssStatusGetBySndId,int SdeIssStatusGetBySndId(int id),yes,header,decompilation,yes
+sde,0x00375128,func_00375128,int func_00375128(short bank),yes,header,decompilation,yes
 sde,0x00375180,SdeIssEndCheck,int SdeIssEndCheck(void),no,source files,decompilation,yes
-sde,0x003751B8,UpdateEntryVolume_3751B8,"int UpdateEntryVolume_3751B8(SndEntryParam* e, short dist)",yes,header,decompilation,yes
-sde,0x003752A0,UpdateEntryParams_3752A0,"int UpdateEntryParams_3752A0(SndEntryParam* e, int pan)",yes,header,decompilation,yes
+sde,0x003751B8,UpdateEntryVolume_3751B8,"int UpdateEntryVolume_3751B8(SndSeParam *e, short dist)",yes,header,decompilation,yes
+sde,0x003752A0,UpdateEntryParams_3752A0,"int UpdateEntryParams_3752A0(SndSeParam *e, int dir)",yes,header,decompilation,yes
 sde,0x00375318,sndDrv_start,void sndDrv_start(void),no,source files,decompilation,yes
 sde,0x00375380,func_00375380,void func_00375380(void),yes,header,decompilation,yes
 sde,0x00375500,func_00375500,void func_00375500(void),yes,header,port,yes
-sde,0x00375630,SdeSystemVolSet,void SdeSystemVolSet(SndSystemVol* vol),yes,header,decompilation,yes
+sde,0x00375630,SdeSystemVolSet,void SdeSystemVolSet(SndSystemVol *vol),yes,header,decompilation,yes
 sde,0x003756F0,SdeSystemOutModeGet,int SdeSystemOutModeGet(void),yes,header,port,yes
 sde,0x00375700,SdeSystemOutModeSet,void SdeSystemOutModeSet(int mode),yes,header,port,yes
 sde,0x00375748,SdePlayVolReset,void SdePlayVolReset(unsigned char f),yes,header,decompilation,yes
-sde,0x00375988,SdeSsqHedOpen,"void SdeSsqHedOpen(short bank, void* hdr, int sysMem, int size)",no,source files,port,no
-sde,0x00375A78,func_00375A78,void func_00375A78(short index),no,source files,decompilation,yes
-sde,0x00377FF8,SdeSndIdNew,int SdeSndIdNew(void),no,source files,decompilation,yes
+sde,0x00375988,SdeSsqHedOpen,"void SdeSsqHedOpen(short bank, SndBankHdr *hdr, int sysMem, int size)",yes,header,port,no
+sde,0x00375A78,func_00375A78,void func_00375A78(short index),yes,header,decompilation,yes
+sde,0x00377FF8,SdeSndIdNew,int SdeSndIdNew(void),yes,header,decompilation,yes
 graphics,0x00395058,sceGsResetPath,void sceGsResetPath(void),no,source files,port,no
 graphics,0x003950F8,sceGsSyncPath,"int sceGsSyncPath(int mode, int timeout)",yes,header,port,no
 graphics,0x003951F8,sceGsResetGraph,"int sceGsResetGraph(short mode, short inter, short omode, short ffmode)",no,source files,port,yes
 graphics,0x00395398,sceGsSyncV,int sceGsSyncV(int mode),no,source files,port,yes
 graphics,0x00395430,sceGsSetDefLoadImage,"int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax, short dsay, short rrw, short rrh)",no,source files,port,no
-graphics,0x00395618,sceGsSetDefStoreImage,"int sceGsSetDefStoreImage(void* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw, short rrh)",no,source files,port,no
+graphics,0x00395618,sceGsSetDefStoreImage,"int sceGsSetDefStoreImage(sceGsStoreImage* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw, short rrh)",yes,header,port,no
 graphics,0x00395758,sceGsExecLoadImage,"int sceGsExecLoadImage(void* lp, void* srcaddr)",no,source files,port,no
-graphics,0x003958D8,sceGsExecStoreImage,"int sceGsExecStoreImage(void* sp, void* dstaddr)",no,source files,port,no
+graphics,0x003958D8,sceGsExecStoreImage,"int sceGsExecStoreImage(sceGsStoreImage* sp, void* dstaddr)",yes,header,port,no
 graphics,0x00395F68,sceGsSyncVCallback,void* sceGsSyncVCallback(void* handler),no,source files,port,yes
-graphics,0x00396008,func_00396008,unsigned long long func_00396008(unsigned long long newMask),no,source files,port,no
+graphics,0x00396008,func_00396008,unsigned long long func_00396008(unsigned long long newMask),yes,header,port,no
 graphics,0x00396048,sceGsSetHalfOffset,"void sceGsSetHalfOffset(sceGsDrawEnv1* draw, short centerx, short centery, short halfoff)",yes,header,port,no
-graphics,0x003960D0,func_003960D0,"void func_003960D0(void* a0, short a1, short a2, short a3)",no,nowhere,port,no
+graphics,0x003960D0,func_003960D0,"void func_003960D0(sceGsDrawEnv2* draw, short centerx, short centery, short halfoff)",yes,header,port,no
 graphics,0x00396158,func_00396158,"void func_00396158(void* db, short psm, short w, short h, short ztest, short zpsm, short clear)",no,source files,port,no
 graphics,0x00396440,sceGsSwapDBuff,"int sceGsSwapDBuff(void* db, int id)",no,source files,port,no
-graphics,0x003964A0,Tramp_GsGetIMR_3964A0,unsigned long long Tramp_GsGetIMR_3964A0(void),no,source files,port,no
+graphics,0x003964A0,Tramp_GsGetIMR_3964A0,unsigned long long Tramp_GsGetIMR_3964A0(void),yes,header,port,no
 graphics,0x00397128,sceDmaReset,int sceDmaReset(int mode),no,source files,port,no
 graphics,0x003973E8,sceDmaSend,"void sceDmaSend(sceDmaChan* chan, void* tag)",yes,header,port,no
 graphics,0x00397550,sceDmaSync,"int sceDmaSync(volatile sceDmaChan* chan, int mode, int timeout)",yes,header,port,no
@@ -156,38 +156,38 @@ pad,0x00398128,scePadSetActDirect,"int scePadSetActDirect(int port, int slot, co
 pad,0x003981F0,scePadSetActAlign,"int scePadSetActAlign(int port, int slot, const unsigned char* align)",yes,header,port,yes
 pad,0x00398378,scePadInfoPressMode,"int scePadInfoPressMode(int port, int slot)",yes,header,port,yes
 pad,0x003983F8,scePadEnterPressMode,"int scePadEnterPressMode(int port, int slot)",yes,header,port,yes
-files,0x00398B90,sceCdSearchFile,"int sceCdSearchFile(void* a0, const char* a1)",no,source files,port,no
+files,0x00398B90,sceCdSearchFile,"int sceCdSearchFile(sceCdlFILE* fp, const char* name)",yes,header,port,no
 files,0x00398DA0,sceCdSync,int sceCdSync(int mode),no,source files,port,no
 files,0x00399008,sceCdInit,int sceCdInit(int a0),no,nowhere,port,no
 files,0x00399508,sceCdDiskReady,int sceCdDiskReady(int mode),no,source files,port,no
-files,0x00399728,sceCdRead,"int sceCdRead(unsigned int lbn, unsigned int sectors, void* buf, void* mode)",no,source files,port,no
+files,0x00399728,sceCdRead,"int sceCdRead(unsigned int lbn, unsigned int sectors, void* buf, sceCdRMode* mode)",yes,header,port,no
 files,0x003999A8,func_003999A8,int func_003999A8(void),no,source files,port,no
 files,0x00399BD8,sceCdMmode,int sceCdMmode(int media),no,source files,port,no
 files,0x00399CB0,sceCdReadClock,int sceCdReadClock(void* rtc),no,source files,port,no
 sif,0x003A11F8,func_003A11F8,int func_003A11F8(void),no,source files,port,no
 sif,0x003A12B8,sceSdRemote,"int sceSdRemote(int arg, ...)",no,source files,port,no
 kernel,0x003AF980,AddIntcHandler,"int AddIntcHandler(int a, void* b, int c)",no,source files,port,no
-kernel,0x003AFAA0,CreateThread,int CreateThread(void* a0),no,source files,port,yes
+kernel,0x003AFAA0,CreateThread,int CreateThread(struct ThreadParam* param),yes,header,port,yes
 kernel,0x003AFAB0,DeleteThread,int DeleteThread(int tid),no,source files,port,yes
 kernel,0x003AFAE0,ExitDeleteThread,void ExitDeleteThread(void),yes,header,port,yes
 kernel,0x003AFAF0,TerminateThread,int TerminateThread(int tid),no,source files,port,yes
 kernel,0x003AFB30,ChangeThreadPriority,"int ChangeThreadPriority(int tid, int prio)",yes,header,port,yes
 kernel,0x003AFBC0,SleepThread,int SleepThread(void),no,source files,port,yes
 kernel,0x003AFBD0,WakeupThread,int WakeupThread(int tid),no,source files,port,yes
-kernel,0x003AFCA0,CreateSema,int CreateSema(void* p),no,source files,port,yes
-kernel,0x003AFCC0,SignalSema,int SignalSema(int sema),no,source files,port,yes
-kernel,0x003AFCE0,WaitSema,int WaitSema(int id),no,source files,port,yes
+kernel,0x003AFCA0,CreateSema,int CreateSema(struct SemaParam* param),yes,header,port,yes
+kernel,0x003AFCC0,SignalSema,int SignalSema(int sema),yes,header,port,yes
+kernel,0x003AFCE0,WaitSema,int WaitSema(int id),yes,header,port,yes
 kernel,0x003AFF20,FlushCache,void FlushCache(int op),yes,header,port,no
 kernel,0x003AFF50,iFlushCache,void iFlushCache(int op),yes,header,port,no
 sif,0x003B0040,SifDmaStat,int SifDmaStat(unsigned int id),no,source files,port,no
-kernel,0x003B0640,func_003B0640,"void func_003B0640(void* start, void* end)",no,source files,port,yes
+kernel,0x003B0640,func_003B0640,"void func_003B0640(void* start, void* end)",yes,header,port,yes
 kernel,0x003B0740,EnableIntc,int EnableIntc(int cause),no,source files,port,no
-kernel,0x003B0BA8,StartThread,"void StartThread(int a0, void* a1)",no,source files,port,yes
-kernel,0x003B1F28,scePrintf,"void scePrintf(const char* fmt, ...)",no,source files,port,no
+kernel,0x003B0BA8,StartThread,"int StartThread(int tid, void* arg)",yes,header,port,yes
+kernel,0x003B1F28,scePrintf,"void scePrintf(const char* fmt, ...)",yes,header,port,no
 sif,0x003B2148,func_003B2148,"int func_003B2148(void* a, int b)",no,source files,port,no
 sif,0x003B2900,sceSifInitRpc,void sceSifInitRpc(int mode),yes,header,port,no
 files,0x003B41E8,sceFsReset,int sceFsReset(void),no,source files,port,no
-files,0x003B4220,sceOpen,"int sceOpen(const char* name, int flags, ...)",no,source files,port,no
+files,0x003B4220,sceOpen,"int sceOpen(const char* name, int flags, ...)",yes,header,port,no
 files,0x003B4AD8,sceWrite,"int sceWrite(int fd, const void* buf, int size)",no,nowhere,port,no
 sif,0x003B58E0,sceSifInitIopHeap,int sceSifInitIopHeap(void),no,source files,port,yes
 sif,0x003B5968,sceSifAllocIopHeap,void* sceSifAllocIopHeap(int size),no,source files,port,yes

@@ -244,9 +244,10 @@ A file of the decompilation usually holds unrelated functions, which call code t
 
 The edits are for what 4-byte pointers don't solve:
 
-- **Arguments that only the PS2 passes.** Some functions call another one without an argument that is still in its register. On other systems it's lost, so the edits add it. Ten functions do this.
+- **Arguments that only the PS2 passes.** Some functions call another one without an argument that is still in its register. On other systems it's lost, so the edits add it. Nine functions do this.
 - **Order.** `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass their arguments in another order than `func_003735E0` declares. That makes no difference on the PS2, which has separate registers for `float`s and counts them on their own.
-- **What the port doesn't have.** Effects that CRI's library plays, debug messages and the timer that measures a frame are left out.
+- **What the port doesn't have.** Effects that CRI's library plays and sequences are left out, and so is the timer that measures a frame.
+- **C++ that is C in all but name.** Some files are C++ only so that the original compiler makes the same code of them. The [translator](translated-code.md) reads C, so the edits take out the little C++ that such a file has, and its copy is a C file. Three functions come from files like that: `func_00201290`, `cIDBase_transTex` and `cModel_setupModel`.
 
 An update of the decompilation that renames or moves one of these functions, or changes edited code, also stops the build until the lists are updated.
 
@@ -254,15 +255,15 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 693 |
-| The decompilation's code, with edits | 25 |
+| The decompilation's code, unchanged | 714 |
+| The decompilation's code, with edits | 22 |
 | Written for the port: drawing, in place of functions without matching C | 9 |
 | Written for the port: the matching code is C++, which the [translator](translated-code.md) can't read | 3 |
 | Written for the port: the matching code depends on something that only the PS2 has | 17 |
 | Written for the port: C library | 11 |
 | Written for the port: a switch in place of a fixed answer | 1 |
 
-A function counts as edited when an edit changes its own lines, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
+A function counts as edited when an edit changes its own lines or a macro in them, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
 **Drawing:** `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258` set up the [screen](#the-screen), `Gp_draw_poly4`, `Gp_draw_polyFT4` and `func_0015DB30` [draw](#drawing) a rectangle in one colour, a shape with a texture and a character of the debug text, and `func_002D45B0` and `func_002D4340` describe and queue a movie's picture. The decompilation has no matching C for them. On the PS2 they write to its graphics chip or make packets for it, so the port would have its own even if it did. These, the C library, `sceVu0TransMatrix` and the [stand-ins](stand-ins.md) for the PS2's libraries are the only functions that the port has code for and the decompilation doesn't. `scripts/waiting.py` checks that.
 

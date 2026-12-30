@@ -118,7 +118,7 @@ class Viewer {
     }
 
     int Status() const {
-        return mwPlyGetStat(static_cast<MwsfHn*>(movie));
+        return mwPlyGetStat(static_cast<MwsfdHn*>(movie));
     }
 
     // Returns the number of the frame's new picture, or -1.
@@ -367,7 +367,7 @@ static void TestErrors() {
     CHECK(Create() == nullptr && CountUsed() == 8);
     Forward3443E0_3443C8(all[3], 0, 0, 0);
     CHECK(CountUsed() == 7);
-    CHECK(mwPlyGetStat(static_cast<MwsfHn*>(all[3])) == kStopped);
+    CHECK(mwPlyGetStat(static_cast<MwsfdHn*>(all[3])) == kStopped);
     mwPlyStartAfs(all[3], kPartition, kLong);
     mwPlySetOutVol(all[3], 0);
     mwPlyRelFrm(all[3], 0);

@@ -63,11 +63,9 @@ void func_0015B0C0(void);        /* start using the next frame's memory for pack
 /* Where the game keeps the lists. The port's are in draw.c instead. */
 extern char D_00754C80[];
 
-/* Bits of cScrTexCfg.mode that the decompilation doesn't name: places in the texture for each corner instead of a
- * rectangle, at 0x4, a value of the chip's register ALPHA, at 0x38, and one of the register CLAMP, at 0x40. */
-enum { TEX_CORNERS = 0x10, TEX_BLEND = 0x40, TEX_CLAMP = 0x80 };
+/* A bit of cScrTexCfg.mode that the decompilation doesn't name: a value of the chip's register ALPHA, at 0x38. */
+enum { TEX_BLEND = 0x40 };
 #define TEX_BLEND_VALUE(cfg) (*(unsigned long long*)&(cfg)->unk38[0])
-#define TEX_CLAMP_VALUE(cfg) (*(const unsigned long long*)&(cfg)->unk38[8])
 
 /* Gp_draw_polyFT4 (godhand/drawPrim.h) queues a shape with four corners and a texture, which is mixed with what's
  * behind it. The port has it for corners on the screen only. This is where its packet has the value for TEST. */

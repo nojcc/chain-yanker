@@ -60,7 +60,8 @@ int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax,
     return 0;
 }
 
-int sceGsSetDefStoreImage(void* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw, short rrh) {
+int sceGsSetDefStoreImage(sceGsStoreImage* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw,
+                          short rrh) {
     STAND_IN(sceGsSetDefStoreImage, ARG(sg), ARG(sbp), ARG(sbw), ARG(spsm), ARG(ssax), ARG(ssay), ARG(rrw), ARG(rrh));
     return 0;
 }
@@ -70,7 +71,7 @@ int sceGsExecLoadImage(void* lp, void* srcaddr) {
     return 0;
 }
 
-int sceGsExecStoreImage(void* sp, void* dstaddr) {
+int sceGsExecStoreImage(sceGsStoreImage* sp, void* dstaddr) {
     STAND_IN(sceGsExecStoreImage, ARG(sp), ARG(dstaddr));
     return 0;
 }
@@ -93,8 +94,8 @@ void sceGsSetHalfOffset(sceGsDrawEnv1* draw, short centerx, short centery, short
     STAND_IN(sceGsSetHalfOffset, ARG(draw), ARG(centerx), ARG(centery), ARG(halfoff));
 }
 
-void func_003960D0(void* a0, short a1, short a2, short a3) {
-    STAND_IN(func_003960D0, ARG(a0), ARG(a1), ARG(a2), ARG(a3));
+void func_003960D0(sceGsDrawEnv2* draw, short centerx, short centery, short halfoff) {
+    STAND_IN(func_003960D0, ARG(draw), ARG(centerx), ARG(centery), ARG(halfoff));
 }
 
 unsigned long long Tramp_GsGetIMR_3964A0(void) {

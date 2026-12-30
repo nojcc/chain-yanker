@@ -85,6 +85,20 @@ class TranslateTest(unittest.TestCase):
         self.assertIn("enum unnamed_b_1_1 { OAR };", self.read("view/b.h"))
         self.assertIn("struct unnamed_b_2_8 &gLast", self.read("view/b.h"))
 
+    def test_code_for_cpp(self):
+        """The view of a header leaves out what only C++ sees, other than the linkage."""
+        linkage = '#ifdef __cplusplus\nextern "C" {\n#endif\n'
+        end = "#ifdef __cplusplus\n} /* the end */\n#endif\n"
+        self.write("a.h", linkage + "extern int gBoat;\n" + end +
+                   "#ifdef __cplusplus /* a class */\nstruct Sail {\n    int* log;\n};\n#endif\nextern int gLast;\n")
+        self.write("renames.h", "")
+        self.assertEqual(self.run_script("view", "a.h", "view/all.h", "--renames", "renames.h", "--root", ".").returncode, 0)
+        view = self.read("view/a.h")
+        self.assertIn(linkage, view)
+        self.assertIn(end, view)
+        self.assertNotIn("Sail", view)
+        self.assertIn("gLast", view)
+
     def test_headers(self):
         """The headers that didn't change aren't written again, and the one that all of them include says if any did."""
         self.write("a.h", "struct Boat;\nstruct Boat* First(void);\nstruct Boat* Last(void);\n")

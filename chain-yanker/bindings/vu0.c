@@ -95,7 +95,7 @@ void sceVu0CopyVector(void* v0, void* v1) {
 }
 
 /* sceVu0CopyMatrix */
-void func_0030A548(void* dst, void* src) {
+void func_0030A548(void* dst, const void* src) {
     memmove(dst, src, MATRIX);
 }
 

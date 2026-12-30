@@ -8,9 +8,7 @@
 [Starting]
 func_0030AC40 the main loop
 func_001FF858 loads the list of files
-func_00201290 starts the next file in the queue
 func_0030F518 a random number from 0 to 1
-cSndMemHeap_Alloc a part of the sound processor's memory, for the effects that are always loaded
 func_002B5028 fills the lists of movies
 func_0031B560 turns what a pad sent into buttons and sticks
 capVu0Atan2 the angle of a direction
@@ -36,25 +34,17 @@ classFADE_status how far one is
 classFADE_setOt where it's drawn
 
 [Rooms] also Starting, The first movie
-func_002A5EC0 starts a room
-func_002A67D0 leaves one
 func_002000F8 clears what a room has set
 LightData_Load a room's lights, which every room loads
 
 [Music] also Rooms
-func_002CAF28 makes sounds quieter under a menu
-cSnd_BgmControl goes on with every piece
 
 [Sound effects] also Rooms
 func_002CABE8 loads a room's bank
-cSndSeVoice_Setup chooses the effect that plays
 func_003781F8 how loud it is at a distance
 func_00378398 its other value for a distance
 
 [The title screen, besides its own module] also Rooms, Fades, Music, Sound effects
-cIDBase_getIDWork finds a picture of a layout
-func_002ACF30 draws a layout's pictures
-cIDBase_transTex draws one of them
 func_002ABDC0 moves them
 func_002AC6E0 a step of their animations
 func_002AC878 another step
@@ -70,15 +60,10 @@ cWorldLight_Light_curent_set chooses the lights
 cWorldLight_Move moves them
 Adjust_theta_vec brings three angles into a half turn
 func_0031D3D0 makes a model
-func_00319970 makes a piece of scenery
 func_00318B58 moves one
-func_0031A6B0 how far something is from the camera
-cModel_Trans draws a model
-ObjTrans draws a room's objects
 func_001F8AD8 whether something is in front of the camera
 func_0014D0E8 the packet ahead of a model's meshes
 func_00153B00 how a mesh is drawn
-func_0014B810 queues a mesh
 func_00154A90 the packets of a mesh that bends
 func_00155358 the packets of any other
 func_00148690 a mesh's textures
@@ -89,11 +74,9 @@ capVu0Cos its cosine
 [A room's floor and walls] also A room's scenery
 ChkLine the first one between two places
 func_0012F750 checks one of them
-func_00136458 where a line goes through a triangle
 func_001361A0 whether it's inside a square
 
 [Gene standing in a room] also A room's floor and walls
-cModel_setupModel makes a model with bones
 func_00149C20 makes the bones
 func_0014BFE0 lists them
 func_0014C328 the same, for another kind of model
@@ -101,21 +84,16 @@ cModel_Tag_set_rate queues the meshes
 func_0014D828 the lights that shine on a model
 func_0014DFD8 what one of them does
 func_00107F58 makes Gene
-func_00108AB0 goes on with him for a frame
-func_0031C5C0 puts him where the room starts
 setMotionInfo starts a motion
 moveMotion goes on with one
 Motion_seq_ctr goes through its frames
 func_00158328 puts the bones where a motion has them
-func_00158198 puts them where the model's file has them
 func_00158CD0 the value of a curve in bytes
 func_00158FC8 the value of a curve in shorts
-func_00159AD0 the same for a frame soon after the last one
 func_00156508 reads a number of 16 bits
 func_00156550 reads three of them
 func_00152448 finds the legs
 IK_InverseKinematics places them on the floor
-func_00153158 bends them
 func_00147C88 the angles of a matrix
 func_0010BE18 lets him stand
 

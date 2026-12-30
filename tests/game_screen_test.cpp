@@ -190,7 +190,7 @@ static void TestTextures() {
     part.u1 = part.v1 = 0.5f;
     QueueTexture(MakeCorners(64, 0, 128, 64, 1000), kPlain, file, &part);
     cScrTexCfg& turned = *Make<cScrTexCfg>();
-    turned.mode = TEX_CORNERS;
+    turned.mode = SCR_TEX_CORNERS;
     const float places[8] = {1, 1, 0, 1, 1, 0, 0, 0};
     std::memcpy(reinterpret_cast<char*>(&turned) + offsetof(cScrTexCfg, u0), places, sizeof(places));
     QueueTexture(MakeCorners(128, 0, 192, 64, 1000), kPlain, file, &turned);
@@ -202,8 +202,8 @@ static void TestTextures() {
     QueueTexture(MakeCorners(192, 0, 448, 256, 1000), kPlain, file, &more);
     cScrTexCfg& ends = *Make<cScrTexCfg>();
     ends = more;
-    ends.mode |= TEX_CLAMP;
-    ends.unk38[8] = 1 | 1 << 2; // for both directions
+    ends.mode |= SCR_TEX_CLAMP;
+    ends.clamp = 1 | 1 << 2; // for both directions
     QueueTexture(MakeCorners(192, 256, 384, 448, 1000), kPlain, file, &ends);
     // Half of its red, a quarter of its green and none of its blue, half as opaque as before
     Queue(0, 64, kFull | 0x808080, 1, 1);

@@ -12,15 +12,12 @@
 #include "godhand/sndTiming.h"
 #include "ps2/libc.h"
 
-/* The driver's state, besides what its headers declare */
-extern void* D_00773250[SOUND_BANK_NUM];
-
-int StoreSoundEntry_3749D8(short a0, void* a1) {
-    STAND_IN(StoreSoundEntry_3749D8, ARG(a0), ARG(a1));
+int StoreSoundEntry_3749D8(short core, SndCore* src) {
+    STAND_IN(StoreSoundEntry_3749D8, ARG(core), ARG(src));
     return -1;
 }
 
-void SdeSsqHedOpen(short bank, void* hdr, int sysMem, int size) {
+void SdeSsqHedOpen(short bank, SndBankHdr* hdr, int sysMem, int size) {
     STAND_IN(SdeSsqHedOpen, ARG(bank), ARG(hdr), ARG(sysMem), ARG(size));
 }
 

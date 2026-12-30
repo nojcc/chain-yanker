@@ -34,10 +34,10 @@ int AddIntcHandler(int a, void* b, int c) {
     return -1;
 }
 
-int CreateThread(void* a0) {
-    const Ps2ThreadParam* param = static_cast<Ps2ThreadParam*>(a0);
-    const int thread = NewThread(Run, param->initPriority);
-    sThreads[thread] = {param->entry, param->stack, param->stackSize, 0};
+int CreateThread(ThreadParam* param) {
+    const auto* wanted = reinterpret_cast<const Ps2ThreadParam*>(param);
+    const int thread = NewThread(Run, wanted->initPriority);
+    sThreads[thread] = {wanted->entry, wanted->stack, wanted->stackSize, 0};
     return thread;
 }
 
@@ -66,9 +66,9 @@ int WakeupThread(int tid) {
     return WakeThread(tid) ? tid : -1;
 }
 
-int CreateSema(void* p) {
-    const Ps2SemaParam* param = static_cast<Ps2SemaParam*>(p);
-    return NewSemaphore(param->initCount, param->maxCount);
+int CreateSema(SemaParam* param) {
+    const auto* wanted = reinterpret_cast<const Ps2SemaParam*>(param);
+    return NewSemaphore(wanted->initCount, wanted->maxCount);
 }
 
 int SignalSema(int sema) {
@@ -105,12 +105,13 @@ int EnableIntc(int cause) {
     return 0;
 }
 
-void StartThread(int a0, void* a1) {
-    const auto start = sThreads.find(a0);
-    if (start != sThreads.end()) {
-        start->second.argument = AddressOf(a1);
-        StartNow(a0, &start->second);
+int StartThread(int tid, void* arg) {
+    const auto start = sThreads.find(tid);
+    if (start == sThreads.end()) {
+        return -1;
     }
+    start->second.argument = AddressOf(arg);
+    return StartNow(tid, &start->second) ? tid : -1;
 }
 
 void scePrintf(const char* fmt, ...) {

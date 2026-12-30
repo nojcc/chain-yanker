@@ -14,10 +14,28 @@
       "to": "\tMtxInitTransVec(a0, a1);\n\tMtxMulRotVec(a0, a0, a2, e);"
     },
     {
-      "file": "cod/0012cc70.c",
-      "why": "The port doesn't play effects through CRI's library.",
-      "from": "        if (*(unsigned char *)((char *)obj + 0xD) & 8) {\n            if (f & 3) {\n                func_0037C6A0(p);\n            }\n        }\n",
+      "file": "cod/00149738.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "extern \"C\" {\n",
       "to": ""
+    },
+    {
+      "file": "cod/00149738.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "#include \"godhand/bitWord.h\"\n\n}\n",
+      "to": "#include \"godhand/bitWord.h\"\n"
+    },
+    {
+      "file": "cod/00149738.cc",
+      "why": "Whether a mesh bends comes from a function that takes a C++ reference. This is what it does",
+      "from": "!cMeshData_isMulti(d)",
+      "to": "d->num < 2"
+    },
+    {
+      "file": "cod/00149738.cc",
+      "why": "In C89 a loop's variable lives on after it, so the second loop uses the first one's",
+      "from": "    for (cModelNode *n = cModel_getMeshPtr(self, 0); n != 0; n = n->next) {\n\n",
+      "to": "    for (n = cModel_getMeshPtr(self, 0); n != 0; n = n->next) {\n\n"
     },
     {
       "file": "cod/0014d700.c",
@@ -50,12 +68,6 @@
       "to": "    cDoor_aimJump(D_00583EC0, a1, a2, angle, a3, a4, a5);"
     },
     {
-      "file": "cod/00150830.c",
-      "why": "The function that this calls passes its arguments on by leaving them in their registers. It only calls sceVu0ApplyMatrix.",
-      "from": "    Tramp_func_0030A2B0_001508D8(a0, buf, a1);",
-      "to": "    sceVu0ApplyMatrix(a0, buf, a1);"
-    },
-    {
       "file": "cod/0016acd0.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "int func_00373D90(void *a0, int a1, void *a2, int a3)",
@@ -74,21 +86,21 @@
       "to": "int GetBuiltPackedAddr_1FFA28(int a0, int a1) {\n    int v = func_001FFA68(a0, a1);\n"
     },
     {
-      "file": "cod/001c25f0.c",
-      "why": "The function that this calls takes another argument, which the original leaves in its register.",
-      "from": "cSeData_LoadNumbered(cSnd_GetSeData(a0), a1, a2)",
-      "to": "cSeData_LoadNumbered(cSnd_GetSeData(a0, a1), a1, a2)"
+      "file": "cod/001f7900.c",
+      "why": "This measures how long the frame took with the PS2's timer 1, which the port doesn't have. Nothing in the port reads the result.",
+      "from": "#include \"godhand/eeRegs.h\"\n",
+      "to": "#include \"godhand/eeRegs.h\"\n#undef T1_COUNT\n#define T1_COUNT 0u\n"
     },
     {
-      "file": "cod/001f7900.c",
-      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
-      "from": "    int start = *(volatile int *)CGAME_TIMER_COUNT;\n    int idle;\n    D_00752CF0 = start;\n",
-      "to": "    int idle;\n"
+      "file": "cod/00201290.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "extern \"C\" {\n",
+      "to": ""
     },
     {
-      "file": "cod/001f7900.c",
-      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
-      "from": "    D_00752CF0 = D_00752CF0 - *(volatile int *)CGAME_TIMER_COUNT;\n",
+      "file": "cod/00201290.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "} /* extern \"C\" */",
       "to": ""
     },
     {
@@ -104,10 +116,28 @@
       "to": "        func_002BDC00(a0);"
     },
     {
-      "file": "cod/002acfa8.c",
-      "why": "The function that this calls takes any number of arguments, which matters on ARM.",
-      "from": "extern void func_003A6C58(void *a0, void *a1, void *a2);",
-      "to": "extern int func_003A6C58(char *buf, const char *fmt, ...);"
+      "file": "cod/002aaef0.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "extern \"C\" {\n",
+      "to": ""
+    },
+    {
+      "file": "cod/002aaef0.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "\n}\n\n#include \"godhand/cIDBaseSize.h\"\n",
+      "to": "\n"
+    },
+    {
+      "file": "cod/002aaef0.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "extern \"C\" __attribute__",
+      "to": "__attribute__"
+    },
+    {
+      "file": "cod/002aaef0.cc",
+      "why": "The size comes from a C++ class. These are the two products that it's made of",
+      "from": "cIDBaseEnt_size(ent).x,\n                  cIDBaseEnt_size(ent).y",
+      "to": "ent->f68 * ent->drawSclX,\n                  ent->f6C * ent->drawSclY"
     },
     {
       "file": "cod/002cca78.c",
@@ -118,56 +148,26 @@
     {
       "file": "cod/002cf258.c",
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
-      "from": "int cSeData_HeapAlloc(cSeData *d) { return cSndMemHeap_Alloc((int)d->head); }",
-      "to": "int cSeData_HeapAlloc(cSeData *d, int size) { return cSndMemHeap_Alloc((int)d->head, size); }"
-    },
-    {
-      "file": "cod/002cf258.c",
-      "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "int cSeData_HeapFree(int *a0) { return cSndMemHeap_Free(a0[3]); }",
       "to": "int cSeData_HeapFree(int *a0, int address) { return cSndMemHeap_Free(a0[3], address); }"
     },
     {
-      "file": "cod/002cf760.c",
-      "why": "Leaves out a debug message.",
-      "from": "        if ((D_00747A34 & 0x10000000) != 0)\n            func_003A6A20(D_0044CF78, d->f3C, d->bankId, d->buf->f2C);\n",
-      "to": ""
-    },
-    {
       "file": "cod/002e0c80.c",
       "why": "The C library has a function of this name, which can't read these arguments.",
-      "from": "extern int vsprintf(char *buf, const char *fmt, char *args);",
-      "to": "extern int func_003A7AE8(char *buf, const char *fmt, char *args);\n#define vsprintf func_003A7AE8"
+      "from": "#include \"godhand/newlibStdio.h\"\n",
+      "to": "#define vsprintf func_003A7AE8\n#include \"godhand/newlibStdio.h\"\n"
     },
     {
       "file": "cod/0030eee8.c",
-      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
-      "from": "    D_00752D44 = D_00752CF0;\n    D_00752CFC = T0_COUNT;\n",
-      "to": ""
-    },
-    {
-      "file": "cod/0030eee8.c",
-      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
-      "from": "    D_00752CFC -= T0_COUNT;\n",
-      "to": ""
-    },
-    {
-      "file": "cod/0030eee8.c",
-      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
-      "from": "    D_00752D44 -= T0_COUNT;\n",
-      "to": ""
+      "why": "This measures how long the frame took with the PS2's timer 1, which the port doesn't have. Nothing in the port reads the result.",
+      "from": "#include \"godhand/eeRegs.h\"\n",
+      "to": "#include \"godhand/eeRegs.h\"\n#undef T1_COUNT\n#define T1_COUNT 0u\n"
     },
     {
       "file": "cod/0030f090.c",
-      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
-      "from": "    D_00752CF8 = *(volatile int *)CGAME_TIMER_COUNT;\n",
-      "to": ""
-    },
-    {
-      "file": "cod/0030f090.c",
-      "why": "Leaves out how long the frame took by the PS2's timer 0, which nothing reads.",
-      "from": "    D_00752CF8 -= *(volatile int *)CGAME_TIMER_COUNT;\n",
-      "to": ""
+      "why": "This measures how long the frame took with the PS2's timer 1, which the port doesn't have. Nothing in the port reads the result.",
+      "from": "#include \"godhand/eeRegs.h\"\n",
+      "to": "#include \"godhand/eeRegs.h\"\n#undef T1_COUNT\n#define T1_COUNT 0u\n"
     },
     {
       "file": "cod/00319848.c",
@@ -195,15 +195,9 @@
     },
     {
       "file": "cod/00375380.c",
-      "why": "This measures the time with the PS2's timer 0, which the port doesn't have.",
-      "from": "    start = *(volatile int *)0x10000800;\n",
-      "to": "    start = 0;\n"
-    },
-    {
-      "file": "cod/00375380.c",
-      "why": "This measures the time with the PS2's timer 0, which the port doesn't have.",
-      "from": "    now = *(volatile int *)0x10000800;\n",
-      "to": "    now = 0;\n"
+      "why": "This measures how long the frame took with the PS2's timer 1, which the port doesn't have. Nothing in the port reads the result.",
+      "from": "#include \"godhand/eeRegs.h\"\n",
+      "to": "#include \"godhand/eeRegs.h\"\n#undef T1_COUNT\n#define T1_COUNT 0u\n"
     },
     {
       "file": "cod/0037bf10.c",
@@ -215,12 +209,6 @@
       "file": "cod/0037bf10.c",
       "why": "The port doesn't play effects through CRI's library.",
       "from": "    SndVoiceNode *seq;\n",
-      "to": ""
-    },
-    {
-      "file": "cod/0037c228.c",
-      "why": "The port doesn't play effects through CRI's library.",
-      "from": "    if (src[0xD] & 8)\n        func_0037C6A0(dst);\n",
       "to": ""
     },
     {
