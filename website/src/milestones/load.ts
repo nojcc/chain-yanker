@@ -20,7 +20,7 @@ export async function loadMilestones({
     ? sampleMilestones
     : await fetchMilestones(apiKey);
   const ordered = milestones.toSorted((a, b) => a.sortOrder - b.sortOrder);
-  const next = ordered.find(({ status }) => status !== "done");
+  const current = ordered.find(({ status }) => status !== "done");
 
   return ordered.map((milestone) => ({
     name: milestone.name,
@@ -28,8 +28,8 @@ export async function loadMilestones({
     status:
       milestone.status === "done"
         ? "done"
-        : milestone === next
-          ? "next"
+        : milestone === current
+          ? "inProgress"
           : "notDone",
   }));
 }

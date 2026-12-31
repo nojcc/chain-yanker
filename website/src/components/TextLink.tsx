@@ -1,12 +1,15 @@
 import type { SiteLink } from "../content.ts";
+import { Code } from "./Code.tsx";
 
-export function TextLink({ label, href }: SiteLink) {
+type Props = SiteLink & { isCode?: boolean };
+
+export function TextLink({ label, href, isCode = false }: Props) {
   return (
     <a
       href={href}
       className="text-accent underline underline-offset-2 hover:decoration-2"
     >
-      {label}
+      {isCode ? <Code>{label}</Code> : label}
     </a>
   );
 }

@@ -37,6 +37,7 @@
   --text-lead--line-height: 1.4;
 
   --spacing: 0.25rem;
+  --radius-code: 0.25rem;
   --container-page: 46rem;
   --breakpoint-wide: 40rem;
 }

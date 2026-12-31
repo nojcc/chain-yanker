@@ -23,7 +23,7 @@ test.describe("without JavaScript", () => {
     for (const text of [
       intro.summary,
       intro.state,
-      howItWorks.text,
+      howItWorks.beforeLink + howItWorks.link.label + howItWorks.afterLink,
       ...requirements.items,
     ]) {
       await expect(page.getByText(text)).toBeVisible();
@@ -34,11 +34,10 @@ test.describe("without JavaScript", () => {
       requirements.heading,
       links.heading,
     ]);
-    for (const { label, href } of links.items) {
-      await expect(page.getByRole("link", { name: label })).toHaveAttribute(
-        "href",
-        href,
-      );
+    for (const { label, href } of [howItWorks.link, ...links.items]) {
+      await expect(
+        page.getByRole("link", { name: label, exact: true }),
+      ).toHaveAttribute("href", href);
     }
   });
 

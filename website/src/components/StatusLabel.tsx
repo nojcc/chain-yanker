@@ -2,7 +2,7 @@ import { statusLabels, type MilestoneStatus } from "../milestones/status.ts";
 
 const styles: Record<MilestoneStatus, { text: string; mark: string }> = {
   done: { text: "text-ink", mark: "bg-current" },
-  next: {
+  inProgress: {
     text: "text-accent",
     mark: "bg-linear-to-r from-current from-50% to-transparent to-50%",
   },

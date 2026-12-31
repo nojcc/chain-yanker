@@ -18,10 +18,16 @@ export function HomePage({ milestones }: Props) {
   return (
     <PageColumn>
       <Logo />
-      <p className="text-lead">{intro.summary}</p>
-      <p className="mt-2 text-lead font-heavy">{intro.state}</p>
+      <div className="space-y-2 text-center text-lead text-balance">
+        <p>{intro.summary}</p>
+        <p className="font-heavy">{intro.state}</p>
+      </div>
       <Section heading={howItWorks.heading}>
-        <p>{howItWorks.text}</p>
+        <p>
+          {howItWorks.beforeLink}
+          <TextLink {...howItWorks.link} isCode />
+          {howItWorks.afterLink}
+        </p>
       </Section>
       <Section heading={milestonesHeading}>
         <MilestoneList milestones={milestones} />

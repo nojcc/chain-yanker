@@ -1,6 +1,6 @@
 export const statusLabels = {
   done: "Done",
-  next: "Next",
+  inProgress: "In progress",
   notDone: "Not done",
 } as const;
 

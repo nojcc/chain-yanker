@@ -9,7 +9,7 @@ test("keeps Linear's order and gives each milestone one of three statuses", asyn
   expect(milestones.map(({ status }) => status)).toEqual([
     "done",
     "done",
-    "next",
+    "inProgress",
     "notDone",
     "notDone",
   ]);

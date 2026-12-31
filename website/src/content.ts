@@ -3,6 +3,7 @@ export type SiteLink = { label: string; href: string };
 export const address = new URL("https://nojcc.github.io/chain-yanker/");
 
 const repository = "https://github.com/nojcc/chain-yanker";
+const decompilation = "https://github.com/LucasPicoli/god-hand-decomp";
 
 export const logoWords = ["Chain", "Yanker"] as const;
 
@@ -14,14 +15,16 @@ export const site = {
 };
 
 export const intro = {
-  summary:
-    "Chain Yanker is an unfinished native port of God Hand (PlayStation 2).",
+  summary: "Chain Yanker is a WIP native port of God Hand.",
   state: "The game can't be played with it yet.",
 };
 
 export const howItWorks = {
   heading: "How it works",
-  text: "The game's own code comes from god-hand-decomp, a matching decompilation: source code that compiles to the same machine code as the original. A few functions were handwritten assembly in the original, and the port translates those. New code takes the place of the PlayStation 2's hardware and system: drawing, sound, video, pads, files and memory cards.",
+  beforeLink: "The game's own code comes from ",
+  link: { label: "god-hand-decomp", href: decompilation },
+  afterLink:
+    ", a matching decompilation. Other than a few functions that were handwritten assembly, which the port translates, the decompilation rewrites the game's code in C and C++. The original machine code was made for the PlayStation 2's processor, but C and C++ can be compiled for modern platforms, which makes a native port possible.",
 };
 
 export const milestonesHeading = "Milestones";
@@ -45,7 +48,7 @@ export const links: { heading: string; items: SiteLink[] } = {
     { label: "Documentation", href: `${repository}#documentation` },
     {
       label: "The decompilation: god-hand-decomp",
-      href: "https://github.com/LucasPicoli/god-hand-decomp",
+      href: decompilation,
     },
   ],
 };

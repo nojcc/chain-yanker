@@ -1,4 +1,5 @@
 import type { InlinePart } from "../milestones/markdown.ts";
+import { Code } from "./Code.tsx";
 
 type Props = { parts: InlinePart[] };
 
@@ -12,7 +13,7 @@ function Part({ part }: { part: InlinePart }) {
     case "escape":
       return part.text;
     case "codespan":
-      return <code>{part.text}</code>;
+      return <Code>{part.text}</Code>;
     case "em":
       return (
         <em>
