@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { footer } from "../content.ts";
-import { TextLink } from "./TextLink.tsx";
+import { LinkedText } from "./LinkedText.tsx";
 
 type Props = { children: ReactNode };
 
@@ -10,9 +10,7 @@ export function PageColumn({ children }: Props) {
       <main>{children}</main>
       <footer className="mt-16 border-t border-line py-6 text-small text-muted">
         <p>
-          {footer.beforeLicense}
-          <TextLink {...footer.license} />
-          {footer.afterLicense}
+          <LinkedText {...footer.license} />
         </p>
         <p className="mt-2">{footer.unofficial}</p>
       </footer>

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import {
+  footer,
   howItWorks,
   intro,
   links,
@@ -13,6 +14,7 @@ import { loadMilestones } from "../../src/milestones/load.ts";
 import { statusLabels } from "../../src/milestones/status.ts";
 
 const missingPage = "missing";
+const linkedSentences = [howItWorks.text, requirements.game, footer.license];
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -22,8 +24,11 @@ test.describe("without JavaScript", () => {
     await expect(page).toHaveTitle(site.title);
     for (const text of [
       intro,
-      howItWorks.beforeLink + howItWorks.link.label + howItWorks.afterLink,
-      ...requirements.items,
+      ...linkedSentences.map(
+        ({ beforeLink, link, afterLink }) =>
+          beforeLink + link.label + afterLink,
+      ),
+      requirements.computer,
     ]) {
       await expect(page.getByText(text)).toBeVisible();
     }
@@ -33,7 +38,10 @@ test.describe("without JavaScript", () => {
       requirements.heading,
       links.heading,
     ]);
-    for (const { label, href } of [howItWorks.link, ...links.items]) {
+    for (const { label, href } of [
+      ...linkedSentences.map(({ link }) => link),
+      ...links.items,
+    ]) {
       await expect(
         page.getByRole("link", { name: label, exact: true }),
       ).toHaveAttribute("href", href);

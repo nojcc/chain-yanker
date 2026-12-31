@@ -6,6 +6,7 @@ import {
   requirements,
 } from "../content.ts";
 import type { Milestone } from "../milestones/load.ts";
+import { LinkedText } from "./LinkedText.tsx";
 import { Logo } from "./Logo.tsx";
 import { MilestoneList } from "./MilestoneList.tsx";
 import { PageColumn } from "./PageColumn.tsx";
@@ -21,9 +22,7 @@ export function HomePage({ milestones }: Props) {
       <p className="text-center text-lead text-balance">{intro}</p>
       <Section heading={howItWorks.heading}>
         <p>
-          {howItWorks.beforeLink}
-          <TextLink {...howItWorks.link} isCode />
-          {howItWorks.afterLink}
+          <LinkedText {...howItWorks.text} isCode />
         </p>
       </Section>
       <Section heading={milestonesHeading}>
@@ -31,9 +30,10 @@ export function HomePage({ milestones }: Props) {
       </Section>
       <Section heading={requirements.heading}>
         <ul className="list-disc space-y-2 pl-6">
-          {requirements.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
+          <li>
+            <LinkedText {...requirements.game} />
+          </li>
+          <li>{requirements.computer}</li>
         </ul>
       </Section>
       <Section heading={links.heading}>
