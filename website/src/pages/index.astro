@@ -1,0 +1,15 @@
+---
+import { LINEAR_API_KEY, SAMPLE_MILESTONES } from "astro:env/server";
+import { HomePage } from "../components/HomePage.tsx";
+import Document from "../layouts/Document.astro";
+import { loadMilestones } from "../milestones/load.ts";
+
+const milestones = await loadMilestones({
+  useSample: SAMPLE_MILESTONES,
+  apiKey: LINEAR_API_KEY,
+});
+---
+
+<Document>
+  <HomePage milestones={milestones} />
+</Document>

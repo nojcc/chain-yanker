@@ -28,6 +28,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 | `cmake/` | The part of the build that runs the translation |
 | `tests/` | Tests for the scripts, the translated code, the PS2 instructions, the vector math, the pads, memory cards, sound, movies, and the game's code, on small made-up games |
 | `docs/` | Build instructions and documentation |
+| `website/` | The project's [website](https://nojcc.github.io/chain-yanker/) |
 
 ## Documentation
 
@@ -52,6 +53,6 @@ Current status:
 
 ## License
 
-[MIT](LICENSE). The license covers this repository's own code. It gives no rights to God Hand, which belongs to Capcom. The decompilation has its own [license](https://github.com/LucasPicoli/god-hand-decomp/blob/main/LICENSE). SDL is under the [zlib license](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt), which is compatible with MIT.
+[MIT](LICENSE). The license covers this repository's own code, but not the [Chain Yanker font](website/src/fonts/LICENSE), which is all rights reserved. It gives no rights to God Hand, which belongs to Capcom. The decompilation has its own [license](https://github.com/LucasPicoli/god-hand-decomp/blob/main/LICENSE). SDL is under the [zlib license](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt), which is compatible with MIT.
 
 The port uses [libmpeg2](https://github.com/ittiam-systems/libmpeg2) by Ittiam Systems to decode video, under the [Apache License 2.0](https://github.com/ittiam-systems/libmpeg2/blob/main/LICENSE). The build puts that license and the library's [notice](https://github.com/ittiam-systems/libmpeg2/blob/main/NOTICE) in `licenses/libmpeg2`, next to the program. They have to go along with every copy of the program.
