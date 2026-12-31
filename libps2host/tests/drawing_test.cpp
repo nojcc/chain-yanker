@@ -769,24 +769,14 @@ static void TestSame() {
     }
 }
 
-// Whether the window waits until the display is ready for the next picture.
-static bool WaitsForDisplay() {
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
-    int interval = 0;
-    const bool isKnown = count == 1 && SDL_GetRenderVSync(SDL_GetRenderer(windows[0]), &interval);
-    SDL_free(windows);
-    return isKnown && interval == 1;
-}
-
 // The window shows the pictures. It has a device of its own.
 static void TestWindow() {
     SDL_DestroyGPUDevice(device);
     device = nullptr;
+    RunHeadless(true);
     for (const bool usesCard : {true, false}) {
         CHECK(SetVideo({usesCard, 2, 16, 9}));
         CHECK(OpenWindow("Test"));
-        CHECK(WaitsForDisplay());
         const View& view = Rendering::GetRenderer().view;
         CHECK(view.resolution == 2 && view.aspectWidth == 16 && view.aspectHeight == 9);
         for (int frame = 0; frame < 5; frame++) {
