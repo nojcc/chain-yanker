@@ -22,8 +22,6 @@ void cDvd_init(Pointer<cDvd> self);
 void func_0030ECF8(int keep);
 void cSndMemHeap_OpenRoot(Pointer<cSndMemHeap> heap, int start, int size);
 void cSndMemHeap_Free(Pointer<cSndMemHeap> heap, int address);
-void LoadAndWaitReady_1FFBF0(Pointer<PathTable> table, int name);
-Ps2Host::Address<void> AllocSlotEntry_1FFC60(int unused, int name);
 }
 
 static unsigned int& D_00747A34 = At<unsigned int>(0x00747A34);
@@ -33,18 +31,13 @@ static cDvd* const sQueue = &D_00583F20;
 static const Bytes sFiles[] = {Pattern(5000, 1), Pattern(2048, 2), Pattern(33, 3), Pattern(4, 4)};
 
 // abc/one.dat, abc/two.dat, objects/three.dat, top.bin, and none, which is empty.
+// The game reads as many entries as its table says, whatever is in the file, so the rest are blank.
 static Bytes GameList() {
     const std::string names("abc\0one.dat\0two.dat\0objects\0three.dat\0top.bin\0none\0", 51);
-    return MakeList(names, {{1, 0, 60},
-                            {1, 20, 96},
-                            {2, 38, 3, 4},
-                            {2, 46, 9},
-                            {3, 0, 0},
-                            {2, 4, 0, 5000},
-                            {2, 12, 1, 2048},
-                            {3, 0, 0},
-                            {2, 28, 2, 33},
-                            {3, 0, 0}});
+    std::vector<Entry> entries{{1, 0, 60},      {1, 20, 96},      {2, 38, 3, 4}, {2, 46, 9},     {3, 0, 0},
+                               {2, 4, 0, 5000}, {2, 12, 1, 2048}, {3, 0, 0},     {2, 28, 2, 33}, {3, 0, 0}};
+    entries.resize(0xC00, {0, 0, 0});
+    return MakeList(names, entries);
 }
 
 static bool Holds(const void* data, const Bytes& file) {
@@ -67,26 +60,17 @@ static int Find(const char* path, int* size) {
     return FindEntryValue_1FF9C0(&D_00580D40, MakeText(path), size);
 }
 
-// The table as it is once it's loaded: the places in the file are addresses.
-static void MakeTable() {
-    const Bytes list = GameList();
-    unsigned char* const data = Make<unsigned char>(list.size());
-    std::copy(list.begin(), list.end(), data);
-    const unsigned int* const head = reinterpret_cast<unsigned int*>(data);
-    const unsigned int names = AddressOf(data) + head[2], nodes = AddressOf(data) + head[3];
-    for (unsigned int node = nodes; node < AddressOf(data) + list.size(); node += sizeof(PathNode)) {
-        unsigned int* const words = static_cast<unsigned int*>(PointerTo(node));
-        words[1] += names;
-        if (reinterpret_cast<const unsigned char*>(words)[0] == 1) {
-            words[2] += nodes;
-        }
-    }
-    D_00580D40.root = static_cast<PathNode*>(PointerTo(nodes));
-    std::strcpy(D_00580D40.alias, "another");
+// The game's own function loads the list and turns the places in it into addresses.
+static void LoadTable() {
+    InitSlotTable_1FF800(reinterpret_cast<int*>(&D_00580D40));
+    // C's library has a table that says what each character is, from -1 on. 1 is a capital.
+    std::fill_n(&At<unsigned char>(0x0045F039 + 'A'), 26, 1);
+    CHECK(func_001FF858(&D_00580D40, nullptr) == 1);
+    CHECK(func_00323000(0) == 3 && !D_00580D40.busy);
 }
 
 static void TestNames() {
-    MakeTable();
+    LoadTable();
     Local<int> size;
     CHECK(Find("abc/one.dat", size.Get()) == 0);
     CHECK(*size == 5008); // in units of 16 bytes
@@ -96,7 +80,7 @@ static void TestNames() {
     CHECK(Find("abc/none", size.Get()) == -1);
     CHECK(*size == 0);
     // The first folder also goes by a name from the program.
-    CHECK(Find("another/one.dat", nullptr) == 0);
+    CHECK(Find("Another/one.dat", nullptr) == 0);
     CHECK(cDvd_FileExist(sQueue, MakeText("objects/three.dat")) == 1);
     CHECK(cDvd_FileExist(sQueue, MakeText("abc/three.dat")) == 0);
     CHECK(cDvd_FileExist(sQueue, MakeText("nowhere/three.dat")) == 0);
@@ -104,9 +88,9 @@ static void TestNames() {
 
 // The game's own functions for its two files at the top of the disc.
 static void TestReading() {
-    LoadAndWaitReady_1FFBF0(&D_00580D40, AddressOf(MakeText("_DATA.AFS")));
+    LoadAndWaitReady_1FFBF0(&D_00580D40, MakeText("_DATA.AFS"));
     CHECK(func_00323000(0) == 3);
-    const unsigned address = AllocSlotEntry_1FFC60(0, AddressOf(MakeText("GODHAND.FST"))).address;
+    const unsigned address = AllocSlotEntry_1FFC60(&D_00580D40, MakeText("GODHAND.FST")).address;
     const Bytes list = GameList();
     CHECK(address != 0 && std::memcmp(PointerTo(address), list.data(), list.size()) == 0);
     cHeap_free(&D_00754200, PTR(void*, address));
@@ -155,12 +139,12 @@ static void TestQueue() {
     }
 
     // A file that can't be opened, here because every handle is in use, is
-    // dropped, and the queue goes on. The game keeps its list of files open.
+    // dropped, and the queue goes on. The game never closes its list of files, which has been read twice.
     std::vector<int> handles;
     while (const int handle = func_00323918(0, 0)) {
         handles.push_back(handle);
     }
-    CHECK(handles.size() == 15);
+    CHECK(handles.size() == 14);
     Local<Pointer<void>> dropped;
     CHECK(Queue("top.bin", dropped.Get()) == 0);
     CHECK(sQueue->cur == nullptr);

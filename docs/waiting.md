@@ -1,32 +1,29 @@
 # What the port waits for
 
-All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for 66 functions, 59,304 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
+All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for 61 functions, 50,208 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
 
 [Functions left empty](left-out.md) lists what the port's code calls and doesn't have, for whatever reason. `python3 scripts/waiting.py --update-docs` makes this list from `chain-yanker/waiting.txt`. A test checks it, and fails once the decompilation has one of these functions.
 
 ## Starting
 
-7 functions, 6,216 bytes.
+5 functions, 4,424 bytes.
 
 | Function | Bytes | What it does |
 |---|---:|---|
 | `func_0030AC40` | 1,104 | The main loop |
-| `func_001FF858` | 348 | Loads the list of files |
 | `func_0030F518` | 52 | A random number from 0 to 1 |
 | `func_002B5028` | 2,748 | Fills the lists of movies |
-| `func_0031B560` | 1,444 | Turns what a pad sent into buttons and sticks |
 | `capVu0Atan2` | 436 | The angle of a direction |
 | `Adjust_theta` | 84 | An angle brought into a half turn either way |
 
 ## The first movie
 
-3 functions, 1,744 bytes. It also needs: Starting.
+2 functions, 636 bytes. It also needs: Starting.
 
 | Function | Bytes | What it does |
 |---|---:|---|
 | `func_002D3C78` | 268 | Sets a movie up |
 | `func_002B4A50` | 368 | Goes on with every movie |
-| `func_002D3750` | 1,108 | Goes on with one |
 
 ## Restarting with the buttons
 
@@ -113,17 +110,16 @@ Nothing of its own. It needs: Rooms.
 
 ## A room's floor and walls
 
-3 functions, 2,884 bytes. It also needs: A room's scenery.
+2 functions, 1,656 bytes. It also needs: A room's scenery.
 
 | Function | Bytes | What it does |
 |---|---:|---|
 | `ChkLine` | 964 | The first one between two places |
-| `func_0012F750` | 1,228 | Checks one of them |
 | `func_001361A0` | 692 | Whether it's inside a square |
 
 ## Gene standing in a room
 
-18 functions, 24,612 bytes. It also needs: A room's floor and walls.
+17 functions, 19,644 bytes. It also needs: A room's floor and walls.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -133,13 +129,12 @@ Nothing of its own. It needs: Rooms.
 | `cModel_Tag_set_rate` | 2,012 | Queues the meshes |
 | `func_0014D828` | 1,964 | The lights that shine on a model |
 | `func_0014DFD8` | 1,264 | What one of them does |
-| `func_00107F58` | 2,904 | Makes Gene |
 | `setMotionInfo` | 1,704 | Starts a motion |
 | `moveMotion` | 1,404 | Goes on with one |
 | `Motion_seq_ctr` | 2,804 | Goes through its frames |
-| `func_00158328` | 2,464 | Puts the bones where a motion has them |
 | `func_00158CD0` | 740 | The value of a curve in bytes |
 | `func_00158FC8` | 564 | The value of a curve in shorts |
+| `func_00159300` | 400 | The value of another kind of curve |
 | `func_00156508` | 68 | Reads a number of 16 bits |
 | `func_00156550` | 80 | Reads three of them |
 | `func_00152448` | 1,496 | Finds the legs |
@@ -164,11 +159,12 @@ Nothing of its own. It needs: Rooms.
 
 ## Replaced: the C library
 
-7 functions, 2,376 bytes. The port has code of its own for these, because they belong to the PS2's hardware or system.
+8 functions, 2,548 bytes. The port has code of its own for these, because they belong to the PS2's hardware or system.
 
 | Function | Bytes | What it does |
 |---|---:|---|
 | `func_003A52F0` | 184 | Memset |
+| `func_003A5148` | 172 | Memcpy |
 | `func_003A51F4` | 252 | Memmove |
 | `func_003A57C4` | 280 | Strcpy |
 | `func_003A5DA0` | 456 | Strncpy |

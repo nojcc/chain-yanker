@@ -14,6 +14,36 @@
       "to": "\tMtxInitTransVec(a0, a1);\n\tMtxMulRotVec(a0, a0, a2, e);"
     },
     {
+      "file": "cod/0012f750.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "#include \"godhand/cVecCtor.h\"\n\nextern \"C\" {\n",
+      "to": "#include \"godhand/cVec.h\"\n#include \"godhand/vu0.h\"\n"
+    },
+    {
+      "file": "cod/0012f750.cc",
+      "why": "In C++ a vector is 0, 0, 0, 1 from the start",
+      "from": "    cVecCtor n;\n",
+      "to": "    cVec n;\n    CVEC_ZERO(n);\n"
+    },
+    {
+      "file": "cod/0012f750.cc",
+      "why": "In C++ a vector is 0, 0, 0, 1 from the start",
+      "from": "    cVecCtor pts[4];\n    cVecCtor hit;\n",
+      "to": "    cVec pts[4];\n    cVec hit;\n    CVEC_ZERO(pts[0]);\n    CVEC_ZERO(pts[1]);\n    CVEC_ZERO(pts[2]);\n    CVEC_ZERO(pts[3]);\n    CVEC_ZERO(hit);\n"
+    },
+    {
+      "file": "cod/0012f750.cc",
+      "why": "In C++ a vector is 0, 0, 0, 1 from the start",
+      "from": "    cVecCtor lo;\n    cVecCtor hi;\n",
+      "to": "    cVec lo;\n    cVec hi;\n    CVEC_ZERO(lo);\n    CVEC_ZERO(hi);\n"
+    },
+    {
+      "file": "cod/0012f750.cc",
+      "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
+      "from": "    self->hit = 1;\n}\n\n}\n",
+      "to": "    self->hit = 1;\n}\n"
+    },
+    {
       "file": "cod/00149738.cc",
       "why": "The file is C++ only so that the original compiler made the same code of it. As C, the port's translator can read it",
       "from": "extern \"C\" {\n",
@@ -150,6 +180,18 @@
       "why": "The function that this calls takes another argument, which the original leaves in its register.",
       "from": "int cSeData_HeapFree(int *a0) { return cSndMemHeap_Free(a0[3]); }",
       "to": "int cSeData_HeapFree(int *a0, int address) { return cSndMemHeap_Free(a0[3], address); }"
+    },
+    {
+      "file": "cod/002d3750.c",
+      "why": "The PS2 writes through a second view of its memory, which skips the cache. The port has only one view",
+      "from": "(char *)((unsigned int)track->cell18 | 0x30000000)",
+      "to": "(char *)track->cell18"
+    },
+    {
+      "file": "cod/002d3750.c",
+      "why": "The PS2 writes through a second view of its memory, which skips the cache. The port has only one view",
+      "from": "(void *)((unsigned int)track->cell18 | 0x30000000)",
+      "to": "(void *)track->cell18"
     },
     {
       "file": "cod/002e0c80.c",

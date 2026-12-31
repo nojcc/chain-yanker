@@ -132,7 +132,25 @@ static void test_fpu(void) {
     FPU_CVT_W_S(f, f);
     FPU_MFC1(i, f);
     CHECK((unsigned int)i, 0x7FFFFFFFu);
-
+    FPU_CVT_S_W(f, ps2_float_from_bits(0));
+    CHECK(ps2_float_bits(f), 0);
+    FPU_CVT_S_W(f, ps2_float_from_bits(5));
+    CHECK(ps2_float_bits(f), 0x40A00000u);
+    FPU_CVT_S_W(f, ps2_float_from_bits(0xFFFFFFFEu)); /* -2 */
+    CHECK(ps2_float_bits(f), 0xC0000000u);
+    FPU_CVT_S_W(f, ps2_float_from_bits(0x01FFFFFFu)); /* 25 bits: the last one is cut off */
+    CHECK(ps2_float_bits(f), 0x4BFFFFFFu);
+    FPU_CVT_S_W(f, ps2_float_from_bits(0x80000000u));
+    CHECK(ps2_float_bits(f), 0xCF000000u);
+    i = 7;
+    FPU_INC_IF_NE_S(i, 2.0f, 2.0f);
+    CHECK(i, 7);
+    FPU_INC_IF_NE_S(i, 0.0f, ps2_float_from_bits(NEG_ZERO));
+    CHECK(i, 7);
+    FPU_INC_IF_NE_S(i, 0.0f, ps2_float_from_bits(DENORMAL)); /* it counts as 0 */
+    CHECK(i, 7);
+    FPU_INC_IF_NE_S(i, 2.0f, 2.5f);
+    CHECK(i, 8);
     CHECK(fpu_truncNonNeg(255.99f), 255);
     CHECK(fpu_truncNonNeg(0.0f), 0);
     CHECK(fpu_truncNonNeg(-0.5f), 0);

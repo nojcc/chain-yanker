@@ -12,8 +12,8 @@ The VU0 math functions do the real calculations, the pad, memory card, thread an
 | Library | Stand-ins | Confirmed | Unconfirmed: from source files | Unconfirmed: declared nowhere |
 |---|---:|---:|---:|---:|
 | vu0 | 26 | 20 | 6 | 0 |
-| cri | 56 | 6 | 50 | 0 |
-| sound-layer | 24 | 10 | 14 | 0 |
+| cri | 56 | 15 | 41 | 0 |
+| sound-layer | 24 | 11 | 13 | 0 |
 | sde | 22 | 19 | 3 | 0 |
 | graphics | 18 | 9 | 9 | 0 |
 | pad | 11 | 11 | 0 | 0 |
@@ -21,7 +21,7 @@ The VU0 math functions do the real calculations, the pad, memory card, thread an
 | sif | 13 | 5 | 8 | 0 |
 | kernel | 19 | 11 | 8 | 0 |
 | memcard | 17 | 0 | 0 | 17 |
-| **Total** | **217** | **97** | **102** | **18** |
+| **Total** | **217** | **107** | **92** | **18** |
 <!-- end summary -->
 
 - **Confirmed**: a header in the decompilation declares the function, and the stand-in's signature is the same.

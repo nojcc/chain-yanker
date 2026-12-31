@@ -60,10 +60,8 @@ static const char kMissing[] =
     "The game can't start. It needs these functions, which aren't in the port yet because the "
     "decompilation has no matching C for them:"
     "\n  func_0030AC40"
-    "\n  func_001FF858"
     "\n  func_0030F518"
     "\n  func_002B5028"
-    "\n  func_0031B560"
     "\n  capVu0Atan2"
     "\n  Adjust_theta";
 

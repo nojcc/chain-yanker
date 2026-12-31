@@ -71,10 +71,11 @@ NOTHING(cMc_DllRelease, (void* card))        /* frees the memory card's module *
 char cEvent_nullStr00[1];                    /* what func_0 is called with, address 0 in the original */
 
 /* The player */
-NOTHING(pl00_DiscardWeapon, (void* player))   /* makes the player drop a weapon */
-NOTHING(pl00_DiscardThrowObj, (void* player)) /* makes the player drop what can be thrown */
-WAITS(int, pl00_CkSubScreen, (void* player))  /* finds whether the player can open the menu */
-WAITS(int, func_002C8EF8, (void* moves))      /* finds the table of the player's moves */
+NOTHING(pl00_DiscardWeapon, (void* player))                          /* makes the player drop a weapon */
+NOTHING(pl00_DiscardThrowObj, (void* player))                        /* makes the player drop what can be thrown */
+NOTHING(cOmWeapon_setParent, (void* weapon, void* player, int part)) /* puts a weapon in his hand */
+WAITS(int, pl00_CkSubScreen, (void* player))                         /* finds whether the player can open the menu */
+WAITS(int, func_002C8EF8, (void* moves))                             /* finds the table of the player's moves */
 NOTHING(cModel_setTextureExchange, (void* model, int textures, int others, int number)) /* gives him other textures */
 NOTHING(func_00100870, (void* pieces))                           /* sets up how the pieces at his waist hang */
 NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the solids for them */
@@ -82,9 +83,8 @@ NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them sw
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
 /* The startup and the main loop. The decompilation has no C for these yet */
-STOPS(func_0030AC40, (void))             /* the main loop, and what comes before its first frame */
-WAITS(int, func_001FF858, (void* table)) /* loads the list of files */
-WAITS(float, func_0030F518, (void))      /* a random number from 0 to 1 */
+STOPS(func_0030AC40, (void))        /* the main loop, and what comes before its first frame */
+WAITS(float, func_0030F518, (void)) /* a random number from 0 to 1 */
 
 /* Fades. The decompilation has no C for these yet */
 NOTHING(func_003077B0, (void* fade)) /* sets a fade up */
@@ -94,13 +94,14 @@ NOTHING(classFADE_kill, (void* fade))                          /* ends one */
 WAITS(int, classFADE_status, (void* fade))                     /* how far one is */
 NOTHING(func_00307388, (void* fade))                           /* draws one, and goes on to the next frame */
 
-/* Pads. The decompilation has no C for this yet */
-STOPS(func_0031B560, (void* pads, void* input, int pad)) /* turns what a pad sent into buttons and sticks */
-
 /* Movies. The decompilation has no C for these yet */
 STOPS(func_002B5028, (int initialize, int priority))        /* fills the lists of movies */
 WAITS(int, func_002D3C78, (void* track, const char** clip)) /* starts a movie */
 NOTHING(func_002B4A50, (void* movies))                      /* goes on with every movie */
+
+/* Movies whose pixels are in blocks of 16 by 16. The original moves them with the PS2's own hardware, and the port's
+ * pictures are in rows already */
+NOTHING(func_002D4C20, (void* track, int to, int from, int width)) /* copies a block into a picture */
 
 /* Sound effects. The decompilation has no C for these yet */
 STOPS(func_002CABE8, (struct cSnd * sound)) /* loads the room's bank */
@@ -153,7 +154,6 @@ NOTHING(cWorldLight_Light_curent_set, (void* light, int number)) /* chooses one 
 NOTHING(cWorldLight_Move, (void* light))                         /* goes on with the light and the fog */
 
 /* The player's model, and what he does. The decompilation has no C for these yet */
-WAITS(int, func_00107F58, (void* player))                            /* makes him */
 WAITS(int, func_00149C20, (struct cModel * model, const void* mesh)) /* makes the bones */
 WAITS(int, func_0014C328, (struct cModel * model))                   /* lists the bones of each mesh */
 WAITS(int, func_0014BFE0, (struct cModel * model))                   /* the same for a model whose meshes bend */
@@ -165,9 +165,8 @@ NOTHING(func_00108AB0, (void* player)) /* goes on with him for a frame */
 /* The floor and the walls. The decompilation has no C for these yet */
 WAITS(int, ChkLine,
       (void* from, void* to, void* hit, void* normal, int mask, int exclude, void* infos, int maxFaces, int count,
-       int ids, int idMax, int idCount, int single))        /* finds the first of them between two places */
-WAITS(int, func_001361A0, (void* corners, void* place))     /* finds whether a place is inside a square */
-NOTHING(func_0012F750, (void* grid, unsigned short number)) /* checks one of them */
+       int ids, int idMax, int idCount, int single))    /* finds the first of them between two places */
+WAITS(int, func_001361A0, (void* corners, void* place)) /* finds whether a place is inside a square */
 
 /* The player's motions. The decompilation has no C for these yet */
 WAITS(int, setMotionInfo,
@@ -177,6 +176,9 @@ WAITS(int, moveMotion, (void* object))                  /* goes on with a motion
 WAITS(float, func_00156508, (unsigned int half))        /* reads a number of 16 bits */
 STOPS(func_00156550, (float* to, void* from))           /* reads three of them */
 NOTHING(IK_InverseKinematics, (void* ik, void* object)) /* bends the legs so that the feet are on the floor */
+WAITS(float, func_00158CD0, (void* motion, void* curve, float frame)) /* finds the value of a curve in bytes */
+WAITS(float, func_00158FC8, (void* motion, void* curve, float frame)) /* finds the value of a curve in shorts */
+WAITS(float, func_00159300, (void* motion, void* curve, float frame)) /* finds the value of another kind of curve */
 
 /* Enemies */
 NOTHING(cEmManage_reset, (void* enemies))                      /* removes every enemy when a new game starts */

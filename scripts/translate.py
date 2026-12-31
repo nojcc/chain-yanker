@@ -65,6 +65,8 @@ DUMP = ["-x", "c", "-fsyntax-only", "-fno-diagnostics-show-line-numbers", "-Xcla
 
 # What a header has only for C++, in an #ifdef without other directives in it
 CPP_ONLY = re.compile(r"^#ifdef __cplusplus\b[^\n]*\n((?:(?!#)[^\n]*\n)*)#endif[^\n]*\n", re.M)
+# A name that the host's headers also have, for a type with another size on some systems
+HOST_TYPES = re.compile(r"\b(u_long)\b")
 LINE_MARKER = re.compile(r'^#(?:line)? (\d+) "((?:[^"\\]|\\.)*)".*$', re.M)
 UNNAMED = re.compile(r"\((?:unnamed|anonymous)(?: \w+)? at (.*?):(\d+):(\d+)\)")
 QUALIFIER = re.compile(r"\b(?:const|volatile)\b ?")
@@ -859,7 +861,7 @@ class View(Translator):
         for node in self.tree["inner"]:
             if self.span(node)[0] is not None:
                 nodes.setdefault(self.where(self.span(node)[0])[0], []).append(node)
-        return {file: self.leave_out(self.apply(start, start + len(text), self.declarations(nodes.get(file, []))))
+        return {file: HOST_TYPES.sub(r"ps2_\1", self.leave_out(self.apply(start, start + len(text), self.declarations(nodes.get(file, [])))))
                 for start, (file, text) in zip(self.starts, self.files.items())}
 
 

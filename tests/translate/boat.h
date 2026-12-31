@@ -27,6 +27,9 @@ typedef char Boat_cargo_check[(int)&((Boat *)0)->cargo == 24 ? 1 : -1];
 
 typedef short Depth;
 
+/* The system has a type with this name too, and it can be another one. */
+typedef unsigned long long u_long;
+
 /* What a buoy starts with. */
 #define BUOY_FIELDS \
     const Boat *moored; \

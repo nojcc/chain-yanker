@@ -65,6 +65,12 @@ float ps2_fpu_sqrt(float value);
 /* The FPU's cvt.w.s instruction: a float whose bits are the integer. */
 float ps2_fpu_to_int_bits(float value);
 
+/* The FPU's cvt.s.w instruction: the integer whose bits a float has, as a number. */
+float ps2_fpu_from_int_bits(float value);
+
+/* The FPU's c.eq.s instruction: whether two numbers are the same. 0 and -0 are. */
+int ps2_fpu_equal(float a, float b);
+
 #ifdef __cplusplus
 }
 #endif

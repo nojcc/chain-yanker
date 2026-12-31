@@ -63,24 +63,24 @@ cri,0x00342F98,mwPlyCalcWorkCprmSfd,int mwPlyCalcWorkCprmSfd(void* p),no,source 
 cri,0x00343E28,func_00343E28,void* func_00343E28(void* cp),no,source files,port,yes
 cri,0x003443C8,Forward3443E0_3443C8,"int Forward3443E0_3443C8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
 cri,0x00344520,mwPlySetMallocFn,"void mwPlySetMallocFn(void* fn1, void* fn2, void* obj)",no,source files,port,yes
-cri,0x003447A8,func_003447A8,"int func_003447A8(void* m, void* size, void* inf)",no,source files,port,yes
-cri,0x00344E88,mwPlyRelFrm,"int mwPlyRelFrm(void* a0, int a1)",no,source files,port,yes
+cri,0x003447A8,func_003447A8,"int func_003447A8(MwsfdHn* mw, int* size, struct MwsfPlayRec* inf)",yes,header,port,yes
+cri,0x00344E88,mwPlyRelFrm,"int mwPlyRelFrm(MwsfdHn* mw, int no)",yes,header,port,yes
 cri,0x003452D8,mwPlyInitSfdFx,void mwPlyInitSfdFx(void* prm),no,source files,port,yes
 cri,0x00345610,mwPlyFinishSfdFx,void mwPlyFinishSfdFx(void),no,source files,port,yes
 cri,0x00345B88,func_00345B88,int func_00345B88(void* a0),no,source files,port,yes
-cri,0x00345EC8,Forward345EE0_345EC8,"int Forward345EE0_345EC8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
-cri,0x00345F48,func_00345F48,"void func_00345F48(void* mw, int sw)",no,source files,port,yes
-cri,0x00346078,mwPlyStartAfs,"void mwPlyStartAfs(void* a0, int a1, int a2)",no,source files,port,yes
+cri,0x00345EC8,Forward345EE0_345EC8,int Forward345EE0_345EC8(MwsfdHn* mw),yes,header,port,yes
+cri,0x00345F48,func_00345F48,"void func_00345F48(MwsfdHn* mw, int sw)",yes,header,port,yes
+cri,0x00346078,mwPlyStartAfs,"void mwPlyStartAfs(MwsfdHn* mw, int patid, int fid)",yes,header,port,yes
 cri,0x003466A8,Forward325F20_3466A8,"int Forward325F20_3466A8(void* a0, int a1, int a2, int a3)",no,source files,port,yes
 cri,0x00346848,mwPlyGetStat,int mwPlyGetStat(MwsfdHn* mw),yes,header,port,yes
-cri,0x00346A48,mwPlySetOutVol,"void mwPlySetOutVol(void* a0, int a1)",no,source files,port,yes
+cri,0x00346A48,mwPlySetOutVol,"void mwPlySetOutVol(MwsfdHn* mw, int vol)",yes,header,port,yes
 cri,0x00346B78,mwPlySetTimerCh,void mwPlySetTimerCh(int condition),no,source files,port,yes
-cri,0x003471F0,Forward347218_3471F0,"int Forward347218_3471F0(void* a0, int a1, int a2)",no,source files,port,no
+cri,0x003471F0,Forward347218_3471F0,"int Forward347218_3471F0(MwsfdHn* mw, int pitch, int h)",yes,header,port,no
 cri,0x00347700,mwPlyFxSetLumiPrm,"int mwPlyFxSetLumiPrm(void* h, int a, int b, int c)",no,source files,port,no
 cri,0x00347BC0,mwPlyStartAfsLp,"void mwPlyStartAfsLp(MwsfdHn* mw, int a1, int a2)",yes,header,port,no
 cri,0x003481D8,func_003481D8,int func_003481D8(void),no,source files,port,no
-cri,0x003498E8,func_003498E8,"void func_003498E8(void* h, void* a1, void* a2)",no,source files,port,no
-cri,0x00349960,Forward349988_349960,"int Forward349988_349960(void* a0, void* a1, void* a2, int a3)",no,source files,port,no
+cri,0x003498E8,func_003498E8,"void func_003498E8(MwsfdHn* mw, struct MwsfPlayRec* frm, void* dst)",yes,header,port,no
+cri,0x00349960,Forward349988_349960,"int Forward349988_349960(MwsfdHn* mw, struct MwsfPlayRec* frm, void* dst)",yes,header,port,no
 sound-layer,0x00372C68,Obj0000_Set_Field_80_372C68,void* Obj0000_Set_Field_80_372C68(void* arg0),no,source files,port,no
 sound-layer,0x00372C80,func_00372C80,"void func_00372C80(void* a0, int a1)",no,source files,port,no
 sound-layer,0x00372CB0,func_00372CB0,void func_00372CB0(void* self),no,source files,decompilation,yes
@@ -99,7 +99,7 @@ sound-layer,0x00373810,SetSequenceFlags_373810,"void SetSequenceFlags_373810(voi
 sound-layer,0x00373858,ClearFlagBits_373858,"void ClearFlagBits_373858(void *node, unsigned int bits)",yes,header,decompilation,yes
 sound-layer,0x003738A0,func_003738A0,"void func_003738A0(void *node, int idx, float weight)",yes,header,decompilation,yes
 sound-layer,0x00373938,GetSequenceBlendWeight_373938,"float GetSequenceBlendWeight_373938(void *node, int track)",yes,header,decompilation,yes
-sound-layer,0x003739A0,SetSequenceBlendWeight_3739A0,"void SetSequenceBlendWeight_3739A0(void* a0, int a1, float f)",no,source files,decompilation,yes
+sound-layer,0x003739A0,SetSequenceBlendWeight_3739A0,"void SetSequenceBlendWeight_3739A0(void* a0, int a1, float f)",yes,header,decompilation,yes
 sound-layer,0x00373A18,SetSequenceParam_373A18,"void SetSequenceParam_373A18(void *node, int param)",yes,header,decompilation,yes
 sound-layer,0x00373A50,func_00373A50,int func_00373A50(void *node),yes,header,decompilation,yes
 sound-layer,0x00373A58,func_00373A58,int func_00373A58(void *node),yes,header,decompilation,yes

@@ -7,17 +7,14 @@
 
 [Starting]
 func_0030AC40 the main loop
-func_001FF858 loads the list of files
 func_0030F518 a random number from 0 to 1
 func_002B5028 fills the lists of movies
-func_0031B560 turns what a pad sent into buttons and sticks
 capVu0Atan2 the angle of a direction
 Adjust_theta an angle brought into a half turn either way
 
 [The first movie] also Starting
 func_002D3C78 sets a movie up
 func_002B4A50 goes on with every movie
-func_002D3750 goes on with one
 
 [Restarting with the buttons] also Starting
 func_0030B090 asks for a restart
@@ -72,7 +69,6 @@ capVu0Cos its cosine
 
 [A room's floor and walls] also A room's scenery
 ChkLine the first one between two places
-func_0012F750 checks one of them
 func_001361A0 whether it's inside a square
 
 [Gene standing in a room] also A room's floor and walls
@@ -82,13 +78,12 @@ func_0014C328 the same, for another kind of model
 cModel_Tag_set_rate queues the meshes
 func_0014D828 the lights that shine on a model
 func_0014DFD8 what one of them does
-func_00107F58 makes Gene
 setMotionInfo starts a motion
 moveMotion goes on with one
 Motion_seq_ctr goes through its frames
-func_00158328 puts the bones where a motion has them
 func_00158CD0 the value of a curve in bytes
 func_00158FC8 the value of a curve in shorts
+func_00159300 the value of another kind of curve
 func_00156508 reads a number of 16 bits
 func_00156550 reads three of them
 func_00152448 finds the legs
@@ -108,6 +103,7 @@ func_002D4340 queues it
 
 [Replaced: the C library]
 func_003A52F0 memset
+func_003A5148 memcpy
 func_003A51F4 memmove
 func_003A57C4 strcpy
 func_003A5DA0 strncpy

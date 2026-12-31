@@ -2,24 +2,7 @@
 #ifndef GAME_FILE_TABLE_H
 #define GAME_FILE_TABLE_H
 
-/* An entry of the list, as it is in the file. The offsets in it become addresses once it's
- * loaded. The decompilation's func_001FFA68 has its own copy of this. */
-typedef struct PathNode {
-    unsigned char type;    /* 0x00 1 = folder, 2 = file, 3 = end of a folder, 0 = none */
-    unsigned char size[3]; /* 0x01 a file's size, rounded up, in units of 16 bytes: the high byte, then the low 16
-                            * bits */
-    char* name;            /* 0x04 */
-    union {
-        struct PathNode* child; /* a folder's first node */
-        int index;              /* a file's number in _DATA.AFS */
-    } value;                    /* 0x08 */
-} PathNode;                     /* 0x0C */
-
-typedef struct PathTable {
-    PathNode* root; /* 0x00 */
-    char unk04[0x15];
-    char alias[0x20]; /* 0x19 a name that matches every folder */
-} PathTable;
+#include "godhand/pathTable.h"
 
 extern PathTable D_00580D40;
 

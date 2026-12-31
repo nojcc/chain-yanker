@@ -5,6 +5,11 @@ void* func_003A52F0(void* data, int value, unsigned int size) {
     return memset(data, value, size);
 }
 
+/* memcpy */
+void* func_003A5148(void* to, const void* from, unsigned int size) {
+    return memcpy(to, from, size);
+}
+
 /* memmove */
 void* func_003A51F4(void* to, const void* from, unsigned int size) {
     return memmove(to, from, size);

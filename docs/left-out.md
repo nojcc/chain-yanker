@@ -1,6 +1,6 @@
 # Functions left empty
 
-The game's code in the port calls 379 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
+The game's code in the port calls 380 functions that the port doesn't have yet. `chain-yanker/game/outside.c` has an empty version of each. Most that return something return 0. The program ends, with the name, at one that needs a result that nothing can stand in for. The program's `--list-calls` option prints the name of each when the game first calls it.
 
 This is all of them, by what they're for, with what the game's own version does. [Game code](game-code.md) describes what the port has. `python3 scripts/left_out.py --update-docs` makes this list from the comments in that file, and a test checks that it's up to date.
 
@@ -28,6 +28,7 @@ The port has code of its own in place of all this, so nothing is missing.
 |---|---|
 | `pl00_DiscardWeapon` | Makes the player drop a weapon |
 | `pl00_DiscardThrowObj` | Makes the player drop what can be thrown |
+| `cOmWeapon_setParent` | Puts a weapon in his hand |
 | `pl00_CkSubScreen` | Finds whether the player can open the menu |
 | `func_002C8EF8` | Finds the table of the player's moves |
 | `cModel_setTextureExchange` | Gives him other textures |
@@ -43,7 +44,6 @@ The decompilation has no C for these yet.
 | Function | In the game |
 |---|---|
 | `func_0030AC40` | The main loop, and what comes before its first frame |
-| `func_001FF858` | Loads the list of files |
 | `func_0030F518` | A random number from 0 to 1 |
 
 ## Fades
@@ -58,14 +58,6 @@ The decompilation has no C for these yet.
 | `classFADE_status` | How far one is |
 | `func_00307388` | Draws one, and goes on to the next frame |
 
-## Pads
-
-The decompilation has no C for this yet.
-
-| Function | In the game |
-|---|---|
-| `func_0031B560` | Turns what a pad sent into buttons and sticks |
-
 ## Movies
 
 The decompilation has no C for these yet.
@@ -75,6 +67,14 @@ The decompilation has no C for these yet.
 | `func_002B5028` | Fills the lists of movies |
 | `func_002D3C78` | Starts a movie |
 | `func_002B4A50` | Goes on with every movie |
+
+## Movies whose pixels are in blocks of 16 by 16
+
+The original moves them with the PS2's own hardware, and the port's pictures are in rows already.
+
+| Function | In the game |
+|---|---|
+| `func_002D4C20` | Copies a block into a picture |
 
 ## Sound effects
 
@@ -173,7 +173,6 @@ The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `func_00107F58` | Makes him |
 | `func_00149C20` | Makes the bones |
 | `func_0014C328` | Lists the bones of each mesh |
 | `func_0014BFE0` | The same for a model whose meshes bend |
@@ -195,7 +194,6 @@ The decompilation has no C for these yet.
 |---|---|
 | `ChkLine` | Finds the first of them between two places |
 | `func_001361A0` | Finds whether a place is inside a square |
-| `func_0012F750` | Checks one of them |
 
 ## The player's motions
 
@@ -208,6 +206,9 @@ The decompilation has no C for these yet.
 | `func_00156508` | Reads a number of 16 bits |
 | `func_00156550` | Reads three of them |
 | `IK_InverseKinematics` | Bends the legs so that the feet are on the floor |
+| `func_00158CD0` | Finds the value of a curve in bytes |
+| `func_00158FC8` | Finds the value of a curve in shorts |
+| `func_00159300` | Finds the value of another kind of curve |
 
 ## Enemies
 

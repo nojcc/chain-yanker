@@ -76,7 +76,7 @@ The threads are real ones, but the port's [kernel stand-ins](stand-ins.md#thread
 
 1. `func_0031A808` first sets a pad up: analog mode, vibration, then pressure. That takes 10 frames, during which nothing counts as held. It happens again when the pad's mode changes or it's unplugged.
 2. After that it reads the pad with `scePadRead`, one of the [stand-ins](stand-ins.md#pad).
-3. `func_0031B560` turns the 32 bytes into a `PadInput`, which `game/pad.h` describes. The decompilation has no C for it yet, so the game gets no input. It fills in the held buttons, the ones that were just pressed or released, repeats while a button is held, the pressures, and the sticks as positions and angles.
+3. `func_0031B560` turns the 32 bytes into a `PadSample`, which `godhand/padWork.h` describes. For a stick's angle it needs `capVu0Atan2`, which the decompilation has no C for yet, so the program would end there. It fills in the held buttons, the ones that were just pressed or released, repeats while a button is held, the pressures, and the sticks as positions and angles.
 4. `PadRec_update` turns the first pad's into the `PadRec` that the game uses, at 0x178 in the game work. It has a bit for each button and others for what a button is for, such as confirming, which depends on the language.
 
 A stick counts from halfway out, and it's a direction button from about two thirds. Its angle in the world depends on the camera.
@@ -119,7 +119,7 @@ The port shows a picture as it was drawn, so it's sharper than on the PS2. `game
 
 - `func_0030CAA0` starts a picture in the background colour.
 - `func_0030CB30` takes that colour from the game work, for the next picture.
-- `func_0030B870` works out two values from the height of the picture, which the game uses to find places on the screen.
+- `func_0030B870` sets the size of the picture and what follows from it, with the same values as the original. The game uses them to find places on the screen. The original also makes the packet that copies the picture.
 - `func_0030D258`, which clears the video memory, and `func_0030CF10`, which describes the textures that effects draw into, do nothing.
 
 The game work can also ask for a mode with half as many lines, and move the picture on the television. The port has neither of them, nor the sizes for PAL. Nothing in the decompilation asks for that mode.
@@ -219,7 +219,7 @@ The code in the port calls functions that the port doesn't have. `game/outside.c
 
 ## How a file is loaded
 
-1. `func_001FF858` loads `_DATA.AFS` as partition 0 and reads `GODHAND.FST`, the list of the files in it. The decompilation has no C for it yet, nor for `func_00201290`, which puts the waiting jobs in order. So the port can find and read a file, but not through the queue.
+1. `func_001FF858` loads `_DATA.AFS` as partition 0 and reads `GODHAND.FST`, the list of the files in it.
 2. `cDvd_ReadAlloc` finds the file's number by its path (`func_001FFA68`), takes a buffer from a heap and adds a job to the queue.
 3. `cDvd_step` starts the waiting job with the highest priority. It opens the file with `func_00323918`, the CRI function the port has a [stand-in](stand-ins.md) for, and reads it.
 4. The next call finds the read finished, closes the file, shrinks the buffer to the file's size and starts the next job.
@@ -246,8 +246,8 @@ The edits are for what 4-byte pointers don't solve:
 
 - **Arguments that only the PS2 passes.** Some functions call another one without an argument that is still in its register. On other systems it's lost, so the edits add it. Nine functions do this.
 - **Order.** `cSndBgmNode_FadeIn` and `cSndBgmNode_FadeOut` pass their arguments in another order than `func_003735E0` declares. That makes no difference on the PS2, which has separate registers for `float`s and counts them on their own.
-- **What the port doesn't have.** Effects that CRI's library plays and sequences are left out, and so is the timer that measures a frame.
-- **C++ that is C in all but name.** Some files are C++ only so that the original compiler makes the same code of them. The [translator](translated-code.md) reads C, so the edits take out the little C++ that such a file has, and its copy is a C file. Three functions come from files like that: `func_00201290`, `cIDBase_transTex` and `cModel_setupModel`.
+- **What the port doesn't have.** Effects that CRI's library plays and sequences are left out, and so is the timer that measures a frame. `func_002D3750` writes into a movie's picture through a second address of the same memory, which skips the processor's cache on the PS2. The port only has the first.
+- **C++ that is C in all but name.** Some files are C++ only so that the original compiler makes the same code of them. The [translator](translated-code.md) reads C, so the edits take out the little C++ that such a file has, and its copy is a C file. Four functions come from files like that: `func_00201290`, `cIDBase_transTex`, `cModel_setupModel` and `func_0012F750`.
 
 An update of the decompilation that renames or moves one of these functions, or changes edited code, also stops the build until the lists are updated.
 
@@ -255,17 +255,17 @@ An update of the decompilation that renames or moves one of these functions, or 
 
 | | Functions |
 |---|---:|
-| The decompilation's code, unchanged | 714 |
-| The decompilation's code, with edits | 22 |
-| Written for the port: drawing, in place of functions without matching C | 9 |
+| The decompilation's code, unchanged | 768 |
+| The decompilation's code, with edits | 24 |
+| Written for the port: drawing | 9 |
 | Written for the port: the matching code is C++, which the [translator](translated-code.md) can't read | 3 |
 | Written for the port: the matching code depends on something that only the PS2 has | 17 |
-| Written for the port: C library | 11 |
+| Written for the port: C library | 12 |
 | Written for the port: a switch in place of a fixed answer | 1 |
 
 A function counts as edited when an edit changes its own lines or a macro in them, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**Drawing:** `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258` set up the [screen](#the-screen), `Gp_draw_poly4`, `Gp_draw_polyFT4` and `func_0015DB30` [draw](#drawing) a rectangle in one colour, a shape with a texture and a character of the debug text, and `func_002D45B0` and `func_002D4340` describe and queue a movie's picture. The decompilation has no matching C for them. On the PS2 they write to its graphics chip or make packets for it, so the port would have its own even if it did. These, the C library, `sceVu0TransMatrix` and the [stand-ins](stand-ins.md) for the PS2's libraries are the only functions that the port has code for and the decompilation doesn't. `scripts/waiting.py` checks that.
+**Drawing:** `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258` set up the [screen](#the-screen), `Gp_draw_poly4`, `Gp_draw_polyFT4` and `func_0015DB30` [draw](#drawing) a rectangle in one colour, a shape with a texture and a character of the debug text, and `func_002D45B0` and `func_002D4340` describe and queue a movie's picture. On the PS2 they write to its graphics chip or make packets for it, so the port has its own even where the decompilation has C: that is so for `func_0030B870`, `func_0030CF10` and `Gp_draw_polyFT4`. The port's `Gp_draw_polyFT4` doesn't draw shapes in the room or cut off a shape's top edge yet, and logs it if the game asks for that. The other drawing functions, the C library, `sceVu0TransMatrix` and the [stand-ins](stand-ins.md) for the PS2's libraries are the only functions that the port has code for and the decompilation doesn't. `scripts/waiting.py` checks that.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 
@@ -281,8 +281,8 @@ A function counts as edited when an edit changes its own lines or a macro in the
 | `func_003758E8`, `func_00375500` | Send orders to the sound module on the second processor |
 | `printf_2E0DA8` | Finds its arguments by where the PS2's compiler puts them |
 
-**C library:** `func_003A52F0`, `func_003A57C4`, `func_003A5678`, `func_003A9470`, `func_003A6C58`, `func_003A7AE8`, `func_003A5BD8`, `func_003A54D8`, `func_003A5DA0`, `func_003A51F4` and `func_003A19F8` are `memset`, `strcpy`, `strcmp`, `strtok`, `sprintf`, the part of `sprintf` that takes a list of arguments, `strncmp`, `strchr`, `strncpy`, `memmove` and `sinf`. The two for `sprintf` stop at the end of the text's buffer.
+**C library:** `func_003A52F0`, `func_003A57C4`, `func_003A5678`, `func_003A9470`, `func_003A6C58`, `func_003A7AE8`, `func_003A5BD8`, `func_003A54D8`, `func_003A5DA0`, `func_003A51F4`, `func_003A5148` and `func_003A19F8` are `memset`, `strcpy`, `strcmp`, `strtok`, `sprintf`, the part of `sprintf` that takes a list of arguments, `strncmp`, `strchr`, `strncpy`, `memmove`, `memcpy` and `sinf`. The two for `sprintf` stop at the end of the text's buffer.
 
 ## Tests
 
-`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check these parts on small made-up games, without a window. Their file names and tables are made up too. `tests/game_pad_test.cpp` checks the vibration with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
+`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check these parts on small made-up games, without a window. Their file names and tables are made up too. `tests/game_floor_test.cpp` looks for the floor and the walls of a made-up room, and `tests/game_movie_test.cpp` plays a made-up movie. `tests/game_pad_test.cpp` checks the vibration with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).

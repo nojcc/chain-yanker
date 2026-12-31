@@ -7,16 +7,16 @@ Matched C and C++ that compiles with 4-byte pointers:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 2,143,864 / 2,221,296 (96.51%) | 9,087 / 9,821 (92.53%) | 4,187 / 4,385 (95.48%) |
-| - of which C++, which the port can't build yet | 112,768 / 2,221,296 (5.08%) | 83 / 9,821 (0.85%) | 82 / 4,385 (1.87%) |
-| - of which calls a function that isn't declared | 372,780 / 2,221,296 (16.78%) | 2,678 / 9,821 (27.27%) | 508 / 4,385 (11.58%) |
-| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,462,200 / 2,221,296 (65.83%) | 7,556 / 9,821 (76.94%) | 3,428 / 4,385 (78.18%) |
+| **Compiles** | 2,244,456 / 2,321,600 (96.68%) | 9,121 / 9,855 (92.55%) | 4,221 / 4,419 (95.52%) |
+| - of which C++, which the port can't build yet | 124,624 / 2,321,600 (5.37%) | 89 / 9,855 (0.90%) | 88 / 4,419 (1.99%) |
+| - of which calls a function that isn't declared | 361,004 / 2,321,600 (15.55%) | 2,640 / 9,855 (26.79%) | 499 / 4,419 (11.29%) |
+| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,487,892 / 2,321,600 (64.09%) | 7,568 / 9,855 (76.79%) | 3,440 / 4,419 (77.85%) |
 
 Left out of the port, and of these numbers: 168 matched functions (49,212 bytes) of the sound test menu.
 
-Macros without a replacement: `FPU_CVT_S_W`, `FPU_INC_IF_NE_S`, `FPU_TO_INT`, `VU0_RESET`, `VU0_VADD_XYZ_IP_TO`.
+Macros without a replacement: `FPU_TO_INT`, `VU0_RESET`, `VU0_VADD_XYZ_IP_TO`.
 
-Decompilation commit `77c96f8b8db3`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
+Decompilation commit `9d7b64e0cebf`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
 <!-- end result -->
 
 ## What the numbers mean
@@ -49,7 +49,7 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 ## Why files fail
 
 <!-- begin causes -->
-198 files don't compile. They hold 734 matched functions (77,432 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+198 files don't compile. They hold 734 matched functions (77,144 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
@@ -58,9 +58,9 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 | Conflicting declarations of the same name | 5 | 49 | 7,292 | 5 | 7,292 |
 | Arrays of a struct that isn't defined yet | 1 | 3 | 824 | 1 | 824 |
 | Type names redefined through macros | 12 | 351 | 19,020 | 3 | 15,388 |
-| **MIPS-only code** | 19 | 33 | 11,224 | 19 | 11,224 |
-| Inline assembly: VU0 macro mode | 5 | 5 | 1,868 | 5 | 1,868 |
-| Inline assembly: FPU instructions and `f` constraints | 3 | 3 | 1,416 | 3 | 1,416 |
+| **MIPS-only code** | 19 | 33 | 10,936 | 19 | 10,936 |
+| Inline assembly: VU0 macro mode | 6 | 6 | 2,432 | 6 | 2,432 |
+| Inline assembly: FPU instructions and `f` constraints | 2 | 2 | 564 | 2 | 564 |
 | Inline assembly: MMI (128-bit integer) | 0 | 0 | 0 | 0 | 0 |
 | Inline assembly: EE kernel system calls | 3 | 16 | 684 | 3 | 684 |
 | Inline assembly: other MIPS instructions and registers | 8 | 9 | 7,256 | 8 | 7,256 |
@@ -90,7 +90,7 @@ Inline assembly: VU0 macro mode:
 
 Inline assembly: FPU instructions and `f` constraints:
 
-- `src/cod/00159ad0.c:25: implicit declaration of function 'FPU_CVT_S_W' [-Wimplicit-function-declaration]`
+- `src/cod/001fb1c0.c:13: implicit declaration of function 'FPU_TO_INT' [-Wimplicit-function-declaration]`
 
 Inline assembly: EE kernel system calls:
 
@@ -115,7 +115,7 @@ Functions for both `long` and `long long`, which are the same type in the port:
 
 Compiler built-ins that no longer exist:
 
-- `src/cod/001004c8.c:534: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
+- `src/cod/001004c8.c:535: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
 - `src/cod/00320440.c:60: __builtin_setjmp is not supported for the current target`
 - `src/cod/0038adc8.cc:1218: use of undeclared identifier '__builtin_next_arg'; did you mean '__builtin_carg'?`
 

@@ -385,7 +385,7 @@ int Forward3443E0_3443C8(void* a0, int, int, int) {
 }
 
 // Plays file a2 of partition a1.
-void mwPlyStartAfs(void* a0, int a1, int a2) {
+void mwPlyStartAfs(MwsfdHn* a0, int a1, int a2) {
     Movie* movie = Find(a0);
     if (!movie) {
         return;
@@ -408,7 +408,7 @@ void mwPlyStartAfs(void* a0, int a1, int a2) {
 }
 
 // Stops a movie.
-int Forward345EE0_345EC8(void* a0, int, int, int) {
+int Forward345EE0_345EC8(MwsfdHn* a0) {
     if (Movie* movie = Find(a0)) {
         Stop(movie);
     }
@@ -416,7 +416,7 @@ int Forward345EE0_345EC8(void* a0, int, int, int) {
 }
 
 // Pauses a movie, or goes on with it if a1 is 0.
-void func_00345F48(void* a0, int a1) {
+void func_00345F48(MwsfdHn* a0, int a1) {
     if (Movie* movie = Find(a0)) {
         UpdateTime(movie);
         movie->isPaused = a1 != 0;
@@ -436,7 +436,7 @@ int mwPlyGetStat(MwsfdHn* a0) {
 }
 
 // Sets the volume in tenths of a decibel.
-void mwPlySetOutVol(void* a0, int a1) {
+void mwPlySetOutVol(MwsfdHn* a0, int a1) {
     if (Movie* movie = Find(a0)) {
         movie->volume = a1;
         if (movie->stream) {
@@ -457,11 +457,11 @@ int Forward325F20_3466A8(void*, int, int, int) {
 
 // Gets the picture that's due, unless the game has had it already. Writes what it is to the MoviePicture at a2, and its
 // id to a1. Returns 0 if there's none. The game keeps the picture until it calls mwPlyRelFrm.
-int func_003447A8(void* a0, void* a1, void* a2) {
-    MoviePicture* result = static_cast<MoviePicture*>(a2);
+int func_003447A8(MwsfdHn* a0, int* a1, MwsfPlayRec* a2) {
+    MoviePicture* result = reinterpret_cast<MoviePicture*>(a2);
     *result = MoviePicture();
     result->id = -1;
-    *static_cast<int*>(a1) = -1;
+    *a1 = -1;
     Movie* movie = Find(a0);
     if (!movie || movie->status != kPlaying) {
         return 0;
@@ -496,12 +496,12 @@ int func_003447A8(void* a0, void* a1, void* a2) {
     result->width = picture.width;
     result->height = picture.height;
     result->number = movie->number;
-    *static_cast<int*>(a1) = place;
+    *a1 = place;
     return 1;
 }
 
 // Gives a picture back.
-int mwPlyRelFrm(void* a0, int a1) {
+int mwPlyRelFrm(MwsfdHn* a0, int a1) {
     Movie* movie = Find(a0);
     if (movie && a1 >= 0 && a1 < movie->pictureCount) {
         movie->isHeld[a1] = false;

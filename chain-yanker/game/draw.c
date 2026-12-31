@@ -124,6 +124,14 @@ static Shape* ShapeIn(char* packet, int testPlace, u64 test, const void* image) 
     return shape;
 }
 
+static void WarnOnce(void) {
+    static int isLogged;
+    if (!isLogged) {
+        isLogged = 1;
+        Ps2_LogWarning("Something is drawn in a way that the port doesn't support yet");
+    }
+}
+
 /* Sets how a shape is blended, from a value for the register ALPHA. */
 static void SetBlend(Shape* shape, u64 alpha) {
     int i;
@@ -136,11 +144,7 @@ static void SetBlend(Shape* shape, u64 alpha) {
     } else if (alpha == GS_SET_ALPHA(1, 0, 2, 2, 0x80)) {
         shape->blend = DRAW_TAKE_AWAY;
     } else {
-        static int isLogged;
-        if (!isLogged) {
-            isLogged = 1;
-            Ps2_LogWarning("Something is drawn in a way that the port doesn't support yet");
-        }
+        WarnOnce();
         return;
     }
     /* These two take the whole colour, whatever its opacity is. */
@@ -212,6 +216,9 @@ void* Gp_draw_polyFT4(void* v, unsigned int color, int isScreen, void* tex, unsi
     int i;
     (void)image;
     (void)palette;
+    if (!isScreen || mode & (SCR_TEX_CUT0 | SCR_TEX_CUT1)) {
+        WarnOnce(); /* a shape in the room, or one that is cut off along its top edge */
+    }
     if (!isScreen || (packet = PostInc_D_00566E10_0015B0F0_15B0F0(POLY_FT4_SIZE)) == NULL) {
         return NULL;
     }

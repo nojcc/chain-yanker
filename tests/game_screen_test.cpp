@@ -30,6 +30,8 @@ constexpr int kWidth = 512, kHeight = 448;
 constexpr uint32_t kFull = 0x80000000;  // opacity
 constexpr uint32_t kPlain = 0x80808080; // leaves a texture's colours as they are
 
+extern "C" void func_0030B870(int isHalf);
+
 static Picture sPicture;
 
 // A frame draws what the one before it asked for.
@@ -428,6 +430,16 @@ static void TestWindow() {
     SDL_DestroySurface(window);
 }
 
+// What the game reads about the screen's size, for a whole picture and for one with half as many lines.
+static void TestSize() {
+    func_0030B870(1);
+    CHECK(D_003C118C == 224 && D_003C11B4 == 128 && D_003C11C8 == 0x200);
+    CHECK(D_00586B80 == GS_WINDOW_CENTER - 224 / 2);
+    func_0030B870(0);
+    CHECK(D_003C1180 == kWidth && D_003C118C == kHeight && D_003C11B4 == 256 && D_003C11C8 == 0x400);
+    CHECK(D_00586B80 == GS_WINDOW_CENTER - kHeight / 2);
+}
+
 int main(int, char**) {
     if (!StartPs2()) {
         return 1;
@@ -447,6 +459,7 @@ int main(int, char**) {
     TestBlends();
     TestWide();
     TestWindow();
+    TestSize();
     StopDrawing();
     Ps2Host::CloseWindow();
     return Finish();

@@ -26,6 +26,12 @@ static __inline__ float fpu_absInPlace(float x) {
 /* cvt.w.s: the integer's bits, still in a float. */
 #define FPU_CVT_W_S(dst, src) ((void)((dst) = ps2_fpu_to_int_bits(src)))
 
+/* cvt.s.w: the other way round, from an integer's bits in a float. */
+#define FPU_CVT_S_W(dst, src) ((void)((dst) = ps2_fpu_from_int_bits(src)))
+
+/* One more, unless a and b are equal. */
+#define FPU_INC_IF_NE_S(n, a, b) ((void)((n) += !ps2_fpu_equal(a, b)))
+
 /* mfc1: the bits of a float in an integer. */
 #define FPU_MFC1(dst, src) ((void)((dst) = (int)ps2_float_bits(src)))
 

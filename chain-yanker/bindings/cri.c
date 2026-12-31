@@ -288,8 +288,8 @@ int Forward342910_342888(void* a0, int a1, int a2, int a3) {
     return 0;
 }
 
-int Forward347218_3471F0(void* a0, int a1, int a2) {
-    STAND_IN(Forward347218_3471F0, ARG(a0), ARG(a1), ARG(a2));
+int Forward347218_3471F0(MwsfdHn* mw, int pitch, int h) {
+    STAND_IN(Forward347218_3471F0, ARG(mw), ARG(pitch), ARG(h));
     return 0;
 }
 
@@ -307,11 +307,11 @@ int func_003481D8(void) {
     return 0;
 }
 
-void func_003498E8(void* h, void* a1, void* a2) {
-    STAND_IN(func_003498E8, ARG(h), ARG(a1), ARG(a2));
+void func_003498E8(MwsfdHn* mw, struct MwsfPlayRec* frm, void* dst) {
+    STAND_IN(func_003498E8, ARG(mw), ARG(frm), ARG(dst));
 }
 
-int Forward349988_349960(void* a0, void* a1, void* a2, int a3) {
-    STAND_IN(Forward349988_349960, ARG(a0), ARG(a1), ARG(a2), ARG(a3));
+int Forward349988_349960(MwsfdHn* mw, struct MwsfPlayRec* frm, void* dst) {
+    STAND_IN(Forward349988_349960, ARG(mw), ARG(frm), ARG(dst));
     return 0;
 }

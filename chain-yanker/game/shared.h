@@ -34,6 +34,7 @@
 #include "godhand/fileBuf.h"
 #include "godhand/gameWork.h"
 #include "godhand/gsPacket.h"
+#include "godhand/mwsfPlay.h"
 #include "godhand/heapArena.h"
 #include "godhand/seqNode.h"
 #include "godhand/sndTiming.h"

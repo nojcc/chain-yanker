@@ -8,6 +8,7 @@ PS2_BEGIN_DECLS
 typedef struct AdxDvdCfg AdxDvdCfg;
 typedef struct AdxmInitArg AdxmInitArg;
 typedef struct MwsfdHn MwsfdHn;
+struct MwsfPlayRec;
 
 PS2_UNCONFIRMED int func_00322A68(int a0, int a1, int a2, void* a3);
 PS2_UNCONFIRMED int func_00322AF8(int a0, const char* a1, void* a2, void* a3);
@@ -47,24 +48,24 @@ PS2_UNCONFIRMED int mwPlyCalcWorkCprmSfd(void* p);
 PS2_UNCONFIRMED void* func_00343E28(void* cp);
 PS2_UNCONFIRMED int Forward3443E0_3443C8(void* a0, int a1, int a2, int a3);
 PS2_UNCONFIRMED void mwPlySetMallocFn(void* fn1, void* fn2, void* obj);
-PS2_UNCONFIRMED int func_003447A8(void* m, void* size, void* inf);
-PS2_UNCONFIRMED int mwPlyRelFrm(void* a0, int a1);
+int func_003447A8(MwsfdHn* mw, int* size, struct MwsfPlayRec* inf);
+int mwPlyRelFrm(MwsfdHn* mw, int no);
 PS2_UNCONFIRMED void mwPlyInitSfdFx(void* prm);
 PS2_UNCONFIRMED void mwPlyFinishSfdFx(void);
 PS2_UNCONFIRMED int func_00345B88(void* a0);
-PS2_UNCONFIRMED int Forward345EE0_345EC8(void* a0, int a1, int a2, int a3);
-PS2_UNCONFIRMED void func_00345F48(void* mw, int sw);
-PS2_UNCONFIRMED void mwPlyStartAfs(void* a0, int a1, int a2);
+int Forward345EE0_345EC8(MwsfdHn* mw);
+void func_00345F48(MwsfdHn* mw, int sw);
+void mwPlyStartAfs(MwsfdHn* mw, int patid, int fid);
 PS2_UNCONFIRMED int Forward325F20_3466A8(void* a0, int a1, int a2, int a3);
 int mwPlyGetStat(MwsfdHn* mw);
-PS2_UNCONFIRMED void mwPlySetOutVol(void* a0, int a1);
+void mwPlySetOutVol(MwsfdHn* mw, int vol);
 PS2_UNCONFIRMED void mwPlySetTimerCh(int condition);
-PS2_UNCONFIRMED int Forward347218_3471F0(void* a0, int a1, int a2);
+int Forward347218_3471F0(MwsfdHn* mw, int pitch, int h);
 PS2_UNCONFIRMED int mwPlyFxSetLumiPrm(void* h, int a, int b, int c);
 void mwPlyStartAfsLp(MwsfdHn* mw, int a1, int a2);
 PS2_UNCONFIRMED int func_003481D8(void);
-PS2_UNCONFIRMED void func_003498E8(void* h, void* a1, void* a2);
-PS2_UNCONFIRMED int Forward349988_349960(void* a0, void* a1, void* a2, int a3);
+void func_003498E8(MwsfdHn* mw, struct MwsfPlayRec* frm, void* dst);
+int Forward349988_349960(MwsfdHn* mw, struct MwsfPlayRec* frm, void* dst);
 
 PS2_END_DECLS
 

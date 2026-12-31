@@ -102,7 +102,7 @@ static bool HasColours(const MoviePicture& picture) {
 // Plays a movie as the game does, a frame at a time.
 class Viewer {
   public:
-    void* const movie = Create();
+    MwsfdHn* const movie = static_cast<MwsfdHn*>(Create());
     std::vector<int> numbers; // for each frame the picture's, or -1 if there was no new one
     std::vector<short> sound;
     double speed = 1;                      // of the device
@@ -118,7 +118,7 @@ class Viewer {
     }
 
     int Status() const {
-        return mwPlyGetStat(static_cast<MwsfdHn*>(movie));
+        return mwPlyGetStat(movie);
     }
 
     // Returns the number of the frame's new picture, or -1.
@@ -137,7 +137,7 @@ class Viewer {
         int id;
         MoviePicture picture;
         std::memset(&picture, 0xEE, sizeof(picture));
-        const int result = func_003447A8(movie, &id, &picture);
+        const int result = func_003447A8(movie, &id, reinterpret_cast<MwsfPlayRec*>(&picture));
         CHECK(id == picture.id && (result == 1) == (id >= 0) && (result == 1) == (picture.address != 0));
         if (result == 1) {
             isWrong = isWrong || picture.width != kWidth || picture.height != kHeight || !HasColours(picture);
@@ -313,7 +313,7 @@ static void TestPause() {
     CHECK(!viewer.isWrong);
 
     // It can be stopped, and another one started.
-    Forward345EE0_345EC8(viewer.movie, 0, 0, 0);
+    Forward345EE0_345EC8(viewer.movie);
     CHECK(viewer.Status() == kStopped && viewer.Run() == -1);
     mwPlyStartAfs(viewer.movie, kPartition, kShortSound);
     viewer.Run();
@@ -359,15 +359,15 @@ static void TestErrors() {
     CHECK(func_00343E28(&limits) == nullptr);
 
     CHECK(CountUsed() == 0);
-    std::vector<void*> all;
+    std::vector<MwsfdHn*> all;
     for (int i = 0; i < 8; i++) {
-        all.push_back(Create());
+        all.push_back(static_cast<MwsfdHn*>(Create()));
         CHECK(all.back() != nullptr);
     }
     CHECK(Create() == nullptr && CountUsed() == 8);
     Forward3443E0_3443C8(all[3], 0, 0, 0);
     CHECK(CountUsed() == 7);
-    CHECK(mwPlyGetStat(static_cast<MwsfdHn*>(all[3])) == kStopped);
+    CHECK(mwPlyGetStat(all[3]) == kStopped);
     mwPlyStartAfs(all[3], kPartition, kLong);
     mwPlySetOutVol(all[3], 0);
     mwPlyRelFrm(all[3], 0);

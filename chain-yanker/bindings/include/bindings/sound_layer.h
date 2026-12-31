@@ -20,7 +20,7 @@ PS2_UNCONFIRMED void UpdateStateAndClearFlag_3734F0(void* a0);
 PS2_UNCONFIRMED void func_003735E0(void* self, int a1, float f, float g);
 PS2_UNCONFIRMED int GetSequenceResult_373770(void* a0);
 PS2_UNCONFIRMED int IsSequenceFlagSet_3737C8(void* a0, int a1);
-PS2_UNCONFIRMED void SetSequenceBlendWeight_3739A0(void* a0, int a1, float f);
+void SetSequenceBlendWeight_3739A0(void* a0, int a1, float f);
 
 PS2_END_DECLS
 

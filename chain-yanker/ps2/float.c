@@ -204,3 +204,27 @@ float ps2_fpu_sqrt(float value) {
 float ps2_fpu_to_int_bits(float value) {
     return ps2_float_from_bits(ps2_float_to_fixed(ps2_float_bits(value), 0));
 }
+
+float ps2_fpu_from_int_bits(float value) {
+    unsigned int bits = ps2_float_bits(value);
+    unsigned int sign = bits & PS2_FLOAT_SIGN;
+    unsigned int magnitude = sign ? 0u - bits : bits;
+    int exponent = EXPONENT_BIAS + 23;
+    if (magnitude == 0) {
+        return 0.0f;
+    }
+    while (magnitude >= HIDDEN << 1) {
+        magnitude >>= 1; /* cut off, not rounded */
+        exponent++;
+    }
+    while (magnitude < HIDDEN) {
+        magnitude <<= 1;
+        exponent--;
+    }
+    return ps2_float_from_bits(pack(sign, exponent, magnitude));
+}
+
+int ps2_fpu_equal(float a, float b) {
+    unsigned int x = clean(ps2_float_bits(a)), y = clean(ps2_float_bits(b));
+    return x == y || ((x | y) & ~PS2_FLOAT_SIGN) == 0;
+}
