@@ -9,9 +9,9 @@ export const logoWords = ["Chain", "Yanker"] as const;
 
 export const site = {
   name: logoWords.join(" "),
-  title: "Chain Yanker: an unfinished port of God Hand",
+  title: "Chain Yanker: a WIP port of God Hand",
   description:
-    "An unfinished native port of God Hand (PlayStation 2), built on the matching decompilation. The game can't be played with it yet.",
+    "A WIP native port of God Hand (PlayStation 2), built on the matching decompilation. The game can't be played with it yet.",
 };
 
 export const intro = {
