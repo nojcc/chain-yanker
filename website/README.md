@@ -11,13 +11,13 @@ npm ci
 npm run dev:sample
 ```
 
-`dev:sample` and `build:sample` use made-up milestones. `dev` and `build` read the real ones, with a Linear API key in `.env.local`:
+`dev:sample` and `build:sample` use made-up milestones. `dev` and `build` read the real ones, with a Linear API key in `.env`:
 
 ```sh
-cp .env.example .env.local
+LINEAR_API_KEY=your-key
 ```
 
-The key needs only the Read permission. Git ignores `.env.local`.
+The key needs only the Read permission. Git ignores `.env`.
 
 ## Check it
 
