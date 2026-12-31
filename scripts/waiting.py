@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Lists the functions of the game that the port waits for, by the part of the game that needs them.
 
-All of the game's code in the port comes from functions that the decompilation has matching C for. This checks that:
+All of the game's code in the port comes from functions that the decompilation has matching C for, except the
+handwritten assembly functions listed in chain-yanker/handwritten.txt. This checks that:
 
 - the decompilation has no matching C yet for the functions in chain-yanker/waiting.txt. If it does, the port can use it
+- the decompilation has no matching C yet for the functions in chain-yanker/handwritten.txt. If it does, the port can
+  use that instead of the translation
 - the port has no code of its own for a function that the decompilation doesn't have, other than those that the file
-  says it replaces and those of the PS2's libraries, which are in docs/stand-ins.csv
+  says it replaces, those of the PS2's libraries, which are in docs/stand-ins.csv, and the handwritten ones
 - the program names the functions that it can't start without
 - docs/waiting.md has the same list. With --update-docs, it writes that file.
 
@@ -21,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "chain-yanker/waiting.txt"
+HANDWRITTEN = ROOT / "chain-yanker/handwritten.txt"
 PROGRAM = ROOT / "chain-yanker/game/loop.c"
 EMPTY = ROOT / "chain-yanker/game/outside.c"
 LIBRARIES = ROOT / "docs/stand-ins.csv"
@@ -29,7 +33,7 @@ DOCUMENT = ROOT / "docs/waiting.md"
 
 START = """# What the port waits for
 
-All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for {count} functions, {bytes} bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
+All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for, except a few that were handwritten assembly in the original and that the port translates. It doesn't have C yet for {count} functions, {bytes} bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
 
 [Functions left empty](left-out.md) lists what the port's code calls and doesn't have, for whatever reason. `python3 scripts/waiting.py --update-docs` makes this list from `chain-yanker/waiting.txt`. A test checks it, and fails once the decompilation has one of these functions.
 """
@@ -70,19 +74,34 @@ def names_in(parts, replaced):
     return {name for title, _, needed in parts if is_replaced(title) == replaced for name, _ in needed}
 
 
-def find_problems(parts, functions, program, sources, libraries):
-    """sources is {file: its text}, for the C that the port has of its own. libraries has the PS2's own functions."""
+def read_handwritten(text):
+    """The names of the handwritten assembly functions the port may translate."""
+    return [line for line in text.splitlines() if line and not line.startswith("#")]
+
+
+def find_problems(parts, functions, program, sources, libraries, handwritten=()):
+    """sources is {file: its text}, for the C that the port has of its own. libraries has the PS2's own functions.
+    handwritten has the names of the assembly functions the port may translate."""
     problems = []
     titles = [title for title, _, _ in parts]
+    handwritten = list(handwritten)
+    waiting = names_in(parts, False)
     for title, also, needed in parts:
         problems += [f"{title}: there's no part called {other}" for other in also if other not in titles]
         problems += [f"{name}: the decompilation has no such function" for name, _ in needed if name not in functions]
-    for name in sorted(names_in(parts, False)):
+    for name in sorted(waiting):
         if functions.get(name, (0, False))[1]:
             problems.append(f"{name}: the decompilation has matching C for it now, so the port can use that")
+    for name in handwritten:
+        if name not in functions:
+            problems.append(f"{name}: the decompilation has no such function")
+        elif functions[name][1]:
+            problems.append(f"{name}: the decompilation has matching C for it now, so the port can use that")
+        if name in waiting:
+            problems.append(f"{name}: is handwritten assembly the port translates, so it doesn't belong in the waiting list")
     if re.findall(r'"\\n  (\w+)"', program) != [name for name, _ in parts[0][2]]:
         problems.append("chain-yanker/game/loop.c doesn't name the same functions as the first part")
-    allowed = names_in(parts, True) | libraries
+    allowed = names_in(parts, True) | libraries | set(handwritten)
     for path, text in sources.items():
         for name in own_functions(text):
             if name in functions and not functions[name][1] and name not in allowed:
@@ -122,7 +141,8 @@ def main():
                if path != EMPTY}
     with LIBRARIES.open(encoding="utf-8", newline="") as file:
         libraries = {row["name"] for row in csv.DictReader(file)}
-    problems = find_problems(parts, functions, PROGRAM.read_text(encoding="utf-8"), sources, libraries)
+    handwritten = read_handwritten(HANDWRITTEN.read_text(encoding="utf-8"))
+    problems = find_problems(parts, functions, PROGRAM.read_text(encoding="utf-8"), sources, libraries, handwritten)
     if not problems:
         document = make_document(parts, functions)
         if options.update_docs:

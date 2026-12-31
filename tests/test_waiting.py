@@ -26,8 +26,9 @@ FUNCTIONS = {"Boat_Row": (1000, False), "Boat_Stop": (24, False), "Harbour_Open"
 
 
 class WaitingTest(unittest.TestCase):
-    def find(self, text=LIST, program=PROGRAM, source="", **changes):
-        return wt.find_problems(wt.read_parts(text), {**FUNCTIONS, **changes}, program, {"boat.c": source}, {"libRope"})
+    def find(self, text=LIST, program=PROGRAM, source="", handwritten=(), **changes):
+        return wt.find_problems(wt.read_parts(text), {**FUNCTIONS, **changes}, program, {"boat.c": source}, {"libRope"},
+                                handwritten)
 
     def test_parts(self):
         self.assertEqual(wt.read_parts(LIST), [
@@ -54,6 +55,13 @@ class WaitingTest(unittest.TestCase):
             self.assertEqual(self.find(source=code % name),
                              [f"boat.c: has code for {name}, which the decompilation has no matching C for"])
         self.assertEqual(self.find(source="void Boat_Sink(void);\n"), [])
+        self.assertEqual(self.find(source=code % "Boat_Sink", handwritten=["Boat_Sink"]), [])
+        self.assertEqual(self.find(source=code % "Boat_Row", handwritten=["Boat_Sink"]),
+                         ["boat.c: has code for Boat_Row, which the decompilation has no matching C for"])
+        self.assertIn("Boat_Sink: the decompilation has matching C",
+                      self.find(handwritten=["Boat_Sink"], Boat_Sink=(4, True))[0])
+        self.assertIn("doesn't belong in the waiting list",
+                      self.find(handwritten=["Boat_Stop"])[0])
 
     def test_document(self):
         document = wt.make_document(wt.read_parts(LIST), FUNCTIONS)

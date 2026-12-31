@@ -1,6 +1,6 @@
 # Game code
 
-All of the game's own code in the port comes from functions that the decompilation has matching C for. The game doesn't start with them yet, because some that it needs have none. [What the port waits for](waiting.md) lists those, for each part of the game.
+All of the game's own code in the port comes from functions that the decompilation has matching C for, except five that were handwritten assembly in the original. [Handwritten assembly](handwritten.md) lists those. The game doesn't start with them yet, because some that it needs have none. [What the port waits for](waiting.md) lists those, for each part of the game.
 
 The port has these parts of the game:
 
@@ -76,7 +76,7 @@ The threads are real ones, but the port's [kernel stand-ins](stand-ins.md#thread
 
 1. `func_0031A808` first sets a pad up: analog mode, vibration, then pressure. That takes 10 frames, during which nothing counts as held. It happens again when the pad's mode changes or it's unplugged.
 2. After that it reads the pad with `scePadRead`, one of the [stand-ins](stand-ins.md#pad).
-3. `func_0031B560` turns the 32 bytes into a `PadSample`, which `godhand/padWork.h` describes. For a stick's angle it needs `capVu0Atan2`, which the decompilation has no C for yet, so the program would end there. It fills in the held buttons, the ones that were just pressed or released, repeats while a button is held, the pressures, and the sticks as positions and angles.
+3. `func_0031B560` turns the 32 bytes into a `PadSample`, which `godhand/padWork.h` describes. For a stick's angle it needs `capVu0Atan2`, which the decompilation has no C for yet, so the program would end there. It also uses `Adjust_theta`, which the port translates from the original's assembly. It fills in the held buttons, the ones that were just pressed or released, repeats while a button is held, the pressures, and the sticks as positions and angles.
 4. `PadRec_update` turns the first pad's into the `PadRec` that the game uses, at 0x178 in the game work. It has a bit for each button and others for what a button is for, such as confirming, which depends on the language.
 
 A stick counts from halfway out, and it's a direction button from about two thirds. Its angle in the world depends on the camera.
@@ -262,10 +262,11 @@ An update of the decompilation that renames or moves one of these functions, or 
 | Written for the port: the matching code depends on something that only the PS2 has | 17 |
 | Written for the port: C library | 12 |
 | Written for the port: a switch in place of a fixed answer | 1 |
+| Written for the port: handwritten assembly | 5 |
 
 A function counts as edited when an edit changes its own lines or a macro in them, not only a declaration above it. The [vector math](stand-ins.md#vu0-math) isn't in this table.
 
-**Drawing:** `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258` set up the [screen](#the-screen), `Gp_draw_poly4`, `Gp_draw_polyFT4` and `func_0015DB30` [draw](#drawing) a rectangle in one colour, a shape with a texture and a character of the debug text, and `func_002D45B0` and `func_002D4340` describe and queue a movie's picture. On the PS2 they write to its graphics chip or make packets for it, so the port has its own even where the decompilation has C: that is so for `func_0030B870`, `func_0030CF10` and `Gp_draw_polyFT4`. The port's `Gp_draw_polyFT4` doesn't draw shapes in the room or cut off a shape's top edge yet, and logs it if the game asks for that. The other drawing functions, the C library, `sceVu0TransMatrix` and the [stand-ins](stand-ins.md) for the PS2's libraries are the only functions that the port has code for and the decompilation doesn't. `scripts/waiting.py` checks that.
+**Drawing:** `func_0030B870`, `func_0030CB30`, `func_0030CF10` and `func_0030D258` set up the [screen](#the-screen), `Gp_draw_poly4`, `Gp_draw_polyFT4` and `func_0015DB30` [draw](#drawing) a rectangle in one colour, a shape with a texture and a character of the debug text, and `func_002D45B0` and `func_002D4340` describe and queue a movie's picture. On the PS2 they write to its graphics chip or make packets for it, so the port has its own even where the decompilation has C: that is so for `func_0030B870`, `func_0030CF10` and `Gp_draw_polyFT4`. The port's `Gp_draw_polyFT4` doesn't draw shapes in the room or cut off a shape's top edge yet, and logs it if the game asks for that. The other drawing functions, the C library, `sceVu0TransMatrix`, the [stand-ins](stand-ins.md) for the PS2's libraries and the [handwritten assembly](handwritten.md) are the only functions that the port has code for and the decompilation doesn't. `scripts/waiting.py` checks that.
 
 **The matching code is C++:** `func_0012ED60`, which goes through the cells of the grid that has a room's floors and walls, and `Quaternion_SetCoordinateRotationZ` and `func_0015ABA0`, which make a turn from two directions.
 
@@ -285,4 +286,4 @@ A function counts as edited when an edit changes its own lines or a macro in the
 
 ## Tests
 
-`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp` and `tests/game_text_test.cpp` check these parts on small made-up games, without a window. Their file names and tables are made up too. `tests/game_floor_test.cpp` looks for the floor and the walls of a made-up room, and `tests/game_movie_test.cpp` plays a made-up movie. `tests/game_pad_test.cpp` checks the vibration with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).
+`tests/game_files_test.cpp`, `tests/game_loop_test.cpp`, `tests/game_screen_test.cpp`, `tests/game_text_test.cpp` and `tests/game_handwritten_test.cpp` check these parts on small made-up games, without a window. Their file names and tables are made up too. `tests/game_floor_test.cpp` looks for the floor and the walls of a made-up room, and `tests/game_movie_test.cpp` plays a made-up movie. `tests/game_pad_test.cpp` checks the vibration with a simulated gamepad. The tests also run with the compiler's [run-time checks](BUILDING.md#run-time-checks).

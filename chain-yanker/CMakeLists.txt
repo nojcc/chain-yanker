@@ -158,6 +158,7 @@ add_translated_library(game-port
         game/display.c
         game/draw.c
         game/floor.c
+        game/handwritten.c
         game/turns.c
         game/libc.c
         game/loop.c
@@ -264,6 +265,7 @@ if(BUILD_TESTING)
     endfunction()
     add_game_test(game-files-test 30)
     add_game_test(game-floor-test 30)
+    add_game_test(game-handwritten-test 30)
     add_game_test(game-loop-test 60)
     add_game_test(game-movie-test 30)
     add_game_test(game-pad-test 30)

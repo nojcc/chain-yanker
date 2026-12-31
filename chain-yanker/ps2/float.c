@@ -228,3 +228,11 @@ int ps2_fpu_equal(float a, float b) {
     unsigned int x = clean(ps2_float_bits(a)), y = clean(ps2_float_bits(b));
     return x == y || ((x | y) & ~PS2_FLOAT_SIGN) == 0;
 }
+
+int ps2_fpu_less(float a, float b) {
+    unsigned int x = clean(ps2_float_bits(a)), y = clean(ps2_float_bits(b));
+    if (((x | y) & ~PS2_FLOAT_SIGN) == 0) {
+        return 0;
+    }
+    return order_of(x) < order_of(y);
+}

@@ -71,6 +71,10 @@ float ps2_fpu_from_int_bits(float value);
 /* The FPU's c.eq.s instruction: whether two numbers are the same. 0 and -0 are. */
 int ps2_fpu_equal(float a, float b);
 
+/* The FPU's c.lt.s instruction: whether a is less than b. 0 and -0 are equal, and
+ * a denormal counts as zero. */
+int ps2_fpu_less(float a, float b);
+
 #ifdef __cplusplus
 }
 #endif

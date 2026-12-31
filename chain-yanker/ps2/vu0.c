@@ -154,6 +154,16 @@ void ps2_vu0_to_fixed(int fields, int target, int source, int fraction_bits) {
     write_fields(fields, target, result);
 }
 
+void ps2_vu0_from_int(int fields, int target, int source) {
+    Vector result;
+    int i;
+    for (i = X; i <= W; i++) {
+        unsigned int integer = registers[source][i];
+        result[i] = ps2_float_bits(ps2_fpu_from_int_bits(ps2_float_from_bits(integer)));
+    }
+    write_fields(fields, target, result);
+}
+
 void ps2_vu0_move(int fields, int target, int source) {
     Vector result;
     memcpy(result, registers[source], sizeof result);

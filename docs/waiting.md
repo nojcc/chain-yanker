@@ -1,12 +1,12 @@
 # What the port waits for
 
-All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for. It doesn't have C yet for 61 functions, 50,208 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
+All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for, except a few that were handwritten assembly in the original and that the port translates. It doesn't have C yet for 56 functions, 49,576 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
 
 [Functions left empty](left-out.md) lists what the port's code calls and doesn't have, for whatever reason. `python3 scripts/waiting.py --update-docs` makes this list from `chain-yanker/waiting.txt`. A test checks it, and fails once the decompilation has one of these functions.
 
 ## Starting
 
-5 functions, 4,424 bytes.
+4 functions, 4,340 bytes.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -14,7 +14,6 @@ All of the game's code in the port comes from functions that the [decompilation]
 | `func_0030F518` | 52 | A random number from 0 to 1 |
 | `func_002B5028` | 2,748 | Fills the lists of movies |
 | `capVu0Atan2` | 436 | The angle of a direction |
-| `Adjust_theta` | 84 | An angle brought into a half turn either way |
 
 ## The first movie
 
@@ -74,19 +73,17 @@ Nothing of its own. It needs: Rooms.
 
 ## The title screen, besides its own module
 
-5 functions, 1,768 bytes. It also needs: Rooms; Fades; Music; Sound effects.
+3 functions, 1,372 bytes. It also needs: Rooms; Fades; Music; Sound effects.
 
 | Function | Bytes | What it does |
 |---|---:|---|
 | `func_002ABDC0` | 648 | Moves them |
 | `func_002AC6E0` | 404 | A step of their animations |
 | `func_002AC878` | 320 | Another step |
-| `capVu0Sin` | 196 | The sine of an angle |
-| `capVu0Cos` | 200 | Its cosine |
 
 ## A room's scenery
 
-17 functions, 16,836 bytes. It also needs: Rooms.
+14 functions, 16,356 bytes. It also needs: Rooms.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -96,7 +93,6 @@ Nothing of its own. It needs: Rooms.
 | `MtxInverse` | 356 | The inverse of a matrix |
 | `cWorldLight_Light_curent_set` | 1,032 | Chooses the lights |
 | `cWorldLight_Move` | 2,288 | Moves them |
-| `Adjust_theta_vec` | 84 | Brings three angles into a half turn |
 | `func_00318B58` | 2,500 | Moves one |
 | `func_001F8AD8` | 788 | Whether something is in front of the camera |
 | `func_0014D0E8` | 1,556 | The packet ahead of a model's meshes |
@@ -105,8 +101,6 @@ Nothing of its own. It needs: Rooms.
 | `func_00155358` | 796 | The packets of any other |
 | `func_00148690` | 1,352 | A mesh's textures |
 | `func_00148D30` | 460 | The same for one that shines |
-| `capVu0Sin` | 196 | The sine of an angle |
-| `capVu0Cos` | 200 | Its cosine |
 
 ## A room's floor and walls
 
@@ -119,7 +113,7 @@ Nothing of its own. It needs: Rooms.
 
 ## Gene standing in a room
 
-17 functions, 19,644 bytes. It also needs: A room's floor and walls.
+16 functions, 19,576 bytes. It also needs: A room's floor and walls.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -135,7 +129,6 @@ Nothing of its own. It needs: Rooms.
 | `func_00158CD0` | 740 | The value of a curve in bytes |
 | `func_00158FC8` | 564 | The value of a curve in shorts |
 | `func_00159300` | 400 | The value of another kind of curve |
-| `func_00156508` | 68 | Reads a number of 16 bits |
 | `func_00156550` | 80 | Reads three of them |
 | `func_00152448` | 1,496 | Finds the legs |
 | `IK_InverseKinematics` | 1,848 | Places them on the floor |

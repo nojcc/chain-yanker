@@ -26,7 +26,7 @@ cmake --build --preset macos-arm64
 ctest --preset macos-arm64
 ```
 
-The program is `build/macos-arm64/chain-yanker/chain-yanker`. It reads your copy of the game, then ends with the names of the functions that the game can't start without, because the decompilation has no C for them yet. [What the port waits for](waiting.md) lists these and the ones for the rest of the game.
+The program is `build/macos-arm64/chain-yanker/chain-yanker`. It reads your copy of the game, then ends with the names of the functions that the game can't start without, because the decompilation has no C for them yet and they aren't among the [handwritten assembly](handwritten.md) the port translates. [What the port waits for](waiting.md) lists these and the ones for the rest of the game.
 
 It also has the options below. All but the settings for [your copy](#your-copy-of-the-game) only matter once the game starts, which it doesn't yet. [Settings](#drawing) choose how it draws.
 

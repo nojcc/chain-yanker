@@ -116,10 +116,7 @@ WAITS(int, func_002AC6E0, (void* layout, float part, float* x, float* y, void* e
 WAITS(int, func_002AC878, (void* layout, float part, float* x, float* y, void* entry)) /* follows a straight one */
 
 /* Angles. The decompilation has no C for these yet */
-WAITS(float, capVu0Sin, (float angle))        /* the sine of an angle */
-WAITS(float, capVu0Cos, (float angle))        /* its cosine */
 WAITS(float, capVu0Atan2, (float y, float x)) /* the angle of a direction */
-WAITS(float, Adjust_theta, (float angle))     /* brings an angle into a half turn either way */
 
 /* Going from room to room. The decompilation has no C for these yet */
 STOPS(func_002000F8, (void* door)) /* waits for the dark, and then leaves the room */
@@ -131,7 +128,6 @@ STOPS(func_002BE838, (void* modules, char* path, int slot)) /* loads a module, w
 STOPS(func_001501D0, (void* bone, int flags))                        /* works out where a part of a model is */
 STOPS(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes two matrices */
 STOPS(MtxInverse, (float* to, float* from))                          /* turns a matrix around */
-STOPS(Adjust_theta_vec, (float* angles))                        /* brings three angles into a half turn either way */
 NOTHING(func_00155358, (void* node, void* packets, int unused)) /* fills in the packets of a mesh */
 NOTHING(func_00154A90, (void* node, void* packets, int unused)) /* the same for one that bends */
 NOTHING(func_00153B00, (void* model, void* node))               /* sets how a mesh is drawn */
@@ -173,7 +169,6 @@ WAITS(int, setMotionInfo,
       (void* object, void* motion, void* sequence, unsigned int blend, float step, float start,
        unsigned short flags))                           /* starts a motion */
 WAITS(int, moveMotion, (void* object))                  /* goes on with a motion, and says whether it's over */
-WAITS(float, func_00156508, (unsigned int half))        /* reads a number of 16 bits */
 STOPS(func_00156550, (float* to, void* from))           /* reads three of them */
 NOTHING(IK_InverseKinematics, (void* ik, void* object)) /* bends the legs so that the feet are on the floor */
 WAITS(float, func_00158CD0, (void* motion, void* curve, float frame)) /* finds the value of a curve in bytes */

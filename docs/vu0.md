@@ -9,6 +9,8 @@ Hundreds of game functions use the PlayStation 2's vector unit 0 (VU0) directly.
 | `chain-yanker/ps2/float.c` | PS2 float arithmetic, in integer code |
 | `tests/vu0_test.c` | Tests with expected values worked out by hand |
 
+`float.c` also has the FPU's `c.lt.s`. `vu0.c` also has `vitof0`.
+
 The program also builds the decompilation's own vector math functions with these headers. See [stand-ins.md](stand-ins.md#vu0-math).
 
 ## How the replacement works

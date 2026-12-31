@@ -73,6 +73,9 @@ void ps2_vu0_min(int fields, int target, int first, int second);
 /* vftoi0 and vftoi4: to integers with that many fraction bits. */
 void ps2_vu0_to_fixed(int fields, int target, int source, int fraction_bits);
 
+/* vitof0: whole numbers to floats, cutting off bits that don't fit. */
+void ps2_vu0_from_int(int fields, int target, int source);
+
 /* vmove, and vmr32: target = (source.y, source.z, source.w, source.x). */
 void ps2_vu0_move(int fields, int target, int source);
 void ps2_vu0_rotate(int fields, int target, int source);

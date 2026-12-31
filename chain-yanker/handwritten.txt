@@ -1,0 +1,7 @@
+# Functions that were handwritten assembly in the original. The port has a
+# translation of each. scripts/waiting.py reads this list.
+Adjust_theta
+Adjust_theta_vec
+capVu0Sin
+capVu0Cos
+func_00156508

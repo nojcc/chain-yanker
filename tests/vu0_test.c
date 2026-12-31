@@ -176,6 +176,18 @@ static void test_fpu(void) {
     CHECK(ps2_float_bits(f), 0xC0600000u);
     FPU_NOP_DIV_S(f, 1.0f, 0.0f);
     CHECK(ps2_float_bits(f), PS2_FLOAT_MAX);
+
+    CHECK(ps2_fpu_less(1.0f, 2.0f), 1);
+    CHECK(ps2_fpu_less(2.0f, 1.0f), 0);
+    CHECK(ps2_fpu_less(1.0f, 1.0f), 0);
+    CHECK(ps2_fpu_less(-2.0f, -1.0f), 1);
+    CHECK(ps2_fpu_less(-1.0f, -2.0f), 0);
+    CHECK(ps2_fpu_less(0.0f, ps2_float_from_bits(NEG_ZERO)), 0);
+    CHECK(ps2_fpu_less(ps2_float_from_bits(NEG_ZERO), 0.0f), 0);
+    CHECK(ps2_fpu_less(ps2_float_from_bits(DENORMAL), 1.0f), 1); /* a denormal counts as 0 */
+    CHECK(ps2_fpu_less(ps2_float_from_bits(NEG_ZERO), ps2_float_from_bits(DENORMAL)), 0);
+    CHECK(ps2_fpu_less(-1.0f, 1.0f), 1);
+    CHECK(ps2_fpu_less(ps2_float_from_bits(MAX), ps2_float_from_bits(MAX)), 0);
 }
 
 static void test_load_and_store(void) {
@@ -427,6 +439,27 @@ static void test_compare_convert_and_clip(void) {
     VU0_VFTOI0_ZW(2, 1);
     VU0_SQC2(2, v, 0);
     CHECK_WORDS(v, 24, (unsigned int)-16, 100, 0);
+
+    /* vitof0: integers back to floats, cutting off bits that don't fit. */
+    {
+        unsigned int integers[4] = {5, (unsigned int)-2, 0x01FFFFFFu, 0x80000000u};
+        VU0_LQC2(1, integers, 0);
+        ps2_vu0_from_int(PS2_VU0_XYZW, 2, 1);
+        VU0_SQC2(2, v, 0);
+        CHECK(ps2_float_bits(v[0]), 0x40A00000u); /* 5 */
+        CHECK(ps2_float_bits(v[1]), 0xC0000000u); /* -2 */
+        CHECK(ps2_float_bits(v[2]), 0x4BFFFFFFu); /* 25 bits: the last one is cut off */
+        CHECK(ps2_float_bits(v[3]), 0xCF000000u); /* 0x80000000 */
+        integers[0] = 0;
+        integers[1] = 1;
+        VU0_LQC2(1, integers, 0);
+        VU0_LQC2(3, v, 0);
+        ps2_vu0_from_int(PS2_VU0_XYZ, 3, 1);
+        VU0_SQC2(3, v, 0);
+        CHECK(ps2_float_bits(v[0]), 0);
+        CHECK(ps2_float_bits(v[1]), ONE);
+        CHECK(ps2_float_bits(v[3]), 0xCF000000u); /* w keeps its value */
+    }
 
     /* +x is bit 0 and -y bit 3. z equals |w|, which is inside. */
     VU0_LQC2(12, outside, 0);

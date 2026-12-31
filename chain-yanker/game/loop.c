@@ -62,8 +62,7 @@ static const char kMissing[] =
     "\n  func_0030AC40"
     "\n  func_0030F518"
     "\n  func_002B5028"
-    "\n  capVu0Atan2"
-    "\n  Adjust_theta";
+    "\n  capVu0Atan2";
 
 int Game_CanStart(void) {
     if (!Game_LoadData()) {

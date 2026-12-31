@@ -10,7 +10,6 @@ func_0030AC40 the main loop
 func_0030F518 a random number from 0 to 1
 func_002B5028 fills the lists of movies
 capVu0Atan2 the angle of a direction
-Adjust_theta an angle brought into a half turn either way
 
 [The first movie] also Starting
 func_002D3C78 sets a movie up
@@ -45,8 +44,6 @@ func_00378398 its other value for a distance
 func_002ABDC0 moves them
 func_002AC6E0 a step of their animations
 func_002AC878 another step
-capVu0Sin the sine of an angle
-capVu0Cos its cosine
 
 [A room's scenery] also Rooms
 cCamera_update moves the camera
@@ -55,7 +52,6 @@ func_00156D70 mixes two matrices
 MtxInverse the inverse of a matrix
 cWorldLight_Light_curent_set chooses the lights
 cWorldLight_Move moves them
-Adjust_theta_vec brings three angles into a half turn
 func_00318B58 moves one
 func_001F8AD8 whether something is in front of the camera
 func_0014D0E8 the packet ahead of a model's meshes
@@ -64,8 +60,6 @@ func_00154A90 the packets of a mesh that bends
 func_00155358 the packets of any other
 func_00148690 a mesh's textures
 func_00148D30 the same for one that shines
-capVu0Sin the sine of an angle
-capVu0Cos its cosine
 
 [A room's floor and walls] also A room's scenery
 ChkLine the first one between two places
@@ -84,7 +78,6 @@ Motion_seq_ctr goes through its frames
 func_00158CD0 the value of a curve in bytes
 func_00158FC8 the value of a curve in shorts
 func_00159300 the value of another kind of curve
-func_00156508 reads a number of 16 bits
 func_00156550 reads three of them
 func_00152448 finds the legs
 IK_InverseKinematics places them on the floor

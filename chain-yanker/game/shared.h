@@ -10,6 +10,7 @@
 #include "game/file_table.h"
 #include "godhand/cCollisionScroll.h"
 #include "game/game.h"
+#include "game/handwritten.h"
 #include "game/layout.h"
 #include "game/movie.h"
 #include "game/outside.h"
