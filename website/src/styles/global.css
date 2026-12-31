@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Chain Yanker";
+  src: url("../fonts/chain-yanker.woff2") format("woff2");
+  font-display: block;
+}
+
+@theme {
+  --*: initial;
+
+  --color-page: #f4f4f4;
+  --color-surface: #ffffff;
+  --color-ink: #111111;
+  --color-muted: #555555;
+  --color-accent: #7d1a10;
+  --color-line: #d4d4d4;
+  --color-logo-highlight: #f29a2e;
+  --color-logo-edge: #4a0d08;
+
+  --font-body: system-ui, sans-serif;
+  --font-code: ui-monospace, monospace;
+  --font-logo: "Chain Yanker", sans-serif;
+  --default-font-family: var(--font-body);
+  --default-mono-font-family: var(--font-code);
+
+  --font-weight-bold: 700;
+  --font-weight-heavy: 800;
+
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.2;
+  --text-lead: 1.375rem;
+  --text-lead--line-height: 1.4;
+
+  --spacing: 0.25rem;
+  --container-page: 46rem;
+  --breakpoint-wide: 40rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .logo {
+    margin: 0;
+    padding: 40px 0;
+    font-family: var(--font-logo);
+    font-size: clamp(64px, 19vw, 230px);
+    font-weight: 400;
+    line-height: 0.9;
+    text-align: center;
+    color: var(--color-ink);
+    text-shadow:
+      -0.008em -0.008em 0 var(--color-logo-highlight),
+      0.004em 0.004em 0 var(--color-accent),
+      0.008em 0.008em 0 var(--color-accent),
+      0.012em 0.012em 0 var(--color-accent),
+      0.016em 0.016em 0 var(--color-accent),
+      0.02em 0.02em 0 var(--color-accent),
+      0.024em 0.024em 0 var(--color-logo-edge),
+      0.028em 0.028em 0 var(--color-logo-edge),
+      0.032em 0.032em 0 var(--color-logo-edge),
+      0.036em 0.036em 0 var(--color-logo-edge);
+  }
+
+  .logo > span {
+    display: block;
+    white-space: nowrap;
+  }
+}

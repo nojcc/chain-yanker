@@ -1,0 +1,47 @@
+{
+  "name": "chain-yanker-website",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "dev:sample": "SAMPLE_MILESTONES=true npm run dev",
+    "build": "astro build && rm -f dist/_astro/client.*.js && node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-output.ts",
+    "build:sample": "SAMPLE_MILESTONES=true npm run build",
+    "images": "npm run build:sample && node scripts/render-images.ts",
+    "format": "prettier --check .",
+    "types": "astro check && tsc",
+    "lint": "eslint .",
+    "unused": "knip",
+    "test:unit": "vitest run tests/unit",
+    "test:site": "playwright test",
+    "check": "npm run format && npm run types && npm run lint && npm run unused && npm run test:unit && npm run build:sample && npm run test:site"
+  },
+  "dependencies": {
+    "@astrojs/react": "7.1.12",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.6",
+    "marked": "18.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-astro": "3.2.3",
+    "knip": "6.59.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "5.1.2"
+  }
+}
