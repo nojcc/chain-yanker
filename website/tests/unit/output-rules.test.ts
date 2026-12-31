@@ -17,7 +17,7 @@ function problemsIn(content: string, file = path) {
 test("accepts the site's own text", () => {
   expect(
     problemsIn(
-      `<title>${site.title}</title><style>a{width:50%}</style><p class="to-50%">${intro.summary}</p>`,
+      `<title>${site.title}</title><style>a{width:50%}</style><p class="to-50%">${intro}</p>`,
     ),
   ).toEqual([]);
 });

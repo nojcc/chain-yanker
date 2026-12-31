@@ -18,10 +18,7 @@ export function HomePage({ milestones }: Props) {
   return (
     <PageColumn>
       <Logo />
-      <div className="space-y-2 text-center text-lead text-balance">
-        <p>{intro.summary}</p>
-        <p className="font-heavy">{intro.state}</p>
-      </div>
+      <p className="text-center text-lead text-balance">{intro}</p>
       <Section heading={howItWorks.heading}>
         <p>
           {howItWorks.beforeLink}

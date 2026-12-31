@@ -21,8 +21,7 @@ test.describe("without JavaScript", () => {
     await page.goto("");
     await expect(page).toHaveTitle(site.title);
     for (const text of [
-      intro.summary,
-      intro.state,
+      intro,
       howItWorks.beforeLink + howItWorks.link.label + howItWorks.afterLink,
       ...requirements.items,
     ]) {
@@ -65,7 +64,7 @@ test.describe("without JavaScript", () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByText(notFound.text)).toBeVisible();
     await page.getByRole("link", { name: notFound.linkLabel }).click();
-    await expect(page.getByText(intro.state)).toBeVisible();
+    await expect(page.getByText(intro)).toBeVisible();
   });
 });
 

@@ -11,13 +11,10 @@ export const site = {
   name: logoWords.join(" "),
   title: "Chain Yanker: a WIP port of God Hand",
   description:
-    "A WIP native port of God Hand (PlayStation 2), built on the matching decompilation. The game can't be played with it yet.",
+    "A WIP native port of God Hand (PlayStation 2), built on the matching decompilation.",
 };
 
-export const intro = {
-  summary: "Chain Yanker is a WIP native port of God Hand.",
-  state: "The game can't be played with it yet.",
-};
+export const intro = "Chain Yanker is a WIP native port of God Hand.";
 
 export const howItWorks = {
   heading: "How it works",
