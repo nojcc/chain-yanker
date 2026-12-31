@@ -1,6 +1,8 @@
-# Chain Yanker
+<h1 align="center">Chain Yanker</h1>
 
-Chain Yanker is a WIP port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation. The [project website](https://nojcc.github.io/chain-yanker/) shows how far it is.
+<h3 align="center"><a href="https://nojcc.github.io/chain-yanker/">Visit the project website</a></h3>
+
+Chain Yanker is a WIP port of God Hand (PlayStation 2), built on the [god-hand-decomp](https://github.com/LucasPicoli/god-hand-decomp) matching decompilation.
 
 The game can't be played with it. Game code in the port comes from the decompilation's matching C, except the [handwritten assembly](docs/handwritten.md) the port translates. [What the port waits for](docs/waiting.md) lists the functions that still have no matching C. The program reads your copy of the game, names the functions it can't start without, and ends. What is there of the game's code is built and tested, and so are the port's own replacements for the PlayStation 2's drawing, sound, video, pads, files, memory cards and threads. A second program lists and extracts the game's files.
 
