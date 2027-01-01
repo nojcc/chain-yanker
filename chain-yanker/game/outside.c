@@ -82,9 +82,15 @@ NOTHING(func_00107C68, (void* pieces, void* work, void* solids)) /* moves the so
 NOTHING(cPartner_moveHover, (void* pieces))                      /* lets them swing */
 NOTHING(KillEffect, (void* object, int id, int mode))            /* ends an effect that belongs to an object */
 
-/* The startup and the main loop. The decompilation has no C for these yet */
-STOPS(func_0030AC40, (void))        /* the main loop, and what comes before its first frame */
-WAITS(float, func_0030F518, (void)) /* a random number from 0 to 1 */
+/* Starting again. The decompilation has no C for these yet */
+NOTHING(func_0030B090, (void)) /* asks for it while the right buttons are held */
+STOPS(func_0030B420, (void))   /* stops everything for it */
+
+/* Effects on the whole picture. The decompilation has C for these, which makes packets for the PS2's graphics chip or
+ * reads the picture back from it */
+NOTHING(func_0015FC10, (void)) /* filters */
+NOTHING(func_002F1758, (void)) /* how bright the sun's reflections in the lens are */
+NOTHING(func_0030DAD8, (void)) /* makes a PAL picture softer */
 
 /* Fades. The decompilation has no C for these yet */
 NOTHING(func_003077B0, (void* fade)) /* sets a fade up */
@@ -95,7 +101,6 @@ WAITS(int, classFADE_status, (void* fade))                     /* how far one is
 NOTHING(func_00307388, (void* fade))                           /* draws one, and goes on to the next frame */
 
 /* Movies. The decompilation has no C for these yet */
-STOPS(func_002B5028, (int initialize, int priority))        /* fills the lists of movies */
 WAITS(int, func_002D3C78, (void* track, const char** clip)) /* starts a movie */
 NOTHING(func_002B4A50, (void* movies))                      /* goes on with every movie */
 
@@ -115,9 +120,6 @@ NOTHING(func_002ABDC0, (void* layout, void* entry)) /* goes through the parts of
 WAITS(int, func_002AC6E0, (void* layout, float part, float* x, float* y, void* entry)) /* follows a curved path */
 WAITS(int, func_002AC878, (void* layout, float part, float* x, float* y, void* entry)) /* follows a straight one */
 
-/* Angles. The decompilation has no C for these yet */
-WAITS(float, capVu0Atan2, (float y, float x)) /* the angle of a direction */
-
 /* Going from room to room. The decompilation has no C for these yet */
 STOPS(func_002000F8, (void* door)) /* waits for the dark, and then leaves the room */
 
@@ -128,9 +130,9 @@ STOPS(func_002BE838, (void* modules, char* path, int slot)) /* loads a module, w
 STOPS(func_001501D0, (void* bone, int flags))                        /* works out where a part of a model is */
 STOPS(func_00156D70, (void* to, void* from, void* last, float part)) /* mixes two matrices */
 STOPS(MtxInverse, (float* to, float* from))                          /* turns a matrix around */
-NOTHING(func_00155358, (void* node, void* packets, int unused)) /* fills in the packets of a mesh */
-NOTHING(func_00154A90, (void* node, void* packets, int unused)) /* the same for one that bends */
-NOTHING(func_00153B00, (void* model, void* node))               /* sets how a mesh is drawn */
+NOTHING(func_00155358, (void* node, void* packets, int unused))      /* fills in the packets of a mesh */
+NOTHING(func_00154A90, (void* node, void* packets, int unused))      /* the same for one that bends */
+NOTHING(func_00153B00, (void* model, void* node))                    /* sets how a mesh is drawn */
 NOTHING(func_0014D0E8, (void* model)) /* makes the packet that goes ahead of a model's meshes */
 NOTHING(func_00148690, (void* node, int priority, int textures, int mode)) /* chooses a mesh's textures */
 WAITS(int, func_00148D30, (void* node, int priority))                      /* does that for a mesh that shines */
@@ -309,8 +311,7 @@ WAITS(int, func_00308DA8,
       (void* unused, struct cVec* from, struct cVec* to)) /* finds whether something is in the way of a sound */
 WAITS(int, cSndSeVoice_ckHitSet, (struct cSnd * sound, float* place)) /* finds whether a place has a sound of its own */
 
-/* Sound effects that CRI's library plays, and reverb */
-WAITS(int, cSeData_PrepareDecode, (struct cSeData * d))        /* loads a bank's effects of this kind */
+/* Reverb */
 NOTHING(cSnd_loadSoundGroup, (struct cSnd * sound, int group)) /* sets the reverb of a room */
 
 /* Music that's in memory, or that depends on the place or the fight */

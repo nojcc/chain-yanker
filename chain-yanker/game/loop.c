@@ -1,4 +1,4 @@
-/* What starts and ends the game, and the parts of its main loop that belong to the PS2's system. */
+/* What starts and ends the game, and the part of its main loop that belongs to the PS2's system. */
 #include "game/game.h"
 
 #include "bindings/drawing.h"
@@ -11,11 +11,8 @@
 #include "game/sound.h"
 #include "godhand/cScenario.h"
 #include "godhand/gameWork.h"
+#include "godhand/vblank.h"
 
-/* How many vertical blanks there have been since the last frame. */
-extern volatile unsigned int D_00753D80;
-
-void func_0030AC40(void);
 void func_0030E568(int initialize, int priority);
 void* func_002D50C0(void* manager);
 
@@ -36,7 +33,7 @@ void __do_global_ctors(void) {
     func_0028FF80(1, 0xFFFF);
     func_002D50C0(&D_003C2F84->task);
     func_0030E568(1, 0xFFFF);
-    func_002B5028(1, 0xFFFF);
+    cMovie_initialize(1, 0xFFFF);
     func_002D9B70(1, 0xFFFF);
     func_003182D8(1, 0xFFFF);
     ForwardGlobalIfFlagSet_149550(1, 0xFFFF);
@@ -44,36 +41,19 @@ void __do_global_ctors(void) {
     func_00139010(1, 0xFFFF);
 }
 
-/* Handles a vertical blank. The original also sends the packet that shows the last picture, and with PAL it starts
- * timer 0 again once a movie has begun. */
+/* Handles a vertical blank: D_00753D80 counts them since the last frame, and D_00753D84 says that the last picture
+ * waits to be shown. The original sends the packet that shows it here, and the port shows it in func_0030CB30. With
+ * PAL the original also starts timer 0 again once a movie has begun. */
 int func_0030B148(void) {
     D_00753D80++;
+    if (GameWork_isPal() || D_00753D80 >= D_007474A0.unk569) {
+        D_00753D84 = 0;
+    }
     if (!GameWork_isPal()) {
         func_002CA690(&D_005FEE00);
     }
     D_007474A0.field = (int)(Ps2_VblankCount() & 1);
     return 1;
-}
-
-/* What the game can't start without and the port doesn't have. These are the first ones in chain-yanker/waiting.txt. */
-static const char kMissing[] =
-    "The game can't start. It needs these functions, which aren't in the port yet because the "
-    "decompilation has no matching C for them:"
-    "\n  func_0030AC40"
-    "\n  func_0030F518"
-    "\n  func_002B5028"
-    "\n  capVu0Atan2";
-
-int Game_CanStart(void) {
-    if (!Game_LoadData()) {
-        return 0;
-    }
-    Ps2_LogError(kMissing);
-    return 0;
-}
-
-void Game_Run(void) {
-    func_0030AC40();
 }
 
 void Game_Stop(void) {

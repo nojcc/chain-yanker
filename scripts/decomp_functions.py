@@ -11,7 +11,7 @@ blank, so line numbers stay the same.
 chain-yanker/decomp-fixes.json lists edits to the copies. Each edit replaces text
 that must be in the copy exactly once, so one that no longer applies stops the
 build. A file in both lists has two copies, and an edit has to be in at least one of
-them.
+them. A header's name there starts with include/.
 
 A C++ file (.cc) that the edits turn into plain C has a copy that ends in .c.
 
@@ -23,16 +23,14 @@ the path of each copy.
 """
 
 import argparse
-import json
 import re
 from pathlib import Path
 
-from compile_report import HEADER_SUFFIXES, ROOT, transform
+from compile_report import FIXES, HEADER_SUFFIXES, ROOT, fix, read_fixes, transform
 
 DECOMP = ROOT / "god-hand-decomp"
 FUNCTIONS = ROOT / "chain-yanker" / "decomp-functions.txt"
 LIBRARY_FUNCTIONS = ROOT / "chain-yanker" / "decomp-library-functions.txt"
-FIXES = ROOT / "chain-yanker" / "decomp-fixes.json"
 
 # The decompilation puts this ahead of every function.
 MARK_RE = re.compile(r'__attribute__\s*\(\(\s*section\s*\(\s*"\.text\.(\w+)"\s*\)\s*\)\)')
@@ -81,17 +79,6 @@ def select(text, wanted):
     return "".join(parts) + text[position:]
 
 
-def fix(copies, edits):
-    """Edit the copies of a file: the game's, the libraries', or both."""
-    copies = list(copies)
-    for edit in edits:
-        counts = [text.count(edit["from"]) for text in copies]
-        if sorted(set(counts)) not in ([1], [0, 1]):
-            raise ValueError(f"a fix should apply once, but its text is there {max(counts)} times: {edit['from']}")
-        copies = [text.replace(edit["from"], edit["to"]) for text in copies]
-    return copies
-
-
 def read_list(text):
     """The wanted functions by file, from lines of a file and its functions."""
     lines = [line.split() for line in text.splitlines() if line.strip() and not line.startswith("#")]
@@ -112,20 +99,25 @@ def main():
     lists = {"src": read_list(FUNCTIONS.read_text(encoding="utf-8")),
              "library": read_list(LIBRARY_FUNCTIONS.read_text(encoding="utf-8"))}
     wanted = sorted(set().union(*lists.values()))
-    fixes = json.loads(FIXES.read_text(encoding="utf-8"))["fixes"]
-    unknown = {f["file"] for f in fixes} - set(wanted)
+    fixes = read_fixes()
+    headers = {path.relative_to(DECOMP).as_posix(): path for path in sorted((DECOMP / "include").rglob("*"))
+               if path.suffix in HEADER_SUFFIXES}
+    unknown = set(fixes) - set(wanted) - set(headers)
     if unknown:
         raise SystemExit(f"error: {FIXES.name} has fixes for files the port doesn't build: {', '.join(sorted(unknown))}")
 
-    for path in sorted((DECOMP / "include").rglob("*")):
-        if path.suffix in HEADER_SUFFIXES:
-            text = path.read_text(encoding="utf-8", errors="surrogateescape")
-            write(output / path.relative_to(DECOMP), transform(text))
+    for name, path in headers.items():
+        text = path.read_text(encoding="utf-8", errors="surrogateescape")
+        try:
+            [text] = fix([text], fixes.get(name, []))
+        except ValueError as error:
+            raise SystemExit(f"error: {name}: {error}")
+        write(output / name, transform(text))
     for name in wanted:
         text = (DECOMP / "src" / name).read_text(encoding="utf-8", errors="surrogateescape")
         folders = [folder for folder, functions in lists.items() if name in functions]
         try:
-            copies = fix([select(text, lists[folder][name]) for folder in folders], [f for f in fixes if f["file"] == name])
+            copies = fix([select(text, lists[folder][name]) for folder in folders], fixes.get(name, []))
         except ValueError as error:
             raise SystemExit(f"error: {name}: {error}")
         for folder, copy in zip(folders, copies):

@@ -13,7 +13,7 @@ typedef struct sceGsStoreImage sceGsStoreImage;
 PS2_UNCONFIRMED void sceGsResetPath(void);
 int sceGsSyncPath(int mode, int timeout);
 PS2_UNCONFIRMED int sceGsResetGraph(short mode, short inter, short omode, short ffmode);
-PS2_UNCONFIRMED int sceGsSyncV(int mode);
+int sceGsSyncV(int mode);
 PS2_UNCONFIRMED void* sceGsSyncVCallback(void* handler);
 PS2_UNCONFIRMED int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax, short dsay, short rrw,
                                          short rrh);

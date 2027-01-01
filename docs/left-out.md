@@ -37,14 +37,24 @@ The port has code of its own in place of all this, so nothing is missing.
 | `cPartner_moveHover` | Lets them swing |
 | `KillEffect` | Ends an effect that belongs to an object |
 
-## The startup and the main loop
+## Starting again
 
 The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `func_0030AC40` | The main loop, and what comes before its first frame |
-| `func_0030F518` | A random number from 0 to 1 |
+| `func_0030B090` | Asks for it while the right buttons are held |
+| `func_0030B420` | Stops everything for it |
+
+## Effects on the whole picture
+
+The decompilation has C for these, which makes packets for the PS2's graphics chip or reads the picture back from it.
+
+| Function | In the game |
+|---|---|
+| `func_0015FC10` | Filters |
+| `func_002F1758` | How bright the sun's reflections in the lens are |
+| `func_0030DAD8` | Makes a PAL picture softer |
 
 ## Fades
 
@@ -64,7 +74,6 @@ The decompilation has no C for these yet.
 
 | Function | In the game |
 |---|---|
-| `func_002B5028` | Fills the lists of movies |
 | `func_002D3C78` | Starts a movie |
 | `func_002B4A50` | Goes on with every movie |
 
@@ -95,14 +104,6 @@ The decompilation has no C for these yet.
 | `func_002ABDC0` | Goes through the parts of an entry's texture |
 | `func_002AC6E0` | Follows a curved path |
 | `func_002AC878` | Follows a straight one |
-
-## Angles
-
-The decompilation has no C for these yet.
-
-| Function | In the game |
-|---|---|
-| `capVu0Atan2` | The angle of a direction |
 
 ## Going from room to room
 
@@ -385,11 +386,10 @@ The title screen's has none.
 | `func_00308DA8` | Finds whether something is in the way of a sound |
 | `cSndSeVoice_ckHitSet` | Finds whether a place has a sound of its own |
 
-## Sound effects that CRI's library plays, and reverb
+## Reverb
 
 | Function | In the game |
 |---|---|
-| `cSeData_PrepareDecode` | Loads a bank's effects of this kind |
 | `cSnd_loadSoundGroup` | Sets the reverb of a room |
 
 ## Music that's in memory, or that depends on the place or the fight

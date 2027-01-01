@@ -4,7 +4,7 @@ The game's movies are in Sofdec, a format by CRI: MPEG-2 video and [ADX](sound.m
 
 ## How the game plays them
 
-`cMovie` can play three movies at once, each on a track of its own. The decompilation has no C yet for what fills the lists, sets a track up (`func_002D3C78`) and goes on with all of them (`func_002B4A50`), so the port plays none. The rest is in the port. It has two lists of movies, `D_005E7BF0` for Japanese and `D_005E7D10` for the other languages. An entry says which file a movie is in, how large its pictures are, where they go on the screen, how loud it is, and whether Start ends it. The names of the files come from the player's copy.
+`cMovie` can play three movies at once, each on a track of its own. The decompilation has no C yet for what sets a track up (`func_002D3C78`) and goes on with all of them (`func_002B4A50`), so the port plays none. The rest is in the port. It has two lists of movies, `D_005E7BF0` for Japanese and `D_005E7D10` for the other languages. An entry says which file a movie is in, how large its pictures are, where they go on the screen, how loud it is, and whether Start ends it. The names of the files come from the player's copy.
 
 1. `cMovie_Start` takes a free track. `cMovieTrack_start` makes a player, gets memory from the game's heaps for three pictures and for what draws them, and starts the file.
 2. `func_002B4A50` goes on with every track once per frame. If the player has a new picture, it takes it and gives the last one back. Otherwise it draws the last one again.

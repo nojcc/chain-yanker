@@ -10,7 +10,7 @@ functions count as compiled. If it doesn't, none of them do.
 The port gives pointers 4 bytes, like the PS2. The files are compiled for a target
 that does too, the one for which scripts/translate.py reads them. That's done with
 copies in the build directory, which have the same changes as the ones that the
-port builds (see transform). The decompilation itself is never modified. Its
+port builds (see transform), and the same edits to headers. The decompilation itself is never modified. Its
 checks of struct sizes and offsets stay in, so a file where one fails doesn't
 compile.
 
@@ -41,6 +41,7 @@ from translate import TARGET
 ROOT = Path(__file__).resolve().parent.parent
 PORT_INCLUDE = ROOT / "chain-yanker" / "ps2" / "include"
 EXCLUDED_FILE = ROOT / "chain-yanker" / "excluded.json"
+FIXES = ROOT / "chain-yanker" / "decomp-fixes.json"
 PORT_FLAGS = ("-Iport/replacements", "-Iport")
 SOURCE_SUFFIXES = (".c", ".cc", ".cpp")
 HEADER_SUFFIXES = (".h", ".hpp", ".inc")
@@ -175,7 +176,27 @@ def transform(text):
     return LONG_NUMBER_RE.sub(r"\1\2\3LL", LONG_RE.sub("long long", SECTION_RE.sub(blank, text)))
 
 
+def read_fixes():
+    """The edits to the decompilation's files that the port builds with, by file."""
+    fixes = collections.defaultdict(list)
+    for edit in json.loads(FIXES.read_text(encoding="utf-8"))["fixes"]:
+        fixes[edit["file"]].append(edit)
+    return dict(fixes)
+
+
+def fix(copies, edits):
+    """Edit the copies of a file: the game's, the libraries', or both."""
+    copies = list(copies)
+    for edit in edits:
+        counts = [text.count(edit["from"]) for text in copies]
+        if sorted(set(counts)) not in ([1], [0, 1]):
+            raise ValueError(f"a fix should apply once, but its text is there {max(counts)} times: {edit['from']}")
+        copies = [text.replace(edit["from"], edit["to"]) for text in copies]
+    return copies
+
+
 def write_copies(decomp, work):
+    fixes = read_fixes()  # only those of the headers
     for folder in ("src", "include", "port"):
         shutil.rmtree(work / folder, ignore_errors=True)
     shutil.copytree(PORT_INCLUDE, work / "port")
@@ -184,8 +205,9 @@ def write_copies(decomp, work):
             if path.suffix in SOURCE_SUFFIXES + HEADER_SUFFIXES:
                 out = work / path.relative_to(decomp)
                 out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_text(transform(path.read_text(encoding="utf-8", errors="surrogateescape")),
-                               encoding="utf-8", errors="surrogateescape", newline="")
+                text = path.read_text(encoding="utf-8", errors="surrogateescape")
+                [text] = fix([text], fixes.get(path.relative_to(decomp).as_posix(), []))
+                out.write_text(transform(text), encoding="utf-8", errors="surrogateescape", newline="")
 
 
 def port_headers():
@@ -339,7 +361,7 @@ def measure(args):
     version = subprocess.run([clang, "--version"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
     commit = decomp_commit(args.decomp)
     results = args.build_dir / "results.json"
-    inputs = [Path(__file__), EXCLUDED_FILE, *sorted(PORT_INCLUDE.rglob("*.h"))]
+    inputs = [Path(__file__), EXCLUDED_FILE, FIXES, *sorted(PORT_INCLUDE.rglob("*.h"))]
     key = hashlib.sha256("\0".join([
         *(path.read_text(encoding="utf-8") for path in inputs), *TARGET, commit, version]).encode()).hexdigest()
     if args.reuse and commit != "unknown" and results.is_file():

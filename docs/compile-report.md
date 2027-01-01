@@ -7,16 +7,16 @@ Matched C and C++ that compiles with 4-byte pointers:
 
 | | Bytes | Functions | Files |
 |---|---:|---:|---:|
-| **Compiles** | 2,244,456 / 2,321,600 (96.68%) | 9,121 / 9,855 (92.55%) | 4,221 / 4,419 (95.52%) |
-| - of which C++, which the port can't build yet | 124,624 / 2,321,600 (5.37%) | 89 / 9,855 (0.90%) | 88 / 4,419 (1.99%) |
-| - of which calls a function that isn't declared | 361,004 / 2,321,600 (15.55%) | 2,640 / 9,855 (26.79%) | 499 / 4,419 (11.29%) |
-| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,487,892 / 2,321,600 (64.09%) | 7,568 / 9,855 (76.79%) | 3,440 / 4,419 (77.85%) |
+| **Compiles** | 2,271,024 / 2,348,584 (96.70%) | 9,150 / 9,885 (92.56%) | 4,250 / 4,449 (95.53%) |
+| - of which C++, which the port can't build yet | 132,508 / 2,348,584 (5.64%) | 96 / 9,885 (0.97%) | 95 / 4,449 (2.14%) |
+| - of which calls a function that isn't declared | 357,296 / 2,348,584 (15.21%) | 2,627 / 9,885 (26.58%) | 494 / 4,449 (11.10%) |
+| With the decompilation's own `godhand/fpu.h`, `godhand/sync.h`, `godhand/vu0.h` | 1,498,380 / 2,348,584 (63.80%) | 7,579 / 9,885 (76.67%) | 3,451 / 4,449 (77.57%) |
 
 Left out of the port, and of these numbers: 168 matched functions (49,212 bytes) of the sound test menu.
 
 Macros without a replacement: `FPU_TO_INT`, `VU0_RESET`, `VU0_VADD_XYZ_IP_TO`.
 
-Decompilation commit `9d7b64e0cebf`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
+Decompilation commit `a9367fe039b4`, Apple clang version 17.0.0 (clang-1700.0.13.3), target `arm64_32-apple-watchos9.0`.
 <!-- end result -->
 
 ## What the numbers mean
@@ -49,7 +49,7 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 ## Why files fail
 
 <!-- begin causes -->
-198 files don't compile. They hold 734 matched functions (77,144 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
+199 files don't compile. They hold 735 matched functions (77,560 bytes). A file can have more than one cause, so the rows add up to more than the total. "Only cause" counts the files where nothing else was found.
 
 | Cause | Files | Functions | Bytes | Only cause: files | Only cause: bytes |
 |---|---:|---:|---:|---:|---:|
@@ -70,7 +70,7 @@ A file that compiles isn't necessarily correct. The script can't see code that r
 | Functions for both `long` and `long long`, which are the same type in the port | 114 | 114 | 17,656 | 105 | 16,148 |
 | `size_t` assumed to be `unsigned int` | 19 | 19 | 3,248 | 17 | 884 |
 | **PS2 SDK and middleware headers** | 0 | 0 | 0 | 0 | 0 |
-| **Anything else** | 7 | 12 | 8,300 | 7 | 8,300 |
+| **Anything else** | 8 | 13 | 8,716 | 8 | 8,716 |
 <!-- end causes -->
 
 [compile-failures.csv](compile-failures.csv) lists every file that fails, with its causes. An error can hide another, so a file may have causes that aren't listed.
@@ -115,7 +115,7 @@ Functions for both `long` and `long long`, which are the same type in the port:
 
 Compiler built-ins that no longer exist:
 
-- `src/cod/001004c8.c:535: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
+- `src/cod/001004c8.c:536: use of unknown builtin '__builtin_delete' [-Wimplicit-function-declaration]`
 - `src/cod/00320440.c:60: __builtin_setjmp is not supported for the current target`
 - `src/cod/0038adc8.cc:1218: use of undeclared identifier '__builtin_next_arg'; did you mean '__builtin_carg'?`
 
@@ -131,11 +131,11 @@ Arrays of a struct that isn't defined yet:
 
 Type names redefined through macros:
 
-- `src/cod/000000.c:619: cannot combine with previous 'char' declaration specifier`
+- `src/cod/000000.c:620: cannot combine with previous 'char' declaration specifier`
 
 Not classified:
 
-- `src/cod/00283c70.cc:22: array type 'ClothSphereInit[4]' is not assignable`
+- `src/cod/00150dc8.c:29: array type 'long long[2]' is not assignable`
 - `src/cod/0031f508.cc:100: you need to include <typeinfo> before using the 'typeid' operator`
 - `src/cod/00320e18.c:73: too many arguments to function call, expected 2, have 3`
 <!-- end examples -->

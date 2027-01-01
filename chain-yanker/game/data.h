@@ -5,6 +5,8 @@
 #ifndef GAME_DATA_H
 #define GAME_DATA_H
 
+#include "game/game.h"
+
 /* Longest text, with its end. The game copies paths to a buffer of this size. */
 enum { GAME_TEXT_SIZE = 0x40 };
 
@@ -65,6 +67,9 @@ extern char D_0044AF70[GAME_TEXT_SIZE];
 extern char D_0044AF80[GAME_TEXT_SIZE], D_0044AF90[GAME_TEXT_SIZE], D_0044AFA8[GAME_TEXT_SIZE],
     D_0044AFC0[GAME_TEXT_SIZE], D_0044AFD8[GAME_TEXT_SIZE], D_0044AFF0[GAME_TEXT_SIZE], D_0044B008[GAME_TEXT_SIZE];
 
+/* DebugView_printShown: the line it prints. */
+extern char D_0044ACF0[GAME_TEXT_SIZE];
+
 /* cSnd_LoadStartupBanks: the names of two banks of effects. */
 extern char D_0044CE28[GAME_TEXT_SIZE], D_0044CE30[GAME_TEXT_SIZE];
 
@@ -88,7 +93,7 @@ extern char D_0044D078[GAME_TEXT_SIZE], D_0044D088[GAME_TEXT_SIZE], D_0044D0B0[G
 enum { VOLUME_COUNT = 128 };
 extern short D_003F2060[VOLUME_COUNT];
 
-/* func_002B5028: the paths of the movies. */
+/* cMovie_initialize: the paths of the movies. */
 extern char D_0044B290[GAME_TEXT_SIZE], D_0044B2A8[GAME_TEXT_SIZE], D_0044B2B8[GAME_TEXT_SIZE],
     D_0044B2D0[GAME_TEXT_SIZE], D_0044B2E0[GAME_TEXT_SIZE], D_0044B2F0[GAME_TEXT_SIZE];
 
@@ -97,11 +102,6 @@ extern char D_0044D160[GAME_TEXT_SIZE], D_0044D170[GAME_TEXT_SIZE], D_0044D178[G
 
 /* func_002D3D88: what an image starts with. */
 extern char D_0044D188[GAME_TEXT_SIZE];
-
-/* Loads the data, and clears the game's other variables. The executable's code is never loaded.
- * Copy::OpenGame has to open the player's copy first. Returns 0, after logging why, if the data
- * isn't what the port expects. */
-int Game_LoadData(void);
 
 /* func_00107F58: what the player's model and textures are called in his file, and some of his meshes. A name has up to
  * eight letters. */

@@ -18,16 +18,13 @@ Harbour_Open opens it
 [Replaced: drawing]
 Boat_Draw draws a boat
 """
-PROGRAM = r'''"Missing:"
-"\n  Boat_Row"
-"\n  Boat_Stop";'''
 FUNCTIONS = {"Boat_Row": (1000, False), "Boat_Stop": (24, False), "Harbour_Open": (8, False),
              "Boat_Draw": (4, False), "Boat_Sink": (4, False), "Boat_Float": (4, True), "libRope": (4, False)}
 
 
 class WaitingTest(unittest.TestCase):
-    def find(self, text=LIST, program=PROGRAM, source="", handwritten=(), **changes):
-        return wt.find_problems(wt.read_parts(text), {**FUNCTIONS, **changes}, program, {"boat.c": source}, {"libRope"},
+    def find(self, text=LIST, source="", handwritten=(), **changes):
+        return wt.find_problems(wt.read_parts(text), {**FUNCTIONS, **changes}, {"boat.c": source}, {"libRope"},
                                 handwritten)
 
     def test_parts(self):
@@ -41,7 +38,6 @@ class WaitingTest(unittest.TestCase):
     def test_wrong_list(self):
         self.assertIn("no part called Ships", self.find(LIST.replace("also Boats", "also Ships"))[0])
         self.assertIn("no such function", self.find(LIST + "Boat_Fly flies\n")[0])
-        self.assertIn("name the same", self.find(program=PROGRAM.replace("Boat_Stop", "Boat_Go"))[0])
 
     def test_matching_now(self):
         self.assertIn("Boat_Stop: the decompilation has matching C", self.find(Boat_Stop=(24, True))[0])

@@ -13,6 +13,7 @@ extern "C" {
 
 #include "bindings/drawing.h"
 #include "godhand/cScrSpriteDraw.h"
+#include "godhand/gameWork.h"
 
 /* The top line of the screen, counted from the top line that the graphics chip can draw, and the height of the screen
  * as a part of a television's 480 lines. func_0030B870 sets both for each picture. */
@@ -56,9 +57,8 @@ void Game_SetCorner(DrawCorner* corner, const float* place, float u, float v, un
 void func_0030D258(void);        /* clear the video memory */
 void func_0030CAA0(void);        /* start a new picture */
 void func_0031A0E8(char* lists); /* allocate the lists */
-void func_0031A338(void* lists); /* empty them */
-void func_0031A538(int* lists);  /* draw what's in them */
-void func_0015B0C0(void);        /* start using the next frame's memory for packets */
+/* godhand/gameWork.h has the two that empty the lists and draw what's in them, func_0031A338 and func_0031A538. */
+void func_0015B0C0(void); /* start using the next frame's memory for packets */
 
 /* Where the game keeps the lists. The port's are in draw.c instead. */
 extern char D_00754C80[];

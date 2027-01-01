@@ -67,6 +67,17 @@ typedef struct {
 #define VU0_VMADDZ_XYZW(dst, s1, s2) ps2_vu0_madd(PS2_VU0_XYZW, dst, s1, s2, PS2_VU0_FROM_Z)
 #define VU0_VMADDW_XYZW(dst, s1, s2) ps2_vu0_madd(PS2_VU0_XYZW, dst, s1, s2, PS2_VU0_FROM_W)
 
+/* The same on x alone: a polynomial, one step at a time. */
+#define VU0_VADD_X(dst, s1, s2) ps2_vu0_add(PS2_VU0_X, dst, s1, s2, PS2_VU0_EACH_FIELD)
+#define VU0_VSUB_X(dst, s1, s2) ps2_vu0_sub(PS2_VU0_X, dst, s1, s2, PS2_VU0_EACH_FIELD)
+#define VU0_VMUL_X(dst, s1, s2) ps2_vu0_mul(PS2_VU0_X, dst, s1, s2, PS2_VU0_EACH_FIELD)
+#define VU0_VMULAX_X(s1, s2) ps2_vu0_mul(PS2_VU0_X, PS2_VU0_ACC, s1, s2, PS2_VU0_FROM_X)
+#define VU0_VMADDAX_X(s1, s2) ps2_vu0_madd(PS2_VU0_X, PS2_VU0_ACC, s1, s2, PS2_VU0_FROM_X)
+#define VU0_VMADDAY_X(s1, s2) ps2_vu0_madd(PS2_VU0_X, PS2_VU0_ACC, s1, s2, PS2_VU0_FROM_Y)
+#define VU0_VMADDAZ_X(s1, s2) ps2_vu0_madd(PS2_VU0_X, PS2_VU0_ACC, s1, s2, PS2_VU0_FROM_Z)
+#define VU0_VMADDAW_X(s1, s2) ps2_vu0_madd(PS2_VU0_X, PS2_VU0_ACC, s1, s2, PS2_VU0_FROM_W)
+#define VU0_VMADDW_X(dst, s1, s2) ps2_vu0_madd(PS2_VU0_X, dst, s1, s2, PS2_VU0_FROM_W)
+
 /* Cross product, in two halves. */
 #define VU0_VOPMULA_XYZ(s1, s2) ps2_vu0_opmula(s1, s2)
 #define VU0_VOPMSUB_XYZ(dst, s1, s2) ps2_vu0_opmsub(dst, s1, s2)
@@ -83,6 +94,7 @@ typedef struct {
 /* Divide and square root, into Q. Fields are 0 to 3 for x to w. */
 #define VU0_VDIV_W_X(num, den) ps2_vu0_div(num, 3, den, 0)
 #define VU0_VDIV_W_W(num, den) ps2_vu0_div(num, 3, den, 3)
+#define VU0_VDIV_X_X(num, den) ps2_vu0_div(num, 0, den, 0)
 #define VU0_VSQRT_Q(ft, ftf) ps2_vu0_sqrt(ft, ftf)
 #define VU0_VSQRT_Q_VF4X() VU0_VSQRT_Q(4, 0)
 #define VU0_VSQRT_Q_VF5X() VU0_VSQRT_Q(5, 0)
@@ -96,6 +108,12 @@ typedef struct {
 #define VU0_QMFC2_NI(out, reg) ((void)((out) = ps2_vu0_get_x(reg)))
 #define VU0_QMFC2_NI_F(out, reg) VU0_QMFC2_NI(out, reg)
 #define VU0_MTC1(fout, gpr) ((void)((fout) = ps2_float_from_bits((unsigned int)(gpr))))
+#define VU0_QMFC2_NI_MTC1(fout, reg) ((void)((fout) = ps2_float_from_bits((unsigned int)ps2_vu0_get_x(reg))))
+
+/* Three vectors of a table in $vf4 to $vf6, and a float each in $vf7 and $vf8. */
+#define VU0_MFC1_LQC2_QMTC2(tbl, f0, f1)                                                                               \
+    (ps2_vu0_load(4, VU0_AT_(tbl, 0)), ps2_vu0_load(5, VU0_AT_(tbl, 0x10)), ps2_vu0_load(6, VU0_AT_(tbl, 0x20)),       \
+     ps2_vu0_set_scalar(7, f0), ps2_vu0_set_scalar(8, f1))
 
 /* Read a control register. A register without a function in ps2/vu0.h doesn't
  * compile. */

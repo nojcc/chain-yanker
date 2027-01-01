@@ -7,6 +7,7 @@
 
 #include "bindings/system.h"
 #include "bindings/vu0.h"
+#include "game/text.h"
 #include "godhand/drawPrim.h"
 #include "godhand/fileBuf.h"
 #include "godhand/gameWork.h"
@@ -32,12 +33,13 @@ static int sIsPartLeftOut; /* lists 1 to 3 aren't drawn */
 char* PostInc_D_00566E10_0015B0F0_15B0F0(int size);
 
 void func_0031A0E8(char* lists) {
-    func_0031A338(lists);
+    func_0031A338((DmaPktSet*)lists);
 }
 
-void func_0031A338(void* lists) {
+void func_0031A338(DmaPktSet* lists) {
     (void)lists;
     memset(sPlaces, 0, sizeof(sPlaces));
+    Game_ResetText(); /* the game empties the lists where a frame starts */
     sIsPartLeftOut = (D_007474A0.flags & GAMEWORK_SKIP_PKT_1_3) != 0;
 }
 
@@ -155,7 +157,7 @@ static void SetBlend(Shape* shape, u64 alpha) {
 
 /* Queues a rectangle with the debug text's font. In the original it has the texture that was selected last, but only
  * that text uses it, and nothing there selects the font. */
-void* func_0015DB30(cScrVtx* v, unsigned int color, void* tex, cScrTexCfg* cfg, int kind, int prio) {
+void* Gp_draw_flatSprite(cScrVtx* v, unsigned int color, void* tex, cScrTexCfg* cfg, int kind, int prio) {
     const int mode = cfg != NULL ? cfg->mode : 0;
     float u[2] = {0.0f, 1.0f}, w[2] = {0.0f, 1.0f};
     char* packet = PostInc_D_00566E10_0015B0F0_15B0F0(SPRITE_SIZE);

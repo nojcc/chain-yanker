@@ -2,6 +2,7 @@
 // one to the same place at any time. Here a texture belongs to what's in memory, not to its place, and stays for as
 // long as the game keeps drawing with it.
 #include "bindings/drawing.h"
+#include "bindings/pictures.h"
 
 #include <algorithm>
 #include <bit>
@@ -330,6 +331,15 @@ void Draw_FreeMeshes(void) {
     packs.clear();
 }
 
+static void (*onPicture)();
+
+void Draw_OnPicture(void (*function)()) {
+    onPicture = function;
+}
+
 void Draw_ShowPicture(void) {
     Ps2Host::ShowPicture();
+    if (onPicture != nullptr) {
+        onPicture();
+    }
 }

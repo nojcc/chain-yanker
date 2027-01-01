@@ -134,6 +134,8 @@ static int IsExpected(void) {
         /* func_00150AA8: the lines it prints */
         IsFormat(D_0041ECC0, 2) && IsFormat(D_0041ECD8, 4) && IsFormat(D_0041ED08, 2) && IsFormat(D_0041ED28, 2) &&
         IsFormat(D_0041ED48, 2) &&
+        /* DebugView_printShown: the same */
+        IsFormat(D_0044ACF0, 1) &&
         /* cIDManager_setIDData: what's in a layout's pack. cIDManager_getLocalFileName: its path, for each language */
         IsText(D_0044AF70) && IsNameFormat(D_0044AF80, 0) && IsNameFormat(D_0044AF90, 0) &&
         IsNameFormat(D_0044AFA8, 0) && IsNameFormat(D_0044AFC0, 0) && IsNameFormat(D_0044AFD8, 0) &&
@@ -146,13 +148,14 @@ static int IsExpected(void) {
         /* cBgmData_LoadNumbered: the paths of the tables of music. cBgmData_PrepareDecode: those of the archives */
         IsFormat(D_0044D078, 1) && IsFormat(D_0044D088, 1) && IsFormat(D_0044D0B0, 1) && IsFormat(D_0044D0C0, 1) &&
         IsNameFormat(D_0044D0D8, 0) &&
-        /* func_002B5028: the paths of the movies. func_002D3750: what it prints about one. func_002D3D88: what an image
-         * starts with */
+        /* cMovie_initialize: the paths of the movies. func_002D3750: what it prints about one. func_002D3D88: what an
+         * image starts with */
         IsText(D_0044B290) && IsText(D_0044B2A8) && IsText(D_0044B2B8) && IsText(D_0044B2D0) && IsText(D_0044B2E0) &&
         IsText(D_0044B2F0) && IsFormat(D_0044D160, 0) && IsFormat(D_0044D170, 0) && IsFormat(D_0044D178, 0) &&
         IsText(D_0044D188);
 }
 
+/* This also clears the game's other variables. The executable's code is never loaded. */
 int Game_LoadData(void) {
     if (!Copy_ReadProgramData(DATA_START, (void*)DATA_START, DATA_END - DATA_START) || !IsExpected()) {
         Ps2_LogError("The game's program doesn't have its data where the port expects it. The port needs the NTSC-U "

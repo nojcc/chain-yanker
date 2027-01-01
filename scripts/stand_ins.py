@@ -50,7 +50,7 @@ DECOMP_SOURCES = ROOT / "chain-yanker" / "decomp-sources.txt"
 HELPERS = {"ADXT_Destroy", "ADXT_SetOutVol", "ADXT_SetReloadTime", "ADXT_Stop", "Adx_Decode",
            "Adx_MakeKey", "Adx_ReadHeader", "Adx_Start", "Cri_FindPartitionFile",
            "Draw_BendingMesh", "Draw_FindPicture", "Draw_FindTexture", "Draw_FreeMeshes", "Draw_FreeTextures",
-           "Draw_Mesh", "Draw_PrepareMesh", "Draw_Shape", "Draw_ShowPicture", "Draw_StartPicture",
+           "Draw_Mesh", "Draw_OnPicture", "Draw_PrepareMesh", "Draw_Shape", "Draw_ShowPicture", "Draw_StartPicture",
            "GuardedCall_00329FD0_329F98", "Ps2_Log", "Ps2_LogError", "Ps2_LogLeftOut",
            "Ps2_LogWarning", "Ps2_RecordCall", "Ps2_Start", "Ps2_StopFor", "Ps2_StopThreads",
            "Ps2_ThreadCount", "Ps2_VblankCount", "SdeRpcClientInit", "Sofdec_ReadPacket",

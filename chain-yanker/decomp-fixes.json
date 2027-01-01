@@ -200,6 +200,30 @@
       "to": "#define vsprintf func_003A7AE8\n#include \"godhand/newlibStdio.h\"\n"
     },
     {
+      "file": "cod/0030ac40.c",
+      "why": "This measures how long the frame took with the PS2's timer 1, which the port doesn't have. Nothing in the port reads the result.",
+      "from": "#include \"godhand/eeRegs.h\"\n",
+      "to": "#include \"godhand/eeRegs.h\"\n#undef T1_COUNT\n#define T1_COUNT 0u\n"
+    },
+    {
+      "file": "cod/0030ac40.c",
+      "why": "On the PS2 each vertical blank interrupts this loop and raises the count. In the port they only happen in sceGsSyncV.",
+      "from": "while ((count) < (g)->frameWait) {",
+      "to": "while ((count) < (g)->frameWait) { sceGsSyncV(0);"
+    },
+    {
+      "file": "cod/0030ac40.c",
+      "why": "On the PS2 each vertical blank interrupts this loop and raises the count. In the port they only happen in sceGsSyncV.",
+      "from": "while ((count) < (g)->unk569) {",
+      "to": "while ((count) < (g)->unk569) { sceGsSyncV(0);"
+    },
+    {
+      "file": "cod/0030ac40.c",
+      "why": "These clear an event of the PS2's graphics chip and start its timer 1, and the port has neither.",
+      "from": "    GS_CSR |= 8;\n    T1_MODE = 0x8B;\n",
+      "to": ""
+    },
+    {
       "file": "cod/0030eee8.c",
       "why": "This measures how long the frame took with the PS2's timer 1, which the port doesn't have. Nothing in the port reads the result.",
       "from": "#include \"godhand/eeRegs.h\"\n",
@@ -270,6 +294,12 @@
       "why": "The port doesn't play sequences.",
       "from": "    if (n->kind & 8) {\n        UpdateSequenceNode_373430(&D_0076A600[n->id]);\n        ResetNodeData_3733C8(&D_0076A600[n->id]);\n        SdeVmngClose(n);",
       "to": "    if (n->kind & 8) {\n        SdeVmngClose(n);"
+    },
+    {
+      "file": "include/godhand/texBank.h",
+      "why": "The original compiler's long long has 128 bits. These are as many in two halves, so the structure keeps its size.",
+      "from": "        long long qw[5]; ",
+      "to": "        long long qw[5][2]; "
     }
   ]
 }

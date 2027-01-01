@@ -1,4 +1,4 @@
-// Checks the translations of handwritten assembly, with made-up tables.
+// Checks the translations of handwritten assembly, and the other math that reads a table, with made-up tables.
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -11,6 +11,8 @@
 
 extern "C" {
 #include "game/handwritten.h"
+
+float capVu0Atan2(float y, float x);
 }
 
 static unsigned int Bits(float value) {
@@ -92,6 +94,28 @@ static void TestSinCos() {
     CHECK(capVu0Sin(-1.0f) < 0.0f);
 }
 
+// With the first terms of the arctangent's series as the table. They are exact enough for directions that aren't close
+// to an axis.
+static void TestAtan2() {
+    float* const table = static_cast<float*>(PointerTo(0x42C350u));
+    for (int i = 0; i < 8; i++) {
+        table[i] = (i % 2 == 0 ? 1.0f : -1.0f) / static_cast<float>(2 * i + 1);
+    }
+    table[8] = std::atan(1.0f);
+    for (const float x : {1.0f, -1.0f, 250.0f, -250.0f}) {
+        for (const float part : {0.4f, 0.75f, 1.0f, 1.5f, 2.5f}) {
+            for (const float y : {x * part, -x * part}) {
+                CHECK(std::fabs(capVu0Atan2(y, x) - std::atan2(y, x)) < 1e-5f);
+            }
+        }
+    }
+    // These don't use the table.
+    const float pi = FromBits(0x40490FDBu), half = FromBits(0x3FC90FDBu);
+    CHECK(capVu0Atan2(0, 0) == 0);
+    CHECK(capVu0Atan2(2, 0) == half && capVu0Atan2(-2, 0) == -half);
+    CHECK(capVu0Atan2(0, 2) == 0 && capVu0Atan2(0, -2) == pi && capVu0Atan2(-1e-6f, -2) == -pi);
+}
+
 static unsigned int HalfToFloatBits(unsigned int half) {
     unsigned int v0 = half;
     unsigned int a3 = v0 << 14;
@@ -122,6 +146,7 @@ int main(int, char**) {
     TestAdjustTheta();
     TestAdjustThetaVec();
     TestSinCos();
+    TestAtan2();
     TestHalf();
     return Finish();
 }

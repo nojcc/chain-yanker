@@ -1,23 +1,12 @@
 # What the port waits for
 
-All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for, except a few that were handwritten assembly in the original and that the port translates. It doesn't have C yet for 56 functions, 49,576 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
+All of the game's code in the port comes from functions that the [decompilation](https://github.com/LucasPicoli/god-hand-decomp) has matching C for, except a few that were handwritten assembly in the original and that the port translates. It doesn't have C yet for 52 functions, 45,236 bytes, that the parts of the game below need. A part also needs what it names in its first line. These are the functions that are known to be missing: a part can turn out to need more, because the game calls many functions through tables.
 
 [Functions left empty](left-out.md) lists what the port's code calls and doesn't have, for whatever reason. `python3 scripts/waiting.py --update-docs` makes this list from `chain-yanker/waiting.txt`. A test checks it, and fails once the decompilation has one of these functions.
 
-## Starting
-
-4 functions, 4,340 bytes.
-
-| Function | Bytes | What it does |
-|---|---:|---|
-| `func_0030AC40` | 1,104 | The main loop |
-| `func_0030F518` | 52 | A random number from 0 to 1 |
-| `func_002B5028` | 2,748 | Fills the lists of movies |
-| `capVu0Atan2` | 436 | The angle of a direction |
-
 ## The first movie
 
-2 functions, 636 bytes. It also needs: Starting.
+2 functions, 636 bytes.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -26,7 +15,7 @@ All of the game's code in the port comes from functions that the [decompilation]
 
 ## Restarting with the buttons
 
-2 functions, 812 bytes. It also needs: Starting.
+2 functions, 812 bytes.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -35,7 +24,7 @@ All of the game's code in the port comes from functions that the [decompilation]
 
 ## Fades
 
-8 functions, 1,676 bytes. It also needs: Starting.
+8 functions, 1,676 bytes.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -50,7 +39,7 @@ All of the game's code in the port comes from functions that the [decompilation]
 
 ## Rooms
 
-2 functions, 1,768 bytes. It also needs: Starting; The first movie.
+2 functions, 1,768 bytes. It also needs: The first movie.
 
 | Function | Bytes | What it does |
 |---|---:|---|
@@ -144,7 +133,7 @@ Nothing of its own. It needs: Rooms.
 | `func_0030CB30` | 988 | Sets up its two halves |
 | `func_0030CF10` | 600 | Clears it |
 | `func_0030D258` | 256 | Shows it |
-| `func_0015DB30` | 692 | Draws a character of the debug text |
+| `Gp_draw_flatSprite` | 692 | Draws a character of the debug text |
 | `Gp_draw_poly4` | 1,136 | Draws a rectangle in one colour |
 | `Gp_draw_polyFT4` | 1,820 | Draws a shape with a texture |
 | `func_002D45B0` | 1,364 | Draws a movie's picture |

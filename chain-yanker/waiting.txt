@@ -5,21 +5,15 @@
 # of its own for those functions, and wouldn't use the decompilation's. scripts/waiting.py makes docs/waiting.md from
 # this, and fails once the decompilation has one of the others.
 
-[Starting]
-func_0030AC40 the main loop
-func_0030F518 a random number from 0 to 1
-func_002B5028 fills the lists of movies
-capVu0Atan2 the angle of a direction
-
-[The first movie] also Starting
+[The first movie]
 func_002D3C78 sets a movie up
 func_002B4A50 goes on with every movie
 
-[Restarting with the buttons] also Starting
+[Restarting with the buttons]
 func_0030B090 asks for a restart
 func_0030B420 stops everything for one
 
-[Fades] also Starting
+[Fades]
 func_003077B0 sets a fade up
 func_003077E8 a part of the class that the rest doesn't call
 func_00307878 another
@@ -29,7 +23,7 @@ classFADE_kill ends one
 classFADE_status how far one is
 classFADE_setOt where it's drawn
 
-[Rooms] also Starting, The first movie
+[Rooms] also The first movie
 func_002000F8 clears what a room has set
 LightData_Load a room's lights, which every room loads
 
@@ -88,7 +82,7 @@ func_0030B870 sets up the screen
 func_0030CB30 sets up its two halves
 func_0030CF10 clears it
 func_0030D258 shows it
-func_0015DB30 draws a character of the debug text
+Gp_draw_flatSprite draws a character of the debug text
 Gp_draw_poly4 draws a rectangle in one colour
 Gp_draw_polyFT4 draws a shape with a texture
 func_002D45B0 draws a movie's picture

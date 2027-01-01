@@ -92,7 +92,7 @@ def make_program():
                            (0x42C750, "\\"), (0x44E030, "/font/a"), (0x44E040, "/font/b"), (0x450540, "table"),
                            (0x44AD58, "table"), (0x450EC0, "%x/%x%02x"), (0x44AD60, "NUM"), (0x44AD68, "EN"), (0x44AD70, "OB"), (0x450AF8, "%d"),
                            (0x41ECC0, "%d %d"), (0x41ECD8, "%d %d %d %d"), (0x41ED08, "%X %X"), (0x41ED28, "%X %X"),
-                           (0x41ED48, "%X %X"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44CE28, "x"), (0x44CE30, "y"),
+                           (0x41ED48, "%X %X"), (0x44ACF0, "%d"), (0x44AF70, "SET"), (0x44CE20, "word"), (0x44CE28, "x"), (0x44CE30, "y"),
                            (0x44CF68, "%s"), (0x44CFB8, "NSE"), (0x44D010, "%s%d"), (0x44D018, "%s%d"), (0x44D078, "t%d"), (0x44D088, "p%d"),
                            (0x44D0B0, "a%d"), (0x44D0C0, "s%d"), (0x44D0D8, "%s"),
                            (0x450EF0, "ALL"), (0x450EF8, "PIC"), (0x450F00, "OLD"), (0x450F08, "MOD"),
@@ -149,12 +149,11 @@ class ProgramTest(unittest.TestCase):
     def start(self, *arguments):
         return self.run_program(PROGRAM, "--config", self.config, "--headless", *arguments)
 
-    def assert_waits(self, *arguments):
-        """It reads the game, then names every function that the game can't start without."""
+    def assert_starts(self, *arguments):
+        """It starts the game, which gets as far as the first movie and names the function that this needs."""
         code, _, error = self.start(*arguments)
         self.assertEqual(code, 1)
-        self.assertIn("aren't in the port yet", error)
-        self.assertIn("func_0030AC40", error)
+        self.assertIn("can't go on without func_002D3C78", error)
 
     def files(self, *arguments):
         return self.run_program(FILES, "--config", self.config, *arguments)
@@ -173,7 +172,7 @@ class ProgramTest(unittest.TestCase):
         self.assertEqual(self.files("list")[0], 1)
 
     def test_game_for_one_run(self):
-        self.assert_waits("--game", self.game)
+        self.assert_starts("--game", self.game)
         self.assertFalse(self.config.exists())
 
     def test_saved_game(self):
@@ -181,7 +180,7 @@ class ProgramTest(unittest.TestCase):
         # A path from the current folder is saved in full.
         self.assertEqual(self.run_program(PROGRAM, "--config", self.config, "--set-game", self.game.name)[0], 0)
         self.assertEqual(self.config.read_text(encoding="utf-8"), f"# kept\nother = 1\ngame = {self.game}\n")
-        self.assert_waits()
+        self.assert_starts()
         self.assertEqual(self.files("list")[0], 0)
         # The command line wins.
         code, _, error = self.start("--game", self.folder / "gone")
@@ -204,10 +203,10 @@ class ProgramTest(unittest.TestCase):
 
     def test_video_settings(self):
         self.config.write_text(f"game = {self.game}\nresolution = 2\naspect = 16:9\nrenderer = gpu\n", encoding="utf-8")
-        self.assert_waits()
+        self.assert_starts()
         self.config.write_text(f"game = {self.game}\naspect = wide\n", encoding="utf-8")
         self.assertEqual(self.start()[0], 1)
-        self.assert_waits("--aspect", "4:3")  # the command line wins
+        self.assert_starts("--aspect", "4:3")  # the command line wins
         for wrong in (("--resolution", "5"), ("--resolution", "2x"), ("--aspect", "1:1"), ("--aspect", "wide"),
                       ("--renderer", "other")):
             code, _, error = self.start(*wrong)
@@ -223,7 +222,7 @@ class ProgramTest(unittest.TestCase):
         image.write_bytes(make_disc({path.name: path.read_bytes() for path in sorted(self.game.iterdir())}))
         self.assertEqual(self.run_program(PROGRAM, "--config", self.config, "--set-game", image.name)[0], 0)
         self.assertEqual(self.config.read_text(encoding="utf-8"), f"game = {image}\n")
-        self.assert_waits()
+        self.assert_starts()
         self.assertEqual(self.listed("list"), self.listed("--game", self.game, "list"))
 
     def test_unknown_option(self):

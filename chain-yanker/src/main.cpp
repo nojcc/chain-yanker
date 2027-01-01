@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -6,6 +7,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "bindings/pictures.h"
 #include "bindings/system.h"
 #include "ps2host/audio.h"
 #include "ps2host/input.h"
@@ -88,8 +90,31 @@ static bool SetVideo(VideoOptions options, const std::string& config, std::strin
     return true;
 }
 
+static bool sListsCalls;
+
+// Ends everything that main started.
+static void Close() {
+    Game_Stop();
+    if (sListsCalls) {
+        Ps2Host::PrintCallRecords();
+    }
+    Ps2Host::CloseSound();
+    Ps2Host::CloseInput();
+    Ps2Host::CloseWindow();
+    Copy::CloseGame();
+}
+
+// Runs at each picture. The game never returns to main, so the program ends here once the player closes the window.
+static void HandleWindow() {
+    if (!Ps2Host::UpdateWindow()) {
+        Draw_OnPicture(nullptr);
+        Close();
+        std::exit(0);
+    }
+}
+
 int main(int argc, char** argv) {
-    bool isHeadless = false, listCalls = false, showsDebugText = false;
+    bool isHeadless = false, showsDebugText = false;
     std::string game, newGame, config;
     VideoOptions video;
     for (int i = 1; i < argc; i++) {
@@ -100,7 +125,7 @@ int main(int argc, char** argv) {
         } else if (std::strcmp(argv[i], "--debug-text") == 0) {
             showsDebugText = true;
         } else if (std::strcmp(argv[i], "--list-calls") == 0) {
-            listCalls = true;
+            sListsCalls = true;
             SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_DEBUG); // Ps2_LogLeftOut
         } else if (std::strcmp(argv[i], "--strict") == 0) {
             Ps2Host::SetStrict(true);
@@ -155,20 +180,13 @@ int main(int argc, char** argv) {
     const std::string cards = config.substr(0, config.find_last_of("/\\") + 1) + "memory-cards";
     Ps2Host::SetMemoryCardFolder(cards.c_str());
     // Before the window opens, so that it doesn't open and close at once
-    const bool starts = Game_CanStart() && Ps2Host::OpenWindow("Chain Yanker");
-    if (starts) {
+    if (Game_LoadData() && Ps2Host::OpenWindow("Chain Yanker")) {
         // The program runs without these too.
         Ps2Host::OpenInput();
         Ps2Host::OpenSound();
-        Game_Run();
+        Draw_OnPicture(HandleWindow);
+        Game_run();
     }
-    Game_Stop();
-    if (listCalls) {
-        Ps2Host::PrintCallRecords();
-    }
-    Ps2Host::CloseSound();
-    Ps2Host::CloseInput();
-    Ps2Host::CloseWindow();
-    Copy::CloseGame();
-    return starts ? 0 : 1;
+    Close();
+    return 1;
 }

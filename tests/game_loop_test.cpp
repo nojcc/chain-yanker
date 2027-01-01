@@ -1,4 +1,7 @@
 // Runs the PS2 kernel's threads and the game's task manager.
+#include <algorithm>
+#include <bit>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -30,6 +33,7 @@ void cTaskManager_runTasksWithWait(Pointer<cTaskManager> manager);
 void cTaskPool_killAll(Pointer<void> manager);
 void cTaskWork_kill(Pointer<cTaskWork> task);
 unsigned int func_0030F348(void);
+float Rand_nextFloat(void);
 void func_0031CEB8(void);
 void cScenario_sleepFrames(unsigned short frames);
 }
@@ -299,6 +303,12 @@ static void TestRandom() {
     std::mt19937 expected(D_00754250); // the seed
     for (int i = 0; i < 2000; i++) {
         CHECK(func_0030F348() == expected());
+    }
+    // As a float, one is from 0 up to 1. The bits that don't fit are cut off.
+    for (int i = 0; i < 2000; i++) {
+        const unsigned int number = expected() >> 1;
+        const int extra = std::max(std::bit_width(number) - 24, 0);
+        CHECK(Rand_nextFloat() == std::ldexp(static_cast<float>(number >> extra << extra), -31));
     }
 }
 

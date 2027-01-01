@@ -45,8 +45,7 @@ inline void DrawFrame() {
     func_0031A538(reinterpret_cast<int*>(D_00754C80));
     D_007474A0.frame++;
     func_0015B0C0();
-    func_0031A338(D_00754C80);
-    Game_ResetText();
+    func_0031A338(reinterpret_cast<DmaPktSet*>(D_00754C80));
     func_00150AA8(static_cast<char*>(PointerTo(0x004664A0))); // this prints how much room the textures take
 }
 

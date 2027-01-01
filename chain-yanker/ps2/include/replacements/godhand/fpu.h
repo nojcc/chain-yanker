@@ -29,6 +29,9 @@ static __inline__ float fpu_absInPlace(float x) {
 /* cvt.s.w: the other way round, from an integer's bits in a float. */
 #define FPU_CVT_S_W(dst, src) ((void)((dst) = ps2_fpu_from_int_bits(src)))
 
+/* mtc1, then cvt.s.w: a whole number as a float, with the bits that don't fit cut off. */
+#define FPU_FROM_INT_F4(dst, n) ((void)((dst) = ps2_fpu_from_int_bits(ps2_float_from_bits((unsigned int)(n)))))
+
 /* One more, unless a and b are equal. */
 #define FPU_INC_IF_NE_S(n, a, b) ((void)((n) += !ps2_fpu_equal(a, b)))
 

@@ -8,6 +8,7 @@ src/cod/001339c0.c,1,48,builtin
 src/cod/00137670.c,1,372,mips-vu0
 src/cod/00139c58.c,5,240,builtin
 src/cod/0013cfb0.c,6,272,builtin
+src/cod/00150dc8.c,1,416,other
 src/cod/001e3d78.c,6,488,builtin
 src/cod/001faa18.c,10,520,builtin
 src/cod/001fb1c0.c,1,276,mips-fpu

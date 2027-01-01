@@ -9,7 +9,6 @@ handwritten assembly functions listed in chain-yanker/handwritten.txt. This chec
   use that instead of the translation
 - the port has no code of its own for a function that the decompilation doesn't have, other than those that the file
   says it replaces, those of the PS2's libraries, which are in docs/stand-ins.csv, and the handwritten ones
-- the program names the functions that it can't start without
 - docs/waiting.md has the same list. With --update-docs, it writes that file.
 
 Usage: waiting.py [--update-docs]
@@ -25,7 +24,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "chain-yanker/waiting.txt"
 HANDWRITTEN = ROOT / "chain-yanker/handwritten.txt"
-PROGRAM = ROOT / "chain-yanker/game/loop.c"
 EMPTY = ROOT / "chain-yanker/game/outside.c"
 LIBRARIES = ROOT / "docs/stand-ins.csv"
 REPORT = ROOT / "god-hand-decomp/progress/report.json"
@@ -79,7 +77,7 @@ def read_handwritten(text):
     return [line for line in text.splitlines() if line and not line.startswith("#")]
 
 
-def find_problems(parts, functions, program, sources, libraries, handwritten=()):
+def find_problems(parts, functions, sources, libraries, handwritten=()):
     """sources is {file: its text}, for the C that the port has of its own. libraries has the PS2's own functions.
     handwritten has the names of the assembly functions the port may translate."""
     problems = []
@@ -99,8 +97,6 @@ def find_problems(parts, functions, program, sources, libraries, handwritten=())
             problems.append(f"{name}: the decompilation has matching C for it now, so the port can use that")
         if name in waiting:
             problems.append(f"{name}: is handwritten assembly the port translates, so it doesn't belong in the waiting list")
-    if re.findall(r'"\\n  (\w+)"', program) != [name for name, _ in parts[0][2]]:
-        problems.append("chain-yanker/game/loop.c doesn't name the same functions as the first part")
     allowed = names_in(parts, True) | libraries | set(handwritten)
     for path, text in sources.items():
         for name in own_functions(text):
@@ -142,7 +138,7 @@ def main():
     with LIBRARIES.open(encoding="utf-8", newline="") as file:
         libraries = {row["name"] for row in csv.DictReader(file)}
     handwritten = read_handwritten(HANDWRITTEN.read_text(encoding="utf-8"))
-    problems = find_problems(parts, functions, PROGRAM.read_text(encoding="utf-8"), sources, libraries, handwritten)
+    problems = find_problems(parts, functions, sources, libraries, handwritten)
     if not problems:
         document = make_document(parts, functions)
         if options.update_docs:

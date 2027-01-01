@@ -412,6 +412,7 @@ inline Bytes MakeGameProgram(const std::vector<Item>& changes = {}) {
         {0x003F2810, Words({0, 0x0037D310})},
         {0x0044B288, Words({0x00754220, 0x00754210})},
         {0x0045F039, CharacterTable()},
+        {0x0044ACF0, Text("f%d")},
         {0x0041ECC0, Text("ab%d,%d")},
         {0x0041ECD8, Text("%d-%d-%d-%d")},
         {0x0041ED08, Text("c%04X,%X")},

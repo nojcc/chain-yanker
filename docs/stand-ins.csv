@@ -130,7 +130,7 @@ sde,0x00377FF8,SdeSndIdNew,int SdeSndIdNew(void),yes,header,decompilation,yes
 graphics,0x00395058,sceGsResetPath,void sceGsResetPath(void),no,source files,port,no
 graphics,0x003950F8,sceGsSyncPath,"int sceGsSyncPath(int mode, int timeout)",yes,header,port,no
 graphics,0x003951F8,sceGsResetGraph,"int sceGsResetGraph(short mode, short inter, short omode, short ffmode)",no,source files,port,yes
-graphics,0x00395398,sceGsSyncV,int sceGsSyncV(int mode),no,source files,port,yes
+graphics,0x00395398,sceGsSyncV,int sceGsSyncV(int mode),yes,header,port,yes
 graphics,0x00395430,sceGsSetDefLoadImage,"int sceGsSetDefLoadImage(void* di, short dbp, short dbw, short dpsm, short dsax, short dsay, short rrw, short rrh)",no,source files,port,no
 graphics,0x00395618,sceGsSetDefStoreImage,"int sceGsSetDefStoreImage(sceGsStoreImage* sg, short sbp, short sbw, short spsm, short ssax, short ssay, short rrw, short rrh)",yes,header,port,no
 graphics,0x00395758,sceGsExecLoadImage,"int sceGsExecLoadImage(void* lp, void* srcaddr)",no,source files,port,no
